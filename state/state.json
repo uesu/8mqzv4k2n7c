@@ -5955,7 +5955,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46255063637:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8705,9 +8704,11 @@
           "codehub",
           "ennead",
           "fandom",
+          "hoyolab",
           "ogc",
           "reddit",
-          "seria"
+          "seria",
+          "x"
         ],
         "status": "posted",
         "webhook_fp": "db5f4f8a75a5"
@@ -9762,11 +9763,6 @@
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47580005": [
-          1795777240,
-          2,
-          "466633d731b0d469"
-        ],
         "47597060": [
           1795925620,
           2,
@@ -10349,8 +10345,8 @@
     },
     "zzz": {
       "cursor": [
-        1795946404,
-        "47599780"
+        1795950002,
+        "47600285"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -10409,6 +10405,11 @@
           1795946572,
           2,
           "cd07bc499596fe33"
+        ],
+        "47600285": [
+          1795950041,
+          0,
+          "778df146e98b3761"
         ]
       },
       "records": {
@@ -10880,6 +10881,13 @@
           ],
           "status": "posted",
           "ts": 1795946404
+        },
+        "47600285": {
+          "messages": [
+            "1576553523603316759"
+          ],
+          "status": "posted",
+          "ts": 1795950002
         }
       },
       "route": "5f931f917050e29a"
