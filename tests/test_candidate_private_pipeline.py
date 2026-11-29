@@ -123,6 +123,9 @@ class SharedWebhookProbeTests(unittest.TestCase):
 
     def test_shared_private_rehearsal_uses_one_send_and_preserves_replay(self):
         from gamexpress.discord import SendResult
+
+        # isort: split
+        # Production sync omits tools/, which changes Ruff's import classification.
         from tools.shared_webhook_probe import exercise
 
         sent = []
@@ -152,6 +155,9 @@ class SharedWebhookProbeTests(unittest.TestCase):
     def test_shared_private_rehearsal_never_retries_uncertain_send(self):
         from gamexpress.candidate_news_delivery import DeliveryHold
         from gamexpress.discord import SendResult
+
+        # isort: split
+        # Production sync omits tools/, which changes Ruff's import classification.
         from tools.shared_webhook_probe import exercise
 
         sent = []

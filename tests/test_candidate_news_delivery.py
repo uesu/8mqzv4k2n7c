@@ -2681,6 +2681,8 @@ class CandidateDeliveryTests(unittest.TestCase):
               patch.object(recovery, "authoritative_branch", return_value="main"),
               patch.object(recovery, "destination", return_value=(HOOK, ROUTE)),
               patch.object(recovery, "IsolatedGitLedger", return_value=ledger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
               patch.object(recovery, "preview_record", preview), contextlib.redirect_stdout(out)):
             asyncio.run(recovery.run_from_environment())
             with patch.dict("os.environ", {"RECOVERY_WRITERS_PAUSED": "false"}), self.assertRaises(delivery.DeliveryHold):
@@ -2711,7 +2713,10 @@ class CandidateDeliveryTests(unittest.TestCase):
         with (patch.dict("os.environ", env, clear=True), patch.object(recovery, "load_settings", return_value=object()),
               patch.object(recovery, "authoritative_branch", return_value="arena/98b5f4e1-game-express"),
               patch.object(recovery, "destination", return_value=(HOOK, ROUTE)),
-              patch.object(recovery, "IsolatedGitLedger", FakeLedger), contextlib.redirect_stdout(out)):
+              patch.object(recovery, "IsolatedGitLedger", FakeLedger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
+              contextlib.redirect_stdout(out)):
             asyncio.run(recovery.run_from_environment())
         info = json.loads(out.getvalue())
         self.assertTrue(info["inflight"])
@@ -3285,6 +3290,8 @@ asyncio.run(main())
                                        "GITHUB_REPOSITORY": "uesu/Game-Express", "GITHUB_EVENT_NAME": "workflow_dispatch"}),
               patch.object(runner, "_origin_is_authority", return_value=True),
               patch.object(runner, "CANDIDATE_NEWS_READY", True), patch.object(runner, "IsolatedGitLedger", Ledger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
               patch.object(runner.asyncio, "sleep", sleep), patch.object(delivery, "discover", discover),
               patch.object(delivery, "render_candidate", render), patch.object(delivery, "send_candidate_once", send)):
             asyncio.run(runner.run_candidate_news(ctx))
@@ -3313,6 +3320,8 @@ asyncio.run(main())
 
         with (patch.object(runner, "authoritative_branch", return_value="test"),
               patch.object(runner, "IsolatedGitLedger", Ledger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
               patch.object(delivery, "discover", unexpected), patch.object(delivery, "send_candidate_once", unexpected)):
             asyncio.run(runner.run_candidate_news(ctx))
         self.assertEqual(len(ctx.report), 2)
@@ -3340,6 +3349,8 @@ asyncio.run(main())
         async def discover(*args): return [row("1"), row("2")]
         with (patch.object(runner, "authoritative_branch", return_value="test"),
               patch.object(runner, "IsolatedGitLedger", Ledger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
               patch.object(delivery, "MAX_IDS", 2), patch.object(delivery, "discover", discover)):
             asyncio.run(runner.run_candidate_news(ctx))
         self.assertEqual(record, before)
@@ -3384,7 +3395,10 @@ asyncio.run(main())
                                    candidate_deadline=deadline)
 
         with (patch.object(runner, "authoritative_branch", return_value="test"),
-              patch.object(runner, "IsolatedGitLedger", Ledger), patch.object(runner.asyncio, "sleep", sleep),
+              patch.object(runner, "IsolatedGitLedger", Ledger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
+              patch.object(runner.asyncio, "sleep", sleep),
               patch.object(delivery, "discover", discover), patch.object(delivery, "render_candidate_animated", render),
               patch.object(delivery, "send_candidate_once", send)):
             ctx = context(None)
@@ -3446,7 +3460,10 @@ asyncio.run(main())
         async def sleep(_seconds): pass
 
         with (patch.object(runner, "authoritative_branch", return_value="test"),
-              patch.object(runner, "IsolatedGitLedger", Ledger), patch.object(runner.asyncio, "sleep", sleep),
+              patch.object(runner, "IsolatedGitLedger", Ledger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
+              patch.object(runner.asyncio, "sleep", sleep),
               patch.object(delivery, "discover", discover), patch.object(delivery, "render_candidate_animated", render),
               patch.object(delivery, "send_candidate_once", send)):
             asyncio.run(runner.run_candidate_news(ctx))
@@ -3482,7 +3499,10 @@ asyncio.run(main())
         async def unexpected(*args, **kwargs): raise AssertionError("caught up must not deliver")
 
         with (patch.object(runner, "authoritative_branch", return_value="test"),
-              patch.object(runner, "IsolatedGitLedger", Ledger), patch.object(delivery, "discover", discover),
+              patch.object(runner, "IsolatedGitLedger", Ledger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
+              patch.object(delivery, "discover", discover),
               patch.object(delivery, "deliver_oldest", unexpected)):
             asyncio.run(runner.run_candidate_news(ctx))
         self.assertEqual(ctx.report, ["📰 Silver Palace news: discovered=1, new=0, attempted=0, completed=0, "
@@ -3506,7 +3526,10 @@ asyncio.run(main())
         async def discover(*args): raise RuntimeError(HOOK)
 
         with (patch.object(runner, "authoritative_branch", return_value="test"),
-              patch.object(runner, "IsolatedGitLedger", Ledger), patch.object(delivery, "discover", discover)):
+              patch.object(runner, "IsolatedGitLedger", Ledger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
+              patch.object(delivery, "discover", discover)):
             asyncio.run(runner.run_candidate_news(ctx))
         self.assertEqual(ctx.report, ["📰 Silver Palace news: discovered=unknown, new=unknown, attempted=0, "
                                       "completed=0, pending-observed=unknown, recorded=unknown, status=held"])
@@ -3536,7 +3559,10 @@ asyncio.run(main())
             return state
 
         with (patch.object(runner, "authoritative_branch", return_value="test"),
-              patch.object(runner, "IsolatedGitLedger", Ledger), patch.object(delivery, "discover", discover),
+              patch.object(runner, "IsolatedGitLedger", Ledger),
+              # This fixture mocks a separate ledger, regardless of checkout state.
+              patch.object(checkpoint_module, "checkout_storage_mode", return_value="separate"),
+              patch.object(delivery, "discover", discover),
               patch.object(delivery, "deliver_oldest", no_progress)):
             asyncio.run(runner.run_candidate_news(ctx))
         self.assertEqual(calls, [True])
