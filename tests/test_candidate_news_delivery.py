@@ -3305,7 +3305,7 @@ asyncio.run(main())
         self.assertEqual(state.data["news"], {"genshin": {"unchanged": True}})
         self.assertFalse(ctx.warnings)
         self.assertEqual(ctx.report, ["📰 Silver Palace news: discovered=2, new=2, attempted=2, completed=2, "
-                                      "pending-observed=0, recorded=2, status=caught-up"])
+                                      "pending-observed=0, recorded=2, status=up-to-date"])
 
     def test_summary_reports_unavailable_ledger_without_discovery_or_sends(self):
         settings = load_settings({"NEWS_GAMES": "silverpalace,nte", "NEWS_CANDIDATES_BACKFILL": "1"})
@@ -3355,7 +3355,7 @@ asyncio.run(main())
             asyncio.run(runner.run_candidate_news(ctx))
         self.assertEqual(record, before)
         self.assertEqual(ctx.warnings, ["silverpalace news: ledger capacity 2/2; approaching the hold limit, no automatic eviction"])
-        self.assertIn("status=caught-up", ctx.report[0])
+        self.assertIn("status=up-to-date", ctx.report[0])
         self.assertNotIn(HOOK, " ".join(ctx.report + ctx.warnings))
 
     def test_normal_runner_finishes_more_than_three_pages_and_honours_deadline(self):
@@ -3476,7 +3476,7 @@ asyncio.run(main())
         self.assertIn("📰 Endfield news: discovered=2, new=2, attempted=2, completed=1, "
                       "pending-observed=1, recorded=1, status=held", ctx.report)
         self.assertIn("📰 Silver Palace news: discovered=2, new=2, attempted=2, completed=2, "
-                      "pending-observed=0, recorded=2, status=caught-up", ctx.report)
+                      "pending-observed=0, recorded=2, status=up-to-date", ctx.report)
 
     def test_caught_up_summary_counts_snapshot_not_lifetime_as_new(self):
         settings = load_settings({"NEWS_GAMES": "silverpalace", "NEWS_CANDIDATES_BACKFILL": "1",
@@ -3506,7 +3506,7 @@ asyncio.run(main())
               patch.object(delivery, "deliver_oldest", unexpected)):
             asyncio.run(runner.run_candidate_news(ctx))
         self.assertEqual(ctx.report, ["📰 Silver Palace news: discovered=1, new=0, attempted=0, completed=0, "
-                                      "pending-observed=0, recorded=1, status=caught-up"])
+                                      "pending-observed=0, recorded=1, status=up-to-date"])
         self.assertFalse(ctx.warnings)
 
     def test_failed_discovery_reports_unknown_not_zero_and_holds(self):

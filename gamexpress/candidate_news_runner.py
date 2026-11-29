@@ -304,7 +304,7 @@ async def run_candidate_news(ctx):
                     stat["pending"] = len(state["pending"])
                     stat["recorded"] = len(state["posted"])
                     if not state["pending"]:
-                        stat["status"] = "caught-up"
+                        stat["status"] = "up-to-date"
                         continue
 
                     animation_assets = {}
@@ -341,9 +341,9 @@ async def run_candidate_news(ctx):
                     stat["completed"] += len(state["posted"]) - before[0]
                     stat["pending"] = len(state["pending"])
                     stat["recorded"] = len(state["posted"])
-                    stat["status"] = "pending" if state["pending"] else "caught-up"
+                    stat["status"] = "pending" if state["pending"] else "up-to-date"
                     if not has_time():
-                        stat["status"] = "time-budget" if state["pending"] else "caught-up"
+                        stat["status"] = "time-budget" if state["pending"] else "up-to-date"
                         ctx.warnings.append("Candidate news: time budget reached; remaining sources continue on a later run")
                         stop = True
                         break

@@ -7138,6 +7138,39 @@ def test_existing_summary_sanitization_truthful_empty_report_and_failed_output()
                 os.environ[name] = value
 
 
+def test_feature3_summary_keeps_live_status_and_persistence_separate():
+    from unittest.mock import patch
+
+    from gamexpress import runner as module
+
+    with tempfile.TemporaryDirectory() as directory:
+        ctx = make_ctx(Path(directory) / "state.json", now=1790450000)
+        ctx.fetcher = types.SimpleNamespace(summary=lambda: "fixture: 3 ok / 0 fail")
+        ctx.elapsed = 1.2
+        ctx.report = [
+            "📰 NTE news: discovered=103, new=0, attempted=0, completed=0, "
+            "pending-observed=0, recorded=103, status=up-to-date",
+            "📰 Endfield news: discovered=144, new=1, attempted=1, completed=1, "
+            "pending-observed=0, recorded=144, status=up-to-date",
+            "📰 Silver Palace news: discovered=unknown, new=unknown, attempted=0, completed=0, "
+            "pending-observed=unknown, recorded=unknown, status=held",
+        ]
+        ctx.warnings = ["silverpalace news: held for inspection"]
+        ctx.errors = []
+        path = Path(directory) / "summary.md"
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(path)}), \
+             patch.object(module.log, "info") as log_info, contextlib.redirect_stdout(io.StringIO()) as out:
+            module.write_summary(ctx)
+        text = path.read_text(encoding="utf-8")
+        for report in ctx.report:
+            assert report in text
+            assert report in log_info.call_args.args[1]
+        assert "status=caught-up" not in text
+        assert "held for inspection" in text and "::warning::" in out.getvalue()
+        assert "repository commit/push: not observed here" in text
+        assert "sources: fixture: 3 ok / 0 fail" in text and "run took 1.2s" in text
+
+
 # =========================================================================== opt-in official news
 class NewsFetcher:
     def __init__(self, responses):
