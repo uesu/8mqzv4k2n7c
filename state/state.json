@@ -5955,7 +5955,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46263477846:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9771,13 +9770,6 @@
         ]
       },
       "records": {
-        "47252376": {
-          "messages": [
-            "1565707006080196730"
-          ],
-          "status": "posted",
-          "ts": 1793363707
-        },
         "47252509": {
           "messages": [
             "1565708250949615777"
