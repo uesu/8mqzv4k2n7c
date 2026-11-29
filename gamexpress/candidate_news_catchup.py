@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from . import candidate_news_delivery as delivery
 from . import candidate_news_recovery as recovery
 from . import candidate_news_runner as runner
-from .candidate_news_checkpoint import IsolatedGitLedger
+from .candidate_news_checkpoint import IsolatedGitLedger, ledger_for_checkout
 from .config import ROOT, load_settings
 
 SOURCES = ("endfield", "nte", "silverpalace")
@@ -87,10 +87,12 @@ async def run_from_environment():
     async def inspect():
         if not await asyncio.to_thread(_refresh, branch):
             raise CatchupHold("authoritative branch update not confirmed")
-        ledger = IsolatedGitLedger(ROOT, branch)
+        ledger = ledger_for_checkout(ROOT, branch, isolated_cls=IsolatedGitLedger)
         if not await ledger.open():
             raise CatchupHold("authoritative ledger unavailable")
         try:
+            if ledger.data.get("candidate_news_monitor_hold") is not None:
+                raise CatchupHold("shared monitor run requires attended reconciliation")
             result = {}
             for source in SOURCES:
                 record = recovery.inspect_record(ledger, source, targets[source][1])
@@ -114,8 +116,10 @@ async def run_from_environment():
             settings.games_filter = {source}
             ctx = SimpleNamespace(settings=settings, active=True, now=int(time.time()), fetcher=fetcher,
                                   webhook=SimpleNamespace(session=session), report=[], warnings=[],
-                                  candidate_deadline=deadline, candidate_max_rounds=1)
+                                  candidate_capacity_advisories=[], candidate_deadline=deadline, candidate_max_rounds=1)
             await runner.run_candidate_news(ctx)
+            for advisory in ctx.candidate_capacity_advisories:
+                print(advisory, flush=True)
             if ctx.warnings or not ctx.report:
                 raise CatchupHold(f"{source}: held; inspect ledger before resuming")
             print(f"{source}: {ctx.report[-1]}", flush=True)

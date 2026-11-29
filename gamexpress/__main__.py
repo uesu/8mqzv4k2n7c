@@ -1113,8 +1113,15 @@ def cmd_benchmark(args) -> int:
 
 
 async def cmd_run(_args) -> int:
+    from .candidate_news_checkpoint import checkout_storage_mode, verify_monitor_run
     from .runner import run_once
-    ctx = await run_once(load_settings())
+
+    settings = load_settings()
+    # Inspect the committed format before State.load can replace a malformed
+    # working file with empty state. Direct CLI runs must not bypass the hold.
+    if not (settings.dry_run or settings.test_mode) and checkout_storage_mode(ROOT) == "shared":
+        verify_monitor_run(ROOT, settings)
+    ctx = await run_once(settings)
     return 1 if ctx.errors else 0
 
 

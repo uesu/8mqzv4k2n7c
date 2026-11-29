@@ -146,7 +146,7 @@ jobs:
     steps:
       - name: Check out (branch HEAD, so a queued run sees the previous run's state)
         # zizmor: ignore[artipacked] — the credentials are the point: the last step pushes
-        # state/state.json back to this branch. Nothing is uploaded as an artifact.
+        # state/state.json back to this branch. A failed shared-state push preserves evidence.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.ref_name }}
@@ -179,6 +179,18 @@ jobs:
         run: python -m gamexpress validate || true
 
       # ══ LIVE RUN ══════════════════════════════════════════════════════════════════════
+      - name: Check live state storage
+        id: state_mode
+        if: inputs.mode == 'live'
+        env:
+          ONLY: ${{ inputs.only != 'all' && inputs.only || '' }}
+          GAME: ${{ inputs.game }}
+        run: python -m gamexpress.candidate_news_checkpoint preflight >> "$GITHUB_OUTPUT"
+
+      - name: Guard shared live run before posting
+        if: inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared'
+        run: python -m gamexpress.candidate_news_checkpoint begin
+
       - name: LIVE · monitor run
         id: run
         if: inputs.mode == 'live'
@@ -191,7 +203,21 @@ jobs:
       - name: LIVE · commit state (also after a partial failure, so nothing is ever posted twice)
         id: persist_state
         if: always() && inputs.mode == 'live' && steps.run.conclusion != 'skipped'
+        env:
+          SHARED_STORAGE_MODE: ${{ steps.state_mode.outputs.mode }}
+          SHARED_MONITOR_RUN_OUTCOME: ${{ steps.run.conclusion }}
         run: |
+          case "${SHARED_STORAGE_MODE:-}" in
+            shared)
+              if ! python -m gamexpress.candidate_news_checkpoint publish >> "$GITHUB_OUTPUT"; then
+                echo "::error::shared state persistence not confirmed; inspect remote and local evidence before retry"
+                exit 1
+              fi
+              exit 0
+              ;;
+            separate) ;;
+            *) echo "::error::state storage mode not confirmed; repository persistence held"; exit 1 ;;
+          esac
           # Only tracked run output is staged here: state and the discovered announcement id. The
           # run summary stays in the job summary and its warnings/errors stay in the annotations;
           # no operator notes folder is read or written by this workflow.
@@ -235,6 +261,33 @@ jobs:
           done
           echo "::error::could not push state/state.json after 5 attempts"
           exit 1
+
+      - name: Preserve held shared-state evidence
+        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && steps.persist_state.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/shared-state-held"
+          mkdir -p "$evidence"
+          if [ -L state/state.json ] || [ ! -f state/state.json ] || [ -L config/program_announcements.json ]; then
+            echo "::error::held state evidence is missing or unsafe to capture"
+            exit 1
+          fi
+          cp state/state.json "$evidence/state.json"
+          if [ -f config/program_announcements.json ]; then
+            cp config/program_announcements.json "$evidence/program_announcements.json"
+          fi
+          git rev-parse HEAD > "$evidence/base-head.txt"
+          printf '%s\n' "$GITHUB_REF" > "$evidence/base-ref.txt"
+          echo "Held evidence may be stale: inspect remote and Discord before any replay or restoration."
+
+      - name: Upload held shared-state evidence
+        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && steps.persist_state.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: shared-state-held-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/shared-state-held/
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Summarize live state persistence
         if: always() && inputs.mode == 'live'

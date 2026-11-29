@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import candidate_news_delivery as delivery
-from .candidate_news_checkpoint import IsolatedGitLedger
+from .candidate_news_checkpoint import IsolatedGitLedger, _actions_run_token, ledger_for_checkout
 from .config import ROOT
 
 # Release switch: ordinary use still requires explicit backfill opt-in, primary
@@ -195,9 +195,7 @@ async def run_candidate_news(ctx):
         return
     branch = authoritative_branch(settings, ROOT)
     standby_checkout = None
-    if branch is not None:
-        ledger = IsolatedGitLedger(ROOT, branch)
-    else:
+    if branch is None:
         standby = standby_authority(settings, ROOT)
         if standby is None:
             ctx.warnings.append("Candidate news: explicit primary repository/branch authority unavailable; no posts")
@@ -207,12 +205,36 @@ async def run_candidate_news(ctx):
         if not await standby_checkout.open():
             ctx.warnings.append("Candidate news: shared authority checkout unavailable; no posts")
             return
-        ledger = IsolatedGitLedger(standby_checkout.root, branch, git_env=standby_checkout.env)
+    try:
+        ledger_root = standby_checkout.root if standby_checkout is not None else ROOT
+        ledger_env = standby_checkout.env if standby_checkout is not None else None
+        ledger = ledger_for_checkout(ledger_root, branch, git_env=ledger_env, isolated_cls=IsolatedGitLedger)
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+        if standby_checkout is not None:
+            await standby_checkout.close()
+        ctx.warnings.append("Candidate news: invalid or ambiguous state format; no posts")
+        return
     if not await ledger.open():
         if standby_checkout is not None:
             await standby_checkout.close()
         ctx.warnings.append("Candidate news: authoritative ledger unavailable or stale; no posts")
+        for source in selected:
+            ctx.report.append(f"📰 {source} news: status=held, discovery and ledger counts unknown")
         return
+    held_run = ledger.data.get("candidate_news_monitor_hold") if isinstance(ledger.data, dict) else None
+    if held_run is not None:
+        try:
+            owns_hold = _actions_run_token() == held_run
+        except ValueError:
+            owns_hold = False
+        if not owns_hold:
+            await ledger.close()
+            if standby_checkout is not None:
+                await standby_checkout.close()
+            ctx.warnings.append("Candidate news: another shared monitor run requires reconciliation; no posts")
+            for source in selected:
+                ctx.report.append(f"📰 {source} news: status=held, discovery and ledger counts unknown")
+            return
     # Per-run counts, not lifetime delivery counts. Unknown stays unknown if a
     # route, ledger or snapshot cannot be checked. Candidate eligibility rules
     # differ from legacy news, so do not label these as legacy eligible counts.
@@ -229,6 +251,7 @@ async def run_candidate_news(ctx):
         # This drains multiple newly discovered articles without refetching a large
         # listing for every page; incomplete/failed sources are never blindly retried.
         snapshots = {}
+        capacity_warned = set()
         active = selected
         rounds = 0
         max_rounds = getattr(ctx, "candidate_max_rounds", None)
@@ -259,10 +282,20 @@ async def run_candidate_news(ctx):
                         metrics[source]["status"] = "held"
                         ctx.warnings.append(f"{source} news: initialized route missing; source held")
                         continue
-                    delivery._validate(prior, source, fingerprint)
+                    capacity = getattr(ledger, "max_ids", None) or delivery.MAX_IDS
+                    delivery._validate(prior, source, fingerprint, max_ids=capacity)
+                    used = len(prior["posted"]) + len(prior["pending"])
+                    if used * 10 >= capacity * 9 and source not in capacity_warned:
+                        advisory = (f"{source} news: ledger capacity {used}/{capacity}; "
+                                    "approaching the hold limit, no automatic eviction")
+                        # Attended catch-up treats warnings as holds; this capacity
+                        # advisory is informational until a real bound is reached.
+                        destination = getattr(ctx, "candidate_capacity_advisories", ctx.warnings)
+                        destination.append(advisory)
+                        capacity_warned.add(source)
                     if source not in snapshots:
                         snapshots[source] = await delivery.discover(ctx.fetcher, source)
-                    state = delivery.ingest(source, fingerprint, prior, snapshots[source])
+                    state = delivery.ingest(source, fingerprint, prior, snapshots[source], max_ids=capacity)
                     stat = metrics[source]
                     if stat["discovered"] is None:
                         known = set(prior["posted"]) | {row["id"] for row in prior["pending"]}
@@ -278,6 +311,9 @@ async def run_candidate_news(ctx):
 
                     async def checkpoint(snapshot, *, _source=source):
                         return await ledger.checkpoint(_source, snapshot)
+
+                    async def reserve_ack(snapshot, *, _source=source):
+                        return await ledger.reserve_ack(_source, snapshot)
 
                     async def render(row, *, _source=source, _assets=animation_assets):
                         pages, files = await delivery.render_candidate_animated(ctx.fetcher, settings, _source, row)
@@ -299,7 +335,8 @@ async def run_candidate_news(ctx):
                     stat["attempted"] += 1
                     state = await delivery.deliver_oldest(state, source, fingerprint, as_of=ctx.now,
                                                           checkpoint=checkpoint, render=render, send=send,
-                                                          max_pages=MAX_PAGES_PER_SOURCE_RUN, can_start_page=has_time)
+                                                          max_pages=MAX_PAGES_PER_SOURCE_RUN, can_start_page=has_time,
+                                                          max_ids=capacity, reserve_ack=reserve_ack)
                     pages = len(state["partial"]["messages"]) if state["partial"] else 0
                     stat["completed"] += len(state["posted"]) - before[0]
                     stat["pending"] = len(state["pending"])
@@ -328,12 +365,11 @@ async def run_candidate_news(ctx):
         # This is observational only: never mutate or checkpoint a ledger for a
         # summary. On a hold, pending is the last observed queue, not proof of a
         # successful checkpoint, and an unknown push must still be inspected.
-        names = {"nte": "NTE", "endfield": "Endfield", "silverpalace": "Silver Palace"}
         for source, stat in metrics.items():
             def shown(value):
                 return "unknown" if value is None else str(value)
             ctx.report.append(
-                f"📰 {names[source]} news: discovered={shown(stat['discovered'])}, new={shown(stat['new'])}, "
+                f"📰 {delivery.CANDIDATE_SOURCES[source].short} news: discovered={shown(stat['discovered'])}, new={shown(stat['new'])}, "
                 f"attempted={stat['attempted']}, completed={stat['completed']}, "
                 f"pending-observed={shown(stat['pending'])}, recorded={shown(stat['recorded'])}, "
                 f"status={stat['status']}"

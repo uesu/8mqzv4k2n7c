@@ -7,23 +7,23 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Inspect, preview without posting, resolve a hold, or initialize a first-install ledger
+        description: Inspect, preview, resolve, transition or release a reviewed monitor hold (never sends)
         type: choice
-        options: [inspect, preview, resolve, initialize]
+        options: [inspect, preview, resolve, initialize, add-source, migrate, rollback, release-monitor-hold]
         default: inspect
       source:
-        description: Dedicated official-news source (ignored for initialization)
+        description: Dedicated news source (also the new source for add-source; ignored for other state transitions)
         type: choice
         options: [nte, endfield, silverpalace]
         required: true
       article_id:
-        description: Held article ID from inspect (required to resolve)
+        description: Held article ID, existing storage mode for add-source, or exact run ID and attempt for release-monitor-hold
         type: string
       page:
         description: Held page number from inspect (required to resolve)
         type: string
       signature:
-        description: Exact held payload signature from inspect (required to resolve)
+        description: Exact held payload signature to resolve, or full current branch HEAD SHA for a state transition
         type: string
       resolution:
         description: Delivered, or absent only when independently established
@@ -38,10 +38,10 @@ on:
         type: boolean
         default: false
       initialization_confirmation:
-        description: Type FIRST_INSTALL_BACKFILL only for a verified first install with approved historical backfill
+        description: FIRST_INSTALL_BACKFILL, ADD_CANDIDATE_SOURCE, MIGRATE_SHARED_STATE, ROLLBACK_SHARED_STATE, or RELEASE_SHARED_MONITOR_HOLD
         type: string
       evidence_verified:
-        description: Independently verified the exact destination and delivery outcome
+        description: Independently verified destinations and evidence, including backup and transition readiness
         type: boolean
         default: false
 

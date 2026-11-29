@@ -44,6 +44,7 @@ class Ctx:
     reachable: dict[str, bool] = field(default_factory=dict)   # did ANY source answer for this game?
     report: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    candidate_capacity_advisories: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     active: bool = True
     elapsed: float = 0.0
@@ -335,6 +336,12 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
     games_all = games_all if games_all is not None else load_games()
     overrides = overrides if overrides is not None else load_overrides()
     state = State.load(settings.state_path)
+    shared_live = state.data.get("candidate_news_storage") == "shared-v1" and not (settings.dry_run or settings.test_mode)
+    if shared_live:
+        from .candidate_news_checkpoint import verify_monitor_run
+        from .config import ROOT
+
+        verify_monitor_run(ROOT, settings)
     own_session = session is None
     session = session or aiohttp.ClientSession(headers={"User-Agent": BOT_UA})
     try:
@@ -348,6 +355,7 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                   webhook=WebhookClient(session, dry_run=settings.dry_run), x=XClient(fetcher, settings),
                   code_sources=CodeSources(fetcher, reddit=reddit), overrides=overrides,
                   now=int(time.time()), reddit=reddit, candidate_deadline=started + 600)
+        ctx.webhook.strict_posts = shared_live
         ephemeral = settings.dry_run or settings.test_mode
         features: set[str] = set()
         try:
@@ -381,7 +389,10 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                 if settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1":
                     from .candidate_news_runner import run_candidate_news
 
-                    await _safe_step(ctx, "candidate news", run_candidate_news(ctx))
+                    if shared_live and ctx.webhook.unconfirmed_post:
+                        ctx.warnings.append("Candidate news: shared run held after unconfirmed ordinary POST")
+                    else:
+                        await _safe_step(ctx, "candidate news", run_candidate_news(ctx))
             elif ctx.active and not settings.news_enabled:
                 # One control-marker write on disabling, no discovery or per-tick news churn.
                 news_map = state.data.get("news")
@@ -405,6 +416,10 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
             log.exception("unexpected failure during run_once orchestration")
             ctx.errors.append(f"orchestration failed: {_summary_text(exc)}")
         finally:
+            # A shared run's durable hold must survive any warning, including
+            # ambiguous ordinary-feature outcomes; a success exit releases it.
+            if shared_live and (ctx.warnings or ctx.webhook.unconfirmed_post):
+                ctx.errors.append("Shared monitor run held: inspect warnings and delivery evidence before resuming")
             if ctx.active and features and not ctx.errors and not ephemeral:
                 state.heartbeat(settings.instance_name, settings.heartbeat_min, ctx.now)
             state.prune(ctx.now)
@@ -454,6 +469,9 @@ def write_summary(ctx: Ctx) -> None:
                      "and their copies are never edited and the state file is not saved. "
                      "Delete the test cards afterwards.")
     lines += [f"- {r}" for r in ctx.report] or ["- No report messages recorded; this alone does not establish source health or absence of eligible items."]
+    for advisory in getattr(ctx, "candidate_capacity_advisories", []):
+        lines.append(f"- ⚠️ {advisory}")
+        print(f"::warning::{_annotation_text(advisory)}")
     for w in ctx.warnings:
         lines.append(f"- ⚠️ {w}")
         print(f"::warning::{_annotation_text(w)}")

@@ -11,14 +11,45 @@ import asyncio
 import hashlib
 import json
 import os
+import re
+import subprocess
 import time
-from datetime import UTC, datetime
 
 from . import candidate_news_delivery as delivery
-from .candidate_news_checkpoint import IsolatedGitLedger, reconcile_checkpointed
+from .candidate_news_checkpoint import (
+    ExperimentalCandidateSourceAddition,
+    ExperimentalSharedHoldRelease,
+    ExperimentalSharedMigration,
+    ExperimentalSharedRollback,
+    IsolatedGitLedger,
+    ledger_for_checkout,
+    reconcile_checkpointed,
+)
 from .candidate_news_delivery import SOURCES, DeliveryHold, _validate, destination
 from .candidate_news_runner import MAX_PAGES_PER_SOURCE_RUN, authoritative_branch
 from .config import ROOT, load_settings
+
+# Exact monitor protocol, allowing only action SHA/version and Python pin updates.
+# In particular, this rejects a sync that copied the runtime but could not update
+# the workflow because the production token lacked workflow-write permission.
+SHARED_MONITOR_PROTOCOL_SHA256 = "03e7f6a5b81260b2d647593d94e3191459960d5e4ee29410696dc8661a694d58"
+
+
+def _shared_monitor_protocol(text):
+    text = re.sub(r"(?m)^([ \t]*uses:\s*\S+@)[0-9a-f]{40}[^\n]*$", r"\1<sha>", text)
+    text = re.sub(r"(?m)^([ \t]*python-version:\s*['\"])[0-9.]+(['\"])[^\n]*$", r"\1<python>\2", text)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _shared_monitor_ready(root):
+    """Require the committed monitor workflow that knows how to persist shared state."""
+    try:
+        result = subprocess.run(["git", "show", "HEAD:.github/workflows/monitor.yml"], cwd=root,
+                                stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=False)
+        return (result.returncode == 0
+                and _shared_monitor_protocol(result.stdout.decode("utf-8")) == SHARED_MONITOR_PROTOCOL_SHA256)
+    except (OSError, UnicodeError, subprocess.SubprocessError):
+        return False
 
 
 def inspect_record(ledger, source, route):
@@ -28,7 +59,7 @@ def inspect_record(ledger, source, route):
     record = ledger.data.get("candidate_news", {}).get(source)
     if record is None:
         raise DeliveryHold("candidate record unavailable")
-    record = _validate(record, source, route)
+    record = _validate(record, source, route, max_ids=getattr(ledger, "max_ids", None))
     partial = record["partial"]
     result = {"source": source, "pending": len(record["pending"]), "posted": len(record["posted"]),
               "partial": partial is not None}
@@ -60,14 +91,13 @@ async def preview_record(ledger, settings, source, route, fetcher, *, as_of):
         raise DeliveryHold("invalid observation time")
     prior = ledger.data["candidate_news"][source]
     rows = await delivery.discover(fetcher, source)
-    state = delivery.ingest(source, route, prior, rows)
+    state = delivery.ingest(source, route, prior, rows, max_ids=getattr(ledger, "max_ids", None))
     result = {"source": source, "pending": len(state["pending"]), "posted": len(state["posted"]),
               "sends": 0, "checkpoints": 0}
     if not state["pending"]:
         return result
     row = state["pending"][0]
-    today = datetime.fromtimestamp(as_of, UTC).date().isoformat()
-    if (source == "endfield" and row["ts"] > as_of) or (source != "endfield" and row["date"] > today):
+    if delivery.future_dated(source, row, as_of):
         raise DeliveryHold("future-dated article held")
     pages, files = await delivery.render_candidate_animated(fetcher, settings, source, row)
     if not pages:
@@ -88,13 +118,56 @@ async def run_from_environment():
     settings = load_settings()
     source = os.environ.get("RECOVERY_SOURCE", "")
     mode = os.environ.get("RECOVERY_MODE", "")
-    if mode not in ("inspect", "preview", "resolve", "initialize") or (mode != "initialize" and source not in SOURCES):
+    global_modes = ("initialize", "migrate", "rollback", "release-monitor-hold")
+    if mode not in ("inspect", "preview", "resolve", "add-source", *global_modes) or (mode not in global_modes and source not in SOURCES):
         raise DeliveryHold("invalid recovery request")
     branch = authoritative_branch(settings, ROOT)
     if branch is None:
         raise DeliveryHold("authority unavailable")
-    ledger = IsolatedGitLedger(ROOT, branch)
+    if mode == "release-monitor-hold":
+        if (os.environ.get("RECOVERY_WRITERS_PAUSED") != "true"
+                or os.environ.get("RECOVERY_EVIDENCE_VERIFIED") != "true"
+                or os.environ.get("RECOVERY_INIT_CONFIRM") != "RELEASE_SHARED_MONITOR_HOLD"
+                or not _shared_monitor_ready(ROOT)):
+            raise DeliveryHold("hold release attestations or compatible monitor unavailable")
+        release = ExperimentalSharedHoldRelease(ROOT, branch)
+        if not await release.release(os.environ.get("RECOVERY_SIGNATURE", ""),
+                                     os.environ.get("RECOVERY_ARTICLE_ID", ""),
+                                     writers_paused=True, evidence_verified=True):
+            raise DeliveryHold("hold release not confirmed; inspect remote before retry")
+        print("Reviewed hold released without Discord sends. Keep writers paused until the remote is verified.")
+        return
+    if mode in ("migrate", "rollback", "add-source"):
+        expected = os.environ.get("RECOVERY_SIGNATURE", "")
+        confirmation = {"migrate": "MIGRATE_SHARED_STATE", "rollback": "ROLLBACK_SHARED_STATE",
+                        "add-source": "ADD_CANDIDATE_SOURCE"}[mode]
+        if (os.environ.get("RECOVERY_WRITERS_PAUSED") != "true"
+                or os.environ.get("RECOVERY_EVIDENCE_VERIFIED") != "true"
+                or os.environ.get("RECOVERY_INIT_CONFIRM") != confirmation
+                or not re.fullmatch(r"(?:[a-f0-9]{40}|[a-f0-9]{64})", expected)
+                or not _shared_monitor_ready(ROOT)):
+            raise DeliveryHold("transition attestations, exact head or compatible monitor unavailable")
+        targets = {candidate: destination(settings, candidate) for candidate in sorted(SOURCES)}
+        if any(target is None for target in targets.values()) or len({target[1] for target in targets.values()}) != len(SOURCES):
+            raise DeliveryHold("distinct dedicated destinations required")
+        routes = {candidate: target[1] for candidate, target in targets.items()}
+        if mode == "add-source":
+            storage = os.environ.get("RECOVERY_ARTICLE_ID", "")
+            if storage not in ("shared", "separate"):
+                raise DeliveryHold("explicit existing storage mode required")
+            transition = ExperimentalCandidateSourceAddition(ROOT, branch)
+            ok = await transition.add_source(routes, source, storage=storage, expected_head=expected,
+                                             writers_paused=True, evidence_verified=True)
+        else:
+            transition = ExperimentalSharedMigration(ROOT, branch) if mode == "migrate" else ExperimentalSharedRollback(ROOT, branch)
+            operation = transition.migrate if mode == "migrate" else transition.rollback
+            ok = await operation(routes, expected_head=expected, writers_paused=True)
+        if not ok:
+            raise DeliveryHold("transition not confirmed; inspect remote before retry")
+        print("State transition checkpointed without Discord sends. Keep writers paused and verify the remote before resuming.")
+        return
     if mode == "initialize":
+        ledger = IsolatedGitLedger(ROOT, branch)
         if (os.environ.get("RECOVERY_WRITERS_PAUSED") != "true"
                 or os.environ.get("RECOVERY_INIT_CONFIRM") != "FIRST_INSTALL_BACKFILL"):
             raise DeliveryHold("first-install attestations required")
@@ -110,6 +183,7 @@ async def run_from_environment():
     if target is None:
         raise DeliveryHold("dedicated destination unavailable")
     route = target[1]
+    ledger = ledger_for_checkout(ROOT, branch, isolated_cls=IsolatedGitLedger)
     if not await ledger.open():
         raise DeliveryHold("authoritative ledger unavailable")
     try:

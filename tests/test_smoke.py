@@ -7565,6 +7565,90 @@ def test_news_cleanup_bounded_safe_floor_and_partial_protection():
     assert not old["records"] and old["floor"] == now - 31 * 86400
 
 
+def test_manual_nov29_hoyolab_records_survive_shared_conversion_and_do_not_repost():
+    """IDs/timestamps from manual runs 7709/7710; message IDs and signatures are synthetic.
+
+    These are replay fixtures, not a live Discord or publisher integration test.
+    The last article is rechecked only one second after the observed delivery;
+    later editorial recheck behavior is covered separately.
+    """
+    from unittest.mock import patch
+
+    from gamexpress.candidate_news_checkpoint import _pack_shared_state, prepare_separate_state, prepare_shared_state
+    from gamexpress.runner import run_news
+
+    observed = {
+        "genshin": [("47597059", 1795924802, 1795925620, 2)],
+        "starrail": [("47597060", 1795924805, 1795925620, 2)],
+        "zzz": [("47597058", 1795924802, 1795925620, 2), ("47597306", 1795926605, 1795927249, 0)],
+    }
+    main = {"schema": 1, "news": {}}
+    for game, entries in observed.items():
+        main["news"][game] = {
+            "floor": 1794362701, "paused": False,
+            "records": {aid: {"status": "posted", "ts": ts, "messages": [str(9100000 + index)]}
+                        for index, (aid, ts, _, _) in enumerate(entries)},
+            "rechecks": {aid: [delivered_at, stage, "a" * 16] for aid, _, delivered_at, stage in entries},
+        }
+    routes = {"nte": "a" * 16, "endfield": "b" * 16, "silverpalace": "c" * 16}
+    candidates = {source: {"version": 1, "source": source, "route": route, "pending": [],
+                           "posted": {}, "partial": None} for source, route in routes.items()}
+    candidates["silverpalace"]["posted"] = {
+        str(i): {"messages": [str(100000 + i)], "signature": f"{i:064x}"} for i in range(1, 251)}
+    ledger = {"schema": 1, "candidate_news": candidates}
+    shared = _pack_shared_state(prepare_shared_state(json.dumps(main), json.dumps(ledger), routes))
+    assert shared["candidate_news"]["silverpalace"]["version"] == 2
+    rolled_back, restored = prepare_separate_state(json.dumps(shared), routes)
+    assert restored == ledger and rolled_back["news"] == main["news"]
+
+    async def listing(_fetcher, game, _since):
+        return [{"id": aid, "ts": ts} for aid, ts, _, _ in observed[game.key]]
+
+    for format_name, state in (("shared", shared), ("rolled-back", rolled_back)):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            path.write_text(json.dumps(state))
+            ctx = make_ctx(path, now=1795927250, NEWS_ENABLED="1", NEWS_GAMES="genshin,starrail,zzz",
+                           DISCORD_WEBHOOK_NEWS_GENSHIN=HOOK, DISCORD_WEBHOOK_NEWS_STARRAIL=HOOK,
+                           DISCORD_WEBHOOK_NEWS_ZZZ=HOOK)
+            ctx.games = [GAMES[game] for game in observed]
+            with (patch.object(hoyolab, "discover_news", side_effect=listing) as discovery,
+                  patch.object(hoyolab, "news_article") as article):
+                asyncio.run(run_news(ctx))
+            assert discovery.await_count == 3, format_name
+            assert article.await_count == 0, format_name
+            assert ctx.webhook.sent == [] and not ctx.warnings, (format_name, ctx.warnings)
+            for game, entries in observed.items():
+                assert ctx.state.news_record(game)["records"] == main["news"][game]["records"]
+                assert len(entries) == sum(1 for aid, *_ in entries if aid in ctx.state.news_record(game)["records"])
+            assert all("attempted=0, delivered=0" in line for line in ctx.report if "discovered=" in line)
+            assert sum("discovered=" in line for line in ctx.report) == 3
+
+            # A genuinely unseen synthetic row must still be delivered once, then
+            # stay deduplicated after the same state is reloaded from disk.
+            new_id, new_ts = "99999999", 1795927248
+            async def listing_with_new(_fetcher, game, since, *, _id=new_id, _ts=new_ts):
+                rows = await listing(_fetcher, game, since)
+                return rows + ([{"id": _id, "ts": _ts}] if game.key == "genshin" else [])
+            item = news_item(ident=new_id, ts=new_ts, title="Synthetic future article")
+            with (patch.object(hoyolab, "discover_news", side_effect=listing_with_new),
+                  patch.object(hoyolab, "news_article", return_value=item) as article):
+                asyncio.run(run_news(ctx))
+                assert article.await_count == 1 and not ctx.warnings, (format_name, ctx.warnings)
+                assert len(ctx.webhook.sent) == 1 and ctx.webhook.sent[0]["method"] == "POST"
+                assert ctx.state.news_record("genshin")["records"][new_id]["status"] == "posted"
+                assert all(ctx.state.news_record(game)["records"][aid]["status"] == "posted"
+                           for game, entries in observed.items() for aid, *_ in entries)
+                ctx.state.save()
+                resumed = make_ctx(path, now=1795927251, NEWS_ENABLED="1", NEWS_GAMES="genshin,starrail,zzz",
+                                   DISCORD_WEBHOOK_NEWS_GENSHIN=HOOK, DISCORD_WEBHOOK_NEWS_STARRAIL=HOOK,
+                                   DISCORD_WEBHOOK_NEWS_ZZZ=HOOK)
+                resumed.games = [GAMES[game] for game in observed]
+                asyncio.run(run_news(resumed))
+                assert not resumed.webhook.sent and not resumed.warnings
+                assert article.await_count == 1
+
+
 def test_news_peer_merge_deduplicates_completed_and_partial_progress():
     peer = State(Path("unused-peer"))
     rec = peer.news_record("genshin")
@@ -17900,6 +17984,14 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         (prod_root / "state" / "candidate_news.json").unlink()
         sync_mod.sync_tree(ROOT, prod_root, include_workflows=True)
         assert not (prod_root / "state" / "candidate_news.json").exists()
+        # After a shared-state transition, sync must preserve the combined file
+        # and must not recreate the retired candidate ledger.
+        shared_payload = b'{"schema":1,"candidate_news_storage":"shared-v1","candidate_news":{"synthetic":"keep"}}\n'
+        (prod_root / "state" / "state.json").write_bytes(shared_payload)
+        sync_mod.sync_tree(ROOT, prod_root, include_workflows=True)
+        assert (prod_root / "state" / "state.json").read_bytes() == shared_payload
+        assert not (prod_root / "state" / "candidate_news.json").exists()
+        (prod_root / "state" / "state.json").write_bytes(live_state_payload)
         (prod_root / "state" / "candidate_news.json").write_bytes(candidate_state_payload)
 
         # Monotonic workflow pin guard: newer prod Dependabot / python_version_bump pins
@@ -25155,7 +25247,7 @@ def test_live_persistence_summary_reports_observed_outcomes():
         bindir = root / 'bin'
         bindir.mkdir()
         git = bindir / 'git'
-        git.write_text('#!/bin/sh\ncase "$1 $2" in\n'
+        git.write_text('#!/bin/sh\nprintf "git\\n" >> "$RUN_LOG"\ncase "$1 $2" in\n'
                        '  "add state/state.json") [ "$MODE" != state_add_failed ] && exit 0; exit 1 ;;\n'
                        '  "add -f") [ "$MODE" != seed_add_failed ] && exit 0; exit 1 ;;\n'
                        '  "diff --cached") [ "$MODE" = unchanged ] && exit 0; exit 1 ;;\n'
@@ -25165,9 +25257,14 @@ def test_live_persistence_summary_reports_observed_outcomes():
         sleep = bindir / 'sleep'
         sleep.write_text('#!/bin/sh\nexit 0\n')
         sleep.chmod(0o755)
-        output, report = root / 'output', root / 'summary'
+        python = bindir / 'python'
+        python.write_text('#!/bin/sh\nprintf "python %s\\n" "$*" >> "$RUN_LOG"\n'
+                          '[ "$MODE" != shared_failure ] || exit 1\nprintf "result=pushed\\n"\n')
+        python.chmod(0o755)
+        output, report, run_log = root / 'output', root / 'summary', root / 'run-log'
         env = {**os.environ, 'PATH': str(bindir) + ':' + os.environ['PATH'],
-               'GITHUB_OUTPUT': str(output), 'GITHUB_STEP_SUMMARY': str(report), 'GITHUB_REF_NAME': 'main'}
+               'GITHUB_OUTPUT': str(output), 'GITHUB_STEP_SUMMARY': str(report), 'GITHUB_REF_NAME': 'main',
+               'SHARED_STORAGE_MODE': 'separate', 'RUN_LOG': str(run_log)}
         cases = [('unchanged', 0, 'unchanged', 'no staged changes observed'),
                  ('pushed', 0, 'pushed', 'committed and pushed'),
                  ('failed', 1, '', 'failed — inspect'),
@@ -25184,6 +25281,20 @@ def test_live_persistence_summary_reports_observed_outcomes():
             env.update(PERSIST_OUTCOME='success' if exit_code == 0 else 'failure', PERSIST_RESULT=observed)
             subprocess.run(['bash', '-e', '-c', summary], env=env, check=True)
             assert expected_text in report.read_text()
+        for mode, exit_code in (('shared_success', 0), ('shared_failure', 1)):
+            output.write_text('')
+            run_log.write_text('')
+            env.update(MODE=mode, SHARED_STORAGE_MODE='shared')
+            result = subprocess.run(['bash', '-e', '-c', persist], env=env, capture_output=True, check=False)
+            assert result.returncode == exit_code
+            assert run_log.read_text() == 'python -m gamexpress.candidate_news_checkpoint publish\n'
+            assert output.read_text().strip() == ('result=pushed' if exit_code == 0 else '')
+        output.write_text('')
+        run_log.write_text('')
+        env.update(MODE='unknown', SHARED_STORAGE_MODE='')
+        result = subprocess.run(['bash', '-e', '-c', persist], env=env, capture_output=True, check=False)
+        assert result.returncode == 1 and not run_log.read_text()
+        assert b'storage mode not confirmed' in result.stdout
         for outcome in ('skipped', 'cancelled', ''):
             report.write_text('')
             env.update(PERSIST_OUTCOME=outcome, PERSIST_RESULT='')
@@ -25194,6 +25305,53 @@ def test_live_persistence_summary_reports_observed_outcomes():
         assert result.returncode == 0
         assert b'Could not append repository persistence summary' in result.stderr
         assert b'::error::' not in result.stdout and b'::warning::' not in result.stdout
+
+
+def test_shared_state_failure_evidence_is_bounded_and_never_blindly_restored():
+    import os
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    import yaml
+
+    workflow = yaml.load(Path('.github/workflows/monitor.yml').read_text(), Loader=yaml.BaseLoader)
+    steps = workflow['jobs']['monitor']['steps']
+    capture = next(s for s in steps if s.get('name') == 'Preserve held shared-state evidence')
+    upload = next(s for s in steps if s.get('name') == 'Upload held shared-state evidence')
+    for step in (capture, upload):
+        assert "steps.state_mode.outputs.mode == 'shared'" in step['if']
+        assert "steps.persist_state.outcome == 'failure'" in step['if']
+        assert "inputs.mode == 'live'" in step['if']
+    assert upload['uses'].startswith('actions/upload-artifact@')
+    assert upload['with']['retention-days'] == '7'
+    assert upload['with']['if-no-files-found'] == 'error'
+    assert upload['with']['path'] == '${{ runner.temp }}/shared-state-held/'
+    assert 'restore' not in capture['run'].lower().replace('restoration', '')
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / 'state').mkdir()
+        (root / 'config').mkdir()
+        (root / 'bin').mkdir()
+        (root / 'state/state.json').write_text('{"synthetic":"state"}')
+        (root / 'config/program_announcements.json').write_text('{"synthetic":"seed"}')
+        git = root / 'bin/git'
+        git.write_text('#!/bin/sh\nprintf "synthetic-base-head\\n"\n')
+        git.chmod(0o755)
+        env = {**os.environ, 'PATH': str(root / 'bin') + ':' + os.environ['PATH'],
+               'RUNNER_TEMP': str(root), 'GITHUB_REF': 'refs/heads/test'}
+        result = subprocess.run(['bash', '-e', '-c', capture['run']], cwd=root, env=env, capture_output=True)
+        assert result.returncode == 0
+        folder = root / 'shared-state-held'
+        assert (folder / 'state.json').read_text() == '{"synthetic":"state"}'
+        assert (folder / 'program_announcements.json').read_text() == '{"synthetic":"seed"}'
+        assert (folder / 'base-head.txt').read_text().strip() == 'synthetic-base-head'
+        assert (folder / 'base-ref.txt').read_text().strip() == 'refs/heads/test'
+        assert b'inspect remote and Discord' in result.stdout
+        (root / 'state/state.json').unlink()
+        (root / 'state/state.json').symlink_to(root / 'config/program_announcements.json')
+        result = subprocess.run(['bash', '-e', '-c', capture['run']], cwd=root, env=env, capture_output=True)
+        assert result.returncode != 0 and b'unsafe to capture' in result.stdout
 
 
 def test_wuwa_labelled_maintenance_time_range_cross_day_dual_tz_and_subsystem_maint_filter():
@@ -26103,6 +26261,72 @@ def test_reveal_distinct_timestamps_in_same_run_and_ambiguous_hold():
         assert sender.await_args_list[0].args[1]["allowed_mentions"] == {"parse": [], "roles": [role]}
         assert sender.await_args_list[1].args[1]["allowed_mentions"] == {"parse": []}
         assert ctx.state.news_record("wuwa")["records"]["3"]["ambiguous"] is True
+
+
+def test_shared_blocked_news_post_is_not_marked_ambiguous_or_reveal_delivered():
+    from unittest.mock import patch
+
+    from gamexpress.discord import WebhookClient
+    from gamexpress.runner import run_news
+    from gamexpress.sources import kuro
+
+    class Response:
+        def __init__(self, status, body):
+            self.status, self.body = status, body
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return None
+        async def text(self): return self.body
+
+    class Session:
+        def __init__(self, status, body):
+            self.status, self.body, self.calls = status, body, []
+        def request(self, *args, **kwargs):
+            self.calls.append((args, kwargs))
+            return Response(self.status, self.body)
+
+    role = "987654321098765432"
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = make_ctx(path, NEWS_ENABLED="1", NEWS_GAMES="wuwa", NEWS_REVEAL_PING="1", PING_NEWS_REVEAL=role,
+                       DISCORD_WEBHOOK_NEWS_WUWA="https://discord.com/api/webhooks/100000000000000099/ww_tok")
+        reveal_ping_games(ctx, "wuwa")
+        ctx.now = 1793240000
+        with patch.object(kuro, "discover_news", return_value=[]):
+            asyncio.run(run_news(ctx))
+        ctx.now += 600
+        rows = [{"id": "1", "ts": ctx.now - 301}, {"id": "2", "ts": ctx.now - 1}]
+        def article(_f, _g, row):
+            name = "Stella" if row["id"] == "1" else "Vespera"
+            return Item("kuro", "wuwa", row["id"], "https://example.org/" + row["id"],
+                        "Resonator Reveal | " + name, "Quote", row["ts"],
+                        article_blocks=[{"kind": "text", "text": "Quote"}])
+        failed = Session(500, "unknown")
+        ctx.webhook = WebhookClient(failed)
+        ctx.webhook.strict_posts = True
+        with (patch.object(kuro, "discover_news", return_value=rows),
+              patch.object(kuro, "news_article", side_effect=article),
+              patch("gamexpress.media.news_media_available", return_value=True)):
+            asyncio.run(run_news(ctx))
+            record = ctx.state.news_record("wuwa")
+            assert len(failed.calls) == 1 and ctx.webhook.unconfirmed_post
+            assert record["records"]["1"]["ambiguous"] is True
+            assert "2" not in record["records"] and "vespera" not in record.get("reveal_chars", {})
+            saved = State.load(path).news_record("wuwa")
+            assert "2" not in saved["records"] and "vespera" not in saved.get("reveal_chars", {})
+            # Simulate attended confirmation of the first delivery; the blocked
+            # second article remains eligible and can be sent on a fresh run.
+            record["records"]["1"].update(status="posted", messages=["123"])
+            record["records"]["1"].pop("ambiguous")
+            ctx.state.save()
+            delivered = Session(200, '{"id":"456"}')
+            ctx.webhook = WebhookClient(delivered)
+            ctx.webhook.strict_posts = True
+            ctx.now += 1
+            asyncio.run(run_news(ctx))
+            assert len(delivered.calls) == 1
+            assert record["records"]["2"]["status"] == "posted"
+            assert record["records"]["2"]["messages"] == ["456"]
+            assert "vespera" in record["reveal_chars"]
 
 
 def test_reveal_ping_near_limit_reflows_without_losing_article():

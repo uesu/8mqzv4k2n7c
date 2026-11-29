@@ -11,16 +11,51 @@ import copy
 import hashlib
 import json
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from types import ModuleType
 from urllib.parse import parse_qsl, urlsplit
 
 from .cards import validate_payload
 from .discord import webhook_fingerprint
-from .sources import nte_candidate, silverpalace
+from .sources import endfield, nte_candidate, silverpalace
 from .state import stable_hash
 
-SOURCES = frozenset(("nte", "endfield", "silverpalace"))
+
+@dataclass(frozen=True)
+class CandidateSource:
+    """Reviewed adapter and row contract, not a configuration-only enrollment."""
+
+    name: str
+    short: str
+    module: ModuleType
+    time_field: str
+    snapshot_needs_game: bool = False
+    valid_url: Callable[[str, str], bool] | None = None
+    remove_duplicate_cover: bool = False
+
+
+def _valid_nte_url(url, cid):
+    prefix = "https://nte.perfectworld.com"
+    if not isinstance(url, str) or not url.startswith(prefix + "/"):
+        return False
+    match = nte_candidate._PATH.fullmatch(url[len(prefix):])
+    return bool(match and match.group(1) == cid)
+
+
+# A new entry also requires a reviewed source adapter and an attended schema/route
+# transition. Do not infer a baseline or silently add a missing ledger record.
+CANDIDATE_SOURCES = {
+    "nte": CandidateSource("Neverness to Everness", "NTE", nte_candidate, "date", valid_url=_valid_nte_url),
+    "endfield": CandidateSource("Arknights: Endfield", "Endfield", endfield, "ts", snapshot_needs_game=True),
+    "silverpalace": CandidateSource("Silver Palace", "Silver Palace", silverpalace, "date", remove_duplicate_cover=True),
+}
+SOURCES = frozenset(CANDIDATE_SOURCES)
+# Separate v1 remains compatible with the currently deployed reader. Shared
+# storage may retain more evidence, but remains bounded by archive/file limits.
 MAX_IDS = 10000
+MAX_SHARED_IDS = 50000
 MAX_CANDIDATE_PAGES = 120
 _ID = re.compile(r"[0-9]{1,32}\Z")
 _HASH = re.compile(r"[a-f0-9]{16}\Z")
@@ -53,10 +88,11 @@ def destination(settings, source):
 
 
 def _row(source, raw):
-    if not isinstance(raw, dict):
+    spec = CANDIDATE_SOURCES.get(source)
+    if spec is None or not isinstance(raw, dict):
         raise DeliveryHold("invalid listing row")
-    expected = {"id", "title", "ts"} if source == "endfield" else {"id", "title", "date"}
-    if source == "nte":
+    expected = {"id", "title", spec.time_field}
+    if spec.valid_url is not None:
         expected.add("url")
     if set(raw) != expected:
         raise DeliveryHold("invalid listing row fields")
@@ -64,27 +100,36 @@ def _row(source, raw):
     if (not isinstance(cid, str) or not _ID.fullmatch(cid) or not isinstance(title, str)
             or not title.strip() or len(title) > 512):
         raise DeliveryHold("invalid listing identity")
-    if source == "endfield":
+    if spec.time_field == "ts":
         if type(raw["ts"]) is not int or not 0 < raw["ts"] <= 253402300799:
             raise DeliveryHold("invalid publication time")
-    elif not silverpalace._valid_date(raw["date"]):
+    elif spec.time_field != "date" or not silverpalace._valid_date(raw["date"]):
         raise DeliveryHold("invalid displayed day")
-    if source == "nte":
-        url = raw["url"]
-        prefix = "https://nte.perfectworld.com"
-        if not isinstance(url, str) or not url.startswith(prefix + "/"):
-            raise DeliveryHold("invalid NTE article URL")
-        match = nte_candidate._PATH.fullmatch(url[len(prefix):])
-        if not match or match.group(1) != cid:
-            raise DeliveryHold("invalid NTE article path")
+    if spec.valid_url is not None and not spec.valid_url(raw["url"], cid):
+        raise DeliveryHold("invalid official article URL")
     return copy.deepcopy(raw)
 
 
 def _order(source, row):
-    return (row["ts"] if source == "endfield" else row["date"], int(row["id"]), row["id"])
+    return (row[CANDIDATE_SOURCES[source].time_field], int(row["id"]), row["id"])
 
 
-def _validate(state, source, route):
+def future_dated(source, row, as_of):
+    """Use the registered publication precision for delivery and preview."""
+    spec = CANDIDATE_SOURCES.get(source)
+    if (spec is None or type(as_of) is not int or not 0 < as_of <= 253402300799):
+        raise DeliveryHold("valid source and observation time required")
+    row = _row(source, row)
+    if spec.time_field == "ts":
+        return row["ts"] > as_of
+    return row["date"] > datetime.fromtimestamp(as_of, UTC).date().isoformat()
+
+
+def _validate(state, source, route, *, max_ids=None):
+    if max_ids is None:
+        max_ids = MAX_IDS
+    if type(max_ids) is not int or not 1 <= max_ids <= MAX_SHARED_IDS:
+        raise DeliveryHold("invalid ledger capacity")
     if (source not in SOURCES or not isinstance(route, str) or not _HASH.fullmatch(route)
             or not isinstance(state, dict) or set(state) != {"version", "source", "route", "pending", "posted", "partial"}
             or type(state["version"]) is not int or state["version"] != 1
@@ -94,13 +139,20 @@ def _validate(state, source, route):
     rows = [_row(source, row) for row in state["pending"]]
     pending_ids = [row["id"] for row in rows]
     posted = state["posted"]
-    if (len(rows) + len(posted) > MAX_IDS or len(set(pending_ids)) != len(rows)
+    if (len(rows) + len(posted) > max_ids or len(set(pending_ids)) != len(rows)
             or set(pending_ids) & set(posted)):
         raise DeliveryHold("duplicate or excessive IDs")
     for cid, rec in posted.items():
-        if (not isinstance(cid, str) or not _ID.fullmatch(cid) or not isinstance(rec, dict)
-                or set(rec) != {"messages", "signature"} or not isinstance(rec["signature"], str) or not _SIGNATURE.fullmatch(rec["signature"])
-                or not isinstance(rec["messages"], list) or not rec["messages"]
+        if not isinstance(cid, str) or not _ID.fullmatch(cid) or not isinstance(rec, dict):
+            raise DeliveryHold("invalid posted record")
+        # Older completions may discard their signature, but retain exact article
+        # and Discord message IDs (including reconciliation's duplicate check).
+        compacted = (max_ids == MAX_SHARED_IDS and set(rec) == {"compacted", "messages"}
+                     and rec["compacted"] is True)
+        if (not compacted and (set(rec) != {"messages", "signature"}
+                              or not isinstance(rec["signature"], str) or not _SIGNATURE.fullmatch(rec["signature"]))):
+            raise DeliveryHold("invalid posted record")
+        if (not isinstance(rec["messages"], list) or not rec["messages"]
                 or any(not isinstance(mid, str) or not _ID.fullmatch(mid) for mid in rec["messages"])
                 or len(set(rec["messages"])) != len(rec["messages"])):
             raise DeliveryHold("invalid posted record")
@@ -122,23 +174,29 @@ def _validate(state, source, route):
     return copy.deepcopy(state)
 
 
-def ingest(source, route, current, snapshot):
+def ingest(source, route, current, snapshot, *, max_ids=None):
     """Queue a verified complete snapshot; preserve all posted IDs and incomplete pages."""
+    if max_ids is None:
+        max_ids = MAX_IDS
+    if type(max_ids) is not int or not 1 <= max_ids <= MAX_SHARED_IDS:
+        raise DeliveryHold("invalid ledger capacity")
     if source not in SOURCES or not isinstance(route, str) or not _HASH.fullmatch(route):
         raise DeliveryHold("invalid route")
-    if not isinstance(snapshot, list) or not snapshot or len(snapshot) > MAX_IDS:
+    if not isinstance(snapshot, list) or not snapshot or len(snapshot) > max_ids:
         raise DeliveryHold("complete snapshot required")
     rows = [_row(source, value) for value in snapshot]
     ids = [row["id"] for row in rows]
     if len(ids) != len(set(ids)):
         raise DeliveryHold("duplicate snapshot IDs")
     if current is None:
+        if len(rows) > max_ids:
+            raise DeliveryHold("ID capacity exceeded")
         return {"version": 1, "source": source, "route": route, "pending": sorted(rows, key=lambda r: _order(source, r)),
                 "posted": {}, "partial": None}
-    state = _validate(current, source, route)
+    state = _validate(current, source, route, max_ids=max_ids)
     known = set(state["posted"]) | {row["id"] for row in state["pending"]}
     state["pending"].extend(row for row in rows if row["id"] not in known)
-    if len(state["pending"]) + len(state["posted"]) > MAX_IDS:
+    if len(state["pending"]) + len(state["posted"]) > max_ids:
         raise DeliveryHold("ID capacity exceeded")
     # An already-started multi-page article must finish before newly discovered backdated rows.
     prefix = state["pending"][:1] if state["partial"] else []
@@ -147,7 +205,7 @@ def ingest(source, route, current, snapshot):
     return state
 
 
-def reconcile_inflight(state, source, route, *, article_id, page, signature, resolution, message_id=None):
+def reconcile_inflight(state, source, route, *, article_id, page, signature, resolution, message_id=None, max_ids=None):
     """Create a reviewed correction for one ambiguous page; never send or persist it.
 
     An operator must pause every writer, independently inspect the destination, and
@@ -156,7 +214,7 @@ def reconcile_inflight(state, source, route, *, article_id, page, signature, res
     non-delivery, never merely for an unknown result. The exact article, page, route
     and payload signature must match the held record, preventing stale corrections.
     """
-    corrected = _validate(state, source, route)
+    corrected = _validate(state, source, route, max_ids=max_ids)
     partial = corrected["partial"]
     if (not partial or not partial["inflight"] or article_id != partial["id"]
             or type(page) is not int or page != len(partial["messages"]) + 1
@@ -171,18 +229,18 @@ def reconcile_inflight(state, source, route, *, article_id, page, signature, res
     elif resolution != "absent" or message_id is not None:
         raise DeliveryHold("invalid reconciliation resolution")
     partial["inflight"] = False
-    return _validate(corrected, source, route)
+    return _validate(corrected, source, route, max_ids=max_ids)
 
 
 async def deliver_oldest(state, source, route, *, as_of, checkpoint, render, send, max_pages=120,
-                         can_start_page=None):
+                         can_start_page=None, max_ids=None, reserve_ack=None):
     """Deliver at most one article, persisting intent BEFORE each one-shot POST.
 
     A restart with `inflight` is held for human reconciliation. A payload signature
     mismatch also holds. Each successful message ID is checkpointed before continuing.
     The checkpoint and sender must be supplied by the integration.
     """
-    state = _validate(state, source, route)
+    state = _validate(state, source, route, max_ids=max_ids)
     if not state["pending"]:
         return state
     if state["partial"] and state["partial"]["inflight"]:
@@ -194,8 +252,7 @@ async def deliver_oldest(state, source, route, *, as_of, checkpoint, render, sen
     row = state["pending"][0]
     # Day-only feeds have no publisher time zone. UTC calendar-day gating is
     # deliberately conservative; it does not invent an instant for the card.
-    today = datetime.fromtimestamp(as_of, UTC).date().isoformat()
-    if (source == "endfield" and row["ts"] > as_of) or (source != "endfield" and row["date"] > today):
+    if future_dated(source, row, as_of):
         raise DeliveryHold("future-dated article held")
 
     async def persist():
@@ -225,6 +282,15 @@ async def deliver_oldest(state, source, route, *, as_of, checkpoint, render, sen
         # expired. The queued article and non-inflight partial are already durable.
         if can_start_page is not None and not can_start_page():
             return state
+        if reserve_ack is not None:
+            try:
+                reserved = await reserve_ack(copy.deepcopy(state))
+            except Exception as exc:  # noqa: BLE001
+                raise DeliveryHold("acknowledgement capacity check failed; no POST") from exc
+            if reserved is not True:
+                raise DeliveryHold("acknowledgement capacity unavailable; no POST")
+            if can_start_page is not None and not can_start_page():
+                return state
         partial["inflight"] = True
         await persist()
         try:
@@ -262,41 +328,35 @@ def candidate_game(source):
     """Local news-only descriptors; do not opt games into other features."""
     from .config import Game
 
-    names = {"nte": ("Neverness to Everness", "NTE"), "endfield": ("Arknights: Endfield", "Endfield"),
-             "silverpalace": ("Silver Palace", "Silver Palace")}
-    if source not in names:
+    spec = CANDIDATE_SOURCES.get(source)
+    if spec is None:
         raise DeliveryHold("unknown candidate source")
-    name, short = names[source]
-    return Game(key=source, name=name, short=short, enabled=False, color=14922399)
+    return Game(key=source, name=spec.name, short=spec.short, enabled=False, color=14922399)
 
 
 async def discover(fetcher, source):
     """Return a complete checked listing or None; this does not persist a baseline."""
-    from .sources import endfield
-
     game = candidate_game(source)
-    if source == "nte":
-        return await nte_candidate.snapshot(fetcher)
-    if source == "endfield":
-        return await endfield.snapshot(fetcher, game)
-    return await silverpalace.snapshot(fetcher)
+    spec = CANDIDATE_SOURCES[source]
+    if spec.snapshot_needs_game:
+        return await spec.module.snapshot(fetcher, game)
+    return await spec.module.snapshot(fetcher)
 
 
 async def render_candidate(fetcher, settings, source, row):
     """Fetch official detail, apply scoped fallback, validate and preflight all media."""
     from .cards import news_payloads
     from .media import group_news_media, news_media_available
-    from .sources import endfield
     from .sources.candidate_thumbnail import with_verified_fallback
 
     row = _row(source, row)
     game = candidate_game(source)
-    source_module = {"nte": nte_candidate, "endfield": endfield, "silverpalace": silverpalace}[source]
-    item = await source_module.news_article(fetcher, game, row)
+    spec = CANDIDATE_SOURCES[source]
+    item = await spec.module.news_article(fetcher, game, row)
     if item is None or item.source != source or item.game != source or item.id != row["id"]:
         raise DeliveryHold("official article unavailable or mismatched")
-    if source == "silverpalace":
-        item = await silverpalace.without_duplicate_leading_cover(fetcher, item)
+    if spec.remove_duplicate_cover:
+        item = await spec.module.without_duplicate_leading_cover(fetcher, item)
     item = await with_verified_fallback(fetcher, item)
     # Candidate catch-up was validated with up to 120 pages; applying the existing-news
     # 12-page default would permanently hold known long historical articles. This bound

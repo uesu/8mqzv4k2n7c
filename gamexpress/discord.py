@@ -198,6 +198,8 @@ class WebhookClient:
         self.dry_run = dry_run
         self.sent: list[dict] = []   # dry-run / audit log
         self._next_slot = 0.0        # monotonic time the next request is allowed to go out
+        self.strict_posts = False  # shared-state runs retain a durable hold on uncertainty
+        self.unconfirmed_post = False
 
     async def _pace(self) -> None:
         """Space requests out WITHOUT paying for the gap after the last one.
@@ -305,6 +307,8 @@ class WebhookClient:
                         log.warning("Discord 429 — retrying in %.2fs", retry)
                         await asyncio.sleep(min(retry, 30) + 0.25)
                         continue
+                    if status >= 500 and method == "POST" and self.strict_posts:
+                        return SendResult(False, status, error="POST outcome not confirmed", ambiguous=True)
                     if status >= 500:
                         log.warning("Discord %s — retry %d", status, attempt + 1)
                         await asyncio.sleep(delay)
@@ -340,15 +344,23 @@ class WebhookClient:
         stop_on_ambiguous: bool = False,
         files: dict[str, bytes] | None = None,
     ) -> SendResult:
+        if self.strict_posts and self.unconfirmed_post:
+            # This request was blocked locally; only the earlier POST is uncertain.
+            return SendResult(False, 0, error="shared run held after unconfirmed POST", ambiguous=False)
         base, keep = _split(webhook_url)
         q = urlencode({"wait": "true", "with_components": "true", **keep})
-        return await self._request(
+        result = await self._request(
             "POST",
             f"{base}?{q}",
             payload,
-            stop_on_ambiguous=stop_on_ambiguous,
+            stop_on_ambiguous=stop_on_ambiguous or self.strict_posts,
             files=files,
         )
+        if self.strict_posts and (not result.ok or result.ambiguous or not isinstance(result.message_id, str)
+                                  or not re.fullmatch(r"[0-9]{1,32}", result.message_id)):
+            self.unconfirmed_post = True
+            return SendResult(False, result.status, error="shared POST not confirmed", ambiguous=True)
+        return result
 
     async def edit(self, webhook_url: str, message_id: str, payload: dict) -> SendResult:
         base, keep = _split(webhook_url)
