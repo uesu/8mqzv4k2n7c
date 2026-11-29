@@ -4219,7 +4219,7 @@
       "CDOF4X83H7X2": {
         "first_seen": 1793775019,
         "gate": "redeem-validated",
-        "last_seen": 1795881367,
+        "last_seen": 1795925620,
         "message_id": "1567440902862012537",
         "msg_codes": [
           "CDOF4X83H7X2",
@@ -6687,7 +6687,7 @@
       "SUNCHASER": {
         "first_seen": 1795172438,
         "gate": "redeem-validated",
-        "last_seen": 1795881367,
+        "last_seen": 1795925620,
         "message_id": "1573292006535340075",
         "msg_codes": [
           "SUNCHASER"
@@ -6778,7 +6778,7 @@
       "ZZZ34SUNBRINGER": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1795881367,
+        "last_seen": 1795925620,
         "message_id": "1573324681019138079",
         "msg_codes": [
           "ZZZ34SUNBRINGER"
@@ -6832,7 +6832,7 @@
       "ZZZHSRCOLLAB": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1795881367,
+        "last_seen": 1795925620,
         "message_id": "1573322227099766785",
         "msg_codes": [
           "ZZZHSRCOLLAB"
@@ -7293,38 +7293,24 @@
   "news": {
     "genshin": {
       "cursor": [
-        1795770006,
-        "47579095"
+        1795924802,
+        "47597059"
       ],
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47577044": [
-          1795753223,
-          2,
-          "040815d1e0b8d9af"
-        ],
         "47579095": [
           1795770042,
           2,
           "190b07b4cb188520"
+        ],
+        "47597059": [
+          1795925620,
+          0,
+          "4185010880878f18"
         ]
       },
       "records": {
-        "47247786": {
-          "messages": [
-            "1565568565409746977"
-          ],
-          "status": "posted",
-          "ts": 1793331007
-        },
-        "47247929": {
-          "messages": [
-            "1565576158639165521"
-          ],
-          "status": "posted",
-          "ts": 1793332804
-        },
         "47250717": {
           "messages": [
             "1565666791949074546"
@@ -7724,6 +7710,13 @@
           ],
           "status": "posted",
           "ts": 1795770006
+        },
+        "47597059": {
+          "messages": [
+            "1576451096384110643"
+          ],
+          "status": "posted",
+          "ts": 1795924802
         }
       },
       "route": "a0f2147590c35140"
@@ -7919,8 +7912,8 @@
     },
     "starrail": {
       "cursor": [
-        1795777206,
-        "47580005"
+        1795924805,
+        "47597060"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -7929,6 +7922,11 @@
           1795777240,
           2,
           "466633d731b0d469"
+        ],
+        "47597060": [
+          1795925620,
+          0,
+          "7b3864f5f9c5832d"
         ]
       },
       "records": {
@@ -8372,6 +8370,13 @@
           ],
           "status": "posted",
           "ts": 1795777206
+        },
+        "47597060": {
+          "messages": [
+            "1576451118492295340"
+          ],
+          "status": "posted",
+          "ts": 1795924805
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -8500,17 +8505,12 @@
     },
     "zzz": {
       "cursor": [
-        1795860000,
-        "47589520"
+        1795924802,
+        "47597058"
       ],
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47576910": [
-          1795752039,
-          2,
-          "4de7690c01dc89aa"
-        ],
         "47577198": [
           1795754424,
           2,
@@ -8550,6 +8550,11 @@
           1795860042,
           2,
           "8b114b8bcccc8673"
+        ],
+        "47597058": [
+          1795925620,
+          0,
+          "e1dd4051bdf12433"
         ]
       },
       "records": {
@@ -8993,6 +8998,13 @@
           ],
           "status": "posted",
           "ts": 1795860000
+        },
+        "47597058": {
+          "messages": [
+            "1576451154936725589"
+          ],
+          "status": "posted",
+          "ts": 1795924802
         }
       },
       "route": "5f931f917050e29a"
@@ -9939,8 +9951,8 @@
               ]
             }
           },
-          "banners_checked_ts": 1795914625,
-          "banners_search_ts": 1795914625,
+          "banners_checked_ts": 1795925620,
+          "banners_search_ts": 1795925620,
           "banners_settled": [
             "phase1",
             "phase1_4",
@@ -10244,7 +10256,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1795914625
+          "ts": 1795925620
         },
         "data": {
           "announcement_locked": true,
@@ -10267,17 +10279,17 @@
               "Alice Thymefield"
             ]
           },
-          "banners_checked_ts": 1795914625,
+          "banners_checked_ts": 1795925620,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1795914625,
+          "banners_search_ts": 1795925620,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1795914625,
+          "calendar_ts": 1795925620,
           "estimate_sources": [
             "version cadence"
           ],
