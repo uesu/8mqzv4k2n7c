@@ -5955,7 +5955,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46352601875:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6075,7 +6074,7 @@
       "CDOF4X83H7X2": {
         "first_seen": 1793775019,
         "gate": "redeem-validated",
-        "last_seen": 1795969227,
+        "last_seen": 1796012434,
         "message_id": "1567440902862012537",
         "msg_codes": [
           "CDOF4X83H7X2",
@@ -8543,7 +8542,7 @@
       "SUNCHASER": {
         "first_seen": 1795172438,
         "gate": "redeem-validated",
-        "last_seen": 1795969227,
+        "last_seen": 1796012434,
         "message_id": "1573292006535340075",
         "msg_codes": [
           "SUNCHASER"
@@ -8634,7 +8633,7 @@
       "ZZZ34SUNBRINGER": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1795969227,
+        "last_seen": 1796012434,
         "message_id": "1573324681019138079",
         "msg_codes": [
           "ZZZ34SUNBRINGER"
@@ -8688,7 +8687,7 @@
       "ZZZHSRCOLLAB": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1795969227,
+        "last_seen": 1796012434,
         "message_id": "1573322227099766785",
         "msg_codes": [
           "ZZZHSRCOLLAB"
@@ -10282,11 +10281,6 @@
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47586987": [
-          1795839622,
-          2,
-          "54683dad850ed4ca"
-        ],
         "47589520": [
           1795860042,
           2,
@@ -10324,23 +10318,16 @@
         ],
         "47606997": [
           1796011825,
-          0,
+          1,
           "4d51914a4c4970e5"
         ],
         "47607045": [
           1796011825,
-          0,
+          1,
           "7b902d979cf018ce"
         ]
       },
       "records": {
-        "47260187": {
-          "messages": [
-            "1565943530323443723"
-          ],
-          "status": "posted",
-          "ts": 1793420108
-        },
         "47260352": {
           "messages": [
             "1565946075947208715"
