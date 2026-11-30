@@ -5955,7 +5955,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46338192227:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9771,13 +9770,6 @@
         ]
       },
       "records": {
-        "47259176": {
-          "messages": [
-            "1565908362858864701"
-          ],
-          "status": "posted",
-          "ts": 1793412007
-        },
         "47271769": {
           "messages": [
             "1566300949897805900",
@@ -10274,11 +10266,6 @@
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47585996": [
-          1795831238,
-          2,
-          "aa93807d38eb256b"
-        ],
         "47586020": [
           1795831828,
           2,
