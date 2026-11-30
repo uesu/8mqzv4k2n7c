@@ -5955,7 +5955,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46351520461:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9153,16 +9152,27 @@
           "preload": {
             "edit_attempts": 0,
             "edit_count": 0,
+            "edited_at": 1796011825,
             "end_ts": null,
             "media_tier": 4,
             "media_url": "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig",
             "message_id": "1576810197564006421",
             "posted_at": 1796011239,
-            "provenance": "estimated",
+            "provenance": "official",
             "status": "posted",
+            "timing_edit_attempts": 0,
+            "timing_edit_count": 1,
             "ts": 1796011200
+          },
+          "timing_notice": {
+            "end_ts": 1796180400,
+            "postponed": false,
+            "rank": 50,
+            "start_ts": 1796162400,
+            "ts": 1796011505
           }
-        }
+        },
+        "3.5": {}
       }
     }
   },
@@ -9182,13 +9192,6 @@
         ]
       },
       "records": {
-        "47260080": {
-          "messages": [
-            "1565939733131956275"
-          ],
-          "status": "posted",
-          "ts": 1793419506
-        },
         "47271766": {
           "messages": [
             "1566300937755033671"
@@ -10272,8 +10275,8 @@
     },
     "zzz": {
       "cursor": [
-        1796011205,
-        "47606971"
+        1796011806,
+        "47607045"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -10315,8 +10318,18 @@
         ],
         "47606971": [
           1796011239,
-          0,
+          1,
           "e098189d284f9f6f"
+        ],
+        "47606997": [
+          1796011825,
+          0,
+          "4d51914a4c4970e5"
+        ],
+        "47607045": [
+          1796011825,
+          0,
+          "7b902d979cf018ce"
         ]
       },
       "records": {
@@ -10802,6 +10815,20 @@
           ],
           "status": "posted",
           "ts": 1796011205
+        },
+        "47606997": {
+          "messages": [
+            "1576812677538390047"
+          ],
+          "status": "posted",
+          "ts": 1796011505
+        },
+        "47607045": {
+          "messages": [
+            "1576812692327637228"
+          ],
+          "status": "posted",
+          "ts": 1796011806
         }
       },
       "route": "5f931f917050e29a"
@@ -12087,14 +12114,7 @@
             "reruns"
           ],
           "calendar_ts": 1796011239,
-          "estimate_sources": [
-            "version cadence"
-          ],
-          "estimated": [
-            "preinstall_ts",
-            "maint_start_ts",
-            "maint_end_ts"
-          ],
+          "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
           ],
@@ -12127,11 +12147,12 @@
         ],
         "first_seen": 1794801633,
         "message_id": "1571736727951773787",
-        "mirror_hash": "5290e215c8f8a14b",
+        "mirror_hash": "82dd2f51b4c82695",
         "mirror_message_id": "1571736737644810295",
         "mirror_webhook_fp": "db5f4f8a75a5",
-        "payload_hash": "964cb669c39fec12",
+        "payload_hash": "ed58eb3c4299174a",
         "posted_at": 1794801633,
+        "preinstall_offset_h": 42.0,
         "prov": {
           "b_phase1": [
             40,
@@ -12163,17 +12184,21 @@
           "b_reruns_by": [
             "wiki"
           ],
+          "compensation": [
+            50,
+            1796011505
+          ],
           "maint_end_ts": [
-            9,
-            1794801633
+            50,
+            1796011505
           ],
           "maint_start_ts": [
-            9,
-            1794801633
+            50,
+            1796011505
           ],
           "preinstall_ts": [
-            9,
-            1794801633
+            50,
+            1796011505
           ],
           "program_name": [
             40,
@@ -12189,7 +12214,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1795180224,
+        "updated_at": 1796011825,
         "webhook_fp": "19991534cf6d"
       }
     }
