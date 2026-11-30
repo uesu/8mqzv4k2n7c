@@ -5962,7 +5962,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46458737051:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8790,7 +8789,7 @@
   "heartbeat": {
     "every_min": 1440,
     "instance": "alpha",
-    "last_success": 1795968050
+    "last_success": 1796055030
   },
   "icons": {
     "genshin": "https://pbs.twimg.com/profile_images/2117809147018371072/kvJNhHo2_200x200.jpg",
@@ -11847,8 +11846,8 @@
               ]
             }
           },
-          "banners_checked_ts": 1796043649,
-          "banners_search_ts": 1796043649,
+          "banners_checked_ts": 1796055030,
+          "banners_search_ts": 1796055030,
           "banners_settled": [
             "phase1",
             "phase1_4",
@@ -12152,7 +12151,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1796043649
+          "ts": 1796055030
         },
         "data": {
           "announcement_locked": true,
@@ -12175,17 +12174,17 @@
               "Alice Thymefield"
             ]
           },
-          "banners_checked_ts": 1796043649,
+          "banners_checked_ts": 1796055030,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1796043649,
+          "banners_search_ts": 1796055030,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1796043649,
+          "calendar_ts": 1796055030,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
