@@ -5962,7 +5962,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46462649960:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6082,7 +6081,7 @@
       "CDOF4X83H7X2": {
         "first_seen": 1793775019,
         "gate": "redeem-validated",
-        "last_seen": 1796012434,
+        "last_seen": 1796056237,
         "message_id": "1567440902862012537",
         "msg_codes": [
           "CDOF4X83H7X2",
@@ -8550,7 +8549,7 @@
       "SUNCHASER": {
         "first_seen": 1795172438,
         "gate": "redeem-validated",
-        "last_seen": 1796012434,
+        "last_seen": 1796056237,
         "message_id": "1573292006535340075",
         "msg_codes": [
           "SUNCHASER"
@@ -8641,7 +8640,7 @@
       "ZZZ34SUNBRINGER": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1796012434,
+        "last_seen": 1796056237,
         "message_id": "1573324681019138079",
         "msg_codes": [
           "ZZZ34SUNBRINGER"
@@ -8695,7 +8694,7 @@
       "ZZZHSRCOLLAB": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1796012434,
+        "last_seen": 1796056237,
         "message_id": "1573322227099766785",
         "msg_codes": [
           "ZZZHSRCOLLAB"
