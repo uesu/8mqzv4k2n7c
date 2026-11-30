@@ -1,0 +1,1174 @@
+https://github.com/uesu/8mqzv4k2n7c/actions/runs/46366797734
+
+monitor summary
+Game-Express a494980 — alpha (primary)
+📰 GI news: discovered=1, eligible=1, attempted=0, delivered=0, deferred/error=0
+📰 HSR news: discovered=1, eligible=1, attempted=0, delivered=0, deferred/error=0
+📰 ZZZ news: discovered=11, eligible=11, attempted=0, delivered=0, deferred/error=0
+📰 WW news: discovered=0, eligible=0, attempted=0, delivered=0, deferred/error=0
+📰 HNA news: discovered=0, eligible=0, attempted=0, delivered=0, deferred/error=0
+📰 Endfield news: discovered=143, new=0, attempted=0, completed=0, pending-observed=0, recorded=143, status=up-to-date
+📰 NTE news: discovered=104, new=1, attempted=1, completed=1, pending-observed=0, recorded=104, status=up-to-date
+📰 Silver Palace news: discovered=21, new=0, attempted=0, completed=0, pending-observed=0, recorded=21, status=up-to-date
+📡 reddit intake: relay ok — 154 record(s) in window, newest 156 s, 159 re-checked, 10 completed from record.json; served r/Genshin_Impact, r/HonkaiNexusAnima, r/HonkaiStarRail, r/WutheringWaves, r/ZZZ_Official; quiet (no new post) r/AnantaOfficial
+repository commit/push: not observed here; see the subsequent workflow persistence step.
+sources: bannerfeed: 1 ok / 0 fail; codes:codehub: 1 ok / 0 fail; codes:ennead: 3 ok / 0 fail; codes:fandom: 6 ok / 0 fail; codes:hoyolab: 4 ok / 0 fail; codes:humbao: 3 ok / 0 fail; codes:ogc: 4 ok / 0 fail; codes:seria: 3 ok / 0 fail; codes:wuthering.gg: 1 ok / 0 fail; hoyolab: 18 ok / 0 fail; hoyoplay: 1 ok / 0 fail; hoyoplay-media: 1 ok / 0 fail; intake: 3 ok / 0 fail; intake-cdn: 10 ok / 0 fail; kuro: 2 ok / 0 fail; kuro-launcher: 1 ok / 0 fail; news-endfield: 16 ok / 0 fail; news-hoyolab: 12 ok / 0 fail; news-kuro: 1 ok / 0 fail; news-media: 3 ok / 0 fail; news-nte: 73 ok / 0 fail; news-silverpalace: 14 ok / 0 fail; nitter: 22 ok / 0 fail
+⏱️ run took 40.2s
+Repository persistence
+committed and pushed
+
+2026-11-30T06:30:25.1375265Z Current runner version: '2.338.2'
+2026-11-30T06:30:25.1396997Z ##[group]Runner Image Provisioner
+2026-11-30T06:30:25.1397983Z Hosted Compute Agent
+2026-11-30T06:30:25.1398627Z Version: 20261111.635
+2026-11-30T06:30:25.1399288Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T06:30:25.1400025Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T06:30:25.1400754Z Worker ID: {9267e405-59ad-47cd-94ad-3b4f0143ba96}
+2026-11-30T06:30:25.1401939Z Region: centralus
+2026-11-30T06:30:25.1402542Z Cloud: Azure
+2026-11-30T06:30:25.1403118Z ##[endgroup]
+2026-11-30T06:30:25.1404469Z ##[group]Operating System
+2026-11-30T06:30:25.1405149Z Ubuntu
+2026-11-30T06:30:25.1405686Z 26.04.1
+2026-11-30T06:30:25.1406234Z LTS
+2026-11-30T06:30:25.1406793Z ##[endgroup]
+2026-11-30T06:30:25.1407384Z ##[group]Runner Image
+2026-11-30T06:30:25.1408021Z Image: ubuntu-26.04
+2026-11-30T06:30:25.1408635Z Version: 20261122.9.1
+2026-11-30T06:30:25.1409904Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-30T06:30:25.1411601Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-11-30T06:30:25.1413037Z ##[endgroup]
+2026-11-30T06:30:25.1414358Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T06:30:25.1416606Z Contents: write
+2026-11-30T06:30:25.1417261Z Metadata: read
+2026-11-30T06:30:25.1417852Z ##[endgroup]
+2026-11-30T06:30:25.1419737Z Secret source: Actions
+2026-11-30T06:30:25.1420730Z Cache mode: write
+2026-11-30T06:30:25.1422061Z Prepare workflow directory
+2026-11-30T06:30:25.1901985Z Prepare all required actions
+2026-11-30T06:30:25.1945001Z Getting action download info
+2026-11-30T06:30:25.4296600Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T06:30:25.5006960Z Download action repository 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0' (SHA:6d4fd22b20465ccc0f7354476588e8df7c9ca0e0)
+2026-11-30T06:30:25.5579563Z Download action repository 'astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d' (SHA:1db35dd8eee11c5894872e0b383ae6c406cf738d)
+2026-11-30T06:30:26.0163131Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T06:30:26.2167949Z Complete job name: monitor
+2026-11-30T06:30:26.2965241Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T06:30:26.2966362Z with:
+2026-11-30T06:30:26.2967003Z   ref: main
+2026-11-30T06:30:26.2967630Z   repository: uesu/8mqzv4k2n7c
+2026-11-30T06:30:26.2972051Z   token: ***
+2026-11-30T06:30:26.2972711Z   ssh-strict: true
+2026-11-30T06:30:26.2973356Z   ssh-user: git
+2026-11-30T06:30:26.2973979Z   persist-credentials: true
+2026-11-30T06:30:26.2974648Z   clean: true
+2026-11-30T06:30:26.2975317Z   sparse-checkout-cone-mode: true
+2026-11-30T06:30:26.2976048Z   fetch-depth: 1
+2026-11-30T06:30:26.2976665Z   fetch-tags: false
+2026-11-30T06:30:26.2977291Z   show-progress: true
+2026-11-30T06:30:26.2977967Z   lfs: false
+2026-11-30T06:30:26.2978611Z   submodules: false
+2026-11-30T06:30:26.2979248Z   set-safe-directory: true
+2026-11-30T06:30:26.2979927Z   allow-unsafe-pr-checkout: false
+2026-11-30T06:30:26.2980829Z env:
+2026-11-30T06:30:26.2981505Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:30:26.2983127Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:30:26.2983858Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:30:26.2985278Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:30:26.2986855Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:30:26.2988310Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:30:26.2989779Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:30:26.2991268Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:30:26.2992963Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:30:26.2993710Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:30:26.2994661Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:30:26.3034715Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:30:26.3050037Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:30:26.3057543Z   TEST: webhooks
+2026-11-30T06:30:26.3058383Z   NO_PING: 0
+2026-11-30T06:30:26.3059036Z   PING_FLAG: 
+2026-11-30T06:30:26.3059951Z   GAME_ARG: 
+2026-11-30T06:30:26.3060775Z ##[endgroup]
+2026-11-30T06:30:26.5993393Z Syncing repository: uesu/8mqzv4k2n7c
+2026-11-30T06:30:26.5997322Z ##[group]Getting Git version info
+2026-11-30T06:30:26.5999674Z Working directory is '/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c'
+2026-11-30T06:30:26.6002685Z [command]/usr/bin/git version
+2026-11-30T06:30:26.6004358Z git version 2.56.1
+2026-11-30T06:30:26.6013471Z ##[endgroup]
+2026-11-30T06:30:26.6022464Z Temporarily overriding HOME='/home/runner/work/_temp/11a5e2ec-70ff-40a0-8a82-58dc8188abd7' before making global git config changes
+2026-11-30T06:30:26.6026330Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T06:30:26.6029285Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c
+2026-11-30T06:30:26.6084178Z Deleting the contents of '/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c'
+2026-11-30T06:30:26.6089483Z ##[group]Determining repository object format
+2026-11-30T06:30:26.8892484Z ##[endgroup]
+2026-11-30T06:30:26.8895071Z ##[group]Initializing the repository
+2026-11-30T06:30:26.8898954Z [command]/usr/bin/git init /home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c
+2026-11-30T06:30:26.9010680Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T06:30:26.9014465Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T06:30:26.9017651Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T06:30:26.9020710Z hint: call:
+2026-11-30T06:30:26.9022398Z hint:
+2026-11-30T06:30:26.9024347Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T06:30:26.9026619Z hint:
+2026-11-30T06:30:26.9028783Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T06:30:26.9032066Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T06:30:26.9034718Z hint:
+2026-11-30T06:30:26.9036320Z hint: 	git branch -m <name>
+2026-11-30T06:30:26.9037937Z hint:
+2026-11-30T06:30:26.9039829Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T06:30:26.9043652Z Initialized empty Git repository in /home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/.git/
+2026-11-30T06:30:26.9049380Z [command]/usr/bin/git remote add origin https://github.com/uesu/8mqzv4k2n7c
+2026-11-30T06:30:26.9093103Z ##[endgroup]
+2026-11-30T06:30:26.9095903Z ##[group]Disabling automatic garbage collection
+2026-11-30T06:30:26.9098404Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T06:30:26.9160144Z ##[endgroup]
+2026-11-30T06:30:26.9163118Z ##[group]Setting up auth
+2026-11-30T06:30:26.9165598Z Removing SSH command configuration
+2026-11-30T06:30:26.9168472Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T06:30:26.9197959Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T06:30:26.9573600Z Removing HTTP extra header
+2026-11-30T06:30:26.9577905Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T06:30:26.9604795Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T06:30:26.9790718Z Removing includeIf entries pointing to credentials config files
+2026-11-30T06:30:26.9793691Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T06:30:26.9817851Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T06:30:27.0008798Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T06:30:27.0041894Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/.git.path /home/runner/work/_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config
+2026-11-30T06:30:27.0068987Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config
+2026-11-30T06:30:27.0104563Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config
+2026-11-30T06:30:27.0132407Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config
+2026-11-30T06:30:27.0155159Z ##[endgroup]
+2026-11-30T06:30:27.0157217Z ##[group]Fetching the repository
+2026-11-30T06:30:27.0162027Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/heads/main*:refs/remotes/origin/main* +refs/tags/main*:refs/tags/main*
+2026-11-30T06:30:27.6729546Z From https://github.com/uesu/8mqzv4k2n7c
+2026-11-30T06:30:27.6731519Z  * [new branch]      main       -> origin/main
+2026-11-30T06:30:27.6736722Z ##[endgroup]
+2026-11-30T06:30:27.6739080Z ##[group]Determining the checkout info
+2026-11-30T06:30:27.6741225Z [command]/usr/bin/git branch --list --remote origin/main
+2026-11-30T06:30:27.6763960Z   origin/main
+2026-11-30T06:30:27.6768459Z ##[endgroup]
+2026-11-30T06:30:27.6770466Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T06:30:27.6819262Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T06:30:27.6847635Z ##[group]Checking out the ref
+2026-11-30T06:30:27.6849616Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-11-30T06:30:27.7190640Z Switched to a new branch 'main'
+2026-11-30T06:30:27.7195285Z branch 'main' set up to track 'origin/main'.
+2026-11-30T06:30:27.7201825Z ##[endgroup]
+2026-11-30T06:30:27.7238588Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T06:30:27.7258660Z a494980c7127f2bd6a8c61eadc4c8a0e1fdaaee4
+2026-11-30T06:30:27.7583263Z ##[group]Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+2026-11-30T06:30:27.7584747Z with:
+2026-11-30T06:30:27.7585635Z   python-version: 3.15.2
+2026-11-30T06:30:27.7586628Z   check-latest: false
+2026-11-30T06:30:27.7593982Z   token: ***
+2026-11-30T06:30:27.7595225Z   mirror: https://raw.githubusercontent.com/actions/python-versions/main
+2026-11-30T06:30:27.7596714Z   update-environment: true
+2026-11-30T06:30:27.7597729Z   allow-prereleases: false
+2026-11-30T06:30:27.7598742Z   freethreaded: false
+2026-11-30T06:30:27.7599663Z env:
+2026-11-30T06:30:27.7600519Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:30:27.7602743Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:30:27.7603803Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:30:27.7606111Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:30:27.7608562Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:30:27.7610928Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:30:27.7613282Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:30:27.7615661Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:30:27.7617951Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:30:27.7619027Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:30:27.7620323Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:30:27.7680801Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:30:27.7702740Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:30:27.7713834Z   TEST: webhooks
+2026-11-30T06:30:27.7714719Z   NO_PING: 0
+2026-11-30T06:30:27.7715572Z   PING_FLAG: 
+2026-11-30T06:30:27.7716429Z   GAME_ARG: 
+2026-11-30T06:30:27.7717289Z ##[endgroup]
+2026-11-30T06:30:27.8679028Z ##[group]Installed versions
+2026-11-30T06:30:27.8708647Z Successfully set up CPython (3.15.2)
+2026-11-30T06:30:27.8711845Z ##[endgroup]
+2026-11-30T06:30:27.9042259Z ##[group]Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+2026-11-30T06:30:27.9043627Z with:
+2026-11-30T06:30:27.9044462Z   version: latest-known
+2026-11-30T06:30:27.9045413Z   activate-environment: false
+2026-11-30T06:30:27.9046423Z   no-project: false
+2026-11-30T06:30:27.9047514Z   working-directory: /home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c
+2026-11-30T06:30:27.9048770Z   require-checksums: false
+2026-11-30T06:30:27.9055551Z   github-token: ***
+2026-11-30T06:30:27.9056462Z   enable-cache: auto
+2026-11-30T06:30:27.9058310Z   cache-dependency-glob: **/*requirements*.txt
+**/*requirements*.in
+**/*constraints*.txt
+**/*constraints*.in
+**/pyproject.toml
+**/uv.lock
+**/*.py.lock
+
+2026-11-30T06:30:27.9060318Z   restore-cache: true
+2026-11-30T06:30:27.9061217Z   save-cache: auto
+2026-11-30T06:30:27.9062204Z   prune-cache: false
+2026-11-30T06:30:27.9063101Z   cache-python: false
+2026-11-30T06:30:27.9064017Z   ignore-nothing-to-cache: false
+2026-11-30T06:30:27.9065061Z   ignore-empty-workdir: false
+2026-11-30T06:30:27.9066079Z   download-from-astral-mirror: true
+2026-11-30T06:30:27.9067116Z   add-problem-matchers: true
+2026-11-30T06:30:27.9068049Z   quiet: false
+2026-11-30T06:30:27.9068915Z   resolution-strategy: highest
+2026-11-30T06:30:27.9069867Z env:
+2026-11-30T06:30:27.9070672Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:30:27.9072750Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:30:27.9073748Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:30:27.9075768Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:30:27.9077966Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:30:27.9080019Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:30:27.9082122Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:30:27.9084236Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:30:27.9086295Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:30:27.9087294Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:30:27.9088463Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:30:27.9144401Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:30:27.9174293Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:30:27.9184501Z   TEST: webhooks
+2026-11-30T06:30:27.9185356Z   NO_PING: 0
+2026-11-30T06:30:27.9186173Z   PING_FLAG: 
+2026-11-30T06:30:27.9186982Z   GAME_ARG: 
+2026-11-30T06:30:27.9187940Z   pythonLocation: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:27.9189410Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib/pkgconfig
+2026-11-30T06:30:27.9190981Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:27.9192470Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:27.9193890Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:27.9195274Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib
+2026-11-30T06:30:27.9196438Z ##[endgroup]
+2026-11-30T06:30:28.2193036Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+2026-11-30T06:30:28.2196641Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.13.9/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+2026-11-30T06:30:28.3969089Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/82a224f8-f6ea-4e81-83ab-aec0d7e84669 -f /home/runner/work/_temp/a29d0b3f-fc99-4274-9cb1-de423ac8dcc3
+2026-11-30T06:30:28.8019098Z Added /home/runner/.local/bin to the path
+2026-11-30T06:30:28.8021991Z Added /opt/hostedtoolcache/uv/0.13.9/x86_64 to the path
+2026-11-30T06:30:28.8024468Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+2026-11-30T06:30:28.8026909Z Added /home/runner/work/_temp/uv-python-dir to the path
+2026-11-30T06:30:28.8039768Z Set UV_CACHE_DIR to /home/runner/work/_temp/setup-uv-cache
+2026-11-30T06:30:28.8042000Z Successfully installed uv version 0.13.9
+2026-11-30T06:30:29.5815343Z Searching files using cache dependency glob: /home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/**/*requirements*.txt,/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/**/*requirements*.in,/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/**/*constraints*.txt,/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/**/*constraints*.in,/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/**/pyproject.toml,/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/**/uv.lock,/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/**/*.py.lock
+2026-11-30T06:30:29.6081867Z /home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/requirements.txt
+2026-11-30T06:30:29.6223269Z Found 1 files to hash.
+2026-11-30T06:30:29.6280383Z Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.15.2-9ddbd9a28d1bad484471c2c3a479006a26fcf45b22cbba9c14831371739f17a7
+2026-11-30T06:30:29.7504787Z Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.15.2-9ddbd9a28d1bad484471c2c3a479006a26fcf45b22cbba9c14831371739f17a7
+2026-11-30T06:30:30.7754917Z Received 72783525 of 72783525 (100.0%), 80.3 MBs/sec
+2026-11-30T06:30:30.7755619Z Cache Size: ~69 MB (72783525 B)
+2026-11-30T06:30:30.7784470Z [command]/usr/bin/tar -xf /home/runner/work/_temp/660195fd-74b6-4f5b-b305-9c22213a7ce2/cache.tzst -P -C /home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c --use-compress-program unzstd
+2026-11-30T06:30:31.0372086Z Cache restored successfully
+2026-11-30T06:30:31.0400241Z cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.15.2-9ddbd9a28d1bad484471c2c3a479006a26fcf45b22cbba9c14831371739f17a7
+2026-11-30T06:30:31.1542015Z ##[group]Run uv pip install -r requirements.txt -q
+2026-11-30T06:30:31.1542580Z [36;1muv pip install -r requirements.txt -q[0m
+2026-11-30T06:30:31.1567117Z shell: /usr/bin/bash -e {0}
+2026-11-30T06:30:31.1567428Z env:
+2026-11-30T06:30:31.1567673Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:30:31.1568593Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:30:31.1568877Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:30:31.1569429Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:30:31.1570025Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:30:31.1570578Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:30:31.1571141Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:30:31.1571912Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:30:31.1572492Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:30:31.1572761Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:30:31.1573104Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:30:31.1588836Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:30:31.1594694Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:30:31.1597454Z   TEST: webhooks
+2026-11-30T06:30:31.1597687Z   NO_PING: 0
+2026-11-30T06:30:31.1597911Z   PING_FLAG: 
+2026-11-30T06:30:31.1598175Z   GAME_ARG: 
+2026-11-30T06:30:31.1598443Z   pythonLocation: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:31.1599019Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib/pkgconfig
+2026-11-30T06:30:31.1599427Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:31.1599806Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:31.1600176Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:31.1600645Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib
+2026-11-30T06:30:31.1601022Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-11-30T06:30:31.1601494Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-11-30T06:30:31.1601806Z   UV_SYSTEM_PYTHON: 1
+2026-11-30T06:30:31.1602040Z ##[endgroup]
+2026-11-30T06:30:31.2798810Z ##[group]Run python -m gamexpress validate || true
+2026-11-30T06:30:31.2799221Z [36;1mpython -m gamexpress validate || true[0m
+2026-11-30T06:30:31.2819624Z shell: /usr/bin/bash -e {0}
+2026-11-30T06:30:31.2819930Z env:
+2026-11-30T06:30:31.2820178Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:30:31.2820837Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:30:31.2821116Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:30:31.2821914Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:30:31.2822581Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:30:31.2823146Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:30:31.2823686Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:30:31.2824238Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:30:31.2824789Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:30:31.2825061Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:30:31.2825404Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:30:31.2840373Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:30:31.2846215Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:30:31.2849100Z   TEST: webhooks
+2026-11-30T06:30:31.2849338Z   NO_PING: 0
+2026-11-30T06:30:31.2849556Z   PING_FLAG: 
+2026-11-30T06:30:31.2849776Z   GAME_ARG: 
+2026-11-30T06:30:31.2850060Z   pythonLocation: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:31.2850452Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib/pkgconfig
+2026-11-30T06:30:31.2850838Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:31.2851194Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:31.2851706Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:31.2852209Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib
+2026-11-30T06:30:31.2852598Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-11-30T06:30:31.2852960Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-11-30T06:30:31.2853278Z ##[endgroup]
+2026-11-30T06:30:32.6915323Z Game-Express a494980 | features=['codes', 'maintenance', 'news', 'schedule'] | instance=alpha (primary) | dry_run=False
+2026-11-30T06:30:32.6916585Z peer_state_url=— | X=on | nitter instances=28 | token=set
+2026-11-30T06:30:32.6917165Z Reddit=on | reddit instances=27 | proxies=3 | feed_token=set
+2026-11-30T06:30:32.6917839Z Reddit intake=primary | bot_token=set | channel_id=set | stale=1800s | lookback=21600s
+2026-11-30T06:30:32.6919105Z news=on | news games=endfield,genshin,hna,nte,silverpalace,starrail,wuwa,zzz | article count cap=none | timestamps=off | expand full=on | group long strips=on | media heal=on (6s) | dedicated destinations only
+2026-11-30T06:30:32.6920411Z maintenance=on | maintenance games=genshin,starrail,wuwa,zzz | dedicated destinations only
+2026-11-30T06:30:32.8118090Z beta=off | beta games=genshin,starrail,wuwa,zzz | ping=off (no PING_BETA set) | budget=chars≤4 changed≤8 equip≤12 requests≤48 repoll≥30m
+2026-11-30T06:30:32.8119278Z emoji: title=✓, youtube=✓, twitch=✓, source=✓, redeem=✓, redeem_button=✓
+2026-11-30T06:30:32.8119994Z   ✓ genshin   Genshin Impact        
+2026-11-30T06:30:32.8120846Z       schedule[✓ DISCORD_WEBHOOK_SCHEDULE | <@&1296268365593186426> | 🪞 also DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI]
+2026-11-30T06:30:32.8121887Z       codes[✓ DISCORD_WEBHOOK_CODES_GENSHIN | no ping]
+2026-11-30T06:30:32.8122484Z       news[✓ DISCORD_WEBHOOK_NEWS_GENSHIN | no ping]
+2026-11-30T06:30:32.8123226Z       maintenance[✓ DISCORD_WEBHOOK_MAINTENANCE_GENSHIN | <@&1296268365593186426>]
+2026-11-30T06:30:32.8123923Z       beta[✓ DISCORD_WEBHOOK_NEWS_GENSHIN | no ping]
+2026-11-30T06:30:32.8125394Z       X=GenshinImpact Reddit=Genshin_Impact code_sources=hoyolab:2,seria:genshin,humbao:GENSHIN,ogc:genshin,ennead:genshin,fandom:genshin-impact/Promotional_Code,codehub:genshin-impact,reddit:Genshin_Impact,x 4★/phase=3
+2026-11-30T06:30:32.8126708Z       beta=gi changelog=https://gi.gachabase.net/changelog/beta?lang=en
+2026-11-30T06:30:32.8127329Z   ✓ starrail  Honkai: Star Rail     
+2026-11-30T06:30:32.8128156Z       schedule[✓ DISCORD_WEBHOOK_SCHEDULE | <@&1296268365593186426> | 🪞 also DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR]
+2026-11-30T06:30:32.8129019Z       codes[✓ DISCORD_WEBHOOK_CODES_STARRAIL | no ping]
+2026-11-30T06:30:32.8129636Z       news[✓ DISCORD_WEBHOOK_NEWS_STARRAIL | no ping]
+2026-11-30T06:30:32.8130357Z       maintenance[✓ DISCORD_WEBHOOK_MAINTENANCE_STARRAIL | <@&1296268365593186426>]
+2026-11-30T06:30:32.8131049Z       beta[✓ DISCORD_WEBHOOK_NEWS_STARRAIL | no ping]
+2026-11-30T06:30:32.8132673Z       X=honkaistarrail Reddit=HonkaiStarRail code_sources=hoyolab:6,seria:hkrpg,humbao:HSR,ogc:starrail,ennead:starrail,fandom:honkai-star-rail/Redemption_Code,codehub:honkai-star-rail,reddit:HonkaiStarRail,x 4★/phase=3
+2026-11-30T06:30:32.8134096Z       beta=hsr changelog=https://hsr.gachabase.net/changelog/beta?lang=en
+2026-11-30T06:30:32.8134754Z   ✓ zzz       Zenless Zone Zero     
+2026-11-30T06:30:32.8135572Z       schedule[✓ DISCORD_WEBHOOK_SCHEDULE | <@&1296268365593186426> | 🪞 also DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ]
+2026-11-30T06:30:32.8136693Z       codes[✓ DISCORD_WEBHOOK_CODES_ZZZ | no ping]
+2026-11-30T06:30:32.8137252Z       news[✓ DISCORD_WEBHOOK_NEWS_ZZZ | no ping]
+2026-11-30T06:30:32.8137989Z       maintenance[✓ DISCORD_WEBHOOK_MAINTENANCE_ZZZ | <@&1296268365593186426>]
+2026-11-30T06:30:32.8138660Z       beta[✓ DISCORD_WEBHOOK_NEWS_ZZZ | no ping]
+2026-11-30T06:30:32.8140016Z       X=ZZZ_EN Reddit=ZZZ_Official code_sources=hoyolab:8,seria:nap,humbao:ZZZ,ogc:zenless,ennead:zenless,fandom:zenless-zone-zero/Redemption_Code,codehub:zenless-zone-zero,reddit:ZZZ_Official,x 4★/phase=2
+2026-11-30T06:30:32.8141299Z       beta=zzz changelog=https://zzz.gachabase.net/changelog/beta?lang=en
+2026-11-30T06:30:32.8142273Z   ✓ wuwa      Wuthering Waves       
+2026-11-30T06:30:32.8143127Z       schedule[✓ DISCORD_WEBHOOK_SCHEDULE | <@&1296268365593186426> | 🪞 also DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA]
+2026-11-30T06:30:32.8143954Z       codes[✓ DISCORD_WEBHOOK_CODES_WUWA | no ping]
+2026-11-30T06:30:32.8144506Z       news[✓ DISCORD_WEBHOOK_NEWS_WUWA | no ping]
+2026-11-30T06:30:32.8145204Z       maintenance[✓ DISCORD_WEBHOOK_MAINTENANCE_WUWA | <@&1296268365593186426>]
+2026-11-30T06:30:32.8145859Z       beta[✓ DISCORD_WEBHOOK_NEWS_WUWA | no ping]
+2026-11-30T06:30:32.8147094Z       X=Wuthering_Waves Reddit=WutheringWaves code_sources=ogc:wuwa,wuthering.gg,fandom:wutheringwaves/Redemption_Code,codehub:wuthering-waves,reddit:WutheringWaves,x 4★/phase=3
+2026-11-30T06:30:32.8148120Z       beta=ww changelog=—
+2026-11-30T06:30:32.8148555Z   ✓ hna       Honkai: Nexus Anima   
+2026-11-30T06:30:32.8149436Z       schedule[✓ DISCORD_WEBHOOK_SCHEDULE | <@&1296268365593186426> | 🪞 also DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA]
+2026-11-30T06:30:32.8150270Z       codes[✓ DISCORD_WEBHOOK_CODES_HNA | no ping]
+2026-11-30T06:30:32.8150807Z       news[✓ DISCORD_WEBHOOK_NEWS_HNA | no ping]
+2026-11-30T06:30:32.8151464Z       maintenance[— none | <@&1296268365593186426>]
+2026-11-30T06:30:32.8152024Z       beta[✓ DISCORD_WEBHOOK_NEWS_HNA | no ping]
+2026-11-30T06:30:32.8153341Z       X=HonkaiNA Reddit=HonkaiNexusAnima code_sources=hoyolab:9,fandom:honkai-nexus-anima/Redemption_Code,reddit:HonkaiNexusAnima,x 4★/phase=count not set (set four_star_count at launch)
+2026-11-30T06:30:32.8154543Z   ✓ ananta    ANANTA                
+2026-11-30T06:30:32.8155396Z       schedule[✓ DISCORD_WEBHOOK_SCHEDULE | <@&1296268365593186426> | 🪞 also DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA]
+2026-11-30T06:30:32.8156297Z       codes[✓ DISCORD_WEBHOOK_CODES_ANANTA | no ping]
+2026-11-30T06:30:32.8156810Z       news[— none | no ping]
+2026-11-30T06:30:32.8157278Z       maintenance[— none | <@&1296268365593186426>]
+2026-11-30T06:30:32.8157810Z       beta[— none | no ping]
+2026-11-30T06:30:32.8158888Z       X=Ananta_EN Reddit=AnantaOfficial code_sources=fandom:ananta/Redemption_Code,reddit:AnantaOfficial,x 4★/phase=count not set (set four_star_count at launch)
+2026-11-30T06:30:32.8737204Z       candidate news endfield: dedicated route configured
+2026-11-30T06:30:32.8737639Z       candidate news nte: dedicated route configured
+2026-11-30T06:30:32.8738312Z       candidate news silverpalace: dedicated route configured
+2026-11-30T06:30:32.8832808Z config OK
+2026-11-30T06:30:32.9224787Z ##[group]Run python -m gamexpress.candidate_news_checkpoint preflight >> "$GITHUB_OUTPUT"
+2026-11-30T06:30:32.9225381Z [36;1mpython -m gamexpress.candidate_news_checkpoint preflight >> "$GITHUB_OUTPUT"[0m
+2026-11-30T06:30:32.9244724Z shell: /usr/bin/bash -e {0}
+2026-11-30T06:30:32.9245013Z env:
+2026-11-30T06:30:32.9245498Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:30:32.9246139Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:30:32.9246416Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:30:32.9247006Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:30:32.9247604Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:30:32.9248142Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:30:32.9248686Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:30:32.9249251Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:30:32.9249804Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:30:32.9250205Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:30:32.9250543Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:30:32.9266328Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:30:32.9272148Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:30:32.9274897Z   TEST: webhooks
+2026-11-30T06:30:32.9275128Z   NO_PING: 0
+2026-11-30T06:30:32.9275341Z   PING_FLAG: 
+2026-11-30T06:30:32.9275550Z   GAME_ARG: 
+2026-11-30T06:30:32.9275826Z   pythonLocation: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:32.9276250Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib/pkgconfig
+2026-11-30T06:30:32.9276646Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:32.9277004Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:32.9277470Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:32.9277841Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib
+2026-11-30T06:30:32.9278214Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-11-30T06:30:32.9278563Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-11-30T06:30:32.9278861Z   ONLY: 
+2026-11-30T06:30:32.9279055Z   GAME: 
+2026-11-30T06:30:32.9279259Z ##[endgroup]
+2026-11-30T06:30:33.3809792Z ##[group]Run python -m gamexpress.candidate_news_checkpoint begin
+2026-11-30T06:30:33.3810255Z [36;1mpython -m gamexpress.candidate_news_checkpoint begin[0m
+2026-11-30T06:30:33.3831982Z shell: /usr/bin/bash -e {0}
+2026-11-30T06:30:33.3832356Z env:
+2026-11-30T06:30:33.3832595Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:30:33.3833279Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:30:33.3833557Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:30:33.3834416Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:30:33.3835139Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:30:33.3835880Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:30:33.3836610Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:30:33.3837283Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:30:33.3838021Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:30:33.3838289Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:30:33.3838854Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:30:33.3854974Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:30:33.3860401Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:30:33.3863386Z   TEST: webhooks
+2026-11-30T06:30:33.3863615Z   NO_PING: 0
+2026-11-30T06:30:33.3863829Z   PING_FLAG: 
+2026-11-30T06:30:33.3864045Z   GAME_ARG: 
+2026-11-30T06:30:33.3864312Z   pythonLocation: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:33.3864702Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib/pkgconfig
+2026-11-30T06:30:33.3865090Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:33.3865434Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:33.3865785Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:33.3866265Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib
+2026-11-30T06:30:33.3866638Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-11-30T06:30:33.3866995Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-11-30T06:30:33.3867291Z ##[endgroup]
+2026-11-30T06:30:36.0043623Z ##[group]Run python -m gamexpress run
+2026-11-30T06:30:36.0044112Z [36;1mpython -m gamexpress run[0m
+2026-11-30T06:30:36.0070261Z shell: /usr/bin/bash -e {0}
+2026-11-30T06:30:36.0070873Z env:
+2026-11-30T06:30:36.0071202Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:30:36.0072306Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:30:36.0072711Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:30:36.0073563Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:30:36.0074541Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:30:36.0075450Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:30:36.0076310Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:30:36.0077270Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:30:36.0078231Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:30:36.0078635Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:30:36.0079139Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:30:36.0105723Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:30:36.0115346Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:30:36.0120043Z   TEST: webhooks
+2026-11-30T06:30:36.0120370Z   NO_PING: 0
+2026-11-30T06:30:36.0120691Z   PING_FLAG: 
+2026-11-30T06:30:36.0120987Z   GAME_ARG: 
+2026-11-30T06:30:36.0121558Z   pythonLocation: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:36.0122152Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib/pkgconfig
+2026-11-30T06:30:36.0122757Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:36.0123300Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:36.0123851Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:30:36.0124713Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib
+2026-11-30T06:30:36.0125339Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-11-30T06:30:36.0125887Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-11-30T06:30:36.0126456Z   ONLY: 
+2026-11-30T06:30:36.0126768Z   GAME: 
+2026-11-30T06:30:36.0127073Z   REPOST: 
+2026-11-30T06:30:36.0127392Z ##[endgroup]
+2026-11-30T06:30:38.9123038Z 06:30:38 INFO    gamexpress: [wuwa] 0 official item(s) matched in the last 72h (live 3.8, pre-install —)
+2026-11-30T06:30:38.9414336Z 06:30:38 INFO    gamexpress: [ananta] 0 official item(s) matched in the last 72h (live ?, pre-install —)
+2026-11-30T06:30:39.0330932Z 06:30:39 INFO    gamexpress: [hna] 0 official item(s) matched in the last 72h (live ?, pre-install —)
+2026-11-30T06:30:39.1809920Z 06:30:39 INFO    gamexpress: [starrail] 0 official item(s) matched in the last 72h (live 4.7, pre-install —)
+2026-11-30T06:30:39.2280729Z 06:30:39 INFO    gamexpress: [genshin] 1 official item(s) matched in the last 72h (live 7.2, pre-install —)
+2026-11-30T06:30:39.5851296Z 06:30:39 INFO    gamexpress: [zzz] 10 official item(s) matched in the last 72h (live 3.3, pre-install 3.4)
+2026-11-30T06:30:41.4503519Z 06:30:41 INFO    gamexpress.reddit.intake: [reddit:intake] r/AnantaOfficial quiet — no new post in the relay window, no fleet request (INTAKE_QUIET_TARGETS=1)
+2026-11-30T06:30:41.4504784Z 06:30:41 INFO    gamexpress.reddit.intake: [reddit:intake] r/Genshin_Impact served from the relay: 33 record(s)
+2026-11-30T06:30:41.4516448Z 06:30:41 INFO    gamexpress.reddit.intake: [reddit:intake] r/HonkaiNexusAnima served from the relay: 3 record(s)
+2026-11-30T06:30:41.4517823Z 06:30:41 INFO    gamexpress.reddit.intake: [reddit:intake] r/HonkaiStarRail served from the relay: 22 record(s)
+2026-11-30T06:30:41.4521863Z 06:30:41 INFO    gamexpress.reddit.intake: [reddit:intake] r/WutheringWaves served from the relay: 20 record(s)
+2026-11-30T06:30:41.4529142Z 06:30:41 INFO    gamexpress.reddit.intake: [reddit:intake] r/ZZZ_Official served from the relay: 23 record(s)
+2026-11-30T06:31:17.0864450Z 06:31:17 INFO    gamexpress: sources: bannerfeed: 1 ok / 0 fail; codes:codehub: 1 ok / 0 fail; codes:ennead: 3 ok / 0 fail; codes:fandom: 6 ok / 0 fail; codes:hoyolab: 4 ok / 0 fail; codes:humbao: 3 ok / 0 fail; codes:ogc: 4 ok / 0 fail; codes:seria: 3 ok / 0 fail; codes:wuthering.gg: 1 ok / 0 fail; hoyolab: 18 ok / 0 fail; hoyoplay: 1 ok / 0 fail; hoyoplay-media: 1 ok / 0 fail; intake: 3 ok / 0 fail; intake-cdn: 10 ok / 0 fail; kuro: 2 ok / 0 fail; kuro-launcher: 1 ok / 0 fail; news-endfield: 16 ok / 0 fail; news-hoyolab: 12 ok / 0 fail; news-kuro: 1 ok / 0 fail; news-media: 3 ok / 0 fail; news-nte: 73 ok / 0 fail; news-silverpalace: 14 ok / 0 fail; nitter: 22 ok / 0 fail
+2026-11-30T06:31:17.0884487Z 06:31:17 INFO    gamexpress: 
+2026-11-30T06:31:17.0886570Z ### Game-Express a494980 — alpha (primary)
+2026-11-30T06:31:17.0887940Z - 📰 GI news: discovered=1, eligible=1, attempted=0, delivered=0, deferred/error=0
+2026-11-30T06:31:17.0888753Z - 📰 HSR news: discovered=1, eligible=1, attempted=0, delivered=0, deferred/error=0
+2026-11-30T06:31:17.0889349Z - 📰 ZZZ news: discovered=11, eligible=11, attempted=0, delivered=0, deferred/error=0
+2026-11-30T06:31:17.0890152Z - 📰 WW news: discovered=0, eligible=0, attempted=0, delivered=0, deferred/error=0
+2026-11-30T06:31:17.0890919Z - 📰 HNA news: discovered=0, eligible=0, attempted=0, delivered=0, deferred/error=0
+2026-11-30T06:31:17.0891985Z - 📰 Endfield news: discovered=143, new=0, attempted=0, completed=0, pending-observed=0, recorded=143, status=up-to-date
+2026-11-30T06:31:17.0892725Z - 📰 NTE news: discovered=104, new=1, attempted=1, completed=1, pending-observed=0, recorded=104, status=up-to-date
+2026-11-30T06:31:17.0893482Z - 📰 Silver Palace news: discovered=21, new=0, attempted=0, completed=0, pending-observed=0, recorded=21, status=up-to-date
+2026-11-30T06:31:17.0894811Z - 📡 reddit intake: relay ok — 154 record(s) in window, newest 156 s, 159 re-checked, 10 completed from record.json; served r/Genshin_Impact, r/HonkaiNexusAnima, r/HonkaiStarRail, r/WutheringWaves, r/ZZZ_Official; quiet (no new post) r/AnantaOfficial
+2026-11-30T06:31:17.0895712Z - repository commit/push: not observed here; see the subsequent workflow persistence step.
+2026-11-30T06:31:17.0897381Z - sources: bannerfeed: 1 ok / 0 fail; codes:codehub: 1 ok / 0 fail; codes:ennead: 3 ok / 0 fail; codes:fandom: 6 ok / 0 fail; codes:hoyolab: 4 ok / 0 fail; codes:humbao: 3 ok / 0 fail; codes:ogc: 4 ok / 0 fail; codes:seria: 3 ok / 0 fail; codes:wuthering.gg: 1 ok / 0 fail; hoyolab: 18 ok / 0 fail; hoyoplay: 1 ok / 0 fail; hoyoplay-media: 1 ok / 0 fail; intake: 3 ok / 0 fail; intake-cdn: 10 ok / 0 fail; kuro: 2 ok / 0 fail; kuro-launcher: 1 ok / 0 fail; news-endfield: 16 ok / 0 fail; news-hoyolab: 12 ok / 0 fail; news-kuro: 1 ok / 0 fail; news-media: 3 ok / 0 fail; news-nte: 73 ok / 0 fail; news-silverpalace: 14 ok / 0 fail; nitter: 22 ok / 0 fail
+2026-11-30T06:31:17.0898845Z - ⏱️ run took 40.2s
+2026-11-30T06:31:17.1352773Z ##[group]Run case "${SHARED_STORAGE_MODE:-}" in
+2026-11-30T06:31:17.1353345Z [36;1mcase "${SHARED_STORAGE_MODE:-}" in[0m
+2026-11-30T06:31:17.1353745Z [36;1m  shared)[0m
+2026-11-30T06:31:17.1354217Z [36;1m    if ! python -m gamexpress.candidate_news_checkpoint publish >> "$GITHUB_OUTPUT"; then[0m
+2026-11-30T06:31:17.1354941Z [36;1m      echo "::error::shared state persistence not confirmed; inspect remote and local evidence before retry"[0m
+2026-11-30T06:31:17.1355473Z [36;1m      exit 1[0m
+2026-11-30T06:31:17.1355813Z [36;1m    fi[0m
+2026-11-30T06:31:17.1356125Z [36;1m    exit 0[0m
+2026-11-30T06:31:17.1356416Z [36;1m    ;;[0m
+2026-11-30T06:31:17.1356770Z [36;1m  separate) ;;[0m
+2026-11-30T06:31:17.1357231Z [36;1m  *) echo "::error::state storage mode not confirmed; repository persistence held"; exit 1 ;;[0m
+2026-11-30T06:31:17.1357726Z [36;1mesac[0m
+2026-11-30T06:31:17.1358341Z [36;1m# Only tracked run output is staged here: state and the discovered announcement id. The[0m
+2026-11-30T06:31:17.1358937Z [36;1m# run summary stays in the job summary and its warnings/errors stay in the annotations;[0m
+2026-11-30T06:31:17.1359491Z [36;1m# no operator notes folder is read or written by this workflow.[0m
+2026-11-30T06:31:17.1359951Z [36;1mgit config user.name "github-actions[bot]"[0m
+2026-11-30T06:31:17.1360492Z [36;1mgit config user.email "41898282+github-actions[bot]@users.noreply.github.com"[0m
+2026-11-30T06:31:17.1361020Z [36;1mif ! git add state/state.json; then[0m
+2026-11-30T06:31:17.1361808Z [36;1m  echo "::error::could not stage state/state.json; repository persistence not confirmed"[0m
+2026-11-30T06:31:17.1362315Z [36;1m  exit 1[0m
+2026-11-30T06:31:17.1362659Z [36;1mfi[0m
+2026-11-30T06:31:17.1363101Z [36;1m# config/program_announcements.json travels WITH the commit, not with the state: a nitter[0m
+2026-11-30T06:31:17.1363738Z [36;1m# timeline only reaches back a few days, but the card is re-rendered for the whole version[0m
+2026-11-30T06:31:17.1364366Z [36;1m# and every mode=test run starts from an empty state. Committing the discovered tweet id is[0m
+2026-11-30T06:31:17.1364951Z [36;1m# what lets a later test run resolve the same announcement by id through fxtwitter and show[0m
+2026-11-30T06:31:17.1365612Z [36;1m# the real link and the real key art. Same pattern as posted_tweets.json in the X monitor.[0m
+2026-11-30T06:31:17.1366106Z [36;1mseed_staging_failed=0[0m
+2026-11-30T06:31:17.1366586Z [36;1mif ! git add -f config/program_announcements.json; then[0m
+2026-11-30T06:31:17.1367172Z [36;1m  echo "::warning::could not stage program announcements; attempting to preserve state before failing"[0m
+2026-11-30T06:31:17.1367718Z [36;1m  seed_staging_failed=1[0m
+2026-11-30T06:31:17.1368124Z [36;1mfi[0m
+2026-11-30T06:31:17.1368436Z [36;1mif git diff --cached --quiet; then[0m
+2026-11-30T06:31:17.1368875Z [36;1m  if [ "$seed_staging_failed" = 1 ]; then[0m
+2026-11-30T06:31:17.1369368Z [36;1m    echo "::error::program announcement staging failed; inspect before retry"[0m
+2026-11-30T06:31:17.1369820Z [36;1m    exit 1[0m
+2026-11-30T06:31:17.1370147Z [36;1m  fi[0m
+2026-11-30T06:31:17.1370495Z [36;1m  echo "state unchanged — nothing to commit"[0m
+2026-11-30T06:31:17.1371098Z [36;1m  echo "result=unchanged" >> "$GITHUB_OUTPUT"[0m
+2026-11-30T06:31:17.1371845Z [36;1m  exit 0[0m
+2026-11-30T06:31:17.1372160Z [36;1mfi[0m
+2026-11-30T06:31:17.1372551Z [36;1mgit commit -m "auto: update state [skip ci]"[0m
+2026-11-30T06:31:17.1372944Z [36;1mfor i in 1 2 3 4 5; do[0m
+2026-11-30T06:31:17.1373455Z [36;1m  if git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then[0m
+2026-11-30T06:31:17.1374032Z [36;1m    if [ "$seed_staging_failed" = 1 ]; then[0m
+2026-11-30T06:31:17.1374501Z [36;1m      echo "result=pushed_seed_staging_failed" >> "$GITHUB_OUTPUT"[0m
+2026-11-30T06:31:17.1375205Z [36;1m      echo "::error::state was pushed, but program announcement staging failed; inspect before retry"[0m
+2026-11-30T06:31:17.1375679Z [36;1m      exit 1[0m
+2026-11-30T06:31:17.1376023Z [36;1m    fi[0m
+2026-11-30T06:31:17.1376391Z [36;1m    echo "result=pushed" >> "$GITHUB_OUTPUT"[0m
+2026-11-30T06:31:17.1376772Z [36;1m    exit 0[0m
+2026-11-30T06:31:17.1377235Z [36;1m  fi[0m
+2026-11-30T06:31:17.1377557Z [36;1m  sleep $((i * 3))[0m
+2026-11-30T06:31:17.1377892Z [36;1mdone[0m
+2026-11-30T06:31:17.1378293Z [36;1mecho "::error::could not push state/state.json after 5 attempts"[0m
+2026-11-30T06:31:17.1378732Z [36;1mexit 1[0m
+2026-11-30T06:31:17.1397741Z shell: /usr/bin/bash -e {0}
+2026-11-30T06:31:17.1398116Z env:
+2026-11-30T06:31:17.1398491Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:31:17.1399180Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:31:17.1399548Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:31:17.1400205Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:31:17.1400875Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:31:17.1401674Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:31:17.1402354Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:31:17.1402999Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:31:17.1403679Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:31:17.1404015Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:31:17.1404487Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:31:17.1419234Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:31:17.1424944Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:31:17.1427849Z   TEST: webhooks
+2026-11-30T06:31:17.1428207Z   NO_PING: 0
+2026-11-30T06:31:17.1428529Z   PING_FLAG: 
+2026-11-30T06:31:17.1428824Z   GAME_ARG: 
+2026-11-30T06:31:17.1429216Z   pythonLocation: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:31:17.1429769Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib/pkgconfig
+2026-11-30T06:31:17.1430290Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:31:17.1430723Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:31:17.1431176Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:31:17.1431897Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib
+2026-11-30T06:31:17.1432354Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-11-30T06:31:17.1432842Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-11-30T06:31:17.1433235Z   SHARED_STORAGE_MODE: shared
+2026-11-30T06:31:17.1433604Z   SHARED_MONITOR_RUN_OUTCOME: success
+2026-11-30T06:31:17.1433992Z ##[endgroup]
+2026-11-30T06:31:19.1357661Z ##[group]Run case "${PERSIST_OUTCOME}:${PERSIST_RESULT}" in
+2026-11-30T06:31:19.1358201Z [36;1mcase "${PERSIST_OUTCOME}:${PERSIST_RESULT}" in[0m
+2026-11-30T06:31:19.1358694Z [36;1m  success:unchanged) result="no staged changes observed" ;;[0m
+2026-11-30T06:31:19.1359211Z [36;1m  success:pushed) result="committed and pushed" ;;[0m
+2026-11-30T06:31:19.1359811Z [36;1m  failure:pushed_seed_staging_failed) result="state pushed; program announcement staging failed — inspect before retry" ;;[0m
+2026-11-30T06:31:19.1360548Z [36;1m  failure:*) result="failed — inspect the state persistence step" ;;[0m
+2026-11-30T06:31:19.1361088Z [36;1m  cancelled:*) result="cancelled — repository persistence not confirmed" ;;[0m
+2026-11-30T06:31:19.1361940Z [36;1m  *) result="not confirmed — persistence step did not complete with a recognized result" ;;[0m
+2026-11-30T06:31:19.1362549Z [36;1mesac[0m
+2026-11-30T06:31:19.1363104Z [36;1mprintf '\n### Repository persistence\n- %s\n' "$result" >> "$GITHUB_STEP_SUMMARY" ||[0m
+2026-11-30T06:31:19.1363683Z [36;1m  printf 'Could not append repository persistence summary\n' >&2[0m
+2026-11-30T06:31:19.1383188Z shell: /usr/bin/bash -e {0}
+2026-11-30T06:31:19.1383617Z env:
+2026-11-30T06:31:19.1383925Z   PYTHONUNBUFFERED: 1
+2026-11-30T06:31:19.1384655Z   DISCORD_WEBHOOK_SCHEDULE: ***
+2026-11-30T06:31:19.1385013Z   DISCORD_WEBHOOK_CODES: 
+2026-11-30T06:31:19.1385663Z   DISCORD_WEBHOOK_CODES_GENSHIN: ***
+2026-11-30T06:31:19.1386400Z   DISCORD_WEBHOOK_CODES_STARRAIL: ***
+2026-11-30T06:31:19.1387070Z   DISCORD_WEBHOOK_CODES_HNA: ***
+2026-11-30T06:31:19.1387725Z   DISCORD_WEBHOOK_CODES_ZZZ: ***
+2026-11-30T06:31:19.1388370Z   DISCORD_WEBHOOK_CODES_WUWA: ***
+2026-11-30T06:31:19.1389068Z   DISCORD_WEBHOOK_CODES_ANANTA: ***
+2026-11-30T06:31:19.1389417Z   DISCORD_WEBHOOK_URL: 
+2026-11-30T06:31:19.1389875Z   NITTER_RSS_TOKEN: ***
+2026-11-30T06:31:19.1405223Z   GE_SECRETS_JSON: {
+  "DISCORD_WEBHOOK_NEWS_HNA": "***",
+  "DISCORD_WEBHOOK_CODES_HNA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HNA": "***",
+  "DISCORD_WEBHOOK_NEWS_WUWA": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": "***",
+  "DISCORD_WEBHOOK_CODES_GENSHIN": "***",
+  "DISCORD_WEBHOOK_CODES_WUWA": "***",
+  "DISCORD_WEBHOOK_NEWS_STARRAIL": "***",
+  "DISCORD_WEBHOOK_NEWS_GENSHIN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_HSR": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "***",
+  "DISCORD_WEBHOOK_CODES_ZZZ": "***",
+  "github_token": "***",
+  "NITTER_RSS_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_NTE": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE": "***",
+  "DISCORD_WEBHOOK_NEWS_NTE": "***",
+  "DISCORD_WEBHOOK_NEWS_ZZZ": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "***",
+  "DISCORD_WEBHOOK_CODES_STARRAIL": "***",
+  "BUMP_PAT": "***",
+  "DISCORD_BOT_TOKEN": "***",
+  "DISCORD_WEBHOOK_MAINTENANCE_WUWA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_CODES_ANANTA": "***",
+  "DISCORD_WEBHOOK_NEWS_ENDFIELD": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ZZZ": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_ANANTA": "***",
+  "DISCORD_WEBHOOK_SCHEDULE_MIRROR_GI": "***",
+  "REDDIT_FEED_TOKEN": "***"
+}
+2026-11-30T06:31:19.1411089Z   GE_VARS_JSON: {
+  "AUTO_MERGE_DEPENDABOT": "yes",
+  "CODES_MARK_EXPIRED": "off",
+  "CODES_MEDIA": "https://cdn.discordapp.com/attachments/1237644609144754197/1573987068206514257/jp3d9FUtCNqnXT2q_trimmed.gif?ex=6b040130&is=6b02afb0&hm=739c79dcc55e179ab60163c2b2b01ae72c9e2910c179d1d849f566ed8c71da07&",
+  "CODES_THUMBNAIL": "https://cdn.discordapp.com/attachments/1237644609144754197/1573957325809786910/794744177-ezgif.com-crop.gif?ex=6b03e57d&is=6b0293fd&hm=b25accfe9df6fe098cce29cf4f21544e81a5a2412d9ad5e27e7eb1ae267be419&",
+  "INTAKE_CHANNEL_ID": "1566780258575847445",
+  "INTAKE_QUIET_TARGETS": "1",
+  "MAINTENANCE_GAMES": "genshin,starrail,zzz,wuwa",
+  "NEWS_CANDIDATES_AUTHORITY_BRANCH": "main",
+  "NEWS_CANDIDATES_AUTHORITY_REPOSITORY": "uesu/8mqzv4k2n7c",
+  "NEWS_CANDIDATES_BACKFILL": "1",
+  "NEWS_EXPAND_FULL": "1",
+  "NEWS_GAMES": "genshin,starrail,zzz,wuwa,hna,nte,endfield,silverpalace",
+  "NEWS_GROUP_LONG_STRIPS": "1",
+  "PING_MAINTENANCE": "<@&1296268365593186426>",
+  "PING_SCHEDULE": "<@&1296268365593186426>"
+}
+2026-11-30T06:31:19.1414275Z   TEST: webhooks
+2026-11-30T06:31:19.1414582Z   NO_PING: 0
+2026-11-30T06:31:19.1414943Z   PING_FLAG: 
+2026-11-30T06:31:19.1415287Z   GAME_ARG: 
+2026-11-30T06:31:19.1415658Z   pythonLocation: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:31:19.1416140Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib/pkgconfig
+2026-11-30T06:31:19.1416667Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:31:19.1417128Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:31:19.1417589Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.15.2/x64
+2026-11-30T06:31:19.1418064Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.15.2/x64/lib
+2026-11-30T06:31:19.1418519Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-11-30T06:31:19.1419005Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-11-30T06:31:19.1419383Z   PERSIST_OUTCOME: success
+2026-11-30T06:31:19.1419772Z   PERSIST_RESULT: pushed
+2026-11-30T06:31:19.1420137Z ##[endgroup]
+2026-11-30T06:31:19.1648454Z Post job cleanup.
+2026-11-30T06:31:19.2625095Z UV_CACHE_DIR is already set to /home/runner/work/_temp/setup-uv-cache
+2026-11-30T06:31:19.2628999Z UV_PYTHON_INSTALL_DIR is already set to /home/runner/work/_temp/uv-python-dir
+2026-11-30T06:31:19.2631700Z Cache hit occurred on key setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.15.2-9ddbd9a28d1bad484471c2c3a479006a26fcf45b22cbba9c14831371739f17a7, not saving cache.
+2026-11-30T06:31:19.3736307Z Post job cleanup.
+2026-11-30T06:31:19.4838493Z Post job cleanup.
+2026-11-30T06:31:19.5720539Z [command]/usr/bin/git version
+2026-11-30T06:31:19.5766292Z git version 2.56.1
+2026-11-30T06:31:19.5803576Z Temporarily overriding HOME='/home/runner/work/_temp/77f50fcf-a2d6-4d4b-87d1-3c21ab613959' before making global git config changes
+2026-11-30T06:31:19.5805186Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T06:31:19.5808303Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c
+2026-11-30T06:31:19.5845257Z Removing SSH command configuration
+2026-11-30T06:31:19.5851202Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T06:31:19.5891183Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T06:31:19.6218417Z Removing HTTP extra header
+2026-11-30T06:31:19.6219510Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T06:31:19.6243716Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T06:31:19.6526828Z Removing includeIf entries pointing to credentials config files
+2026-11-30T06:31:19.6533168Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T06:31:19.6574756Z includeif.gitdir:/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/.git.path
+2026-11-30T06:31:19.6584777Z includeif.gitdir:/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/.git/worktrees/*.path
+2026-11-30T06:31:19.6585952Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T06:31:19.6586854Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T06:31:19.6590284Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/.git.path
+2026-11-30T06:31:19.6614408Z /home/runner/work/_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config
+2026-11-30T06:31:19.6636303Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-07cd6ade\-acb4\-4df6\-89f2\-786ab2b2710e\.config
+2026-11-30T06:31:19.6673752Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/.git/worktrees/*.path
+2026-11-30T06:31:19.6687617Z /home/runner/work/_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config
+2026-11-30T06:31:19.6699537Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/8mqzv4k2n7c/8mqzv4k2n7c/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-07cd6ade\-acb4\-4df6\-89f2\-786ab2b2710e\.config
+2026-11-30T06:31:19.6727812Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T06:31:19.6744352Z /github/runner_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config
+2026-11-30T06:31:19.6749389Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-07cd6ade\-acb4\-4df6\-89f2\-786ab2b2710e\.config
+2026-11-30T06:31:19.6774657Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T06:31:19.6790253Z /github/runner_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config
+2026-11-30T06:31:19.6795941Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-07cd6ade\-acb4\-4df6\-89f2\-786ab2b2710e\.config
+2026-11-30T06:31:19.6819895Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T06:31:19.7005997Z Removing credentials config '/home/runner/work/_temp/git-credentials-07cd6ade-acb4-4df6-89f2-786ab2b2710e.config'
+2026-11-30T06:31:19.7117269Z Cleaning up orphan processes
