@@ -5068,7 +5068,13 @@
       "version": 1
     },
     "nte": {
-      "partial": null,
+      "partial": {
+        "id": "265281",
+        "inflight": false,
+        "messages": [],
+        "pages": 2,
+        "signature": "4cc721e1c525fd773d60c06e19d253a4189caca6fb2fed61644dbe5cc732e7c9"
+      },
       "pending": [
         {
           "date": "2026-11-30",
