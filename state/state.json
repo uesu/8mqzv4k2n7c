@@ -5962,7 +5962,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46395875540:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10161,11 +10160,18 @@
     },
     "wuwa": {
       "cursor": [
-        1795406400,
-        "5799"
+        1796032800,
+        "5810"
       ],
       "floor": 1794362701,
       "paused": false,
+      "rechecks": {
+        "5810": [
+          1796032847,
+          0,
+          "fd2c220b760297f8"
+        ]
+      },
       "records": {
         "5689": {
           "messages": [
@@ -10277,23 +10283,25 @@
           ],
           "status": "posted",
           "ts": 1795406400
+        },
+        "5810": {
+          "messages": [
+            "1576900899543191613"
+          ],
+          "status": "posted",
+          "ts": 1796032800
         }
       },
       "route": "f7e18488aac788d3"
     },
     "zzz": {
       "cursor": [
-        1796018405,
-        "47607877"
+        1796032801,
+        "47609690"
       ],
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47589520": [
-          1795860042,
-          2,
-          "8b114b8bcccc8673"
-        ],
         "47597058": [
           1795925620,
           2,
@@ -10343,6 +10351,11 @@
           1796018441,
           2,
           "196a49d8ecb7e538"
+        ],
+        "47609690": [
+          1796032847,
+          0,
+          "e28008f495944a95"
         ]
       },
       "records": {
@@ -10843,6 +10856,13 @@
           ],
           "status": "posted",
           "ts": 1796018405
+        },
+        "47609690": {
+          "messages": [
+            "1576900862280732713"
+          ],
+          "status": "posted",
+          "ts": 1796032801
         }
       },
       "route": "5f931f917050e29a"
@@ -11789,8 +11809,8 @@
               ]
             }
           },
-          "banners_checked_ts": 1796022043,
-          "banners_search_ts": 1796022043,
+          "banners_checked_ts": 1796032847,
+          "banners_search_ts": 1796032847,
           "banners_settled": [
             "phase1",
             "phase1_4",
@@ -12094,7 +12114,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1796022043
+          "ts": 1796032847
         },
         "data": {
           "announcement_locked": true,
@@ -12117,17 +12137,17 @@
               "Alice Thymefield"
             ]
           },
-          "banners_checked_ts": 1796022043,
+          "banners_checked_ts": 1796032847,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1796022043,
+          "banners_search_ts": 1796032847,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1796022043,
+          "calendar_ts": 1796032847,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
