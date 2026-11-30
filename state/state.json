@@ -5962,7 +5962,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46517427996:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6011,7 +6010,7 @@
       "ARCHONSANSWERS": {
         "first_seen": 1794803429,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1571744269977391216",
         "msg_codes": [
           "ARCHONSANSWERS"
@@ -6038,7 +6037,7 @@
       "AZHGG7H2ZQZS": {
         "first_seen": 1795590624,
         "gate": "2 independent sources",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1575045996193390715",
         "msg_codes": [
           "AZHGG7H2ZQZS"
@@ -6117,7 +6116,7 @@
       },
       "DATG5HG1PL89": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": [
           "Mora ×10000",
           "Adventurer's Experience ×10",
@@ -6222,7 +6221,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -6545,7 +6544,7 @@
         "expired_at": 1795040418,
         "first_seen": 1791952819,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1559905206463102999",
         "msg_codes": [
           "OKTCV81F9H8D"
@@ -6649,7 +6648,7 @@
       "PJ2KEBRAYSRM": {
         "first_seen": 1792761916,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1563181539594870856",
         "msg_codes": [
           "PJ2KEBRAYSRM"
@@ -6772,7 +6771,7 @@
       "POYMANSXF877": {
         "first_seen": 1795156821,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1573239121873207388",
         "msg_codes": [
           "POYMANSXF877"
@@ -6811,7 +6810,7 @@
       "QYJW21ZVV5Z8": {
         "first_seen": 1793804444,
         "gate": "only ennead",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
@@ -6824,7 +6823,7 @@
       "QYJW92K1DS3X": {
         "first_seen": 1794070836,
         "gate": "only ennead",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
@@ -6837,7 +6836,7 @@
       "QYJWFB784MFL": {
         "first_seen": 1794204037,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1570989299388911740",
         "msg_codes": [
           "QYJWFB784MFL"
@@ -6860,7 +6859,7 @@
       "QYJWQVRI39BE": {
         "first_seen": 1792813821,
         "gate": "only ennead",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
@@ -7034,7 +7033,7 @@
       },
       "4TKSX77Y58QK": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": "30 stellar jade, three traveler’s guides, five condensed aether, four lost gold fragments, and 20k credits",
         "sources": [
           "codehub",
@@ -7046,7 +7045,7 @@
       },
       "5S6ZHRWTDNJB": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": "60 stellar jade",
         "sources": [
           "codehub",
@@ -7087,7 +7086,7 @@
       "AEONAHA": {
         "first_seen": 1794373819,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1569942408031113268",
         "msg_codes": [
           "AEONAHA"
@@ -7113,7 +7112,7 @@
         "expired_at": 1793491246,
         "first_seen": 1793361637,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1565698167666639064",
         "msg_codes": [
           "AHABLESSYOU",
@@ -7206,7 +7205,7 @@
       },
       "CREATIONNYMPH": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": "60 stellar jade and one fuel",
         "sources": [
           "codehub",
@@ -7220,7 +7219,7 @@
       },
       "CTK5DRQVT48F": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": null,
         "sources": [
           "codehub",
@@ -7258,7 +7257,7 @@
       },
       "FAREWELL": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": "60 stellar jade and one fuel",
         "sources": [
           "codehub",
@@ -7292,7 +7291,7 @@
       },
       "IFYOUAREREADINGTHIS": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": "60 stellar jade and one fuel",
         "sources": [
           "codehub",
@@ -7382,7 +7381,7 @@
         "expired_at": 1793491246,
         "first_seen": 1793360418,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1565698167666639064",
         "msg_codes": [
           "AHABLESSYOU",
@@ -7416,7 +7415,7 @@
         "expired_at": 1793491246,
         "first_seen": 1793361021,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1565698167666639064",
         "msg_codes": [
           "AHABLESSYOU",
@@ -7490,7 +7489,7 @@
       },
       "OMEGA": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": "60 stellar jade and one fuel",
         "sources": [
           "ennead",
@@ -7585,7 +7584,7 @@
       },
       "STARRAILGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": "50 stellar jade, 10k credits, two traveler’s guides, and five bottled soda",
         "sources": [
           "codehub",
@@ -8235,7 +8234,7 @@
       },
       "WUTHERINGGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": [
           "Astrite ×50",
           "Medium Energy Bag ×2",
@@ -8305,7 +8304,7 @@
       "HOLLOWRUN33": {
         "first_seen": 1792729837,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1563046991062114367",
         "msg_codes": [
           "HOLLOWRUN33"
@@ -8334,7 +8333,7 @@
       "HOLLOWRUN34": {
         "first_seen": 1795241422,
         "gate": "2 independent sources",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1573581339415027815",
         "msg_codes": [
           "HOLLOWRUN34",
@@ -8364,7 +8363,7 @@
       "INKSHIFT33": {
         "first_seen": 1792889718,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1563747785272991805",
         "msg_codes": [
           "INKSHIFT33",
@@ -8393,7 +8392,7 @@
       "INKSHIFT34": {
         "first_seen": 1795241422,
         "gate": "2 independent sources",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1573581339415027815",
         "msg_codes": [
           "HOLLOWRUN34",
@@ -8453,7 +8452,7 @@
       "LEVELUP33": {
         "first_seen": 1792889718,
         "gate": "redeem-validated",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1563747785272991805",
         "msg_codes": [
           "INKSHIFT33",
@@ -8481,7 +8480,7 @@
       "LEVELUP34": {
         "first_seen": 1795241422,
         "gate": "2 independent sources",
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "message_id": "1573581339415027815",
         "msg_codes": [
           "HOLLOWRUN34",
@@ -8589,7 +8588,7 @@
       },
       "ZENLESSGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1796031037,
+        "last_seen": 1796074243,
         "rewards": "50 polychrome, two official investigator logs, three w-engine power supplies, and one bangboo algorithm module",
         "sources": [
           "codehub",
