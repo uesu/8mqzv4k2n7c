@@ -3497,6 +3497,50 @@ def test_latest_zzz_dedicated_planner_replays_and_holds_uncertain_transport():
     assert boundary.held and boundary.attempts == 1
 
 
+def test_new_games_history_dedicated_replay_and_ambiguous_hold():
+    from gamexpress.config import load_settings
+    from gamexpress.discord import SendResult
+    from gamexpress.sources.twitter import XClient
+    from tools import new_games_history_dedicated as trial
+
+    posts = []
+    for cid, name, _, start in trial.END_CASES:
+        day = datetime.fromtimestamp(start + 8 * 3600, tz=timezone.utc)
+        text = (f"Pre-download for the [{name}] version is now available.\n"
+                f"Maintenance Time: {day:%b. %d, %Y} at 06:00 – {day:%b. %d, %Y} at 12:00 (UTC+8).")
+        posts.append(Item("endfield", "endfield", cid, "https://endfield.gryphline.com/en-us/news/" + cid,
+                          f"[{name}] Version Pre-Download & Update Notice", text, start - 2 * 86400))
+    nte = Item("nte", "nte", trial.NTE_ROW["id"], trial.NTE_ROW["url"], trial.NTE_ROW["title"],
+               "Server maintenance on September 9, 2026, 06:00 – 11:00 (UTC+8).", 0,
+               reference_ts=ts("2026-09-08T00:00:00"))
+    body = "Server Maintenance Complete: Sept 9, 2026\nMaintenance is complete and the servers are back online."
+    class Fetcher:
+        async def get_json(self, url, **kwargs):
+            return {"tweet": {"id": trial.NTE_ID, "author": {"screen_name": "NTE_GL"}, "text": body,
+                              "url": "https://x.com/NTE_GL/status/" + trial.NTE_ID, "created_timestamp": trial.NTE_OBS}}
+        async def verify_media(self, url): return False
+        async def get_text(self, url, **kwargs): return None
+    fetcher = Fetcher()
+    x = XClient(fetcher, load_settings({}))
+    x._timelines["NTE_GL"] = [{"id": trial.NTE_ID, "ts": trial.NTE_OBS, "text": body}]
+    accepted = []
+    async def send(game, payload):
+        accepted.append((game, payload))
+        return SendResult(True, 200, message_id=str(len(accepted)))
+    asyncio.run(trial.exercise(posts, nte, x, fetcher, trial.Boundary(send)))
+    assert [game for game, _ in accepted] == ["endfield"] * 6 + ["nte"] * 2
+    assert all(payload["allowed_mentions"] == {"parse": []} for _, payload in accepted)
+    async def uncertain(*_args): return SendResult(False, 0, ambiguous=True)
+    boundary = trial.Boundary(uncertain)
+    try:
+        asyncio.run(trial.exercise(posts, nte, x, fetcher, boundary))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unconfirmed send must stop the rehearsal")
+    assert boundary.held and boundary.attempts == 1
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):
         if name.startswith("test_") and callable(fn):
