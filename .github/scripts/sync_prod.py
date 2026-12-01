@@ -14,6 +14,8 @@ Safety guarantees:
   4. Concurrent monitor commit resilience: if the production monitor pushes a state
      commit while a sync is in flight, the push retry fetches the new remote tip, resets to
      `FETCH_HEAD`, and re-applies the deterministic tree sync on top of the fresh state.
+     A committed shared-monitor hold blocks deployment, including after a push race;
+     bounded waits never clear a hold or change production state.
   5. Workflow-scope fallback: if `.github/workflows/*` changed and the configured token lacks
      `workflow` permission, the script automatically falls back to pushing all non-workflow code,
      config, and test updates and emits a clear warning naming the skipped workflow files.
@@ -48,7 +50,13 @@ SYNC_WORKFLOW_FILES = (
     ".github/workflows/python_version_bump.yml",
     ".github/workflows/candidate_news_recovery.yml",
     ".github/workflows/candidate_news_catchup.yml",
-    # Temporary manual no-Discord experiment; never replaces/schedules the monitor.
+    # Full monitor under a fresh identity; old endpoint retained for attended cutover.
+    ".github/workflows/game_express.yml",
+)
+
+# Exact, reviewed retirement only. Do not infer workflow deletions from the
+# allowlist: unrelated production workflows and the old cron endpoint must survive.
+RETIRED_WORKFLOW_FILES = (
     ".github/workflows/workflow_execution_probe.yml",
 )
 
@@ -304,6 +312,11 @@ def sync_tree(
                 dpath.parent.mkdir(parents=True, exist_ok=True)
                 dpath.write_bytes(merged_wf)
                 updated.append(rel_wf)
+        for retired_wf in RETIRED_WORKFLOW_FILES:
+            dpath = dst_root / retired_wf
+            if dpath.is_file():
+                dpath.unlink()
+                removed.append(retired_wf)
         for dev_wf in DEV_ONLY_WORKFLOW_FILES:
             dpath = dst_root / dev_wf
             if dpath.is_file():
@@ -390,6 +403,64 @@ def parse_target_repos(raw: str | None) -> list[str]:
     return repos or list(DEFAULT_TARGET_REPOS)
 
 
+# A live run persists its hold BEFORE any delivery. Competing branch pushes are
+# fast-forward-only: either sync wins first (the monitor stops before posting),
+# or the hold wins and sync must wait. Recheck after every reset/retry. This does
+# not serialize arbitrary manual writes, force pushes, or other deployment tools.
+SHARED_MONITOR_WAIT_ATTEMPTS = 13
+SHARED_MONITOR_WAIT_SECONDS = 10
+
+
+def _committed_monitor_held(clone_dir: Path, token: str = "") -> bool:
+    relative = "state/state.json"
+    tree = _run_git(["ls-tree", "HEAD", "--", relative], cwd=clone_dir, token=token)
+    if not tree.stdout:
+        return False  # First deployment / no committed state yet.
+    if not tree.stdout.startswith("100644 blob "):
+        raise RuntimeError("Production sync held: committed state is not a regular file.")
+    blob = _run_git(["show", f"HEAD:{relative}"], cwd=clone_dir, token=token)
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate key")
+            result[key] = value
+        return result
+
+    try:
+        data = json.loads(blob.stdout, object_pairs_hook=unique_object)
+        if not isinstance(data, dict):
+            raise ValueError("invalid state")
+        if "candidate_news_monitor_hold" not in data:
+            return False
+        hold = data["candidate_news_monitor_hold"]
+        if (data.get("candidate_news_storage") != "shared-v1" or not isinstance(hold, str)
+                or not re.fullmatch(r"[0-9]{1,32}:[0-9]{1,10}", hold)):
+            raise ValueError("invalid hold")
+        return True
+    except (ValueError, TypeError):
+        # Never print state contents or JSON parser errors in Actions annotations.
+        raise RuntimeError("Production sync held: committed state/hold is malformed; inspect before retry.") from None
+
+
+def _wait_for_shared_monitor(clone_dir: Path, token: str = "") -> None:
+    for attempt in range(SHARED_MONITOR_WAIT_ATTEMPTS):
+        if not _committed_monitor_held(clone_dir, token):
+            return
+        if attempt + 1 == SHARED_MONITOR_WAIT_ATTEMPTS:
+            raise RuntimeError(
+                "Production sync held: shared monitor hold did not clear within the bounded wait. "
+                "No deployment was pushed; inspect run/delivery evidence before retry."
+            )
+        print("Production sync waiting for the committed shared monitor hold; no state changes or release.")
+        time.sleep(SHARED_MONITOR_WAIT_SECONDS)
+        # The temporary branch clone has no operator work to preserve. Refresh
+        # from its original branch, not a moving caller-supplied ref or stale tip.
+        _run_git(["fetch", "origin", "--depth", "1"], cwd=clone_dir, token=token)
+        _run_git(["reset", "--hard", "@{upstream}"], cwd=clone_dir, token=token)
+
+
 def sync_remote_repo(
     *,
     src_root: Path,
@@ -460,6 +531,7 @@ def sync_remote_repo(
         skipped_workflows: list[str] = []
 
         for attempt in range(1, 6):
+            _wait_for_shared_monitor(clone_dir, token)
             sync_tree(src_root, clone_dir, include_workflows=include_workflows)
             staged = _stage_and_verify(clone_dir, token=token)
             if not staged:

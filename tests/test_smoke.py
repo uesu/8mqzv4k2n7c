@@ -4316,7 +4316,7 @@ def test_python_patch_selection_is_numeric_stable_and_one_series_at_a_time():
         assert module.bump_ruff_toml(int(target[0]), int(target[1:])) is False
 
 
-WORKFLOW_PINS = ("ci.yml", "monitor.yml", "python_version_bump.yml", "sync_prod.yml", "candidate_news_recovery.yml", "candidate_news_catchup.yml", "source_research_probe.yml", "private_delivery.yml", "workflow_execution_probe.yml")
+WORKFLOW_PINS = ("ci.yml", "monitor.yml", "python_version_bump.yml", "sync_prod.yml", "candidate_news_recovery.yml", "candidate_news_catchup.yml", "source_research_probe.yml", "private_delivery.yml", "game_express.yml")
 
 
 def _assert_runtime_python_docs_agree(root: Path) -> None:
@@ -25297,7 +25297,8 @@ def test_live_persistence_summary_reports_observed_outcomes():
         output, report, run_log = root / 'output', root / 'summary', root / 'run-log'
         env = {**os.environ, 'PATH': str(bindir) + ':' + os.environ['PATH'],
                'GITHUB_OUTPUT': str(output), 'GITHUB_STEP_SUMMARY': str(report), 'GITHUB_REF_NAME': 'main',
-               'SHARED_STORAGE_MODE': 'separate', 'RUN_LOG': str(run_log)}
+               'SHARED_STORAGE_MODE': 'separate', 'RUN_LOG': str(run_log),
+               'PREFLIGHT_OUTCOME': 'success', 'LIVE_OUTCOME': 'success'}
         cases = [('unchanged', 0, 'unchanged', 'no staged changes observed'),
                  ('pushed', 0, 'pushed', 'committed and pushed'),
                  ('failed', 1, '', 'failed — inspect'),

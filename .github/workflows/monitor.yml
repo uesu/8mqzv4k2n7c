@@ -288,7 +288,7 @@ jobs:
 
       - name: Upload held shared-state evidence
         if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && steps.persist_state.outcome == 'failure'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shared-state-held-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/shared-state-held/
@@ -298,17 +298,25 @@ jobs:
       - name: Summarize live state persistence
         if: always() && inputs.mode == 'live'
         env:
+          PREFLIGHT_OUTCOME: ${{ steps.state_mode.outcome }}
+          LIVE_OUTCOME: ${{ steps.run.outcome }}
           PERSIST_OUTCOME: ${{ steps.persist_state.outcome }}
           PERSIST_RESULT: ${{ steps.persist_state.outputs.result }}
         run: |
-          case "${PERSIST_OUTCOME}:${PERSIST_RESULT}" in
-            success:unchanged) result="no staged changes observed" ;;
-            success:pushed) result="committed and pushed" ;;
-            failure:pushed_seed_staging_failed) result="state pushed; program announcement staging failed — inspect before retry" ;;
-            failure:*) result="failed — inspect the state persistence step" ;;
-            cancelled:*) result="cancelled — repository persistence not confirmed" ;;
-            *) result="not confirmed — persistence step did not complete with a recognized result" ;;
-          esac
+          if [ "$PREFLIGHT_OUTCOME" != success ]; then
+            result="not attempted — live state preflight did not succeed; inspect hold/storage before retry"
+          elif [ "$LIVE_OUTCOME" = skipped ]; then
+            result="not attempted — live run did not start; inspect the shared run guard"
+          else
+            case "${PERSIST_OUTCOME}:${PERSIST_RESULT}" in
+              success:unchanged) result="no staged changes observed" ;;
+              success:pushed) result="committed and pushed" ;;
+              failure:pushed_seed_staging_failed) result="state pushed; program announcement staging failed — inspect before retry" ;;
+              failure:*) result="failed — inspect the state persistence step" ;;
+              cancelled:*) result="cancelled — repository persistence not confirmed" ;;
+              *) result="not confirmed — persistence step did not complete with a recognized result" ;;
+            esac
+          fi
           printf '\n### Repository persistence\n- %s\n' "$result" >> "$GITHUB_STEP_SUMMARY" ||
             printf 'Could not append repository persistence summary\n' >&2
 
