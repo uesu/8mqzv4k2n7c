@@ -5962,7 +5962,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46598892865:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -11830,8 +11829,8 @@
               ]
             }
           },
-          "banners_checked_ts": 1796099442,
-          "banners_search_ts": 1796099442,
+          "banners_checked_ts": 1796110242,
+          "banners_search_ts": 1796110242,
           "banners_settled": [
             "phase1",
             "phase1_4",
@@ -12135,7 +12134,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1796099442
+          "ts": 1796110242
         },
         "data": {
           "announcement_locked": true,
@@ -12158,17 +12157,17 @@
               "Alice Thymefield"
             ]
           },
-          "banners_checked_ts": 1796099442,
+          "banners_checked_ts": 1796110242,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1796099442,
+          "banners_search_ts": 1796110242,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1796099442,
+          "calendar_ts": 1796110242,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
