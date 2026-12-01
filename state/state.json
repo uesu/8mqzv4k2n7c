@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46689913653:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8990,7 +8989,7 @@
   "heartbeat": {
     "every_min": 1440,
     "instance": "alpha",
-    "last_success": 1796055030
+    "last_success": 1796142032
   },
   "icons": {
     "genshin": "https://pbs.twimg.com/profile_images/2117809147018371072/kvJNhHo2_200x200.jpg",
