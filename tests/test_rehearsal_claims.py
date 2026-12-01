@@ -598,6 +598,25 @@ class WorkflowTests(unittest.TestCase):
 
     @unittest.skipUnless((ROOT / ".github/workflows/private_delivery.yml").exists(),
                          "delivery workflow is development-only")
+    def test_zzz_banner_history_preflights_before_permanent_claim(self):
+        workflow = self.load("private_delivery.yml")
+        job = workflow["jobs"]["zzz-banner-history-dedicated"]
+        self.assertIn("github.ref == 'refs/heads/main'", job["if"])
+        self.assertIn("github.run_attempt == 1", job["if"])
+        steps = job["steps"]
+        runs = [step.get("run", "") for step in steps]
+        preview = next(i for i, cmd in enumerate(runs) if "zzz_banner_history_dedicated.py --preview" in cmd)
+        route = next(i for i, cmd in enumerate(runs) if "zzz_banner_history_dedicated.py --check-route" in cmd)
+        claim = next(i for i, cmd in enumerate(runs) if "rehearsal_claims.py execute zzz-banner-history-dedicated" in cmd)
+        self.assertLess(preview, claim)
+        self.assertLess(route, claim)
+        self.assertNotIn("secrets.", json.dumps(steps[preview]))
+        self.assertEqual(job["permissions"], {"contents": "write"})
+        self.assertNotIn("continue-on-error", json.dumps(job))
+        self.assertEqual(claims.DELIVERY_PROFILES["zzz-banner-history-dedicated"], "zzz_banner_history_dedicated.py")
+
+    @unittest.skipUnless((ROOT / ".github/workflows/private_delivery.yml").exists(),
+                         "delivery workflow is development-only")
     def test_new_games_media_history_preflights_before_permanent_claim(self):
         workflow = self.load("private_delivery.yml")
         job = workflow["jobs"]["new-games-media-history-dedicated"]
