@@ -5068,23 +5068,8 @@
       "version": 1
     },
     "nte": {
-      "partial": {
-        "id": "265298",
-        "inflight": true,
-        "messages": [
-          "1577238095303020656",
-          "1577238120540274690"
-        ],
-        "pages": 3,
-        "signature": "637508b95a7bba29083dfc3b38ddfc2dec6ff23466fc05335903f8eeff3b13f0"
-      },
+      "partial": null,
       "pending": [
-        {
-          "date": "2026-11-30",
-          "id": "265298",
-          "title": "Server Maintenance Notice: December 2",
-          "url": "https://nte.perfectworld.com/en/article/news/gamebroad/20261130/265298.html"
-        },
         {
           "date": "2026-11-30",
           "id": "265321",
@@ -5799,6 +5784,14 @@
             "1576848042504749097"
           ],
           "signature": "4cc721e1c525fd773d60c06e19d253a4189caca6fb2fed61644dbe5cc732e7c9"
+        },
+        "265298": {
+          "messages": [
+            "1577238095303020656",
+            "1577238120540274690",
+            "1577238144502464564"
+          ],
+          "signature": "637508b95a7bba29083dfc3b38ddfc2dec6ff23466fc05335903f8eeff3b13f0"
         }
       },
       "route": "12975a7fb0e13152",
