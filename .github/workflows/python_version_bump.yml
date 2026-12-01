@@ -170,7 +170,7 @@ jobs:
           delete-branch: true
           labels: python-bump
           # Exactly the files the script reported rewriting — never a fixed list. A repo that
-          # has no ci.yml and no ruff.toml (a production repo carries only monitor.yml) stages
+          # has no ci.yml and no ruff.toml (a production repo carries only game_express.yml) stages
           # only what it actually has, so ONE workflow serves dev and prod unmodified. It also
           # makes it structurally impossible for a bump to stage a README or anything in docs/.
           add-paths: ${{ steps.bump.outputs.changed_files }}

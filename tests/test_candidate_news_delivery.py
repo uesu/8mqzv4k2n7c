@@ -2749,7 +2749,7 @@ class CandidateDeliveryTests(unittest.TestCase):
         recovery_path = wf / "candidate_news_recovery.yml"
         if not recovery_path.exists() and not (ROOT / "tools").is_dir():
             self.skipTest("optional recovery workflow not present in this production-shaped checkout")
-        monitor = yaml.safe_load((wf / "monitor.yml").read_text())
+        monitor = yaml.safe_load((wf / "game_express.yml").read_text())
         recovery_wf = yaml.safe_load(recovery_path.read_text())
         self.assertEqual(recovery_wf["concurrency"], monitor["concurrency"])
         # GitHub workflow_dispatch accepts at most ten top-level inputs.
@@ -2771,7 +2771,7 @@ class CandidateDeliveryTests(unittest.TestCase):
         self.assertNotIn("discord", commands.lower())
 
     def test_shared_monitor_protocol_rejects_incompatible_workflow(self):
-        text = (ROOT / ".github/workflows/monitor.yml").read_text(encoding="utf-8")
+        text = (ROOT / ".github/workflows/game_express.yml").read_text(encoding="utf-8")
         expected = recovery.SHARED_MONITOR_PROTOCOL_SHA256
         self.assertEqual(recovery._shared_monitor_protocol(text), expected)
         self.assertNotEqual(recovery._shared_monitor_protocol(text.replace("candidate_news_checkpoint publish", "unsafe")), expected)
@@ -2795,7 +2795,7 @@ class CandidateDeliveryTests(unittest.TestCase):
             git(root, "config", "user.email", "test@example.invalid")
             (root / "state").mkdir()
             (root / ".github/workflows").mkdir(parents=True)
-            (root / ".github/workflows/monitor.yml").write_bytes((ROOT / ".github/workflows/monitor.yml").read_bytes())
+            (root / ".github/workflows/game_express.yml").write_bytes((ROOT / ".github/workflows/game_express.yml").read_bytes())
             hooks = {"nte": HOOK,
                      "endfield": "https://discord.com/api/webhooks/222222222222222222/bbbbbbbbbbbbbbbbbbbb",
                      "silverpalace": "https://discord.com/api/webhooks/333333333333333333/cccccccccccccccccccc"}
@@ -3062,7 +3062,7 @@ class CandidateDeliveryTests(unittest.TestCase):
         import yaml
         wf = ROOT / ".github" / "workflows"
         catchup_wf = yaml.safe_load((wf / "candidate_news_catchup.yml").read_text())
-        monitor_wf = yaml.safe_load((wf / "monitor.yml").read_text())
+        monitor_wf = yaml.safe_load((wf / "game_express.yml").read_text())
         self.assertEqual(catchup_wf["concurrency"], monitor_wf["concurrency"])
         self.assertFalse(catchup_wf["concurrency"]["cancel-in-progress"])
         self.assertEqual(set(catchup_wf[True]), {"workflow_dispatch"})

@@ -46,17 +46,17 @@ SYNC_DIRS = (
 
 SYNC_WORKFLOW_FILES = (
     ".github/workflows/ci.yml",
-    ".github/workflows/monitor.yml",
     ".github/workflows/python_version_bump.yml",
     ".github/workflows/candidate_news_recovery.yml",
     ".github/workflows/candidate_news_catchup.yml",
-    # Full monitor under a fresh identity; old endpoint retained for attended cutover.
+    # Sole live monitor after verified attended cutover.
     ".github/workflows/game_express.yml",
 )
 
 # Exact, reviewed retirement only. Do not infer workflow deletions from the
-# allowlist: unrelated production workflows and the old cron endpoint must survive.
+# allowlist: unrelated production workflows must survive.
 RETIRED_WORKFLOW_FILES = (
+    ".github/workflows/monitor.yml",
     ".github/workflows/workflow_execution_probe.yml",
 )
 

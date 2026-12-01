@@ -370,36 +370,58 @@ class WorkflowTests(unittest.TestCase):
         for name in ("DISCORD_WEBHOOK_BETA_ZZZ", "DISCORD_WEBHOOK_BETA", "DISCORD_WEBHOOK_NEWS_ZZZ"):
             self.assertEqual(load_settings(self.named_monitor_environment({name: hook})).webhook("beta", "zzz"), hook)
 
-    def test_replacement_preserves_the_complete_live_monitor_protocol(self):
-        old = self.load("monitor.yml")
+    def test_cutover_keeps_exact_verified_live_monitor_protocol(self):
         new = self.load("game_express.yml")
-        self.assertEqual(new.pop("name"), "Game-Express Live Monitor")
-        old.pop("name")
-        # Every input/default, secret/variable binding, condition, shell command,
-        # action pin and permission is identical, not just a subset of steps.
-        self.assertEqual(new, old)
+        self.assertEqual(new["name"], "Game-Express Live Monitor")
         self.assertEqual(set(new[True]), {"workflow_dispatch"})
         self.assertEqual(new["concurrency"]["group"], "game-express-${{ github.ref }}")
         self.assertFalse(new["concurrency"]["cancel-in-progress"])
-        self.assertFalse((ROOT / ".github/workflows/workflow_execution_probe.yml").exists())
+        for retired in ("monitor.yml", "workflow_execution_probe.yml"):
+            self.assertFalse((ROOT / ".github/workflows" / retired).exists())
         from gamexpress.candidate_news_recovery import (
             SHARED_MONITOR_PROTOCOL_SHA256,
             _shared_monitor_protocol,
         )
-        # The sole differences are the display name and the documented API path.
-        text = (ROOT / ".github/workflows/game_express.yml").read_text().replace(
-            "name: Game-Express Live Monitor\n", "name: Game-Express Monitor\n", 1).replace(
-            "workflows/game_express.yml/dispatches", "workflows/monitor.yml/dispatches")
+        text = (ROOT / ".github/workflows/game_express.yml").read_text()
         self.assertEqual(_shared_monitor_protocol(text), SHARED_MONITOR_PROTOCOL_SHA256)
 
-    def test_replacement_sync_retires_only_probe_and_preserves_old_endpoint_and_state(self):
+    def test_cutover_recovery_requires_committed_active_endpoint_not_legacy_or_worktree(self):
+        from gamexpress.candidate_news_recovery import _shared_monitor_ready
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            claims.git("init", "-q", str(root))
+            claims.git("-C", str(root), "config", "user.name", "Test")
+            claims.git("-C", str(root), "config", "user.email", "test@example.invalid")
+            workflows = root / ".github/workflows"
+            workflows.mkdir(parents=True)
+            legacy = workflows / "monitor.yml"
+            active = workflows / "game_express.yml"
+            text = (ROOT / ".github/workflows/game_express.yml").read_text()
+            legacy.write_text(text)
+            claims.git("-C", str(root), "add", ".")
+            claims.git("-C", str(root), "commit", "-qm", "legacy only")
+            self.assertFalse(_shared_monitor_ready(root))
+            active.write_text(text)
+            self.assertFalse(_shared_monitor_ready(root))  # uncommitted file is not authority
+            claims.git("-C", str(root), "add", ".")
+            claims.git("-C", str(root), "commit", "-qm", "active committed")
+            self.assertTrue(_shared_monitor_ready(root))
+            active.write_text(text.replace("candidate_news_checkpoint publish", "unsafe"))
+            claims.git("-C", str(root), "add", ".")
+            claims.git("-C", str(root), "commit", "-qm", "incompatible active; legacy still good")
+            self.assertFalse(_shared_monitor_ready(root))
+
+    def test_cutover_sync_retires_only_reviewed_endpoints_and_preserves_state(self):
         import sync_prod
 
         relative = ".github/workflows/game_express.yml"
         retired = ".github/workflows/workflow_execution_probe.yml"
         self.assertIn(relative, sync_prod.SYNC_WORKFLOW_FILES)
         self.assertNotIn(retired, sync_prod.SYNC_WORKFLOW_FILES)
-        self.assertEqual(sync_prod.RETIRED_WORKFLOW_FILES, (retired,))
+        self.assertEqual(set(sync_prod.RETIRED_WORKFLOW_FILES),
+                         {retired, ".github/workflows/monitor.yml"})
+        self.assertNotIn(".github/workflows/monitor.yml", sync_prod.SYNC_WORKFLOW_FILES)
         with tempfile.TemporaryDirectory() as td:
             src, dst = Path(td) / "source", Path(td) / "prod"
             (src / ".github/workflows").mkdir(parents=True)
@@ -421,32 +443,35 @@ class WorkflowTests(unittest.TestCase):
             self.assertTrue((dst / retired).exists())
             changed = sync_prod.sync_tree(src, dst)
             self.assertEqual(changed["updated"], [relative])
-            self.assertEqual(changed["removed"], [retired])
+            self.assertEqual(set(changed["removed"]), {retired, ".github/workflows/monitor.yml"})
             self.assertFalse((dst / retired).exists())
             self.assertEqual((dst / relative).read_bytes(), (src / relative).read_bytes())
-            self.assertEqual(monitor.read_bytes(), b"existing-live-monitor\n")
+            self.assertFalse(monitor.exists())
             self.assertEqual(unrelated.read_bytes(), b"unrelated production workflow\n")
             self.assertEqual(state.read_bytes(), held)
             again = sync_prod.sync_tree(src, dst)
             self.assertEqual(again["updated"], [])
             self.assertEqual(again["removed"], [])
 
-    def test_probe_retirement_is_staged_for_production_not_silently_restored(self):
+    def test_reviewed_retirements_are_staged_for_production_not_silently_restored(self):
         import sync_prod
 
-        retired = ".github/workflows/workflow_execution_probe.yml"
         with tempfile.TemporaryDirectory() as td:
             repo = Path(td)
             claims.git("init", "-q", str(repo))
-            path = repo / retired
-            path.parent.mkdir(parents=True)
-            path.write_text("retired diagnostic")
+            retired = sorted(sync_prod.RETIRED_WORKFLOW_FILES)
+            for relative in retired:
+                path = repo / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("retired endpoint")
             claims.git("-C", str(repo), "add", ".")
             claims.git("-C", str(repo), "-c", "user.name=fixture", "-c",
                        "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
-            path.unlink()
-            self.assertEqual(sync_prod._stage_and_verify(repo), [retired])
-            self.assertFalse(path.exists())
+            for relative in retired:
+                (repo / relative).unlink()
+            self.assertEqual(sorted(sync_prod._stage_and_verify(repo)), retired)
+            for relative in retired:
+                self.assertFalse((repo / relative).exists())
 
     def test_actual_persistence_summary_distinguishes_preflight_from_failed_publication(self):
         job = self.load("game_express.yml")["jobs"]["monitor"]
@@ -489,7 +514,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("pull_request_target", ci[True])
 
     def test_live_writers_reject_code_heads_before_begin_or_post(self):
-        monitor = self.load("monitor.yml")
+        monitor = self.load("game_express.yml")
         steps = monitor["jobs"]["monitor"]["steps"]
         guard = next(i for i, s in enumerate(steps) if s.get("name", "").startswith("Refuse live writes"))
         begin = next(i for i, s in enumerate(steps) if s.get("name") == "Guard shared live run before posting")

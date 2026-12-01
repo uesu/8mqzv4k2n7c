@@ -32,7 +32,7 @@ from .config import ROOT, load_settings
 # Exact monitor protocol, allowing only action SHA/version and Python pin updates.
 # In particular, this rejects a sync that copied the runtime but could not update
 # the workflow because the production token lacked workflow-write permission.
-SHARED_MONITOR_PROTOCOL_SHA256 = "b0ef9cb0c0c9307883f96ca29ef34d585c2229e11b8e0171a287db3207cf815d"
+SHARED_MONITOR_PROTOCOL_SHA256 = "9a34fc1a525f856bacf821b867e9e8954d9400f4a5eda0d49ed3beb1cc145e07"
 
 
 def _shared_monitor_protocol(text):
@@ -44,7 +44,7 @@ def _shared_monitor_protocol(text):
 def _shared_monitor_ready(root):
     """Require the committed monitor workflow that knows how to persist shared state."""
     try:
-        result = subprocess.run(["git", "show", "HEAD:.github/workflows/monitor.yml"], cwd=root,
+        result = subprocess.run(["git", "show", "HEAD:.github/workflows/game_express.yml"], cwd=root,
                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=False)
         return (result.returncode == 0
                 and _shared_monitor_protocol(result.stdout.decode("utf-8")) == SHARED_MONITOR_PROTOCOL_SHA256)

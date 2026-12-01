@@ -1297,7 +1297,7 @@ def test_workflows_cron_job_org_and_test_bench():
         print("    (pyyaml not installed — workflow checks skipped)")
         return
     wf = ROOT / ".github" / "workflows"
-    mon = yaml.safe_load((wf / "monitor.yml").read_text(encoding="utf-8"))
+    mon = yaml.safe_load((wf / "game_express.yml").read_text(encoding="utf-8"))
     on = mon.get("on") or mon.get(True)
     assert "schedule" not in on and "workflow_dispatch" in on                  # cron-job.org is the only trigger
     env = mon["jobs"]["monitor"]["env"]
@@ -1345,7 +1345,7 @@ def test_workflows_cron_job_org_and_test_bench():
     # a game that is not live yet has nothing real to fetch, so it is checked with example codes
     unl = next(s for n, s in tests.items() if "not live yet" in n)
     assert "--unlaunched" in unl["run"] and "--kind codes" in unl["run"]
-    for name in ("monitor.yml", "ci.yml"):
+    for name in ("game_express.yml", "ci.yml"):
         text = (wf / name).read_text(encoding="utf-8")
         assert "uses: actions/checkout@" in text and "uses: actions/setup-python@" in text, name
     am = yaml.safe_load((wf / "ci.yml").read_text(encoding="utf-8"))["jobs"]["automerge"]
@@ -4277,7 +4277,7 @@ def test_workflow_updates_are_attended_and_package_guard_is_rename_aware():
         helper = source[start:source.index(";", start) + 1]
         fixtures = [
             ([{"filename": "requirements.txt"}], False),
-            ([{"filename": ".github/workflows/monitor.yml"}], True),
+            ([{"filename": ".github/workflows/game_express.yml"}], True),
             ([{"filename": "renamed.txt", "previous_filename": ".github/workflows/old.yml"}], True),
             ([{"filename": ".github/workflows/deleted.yml", "status": "removed"}], True),
             ([{"filename": "README.md"}], False),
@@ -4316,7 +4316,7 @@ def test_python_patch_selection_is_numeric_stable_and_one_series_at_a_time():
         assert module.bump_ruff_toml(int(target[0]), int(target[1:])) is False
 
 
-WORKFLOW_PINS = ("ci.yml", "monitor.yml", "python_version_bump.yml", "sync_prod.yml", "candidate_news_recovery.yml", "candidate_news_catchup.yml", "source_research_probe.yml", "private_delivery.yml", "game_express.yml")
+WORKFLOW_PINS = ("ci.yml", "game_express.yml", "python_version_bump.yml", "sync_prod.yml", "candidate_news_recovery.yml", "candidate_news_catchup.yml", "source_research_probe.yml", "private_delivery.yml")
 
 
 def _assert_runtime_python_docs_agree(root: Path) -> None:
@@ -4386,13 +4386,13 @@ def test_the_python_doc_guard_is_safe_in_the_docless_production_repo():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / ".github" / "workflows").mkdir(parents=True)
-        for name in ("ci.yml", "monitor.yml", "python_version_bump.yml"):
+        for name in ("ci.yml", "game_express.yml", "python_version_bump.yml"):
             shutil.copy(ROOT / ".github" / "workflows" / name, root / ".github" / "workflows" / name)
         shutil.copy(ROOT / "ruff.toml", root / "ruff.toml")
         assert not (root / "README.md").exists() and not (root / "docs").exists()
         _assert_runtime_python_docs_agree(root)                  # the prod shape is fine
         # one workflow drifting from the others is still caught with no docs in the tree
-        mon = root / ".github" / "workflows" / "monitor.yml"
+        mon = root / ".github" / "workflows" / "game_express.yml"
         text = mon.read_text(encoding="utf-8")
         pin = re.search(r"python-version:\s*'(\d+)\.(\d+)\.(\d+)'", text).groups()
         drifted = f"{pin[0]}.{pin[1]}.{int(pin[2]) + 1}"
@@ -4400,11 +4400,11 @@ def test_the_python_doc_guard_is_safe_in_the_docless_production_repo():
         try:
             _assert_runtime_python_docs_agree(root)
         except AssertionError as exc:
-            assert "monitor.yml" in str(exc) or "pins" in str(exc), exc
+            assert "game_express.yml" in str(exc) or "pins" in str(exc), exc
         else:
             raise AssertionError("a workflow pin that drifted must fail the guard")
         # and a tree with no pin at all is not silently "consistent"
-        for name in ("ci.yml", "monitor.yml", "python_version_bump.yml"):
+        for name in ("ci.yml", "game_express.yml", "python_version_bump.yml"):
             (root / ".github" / "workflows" / name).unlink()
         try:
             _assert_runtime_python_docs_agree(root)
@@ -4415,7 +4415,7 @@ def test_the_python_doc_guard_is_safe_in_the_docless_production_repo():
 
 
 def test_python_bump_is_safe_in_a_docless_production_repo():
-    """The bump must run in a repo that has monitor.yml and nothing else.
+    """The bump must run in a repo that has game_express.yml and nothing else.
 
     A production repo carries no ci.yml, no ruff.toml, no README and no docs/. Before this
     was fixed the script raised FileNotFoundError on ci.yml and the weekly run went red.
@@ -4437,8 +4437,8 @@ def test_python_bump_is_safe_in_a_docless_production_repo():
             (root / ".github" / "workflows").mkdir(parents=True)
             (root / ".github" / "scripts").mkdir(parents=True)
             shutil.copy(script, root / ".github" / "scripts" / "python_version_bump.py")
-            shutil.copy(ROOT / ".github" / "workflows" / "monitor.yml",
-                        root / ".github" / "workflows" / "monitor.yml")
+            shutil.copy(ROOT / ".github" / "workflows" / "game_express.yml",
+                        root / ".github" / "workflows" / "game_express.yml")
             (root / "README.md").write_text("pinned to 3.14\n", encoding="utf-8")
             (root / "docs").mkdir()
             (root / "docs" / "PYTHON_VERSION.md").write_text("3.14\n", encoding="utf-8")
@@ -4497,14 +4497,14 @@ def test_python_bump_is_safe_in_a_docless_production_repo():
             staged = [ln for ln in text.splitlines()
                       if ln.endswith((".yml", ".toml")) or ln.startswith("changed_files")]
             assert staged and not any(".md" in ln for ln in staged), staged
-            assert "'3.15.99'" in (root / ".github" / "workflows" / "monitor.yml").read_text(
+            assert "'3.15.99'" in (root / ".github" / "workflows" / "game_express.yml").read_text(
                 encoding="utf-8")
             if shape == "prod":
-                assert "changed_files=.github/workflows/monitor.yml" in text
+                assert "changed_files=.github/workflows/game_express.yml" in text
                 assert "ruff_bumped=false" in text
 
     src = script.read_text(encoding="utf-8")
-    assert "ALLOWED_WRITES" in src and '"ci.yml", "monitor.yml", "python_version_bump.yml", "ruff.toml"' in src
+    assert "ALLOWED_WRITES" in src and '"ci.yml", "game_express.yml", "python_version_bump.yml", "ruff.toml"' in src
 
 
 def _check_fleet_documentation(root, configured, live):
@@ -6536,7 +6536,7 @@ def test_a_quoted_name_after_prose_is_a_banner_not_a_character():
 
 
 def test_a_live_run_pings_even_with_a_stale_no_ping_variable():
-    """monitor.yml sets NO_PING for EVERY step, so the live branch has to emit a value that is
+    """game_express.yml sets NO_PING for EVERY step, so the live branch has to emit a value that is
     not blank. config._merge_json_blobs() only fills keys whose env value is empty, so
     `NO_PING=''` leaves a hole: the day a NO_PING repo variable is added it arrives in
     GE_VARS_JSON, re-fills the blank, and settings.ping() short-circuits again -- PING_SCHEDULE
@@ -18032,7 +18032,7 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         # while older prod pins ARE upgraded to dev's newer pins.
         import re
 
-        prod_mon_wf = prod_root / ".github" / "workflows" / "monitor.yml"
+        prod_mon_wf = prod_root / ".github" / "workflows" / "game_express.yml"
         newer_sha = "f" * 40
         older_sha = "1" * 40
         bumped_mon = prod_mon_wf.read_text(encoding="utf-8")
@@ -18044,7 +18044,7 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         )
         prod_mon_wf.write_text(bumped_mon, encoding="utf-8")
         res_keep_newer = sync_mod.sync_tree(ROOT, prod_root, include_workflows=True)
-        assert ".github/workflows/monitor.yml" not in res_keep_newer["updated"]
+        assert ".github/workflows/game_express.yml" not in res_keep_newer["updated"]
         kept_text = prod_mon_wf.read_text(encoding="utf-8")
         assert "python-version: '3.99.1'" in kept_text
         assert f"astral-sh/setup-uv@{newer_sha}  # v99.9.9" in kept_text
@@ -18057,7 +18057,7 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         )
         prod_mon_wf.write_text(downgraded_mon, encoding="utf-8")
         res_upgrade_older = sync_mod.sync_tree(ROOT, prod_root, include_workflows=True)
-        assert ".github/workflows/monitor.yml" in res_upgrade_older["updated"]
+        assert ".github/workflows/game_express.yml" in res_upgrade_older["updated"]
         assert "python-version: '3.1.0'" not in prod_mon_wf.read_text(encoding="utf-8")
         assert f"astral-sh/setup-uv@{older_sha}" not in prod_mon_wf.read_text(encoding="utf-8")
 
@@ -25271,7 +25271,7 @@ def test_live_persistence_summary_reports_observed_outcomes():
 
     import yaml
 
-    workflow = yaml.load(Path('.github/workflows/monitor.yml').read_text(), Loader=yaml.BaseLoader)
+    workflow = yaml.load(Path('.github/workflows/game_express.yml').read_text(), Loader=yaml.BaseLoader)
     steps = workflow['jobs']['monitor']['steps']
     persist = next(s['run'] for s in steps if s.get('id') == 'persist_state')
     summary = next(s['run'] for s in steps if s.get('name') == 'Summarize live state persistence')
@@ -25349,7 +25349,7 @@ def test_shared_state_failure_evidence_is_bounded_and_never_blindly_restored():
 
     import yaml
 
-    workflow = yaml.load(Path('.github/workflows/monitor.yml').read_text(), Loader=yaml.BaseLoader)
+    workflow = yaml.load(Path('.github/workflows/game_express.yml').read_text(), Loader=yaml.BaseLoader)
     steps = workflow['jobs']['monitor']['steps']
     capture = next(s for s in steps if s.get('name') == 'Preserve held shared-state evidence')
     upload = next(s for s in steps if s.get('name') == 'Upload held shared-state evidence')
@@ -26703,7 +26703,7 @@ def test_run_summary_never_writes_into_the_operator_notes_folder():
     import yaml
 
     root = Path(__file__).resolve().parents[1]
-    workflow = (root / ".github" / "workflows" / "monitor.yml").read_text(encoding="utf-8")
+    workflow = (root / ".github" / "workflows" / "game_express.yml").read_text(encoding="utf-8")
     wf = yaml.safe_load(workflow)
     steps = wf["jobs"]["monitor"]["steps"]
     persist = next(s for s in steps if s.get("id") == "persist_state")

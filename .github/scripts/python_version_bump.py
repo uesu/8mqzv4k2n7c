@@ -11,7 +11,7 @@ already installable on the runner the moment the PR opens; nothing is guessed.
 
 Deliberately narrow: the ONLY files it may ever write inside the repository are the allowlisted
 workflow YAMLs and ruff.toml (see ALLOWED_WRITES). It never creates, rewrites or even reads
-a README or anything under docs/ — a production repo that carries nothing but monitor.yml
+a README or anything under docs/ — a production repo that carries nothing but game_express.yml
 must be able to run this unchanged, and it does: every target is skipped when absent.
 
 Writes GitHub Actions outputs (changed, old_version, new_version, ruff_bumped,
@@ -34,20 +34,19 @@ import urllib.request
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 WORKFLOW_FILES = [
     os.path.join(ROOT, ".github", "workflows", "ci.yml"),
-    os.path.join(ROOT, ".github", "workflows", "monitor.yml"),
+    os.path.join(ROOT, ".github", "workflows", "game_express.yml"),
     os.path.join(ROOT, ".github", "workflows", "python_version_bump.yml"),
     os.path.join(ROOT, ".github", "workflows", "sync_prod.yml"),
     os.path.join(ROOT, ".github", "workflows", "candidate_news_recovery.yml"),
     os.path.join(ROOT, ".github", "workflows", "candidate_news_catchup.yml"),
     os.path.join(ROOT, ".github", "workflows", "source_research_probe.yml"),
     os.path.join(ROOT, ".github", "workflows", "private_delivery.yml"),
-    os.path.join(ROOT, ".github", "workflows", "game_express.yml"),
 ]
 RUFF_TOML = os.path.join(ROOT, "ruff.toml")
 # The complete set of repository files this script is permitted to modify. Nothing else is
 # opened for writing, so no README and no doc can ever be rewritten by a bump — the failure
 # mode that corrupted dated history entries in a sibling repository.
-ALLOWED_WRITES = frozenset({"ci.yml", "monitor.yml", "python_version_bump.yml", "ruff.toml", "sync_prod.yml", "candidate_news_recovery.yml", "candidate_news_catchup.yml", "source_research_probe.yml", "private_delivery.yml", "game_express.yml"})
+ALLOWED_WRITES = frozenset({"ci.yml", "game_express.yml", "python_version_bump.yml", "ruff.toml", "sync_prod.yml", "candidate_news_recovery.yml", "candidate_news_catchup.yml", "source_research_probe.yml", "private_delivery.yml"})
 MANIFEST_URL = "https://raw.githubusercontent.com/actions/python-versions/main/versions-manifest.json"
 PIN_RE = re.compile(r"(python-version:\s*')(\d+\.\d+\.\d+)(')")
 RUFF_TARGET_RE = re.compile(r'(target-version\s*=\s*")py(\d+)(")')
@@ -56,7 +55,7 @@ RUFF_TARGET_RE = re.compile(r'(target-version\s*=\s*")py(\d+)(")')
 def _present(paths: list[str]) -> list[str]:
     """Only the targets this repository actually has.
 
-    A production repo is a subset of the dev repo: it ships monitor.yml and nothing else from
+    A production repo is a subset of the dev repo: it ships game_express.yml and nothing else from
     this list. Skipping silently is what lets ONE script serve both without a prod-only fork.
     """
     return [p for p in paths if os.path.isfile(p)]
