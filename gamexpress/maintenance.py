@@ -364,8 +364,18 @@ def _nte_background_observation(record: dict, background: dict | None, now: int)
     reused = digest in history or digest == previous
     if isinstance(previous, str) and re.fullmatch(r"[0-9a-f]{64}", previous) and previous not in history:
         history.append(previous)
+    previous_image = memo.get("image_sha256")
+    image_history = memo.get("image_history") if isinstance(memo.get("image_history"), list) else []
+    image_history = [v for v in image_history if isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)][-23:]
+    image_changed = (nte_launcher.valid_image(memo.get("image"), previous_image)
+                     and nte_launcher.valid_image(background.get("image"), background.get("image_sha256"))
+                     and previous_image != background.get("image_sha256")
+                     and background.get("image_sha256") not in image_history)
+    if nte_launcher.valid_image(memo.get("image"), previous_image) and previous_image not in image_history:
+        image_history.append(previous_image)
     record["nte_background"] = {**background, "first_seen": now, "last_seen": now,
-                                "previous_seen": memo.get("last_seen") or 0,
+                                "previous_seen": memo.get("last_seen") or 0, "image_changed": image_changed,
+                                "image_history": image_history[-24:],
                                 "reused": reused, "history": history[-24:], "owner": ""}
     return True
 
@@ -484,6 +494,22 @@ def _endfield_background_observation(record: dict, background: dict | None, now:
     video_changed = bool(video_locator and video_locator != old_video_locator)
     image_changed = bool(image_locator and image_locator != old_image_locator
                          and not (image_md5 and image_md5 == old_md5))
+    # An image-only response is a valid launcher snapshot, not a failed read.
+    # Retire the old candidate when its video disappears: otherwise it can still
+    # be associated or posted after removal, and its later reappearance is not
+    # recognized as reuse. A simultaneous image change follows the normal path.
+    if old_video_locator and not video_locator and not image_changed:
+        history = memo.get("history") if isinstance(memo.get("history"), list) else []
+        history = [v for v in history if isinstance(v, str) and len(v) <= 1000][-23:]
+        if old_video_locator not in history:
+            history.append(old_video_locator)
+        hashes = memo.get("image_hash_history") if isinstance(memo.get("image_hash_history"), list) else []
+        hashes = [h for h in hashes if isinstance(h, str) and re.fullmatch(r"[0-9a-f]{32}", h)][-24:]
+        record["endfield_background"] = {
+            "snapshot_video": "", "snapshot_image": image, "snapshot_image_md5": image_md5,
+            "last_seen": now, "history": history[-24:], "image_hash_history": hashes,
+        }
+        return True
     if not video_changed and not image_changed:
         if (now - memo["last_seen"] >= 6 * 3600 or old_image != image
                 or (image_md5 and old_md5 != image_md5)):
@@ -517,6 +543,38 @@ def _endfield_background_observation(record: dict, background: dict | None, now:
     return True
 
 
+def _endfield_launch_name(version: str, plan: dict) -> str:
+    """Return a name only for a named identity or an evidence-bound program.
+
+    Program identities are not names by themselves. The planner persists the
+    reviewed binding receipt after checking the announcement and named notice.
+    An incomplete or conflicting receipt cannot authorize launcher association.
+    """
+    if version.startswith("name:"):
+        return version[5:]
+    if not re.fullmatch(r"program:[0-9]{10}", version):
+        return ""
+    name, receipt = plan.get("endfield_bound_name"), plan.get("endfield_link_evidence")
+    if (not isinstance(name, str) or not name.strip() or name != name.strip()
+            or not isinstance(receipt, dict) or receipt.get("name") != name):
+        return ""
+    hosts = {"announcement_url": {"x.com", "twitter.com"},
+             "notice_url": {"endfield.gryphline.com"},
+             "proof_url": {"endfield.gryphline.com", "x.com", "twitter.com", "www.youtube.com", "youtu.be"}}
+    for key, allowed in hosts.items():
+        url = receipt.get(key)
+        if not isinstance(url, str):
+            return ""
+        try:
+            parts = urlsplit(url)
+            if (parts.scheme != "https" or parts.hostname not in allowed or parts.username or parts.password
+                    or parts.port not in (None, 443) or not parts.path or parts.fragment):
+                return ""
+        except ValueError:
+            return ""
+    return name
+
+
 def _endfield_background_owner(record: dict, plans: dict, art: dict, now: int) -> bool:
     """Associate a recently changed slot heuristically with one official named launch.
 
@@ -548,18 +606,19 @@ def _endfield_background_owner(record: dict, plans: dict, art: dict, now: int) -
         return False
     matches = []
     for ver, plan in plans.items():
-        if not isinstance(ver, str) or not ver.startswith("name:") or not isinstance(plan, dict):
+        if not isinstance(ver, str) or not isinstance(plan, dict):
             continue
+        name = _endfield_launch_name(ver, plan)
         start = plan.get("maint_start_ts")
-        if (type(start) is int and plan.get("maint_provenance") == "official" and not plan.get("timing_hold")
+        if (name and type(start) is int and plan.get("maint_provenance") == "official" and not plan.get("timing_hold")
                 and start - 3 * 86400 <= first <= start + 86400):
-            matches.append(ver)
+            matches.append((ver, name))
     if len(matches) != 1:
         return False
-    linked = art.get(matches[0][5:]) if isinstance(art, dict) else None
+    linked = art.get(matches[0][1]) if isinstance(art, dict) else None
     if not isinstance(linked, dict) or not linked.get("article_id") or not linked.get("artwork"):
         return False
-    memo["owner"] = matches[0]
+    memo["owner"] = matches[0][0]
     memo["association"] = "observed-change-and-named-update-window"
     return True
 
@@ -737,6 +796,22 @@ async def _verify_launch_video(fetcher, url: str, now: int, *, cache: dict[str, 
     path = urlsplit(url).path.lower()
     return ((mp4 and path.endswith(".mp4") and mime in ("video/mp4", "application/octet-stream"))
             or (webm and path.endswith(".webm") and mime in ("video/webm", "video/x-matroska", "application/octet-stream")))
+
+
+async def _verify_launch_artwork(fetcher, url: str, now: int, *, cache: dict[str, bool] | None = None,
+                                 expected_sha256: str = "") -> bool:
+    if url.startswith("https://peebify.net/"):
+        if not nte_launcher.valid_image(url, expected_sha256):
+            return False
+        key = f"{url}#sha256={expected_sha256}"
+        if cache is not None and key in cache:
+            return cache[key]
+        verify = getattr(fetcher, "verify_nte_feed_image", None)
+        ok = bool(await verify(url, expected_sha256)) if callable(verify) else False
+        if cache is not None:
+            cache[key] = ok
+        return ok
+    return await _verify_url(fetcher, url, now, cache=cache)
 
 
 def _repost_matches(repost: str, game_key: str, version: str, kind: str) -> bool:
@@ -1102,10 +1177,25 @@ def resolve_version_plans(
                         if len(fallback_images) >= 12:
                             break
 
+        bound_name, link_evidence = None, None
+        if game.key == "endfield":
+            # Identity receipts are not timing fields and therefore are not in
+            # the official timing seed above. Carry them from either feature's
+            # persisted state as well as fresh extracts, but never reconcile a
+            # conflicting name or receipt by choosing one arbitrarily.
+            sources = (merged_official, raw_prev_data, persisted_vstate)
+            names = {data.get("endfield_bound_name") for data in sources
+                     if isinstance(data.get("endfield_bound_name"), str) and data.get("endfield_bound_name")}
+            receipts = [data["endfield_link_evidence"] for data in sources
+                        if isinstance(data.get("endfield_link_evidence"), dict)]
+            if len(names) == 1 and (not receipts or all(r == receipts[0] for r in receipts)):
+                bound_name = next(iter(names))
+                link_evidence = copy.deepcopy(receipts[0]) if receipts else None
+
         plans[ver] = {
             "version": ver,
-            "endfield_bound_name": merged_official.get("endfield_bound_name") if game.key == "endfield" else None,
-            "endfield_link_evidence": merged_official.get("endfield_link_evidence") if game.key == "endfield" else None,
+            "endfield_bound_name": bound_name,
+            "endfield_link_evidence": link_evidence,
             "timing_hold_key": timing_hold_key,
             "timing_hold": timing_hold,
             "live_ts": live_ts,
@@ -1235,7 +1325,9 @@ async def resolve_launch_media(
     if ov.get("launch_image"):
         u = str(ov["launch_image"]).strip()
         fresh_artworks.append(
-            (u, _build_asset_meta(u, version, explicit_version_link=True, extra={"asset_id": f"override:{version}:image"}))
+            (u, _build_asset_meta(u, version, explicit_version_link=True,
+                                  extra={"asset_id": f"override:{version}:image",
+                                         "hash": str(ov.get("launch_image_sha256") or "")}))
         )
     nte_observed = plan.get("nte_observed_background")
     if (game.key == "nte" and "launch_video" not in ov and isinstance(nte_observed, dict)
@@ -1243,6 +1335,13 @@ async def resolve_launch_media(
             and nte_launcher.valid_video(nte_observed.get("video"), nte_observed.get("sha256"))):
         url, digest = nte_observed["video"], nte_observed["sha256"]
         fresh_videos.append((url, _build_asset_meta(
+            url, version, extra={"asset_id": f"nte-feed-observed:{version}", "hash": digest,
+                                 "slot": "observed-launch-background"})))
+    if (game.key == "nte" and "launch_image" not in ov and isinstance(nte_observed, dict)
+            and nte_observed.get("owner") == version and nte_observed.get("image_changed") is True
+            and nte_launcher.valid_image(nte_observed.get("image"), nte_observed.get("image_sha256"))):
+        url, digest = nte_observed["image"], nte_observed["image_sha256"]
+        fresh_artworks.append((url, _build_asset_meta(
             url, version, extra={"asset_id": f"nte-feed-observed:{version}", "hash": digest,
                                  "slot": "observed-launch-background"})))
     observed_background = plan.get("endfield_observed_background")
@@ -1433,7 +1532,8 @@ async def resolve_launch_media(
                 lock["video_meta"] = cand_meta
                 if not lock.get("artwork"):
                     for art_url, art_meta in fresh_artworks:
-                        if await _verify_url(ctx.fetcher, art_url, now, cache=verified_cache):
+                        if await _verify_launch_artwork(ctx.fetcher, art_url, now, cache=verified_cache,
+                                                        expected_sha256=str(art_meta.get("hash") or "")):
                             lock["artwork"] = art_url
                             lock["artwork_meta"] = art_meta
                             break
@@ -1441,14 +1541,15 @@ async def resolve_launch_media(
                 lock.setdefault("locked_at", now)
                 return 1, cand_url
 
-    # The Endfield launcher links banner art to explicitly named update articles.
-    # Only the exact existing named identity can consume it; an unbound program or
-    # the separate, unversioned background video is never assigned by coincidence.
-    if (game.key == "endfield" and version.startswith("name:") and callable(get_endfield_art)
+    # The launcher links banner art to a named update article, not the separate
+    # unversioned video. An existing program can use it only with its persisted
+    # reviewed name binding; an unbound program must never borrow it by date.
+    endfield_name = _endfield_launch_name(version, plan) if game.key == "endfield" else ""
+    if (endfield_name and callable(get_endfield_art)
             and ("launch_image" not in ov or ov["launch_image"])
             and (not lock.get("artwork") or not await _verify_url(ctx.fetcher, str(lock["artwork"]), now,
                                                                   cache=verified_cache))):
-        data = (await get_endfield_art()).get(version[5:])
+        data = (await get_endfield_art()).get(endfield_name)
         if isinstance(data, dict) and data.get("artwork") and data.get("article_id"):
             url = data["artwork"]
             fresh_artworks.append((url, _build_asset_meta(
@@ -1463,11 +1564,12 @@ async def resolve_launch_media(
     locked_carousel = bool(locked_art and game.launcher.get("type") == "kuro"
                            and locked_ameta.get("slot") == "carousel")
     if locked_art and not locked_carousel:
-        if await _verify_url(ctx.fetcher, locked_art, now, cache=verified_cache):
+        if await _verify_launch_artwork(ctx.fetcher, locked_art, now, cache=verified_cache,
+                                        expected_sha256=str(locked_ameta.get("hash") or "")):
             return 2, locked_art
         for cand_url, cand_meta in fresh_artworks:
-            if _corroborated_same_asset(cand_url, cand_meta, locked_art, locked_ameta, version) and await _verify_url(
-                ctx.fetcher, cand_url, now, cache=verified_cache
+            if _corroborated_same_asset(cand_url, cand_meta, locked_art, locked_ameta, version) and await _verify_launch_artwork(
+                ctx.fetcher, cand_url, now, cache=verified_cache, expected_sha256=str(cand_meta.get("hash") or "")
             ):
                 lock["artwork"] = cand_url
                 lock["artwork_meta"] = cand_meta
@@ -1475,7 +1577,8 @@ async def resolve_launch_media(
                 return 2, cand_url
     else:
         for cand_url, cand_meta in fresh_artworks:
-            if await _verify_url(ctx.fetcher, cand_url, now, cache=verified_cache):
+            if await _verify_launch_artwork(ctx.fetcher, cand_url, now, cache=verified_cache,
+                                            expected_sha256=str(cand_meta.get("hash") or "")):
                 lock["version"] = version
                 lock["artwork"] = cand_url
                 lock["artwork_meta"] = cand_meta
@@ -1668,9 +1771,9 @@ async def _resolve_live_signal(ctx, game: Game, ver: str, plan: dict, vstate: di
 
 def _media_inferred(vstate: dict, media_url: str | None) -> bool:
     lock = vstate.get("launch_media") or {}
-    meta = lock.get("video_meta") or {}
-    return (bool(media_url) and lock.get("video") == media_url
-            and meta.get("slot") == "observed-launch-background")
+    return bool(media_url and any(lock.get(kind) == media_url
+                and (lock.get(kind + "_meta") or {}).get("slot") == "observed-launch-background"
+                for kind in ("video", "artwork")))
 
 
 async def _zzz_concurrent_video(ctx, game: Game, version: str, plan: dict, primary: str | None,
@@ -2052,12 +2155,52 @@ def _nte_event_version(plans: dict, start: int) -> str:
     return next(iter(matches)) if len(matches) == 1 else ""
 
 
+def _nte_history_version(game: Game, items: list, start: int, now: int) -> str:
+    """Display-only association from a complete bounded official patch-note scan."""
+    by_version: dict[str, set[int]] = {}
+    if not isinstance(items, list):
+        return ""
+    for item in items:
+        if not nte_maintenance._official(item, now):
+            return ""
+        extract = schedule.extract(game, item)
+        if (extract is None or extract.kind != "maintenance" or not extract.version
+                or version_key(extract.version) == (0, 0)
+                or type(extract.fields.get("maint_start_ts")) is not int
+                or extract.fields.get("maint_postponed")):
+            return ""  # an unreadable newer patch must not promote an older one
+        by_version.setdefault(extract.version, set()).add(extract.fields["maint_start_ts"])
+    if any(len(starts) != 1 for starts in by_version.values()):
+        return ""
+    plans = {ver: {"maint_start_ts": next(iter(starts)), "maint_provenance": "official"}
+             for ver, starts in by_version.items()}
+    return _nte_event_version(plans, start)
+
+
 async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, verified_cache):
     """Deliver distinct official NTE maintenance events without inventing a version."""
     changed = nte_maintenance.observe(record, ctx.items.get("nte", []), ctx.now)
     events = record["nte_events"]
     seeded_at = ctx.now if "seeded_at" not in record or record.get("paused") else int(record["seeded_at"])
     record.setdefault("route", fp)
+    # Only when an imminent/just-posted standalone event lacks an official
+    # numbered plan, consult a separate bounded archive scan. These historical
+    # items are never added to the schedule or milestone pipeline.
+    needs_version = any(isinstance(event, dict) and not event.get("hold")
+                        and event.get("status") in (None, "posted") and not event.get("display_version")
+                        and type(event.get("start_ts")) is int
+                        and 0 <= ctx.now - event["start_ts"] <= ACTIVE_WINDOW_S
+                        and not _nte_event_version(plans, event["start_ts"])
+                        for event in events.values())
+    history = None
+    last_probe = record.get("nte_version_probe_at")
+    if needs_version and (type(last_probe) is not int or last_probe > ctx.now or ctx.now - last_probe >= 3600):
+        record["nte_version_probe_at"] = ctx.now
+        changed = True
+        try:
+            history = await new_schedule.fetch_nte_launch_history(ctx.fetcher, game, ctx.now)
+        except Exception as exc:  # noqa: BLE001 — an optional display lookup must not block maintenance
+            log.warning("NTE numbered launch history unavailable: %s", type(exc).__name__)
     completions = {}
     for item in getattr(ctx, "nte_completion_items", []):
         identity = nte_maintenance.completion_identity(item, ctx.now)
@@ -2083,8 +2226,10 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
             changed = True
             for _, plan in same_day:
                 plan["nte_event_suppressed"] = True
-        display_version = (event.get("display_version") if "display_version" in event
-                           else _nte_event_version(plans, start)) or ""
+        display_version = event.get("display_version") or ""
+        candidate = (_nte_event_version(plans, start) or _nte_history_version(game, history, start, ctx.now))
+        if not display_version and candidate:
+            display_version = candidate
         status = event.get("status")
         if status == "posting":
             event["status"] = status = "ambiguous"
@@ -2117,6 +2262,26 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
         if event.get("hold"):
             ctx.warnings.append(f"{game.short} maintenance event {key}: conflicting or postponed notice; held")
             continue
+        if status == "posted" and not event.get("display_version") and display_version and event.get("message_id"):
+            # Correct the existing message in place, never repost or re-ping.
+            # Retain the recorded event image and scheduled window; the version
+            # is explicitly labelled as an inference, not a notice assertion.
+            payload = maintenance_payload(game, display_version, "maintenance", start_ts=start, end_ts=end,
+                                          ping=ctx.settings.ping("maintenance", game.key),
+                                          media_url=event.get("media_url") or None,
+                                          scheduled_end=True, version_inferred=True)
+            payload["allowed_mentions"] = {"parse": []}
+            result = await ctx.webhook.edit(hook, event["message_id"], payload)
+            if result.ok:
+                event["display_version"] = display_version
+                event["display_version_inferred"] = True
+                changed = True
+                if not ephemeral:
+                    ctx.state.save()
+                ctx.report.append(f"✏️ {game.short} maintenance event {key}: version label updated without ping")
+            else:
+                ctx.warnings.append(f"{game.short} maintenance event {key}: version label edit failed ({result.status})")
+                display_version = ""  # do not claim the edit succeeded
         if event.get("completion_hold"):
             ctx.warnings.append(f"{game.short} maintenance event {key}: completion correction held for review")
         elif status == "posted" and not live_status:
@@ -2126,7 +2291,7 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                 observed_at, source_url = min(eligible)
                 payload = maintenance_payload(game, display_version, "live", start_ts=observed_at,
                                               observed=True, observed_source="official completion post",
-                                              unversioned=not bool(display_version))
+                                              unversioned=not bool(display_version), version_inferred=bool(display_version))
                 event.update(live_status="posting", live_evidence_url=source_url, live_observed_at=observed_at)
                 if not ephemeral:
                     ctx.state.save()
@@ -2158,7 +2323,8 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                 break
         payload = maintenance_payload(game, display_version, "maintenance", start_ts=start, end_ts=end,
                                       ping=ctx.settings.ping("maintenance", game.key), media_url=media,
-                                      scheduled_end=True, unversioned=not bool(display_version))
+                                      scheduled_end=True, unversioned=not bool(display_version),
+                                      version_inferred=bool(display_version))
         # A crash or unknown outcome after intent is written is never retried.
         event["status"] = "posting"
         if not ephemeral:
@@ -2169,7 +2335,7 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
             ctx.warnings.append(f"{game.short} maintenance event {key}: ambiguous delivery; held")
         elif result.ok:
             event.update(status="posted", posted_at=ctx.now, message_id=result.message_id, media_url=media or "",
-                         display_version=display_version)
+                         display_version=display_version, display_version_inferred=bool(display_version))
             ctx.report.append(f"🚀 {game.short} maintenance event {key}: posted ({result.message_id})")
         else:
             # A definite rejection is retryable; uncertain outcomes are not.
@@ -2290,7 +2456,8 @@ async def _run_game_maintenance(
             maybe_launch = (type(first) is int and type(previous) is int and 0 < previous < first
                             and first - previous <= 48 * 3600 and 0 <= ctx.now - first <= 48 * 3600
                             and bool(memo.get("video")) and not memo.get("owner") and not memo.get("reused")
-                            and any(isinstance(ver, str) and ver.startswith("name:") and isinstance(plan, dict)
+                            and any(isinstance(ver, str) and isinstance(plan, dict)
+                                    and _endfield_launch_name(ver, plan)
                                     and type(plan.get("maint_start_ts")) is int
                                     and plan.get("maint_provenance") == "official" and not plan.get("timing_hold")
                                     and plan["maint_start_ts"] - 3 * 86400 <= first <= plan["maint_start_ts"] + 86400
@@ -2450,6 +2617,11 @@ async def _run_game_maintenance(
                                     cur_url_unusable = not await _verify_launch_video(
                                         ctx.fetcher, cur_url, ctx.now, cache=verified_cache,
                                         expected_sha256=str(video_meta.get("hash") or ""))
+                                elif cur_tier == 2:
+                                    artwork_meta = (vstate.get("launch_media") or {}).get("artwork_meta") or {}
+                                    cur_url_unusable = not await _verify_launch_artwork(
+                                        ctx.fetcher, cur_url, ctx.now, cache=verified_cache,
+                                        expected_sha256=str(artwork_meta.get("hash") or ""))
                                 else:
                                     cur_url_unusable = not await _verify_url(ctx.fetcher, cur_url, ctx.now,
                                                                               cache=verified_cache)

@@ -229,6 +229,47 @@ class Fetcher:
             return False
         return await self._verify_nte_video_digest(url, digest, "nte-feed-media")
 
+    async def verify_nte_feed_image(self, url: str, expected: str) -> bool:
+        """Hash a bounded Peebify still in full; the feed supplies no version identity."""
+        from .sources.nte_launcher import valid_image
+
+        if not valid_image(url, expected):
+            return False
+        source = "nte-feed-image"
+        try:
+            async with self._gate(), self.session.get(
+                    url, allow_redirects=False, timeout=aiohttp.ClientTimeout(total=30),
+                    headers={"User-Agent": BROWSER_UA, "Referer": "https://peebify.net/",
+                             "Accept-Encoding": "identity"}) as response:
+                mime = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                encoding = response.headers.get("Content-Encoding", "identity").strip().lower()
+                declared = response.headers.get("Content-Length")
+                if (response.status != 200 or mime not in ("image/webp", "image/png", "image/jpeg", "application/octet-stream")
+                        or encoding not in ("", "identity")
+                        or (declared and (not declared.isdecimal() or int(declared) > MAX_BYTES))):
+                    self._mark(source, False, "unexpected response or headers")
+                    return False
+                digest, prefix, count = hashlib.sha256(), bytearray(), 0
+                async for chunk in response.content.iter_chunked(CHUNK_BYTES):
+                    count += len(chunk)
+                    if count > MAX_BYTES:
+                        self._mark(source, False, "response too large")
+                        return False
+                    if len(prefix) < 12:
+                        prefix.extend(chunk[:12 - len(prefix)])
+                    digest.update(chunk)
+                path = url.split("?", 1)[0]
+                webp = path.endswith(".webp") and prefix[:4] == b"RIFF" and prefix[8:12] == b"WEBP"
+                png = path.endswith(".png") and prefix.startswith(b"\x89PNG\r\n\x1a\n")
+                jpeg = path.endswith((".jpg", ".jpeg")) and prefix.startswith(b"\xff\xd8\xff")
+                good = (count >= 12 and (not declared or count == int(declared)) and (webp or png or jpeg)
+                        and digest.hexdigest() == expected)
+                self._mark(source, good, "" if good else "invalid format, length or digest")
+                return good
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, OSError) as exc:
+            self._mark(source, False, type(exc).__name__)
+            return False
+
     async def _verify_nte_video_digest(self, url: str, expected: str, source: str) -> bool:
         try:
             async with self._gate(), self.session.get(

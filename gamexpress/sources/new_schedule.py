@@ -15,6 +15,11 @@ from . import endfield, nte_candidate
 
 MAX_ARTICLES = 24
 MAX_TEXT = 300_000
+# A separate, display-only scan for the latest numbered NTE launch. Do not feed
+# these historical articles to schedule or milestone delivery.
+NTE_LAUNCH_HISTORY_DAYS = 60
+NTE_LAUNCH_HISTORY_LIMIT = 12
+_NTE_PATCH_TITLE = re.compile(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\bpatch\s+notes\b", re.I)
 
 
 def _text(item):
@@ -87,3 +92,39 @@ async def fetch_items(fetcher, game, want, since: int, now: int):
 
     items = await asyncio.gather(*(read(row) for row in picked))
     return None if any(item is None for item in items) else items
+
+
+async def fetch_nte_launch_history(fetcher, game, now: int):
+    """Recent official numbered patch notes for display association only.
+
+    A complete double-checked listing, bounded detail set and all successful
+    details are required. Day-only listing dates are not publication instants.
+    None means unknown, not an empty or complete version history.
+    """
+    if game.key != "nte" or type(now) is not int or not callable(getattr(fetcher, "get_text", None)):
+        return None
+    rows = await nte_candidate.snapshot(fetcher)
+    if not isinstance(rows, list):
+        return None
+    today = datetime.fromtimestamp(now, timezone.utc).date()
+    try:
+        picked = [row for row in rows if today - timedelta(days=NTE_LAUNCH_HISTORY_DAYS + 1)
+                  <= date.fromisoformat(row["date"]) <= today + timedelta(days=1)
+                  and _NTE_PATCH_TITLE.search(row["title"])]
+    except (KeyError, TypeError, ValueError):
+        return None
+    if len(picked) > NTE_LAUNCH_HISTORY_LIMIT:
+        return None
+    sem = asyncio.Semaphore(3)
+    async def read(row):
+        async with sem:
+            item = await nte_candidate.news_article(fetcher, game, row)
+        if item is None:
+            return None
+        reference = int(datetime.combine(date.fromisoformat(row["date"]), datetime.min.time(),
+                                         timezone.utc).timestamp())
+        return _normalize(item, reference)
+    items = await asyncio.gather(*(read(row) for row in picked))
+    if any(item is None for item in items):
+        return None
+    return items

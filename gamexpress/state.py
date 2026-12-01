@@ -376,9 +376,20 @@ class State:
                             own_status = dst.get("status")
                             if priority.get(source_status, 0) > priority.get(own_status if isinstance(own_status, str) else None, 0):
                                 dst["status"] = "ambiguous" if source_status == "posting" else source_status
-                                for field in ("posted_at", "message_id", "media_url", "version"):
+                                for field in ("posted_at", "message_id", "media_url", "version",
+                                              "display_version", "display_version_inferred"):
                                     if field in src:
                                         dst[field] = copy.deepcopy(src[field])
+                            # Carry a successful label-only edit only for the same
+                            # posted message. Conflicting labels need reconciliation.
+                            if (dst.get("status") == src.get("status") == "posted" and dst.get("message_id")
+                                    and dst.get("message_id") == src.get("message_id")
+                                    and isinstance(src.get("display_version"), str) and src["display_version"]):
+                                if dst.get("display_version") and dst["display_version"] != src["display_version"]:
+                                    dst["hold"] = True
+                                elif not dst.get("display_version"):
+                                    dst["display_version"] = src["display_version"]
+                                    dst["display_version_inferred"] = bool(src.get("display_version_inferred"))
                             if src.get("completion_hold"):
                                 dst["completion_hold"] = True
                             live_priority = {"posted": 1, "posting": 2, "ambiguous": 2}

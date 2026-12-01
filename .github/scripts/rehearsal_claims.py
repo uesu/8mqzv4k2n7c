@@ -311,6 +311,7 @@ DELIVERY_PROFILES = {
     "nte-thumbnail-post": "nte_thumbnail_test.py",
     "nte-completion-dedicated": "nte_dedicated_completion_delivery.py",
     "zzz-latest-dedicated": "zzz_latest_dedicated_delivery.py",
+    "zzz34-program-dedicated": "zzz34_program_dedicated.py",
     "zzz34-pair-dedicated": "zzz34_pair_dedicated.py",
     "zzz-banner-history-dedicated": "zzz_banner_history_dedicated.py",
     "zzz-schedule-history-dedicated": "zzz_schedule_history_dedicated.py",

@@ -727,6 +727,7 @@ def maintenance_payload(
     scheduled_end: bool = False,
     observed_source: str = "",
     unversioned: bool = False,
+    version_inferred: bool = False,
 ) -> dict:
     """Build a Pre-Load Started, Maintenance Started or Servers Live Components V2 payload.
 
@@ -777,6 +778,8 @@ def maintenance_payload(
         timing = f"※ **Date Time:** <t:{int(start_ts)}:f> {MAINT_GEAR_EMOJI}"
     if scheduled_end and kind == "maintenance" and end_ts is not None:
         timing += "\n-# Scheduled end; actual reopening may be earlier or later"
+    if version_inferred and game.key == "nte" and ver:
+        timing += "\n-# Version inferred from the latest official numbered update; not stated in this notice"
     if observed and kind == "live":
         if observed_source == "official completion post":
             timing += "\n-# Observed from the official completion post; exact reopening time is not established"
