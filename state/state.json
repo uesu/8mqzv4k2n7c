@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46762155316:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9137,7 +9136,8 @@
       "nte_events": {
         "2026-12-02": {
           "day": 1795996800,
-          "display_version": "",
+          "display_version": "1.5",
+          "display_version_inferred": true,
           "end_ts": 1796180400,
           "first_notice_day": 1795996800,
           "images": [
@@ -9154,6 +9154,7 @@
           ]
         }
       },
+      "nte_version_probe_at": 1796164829,
       "paused": false,
       "route": "12975a7fb0e13152",
       "seeded_at": 1796127630,
@@ -9389,7 +9390,7 @@
     },
     "zzz": {
       "maint_api": {
-        "last_set_at": 1796164238,
+        "last_set_at": 1796164829,
         "seen_set_at": 1796163630,
         "version": "3.4"
       },
