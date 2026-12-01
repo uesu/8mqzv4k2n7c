@@ -4568,6 +4568,98 @@ def check_heading_moves_with_following_paragraph_without_losing_text():
 
 
 class SharedRunGuardTests(unittest.TestCase):
+    def test_unrelated_diagnostic_uploads_do_not_break_shared_monitor(self):
+        """Only evidence files may advance independently; runtime changes still hold."""
+        allowed = checkpoint_module._nonruntime_evidence_path
+        for path in (b"error 3.txt", b"shared state held/state.json"):
+            assert allowed(path)
+        for path in (b"state/state.json", b"config/overrides.json", b"gamexpress/test.txt",
+                     b".github/workflows/ci.yml", b"shared state held/../state/state.json", b"runtime.py",
+                     b"requirements.txt", b"shared state held/anything.py"):
+            assert not allowed(path)
+        for method in ("open", "publish", "held_publish", "unsafe", "requirements", "wrong_branch", "untracked", "diverged", "staged", "unsafe_publish"):
+            with self.subTest(method=method), tempfile.TemporaryDirectory() as tmp:
+                base = Path(tmp)
+                root, remote, other = base / "root", base / "remote.git", base / "other"
+                root.mkdir()
+                def git(where, *args):
+                    return subprocess.run(["git", *args], cwd=where, check=True, capture_output=True).stdout
+                git(base, "init", "--bare", str(remote))
+                git(root, "init", "-b", "test")
+                git(root, "config", "user.name", "Test")
+                git(root, "config", "user.email", "test@example.invalid")
+                (root / "state").mkdir()
+                (root / "config").mkdir()
+                original = prepare_shared_state('{"schema":1,"codes":{}}',
+                                                json.dumps(initialized_ledger(INITIAL_ROUTES)), INITIAL_ROUTES)
+                if method == "held_publish":
+                    original["candidate_news_monitor_hold"] = "123:1"
+                state = root / "state/state.json"
+                state.write_text(json.dumps(original), encoding="utf-8")
+                (root / "config/program_announcements.json").write_text("{}\n")
+                git(root, "add", "state", "config")
+                git(root, "commit", "-m", "initial")
+                git(root, "remote", "add", "origin", str(remote))
+                git(root, "push", "origin", "HEAD:refs/heads/test")
+                git(base, "clone", "-b", "test", str(remote), str(other))
+                git(other, "config", "user.name", "Test")
+                git(other, "config", "user.email", "test@example.invalid")
+                (other / "error 3.txt").write_text("diagnostic\n")
+                (other / "shared state held").mkdir()
+                (other / "shared state held/state.json").write_text("evidence\n")
+                if method in ("unsafe", "unsafe_publish"):
+                    (other / "config/overrides.json").write_text("{}")
+                if method == "requirements":
+                    (other / "requirements.txt").write_text("changed runtime dependency")
+                git(other, "add", ".")
+                git(other, "commit", "-m", "upload evidence")
+                git(other, "push", "origin", "HEAD:refs/heads/test")
+                if method == "wrong_branch":
+                    git(root, "checkout", "-b", "wrong")
+                if method == "untracked":
+                    (root / "error 3.txt").write_text("untracked evidence")
+                if method == "staged":
+                    (root / "staged.txt").write_text("staged")
+                    git(root, "add", "staged.txt")
+                if method == "diverged":
+                    (root / "other.txt").write_text("local commit")
+                    git(root, "add", "other.txt")
+                    git(root, "commit", "-m", "diverged")
+                prior_head = git(root, "rev-parse", "HEAD")
+                local = copy.deepcopy(original)
+                local["codes"]["local"] = {"status": "posted"}
+                state.write_text(json.dumps(local), encoding="utf-8")
+                if method == "unsafe_publish":
+                    publisher = ExperimentalSharedPublisher(root, "test")
+                    assert not asyncio.run(publisher.publish())
+                    remote_state = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
+                    assert remote_state["codes"] == original["codes"]
+                    assert git(root, "rev-parse", "HEAD") == prior_head
+                elif method in ("publish", "held_publish"):
+                    if method == "held_publish":
+                        unauthorized = ExperimentalSharedPublisher(root, "test")
+                        assert not asyncio.run(unauthorized.publish())
+                        before = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
+                        assert before["candidate_news_monitor_hold"] == "123:1"
+                        assert before["codes"] == original["codes"]
+                    publisher = ExperimentalSharedPublisher(root, "test", expected_run="123:1" if method == "held_publish" else None)
+                    assert asyncio.run(publisher.publish())
+                    remote_state = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
+                    assert remote_state["codes"] == local["codes"]
+                    if method == "held_publish":
+                        assert remote_state["candidate_news_monitor_hold"] == "123:1"
+                    assert git(root, "--git-dir", str(remote), "show", "test:error 3.txt") == b"diagnostic\n"
+                else:
+                    ledger = ExperimentalSharedGitLedger(root, "test")
+                    opened = asyncio.run(ledger.open())
+                    assert opened == (method == "open")
+                    if method != "open":
+                        assert git(root, "rev-parse", "HEAD") == prior_head
+                    if method == "untracked":
+                        assert (root / "error 3.txt").read_text() == "untracked evidence"
+                    assert json.loads(state.read_text()) == local
+                    asyncio.run(ledger.close())
+
     def test_shared_monitor_hold_crash_failed_publish_and_ambiguous_begin(self):
         """Offline bare remote: uncertain Git outcomes never authorize a fresh monitor."""
         with tempfile.TemporaryDirectory() as tmp:

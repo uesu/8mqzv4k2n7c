@@ -2971,7 +2971,7 @@ def test_nte_standalone_event_real_planner_delivery_replay_and_source_outage():
         ctx = step(start + 60, [], [SendResult(True, 200, message_id="321")])
         assert len(ctx.webhook.sends) == 1
         card = json.dumps(ctx.webhook.sends[0])
-        assert "Maintenance Started" in card and "Maintenance 2026-12-02" in card
+        assert "Maintenance Started" in card and "[NTE] Maintenance Started" in card
         assert "Servers Live" not in card and "1.5" not in card
         assert "Scheduled end; actual reopening may be earlier or later" in card
         assert ctx.state.maintenance_record("nte")["nte_events"]["2026-12-02"]["status"] == "posted"
@@ -3195,7 +3195,7 @@ def test_nte_historical_maintenance_am_range_is_not_a_version_launch():
         ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, message_id="history")])
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and len(ctx.webhook.sends) == 1
-        assert "Maintenance 2026-05-13" in json.dumps(ctx.webhook.sends[0])
+        assert "[NTE] Maintenance Started" in json.dumps(ctx.webhook.sends[0])
         assert not ctx.state.maintenance_record("nte")["versions"]
 
 
@@ -3462,6 +3462,8 @@ def test_candidate_news_summary_does_not_contradict_legacy_reader():
 
 
 def test_latest_zzz_dedicated_planner_replays_and_holds_uncertain_transport():
+    if not (ROOT / "tools/zzz_latest_dedicated_delivery.py").exists():
+        return  # Rehearsal tools are deliberately excluded from production sync.
     from gamexpress.discord import SendResult
     from tools import zzz_latest_dedicated_delivery as trial
 
@@ -3498,6 +3500,8 @@ def test_latest_zzz_dedicated_planner_replays_and_holds_uncertain_transport():
 
 
 def test_new_games_history_dedicated_replay_and_ambiguous_hold():
+    if not (ROOT / "tools/new_games_history_dedicated.py").exists():
+        return  # Rehearsal tools are deliberately excluded from production sync.
     from gamexpress.config import load_settings
     from gamexpress.discord import SendResult
     from gamexpress.sources.twitter import XClient
@@ -3542,6 +3546,8 @@ def test_new_games_history_dedicated_replay_and_ambiguous_hold():
 
 
 def test_zzz_historical_schedule_primary_mirror_edits_and_replay():
+    if not (ROOT / "tools/zzz_schedule_history_dedicated.py").exists():
+        return  # Rehearsal tools are deliberately excluded from production sync.
     from gamexpress.discord import SendResult
     from tools import zzz_schedule_history_dedicated as trial
 
@@ -3574,6 +3580,8 @@ def test_zzz_historical_schedule_primary_mirror_edits_and_replay():
 
 
 def test_early_new_games_dedicated_planner_is_idempotent_and_holds_unknown():
+    if not (ROOT / "tools/new_games_early_dedicated.py").exists():
+        return  # Rehearsal tools are deliberately excluded from production sync.
     from gamexpress.discord import SendResult
     from tools import new_games_early_dedicated as trial
 
@@ -3608,6 +3616,65 @@ def test_early_new_games_dedicated_planner_is_idempotent_and_holds_unknown():
         raise AssertionError("unconfirmed send must stop")
     assert boundary.held and boundary.attempts == 1
 
+
+
+def test_matching_publisher_notice_image_is_media_fallback_not_other_version():
+    g = GAMES["nte"]
+    now = ts("2026-11-10T12:00:00")
+    image = "https://nte.perfectworld.com/images/maintenance.png"
+    post = item("nte", "Version 1.5 Patch Notes",
+                "NTE will undergo maintenance on Nov 11, 06:00 – 11:00 (UTC+8).\n"
+                "[Maintenance & Compensation]\n● Maintenance Period: Nov 11, 2026, 06:00 – 11:00 (UTC+8)",
+                source="nte", published="2026-11-09T00:00:00")
+    post = replace(post, images=[image])
+    plans = maintenance.resolve_version_plans(g, {}, [post], {}, {}, now)
+    assert image in plans["1.5"]["schedule_images"]
+    ctx = type("Ctx", (), {"now": now, "versions": {"nte": {}}, "fetcher":
+                            type("Fetch", (), {"verify_media": AsyncMock(return_value=True)})()})()
+    assert asyncio.run(maintenance.resolve_launch_media(ctx, g, "1.5", plans["1.5"], {},
+                       basic_info={}, program_pins={})) == (4, image)
+    future = replace(post, published_ts=now + 1)
+    future_plan = maintenance.resolve_version_plans(g, {}, [future], {}, {}, now)["1.5"]
+    # This new fallback never treats an article published in the future as observed.
+    assert image not in future_plan["schedule_images"]
+
+
+
+def _zzz_banner_notice(title, body, **kwargs):
+    return Item("hoyolab", "zzz", "1", "https://www.hoyolab.com/article/1", title, body, 1786942807, **kwargs)
+
+
+def test_official_28_phase_two_spaced_hyphen_agent_and_second_channel():
+    item = _zzz_banner_notice("V2.8 Limited-Time Channels (Phase II)",
+                  'During the event, the limited S-Rank Agent Starlight - Billy (Physical - Rupture) '
+                  'and A-Rank Agents Pan Yinhu (Physical - Defense) & Komano Manato (Fire - Rupture) '
+                  'have significantly boosted reception rates!\n'
+                  'During the event, the limited S-Rank Agent Orphie & Magus (Fire - Attack) '
+                  'and A-Rank Agents Pan Yinhu (Physical - Defense) & Komano Manato (Fire - Rupture) '
+                  'have significantly boosted reception rates!')
+    fields = schedule.extract_banner(item)
+    assert fields["banner_five"] == ["Starlight - Billy", "Orphie & Magus"]
+    assert fields["banner_four"] == ["Pan Yinhu", "Komano Manato"]
+    assert fields["banner_phase"] == 2
+
+
+def test_official_31_rescreening_keeps_first_selectable_agent():
+    item = _zzz_banner_notice("V3.1 Limited-Time Channels (Phase II)",
+                  'During the event, the limited S-Rank Agent Sigrid (Ice - Attack) and default A-Rank Agents '
+                  'Soukaku (Ice - Support) & Lucy (Fire - Support) have significantly boosted reception rates!\n'
+                  'In this period\'s channels, the limited S-Rank Agents available for selection include: '
+                  'Dialyn (Physical - Stun), Ukinami Yuzuha (Physical - Support), and Asaba Harumasa '
+                  '(Electric - Attack).')
+    fields = schedule.extract_banner(item)
+    assert fields["banner_five"] == ["Sigrid", "Dialyn", "Ukinami Yuzuha", "Asaba Harumasa"]
+    assert fields["banner_four"] == ["Soukaku", "Lucy"]
+    assert fields["banner_phase"] == 2
+
+
+def test_rescreening_prefix_not_generalized_to_unofficial_or_other_titles():
+    body = "The limited S-Rank Agents available for selection include: Dialyn (Physical - Stun)."
+    assert not schedule.extract_banner(_zzz_banner_notice("Unrelated promotional article", body)).get("banner_five")
+    assert not schedule.extract_banner(_zzz_banner_notice("V3.1 Limited-Time Channels (Phase II)", body, official=False)).get("banner_five")
 
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):

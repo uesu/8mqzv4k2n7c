@@ -312,7 +312,11 @@ def bare_names(tail: str) -> list[str]:
         n = _clean_name(piece)
         if not n or n.lower() in NAME_FILLER or n in out:
             continue
-        if not all(NAME_CAPPED.match(w) for w in NAME_WORDS.split(n) if w):
+        # Hyphen-separated aliases can be written with spaces, e.g. the
+        # official ZZZ 2.8 notice names "Starlight - Billy". Check the
+        # surrounding words without treating the punctuation as a word.
+        cap_check = re.sub(r"(?<=\w)\s+-\s+(?=\w)", "-", n)
+        if not all(NAME_CAPPED.match(w) for w in NAME_WORDS.split(cap_check) if w):
             continue                                # prose tail, not a name
         out.append(n)
     return out
@@ -831,6 +835,12 @@ def extract_banner(item: Item) -> dict:
             if not m:
                 continue
             tail = s[m.end(): m.end() + 260]
+            # Publisher's ZZZ channel notice explicitly introduces the selectable
+            # rescreening roster this way (3.1 HoYoLAB 46329735). Strip only
+            # this exact lead; otherwise the first agent is mistaken for prose.
+            if (rx is FIVE_RE and item.game == "zzz" and item.source == "hoyolab" and item.official
+                    and re.search(r"\blimited[-\s]time\s+channels?\b", item.title or "", re.I)):
+                tail = re.sub(r"^\s+available\s+for\s+selection\s+include\s*:\s*", " ", tail, flags=re.I)
             other = (FOUR_RE if rx is FIVE_RE else FIVE_RE).search(tail)
             if other:                                   # stop at the next star tier
                 tail = tail[: other.start()]

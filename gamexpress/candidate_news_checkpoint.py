@@ -900,6 +900,20 @@ def reconcile_shared_state(base_content, local_content, remote_content):
     return result
 
 
+def _nonruntime_evidence_path(path: bytes) -> bool:
+    """Allow only the known operator-uploaded diagnostic artifacts.
+
+    A general .txt exemption would include runtime requirements.txt. Changes
+    outside this explicit list, including future artifacts, still fail closed.
+    """
+    return path in {
+        b"error.txt", b"error again.txt", b"error 3.txt",
+        b"shared state held/base-head.txt", b"shared state held/base-ref.txt",
+        b"shared state held/program_announcements.json", b"shared state held/state.json",
+        b"shared state held/test.txt",
+    }
+
+
 class ExperimentalSharedGitLedger(IsolatedGitLedger):
     """Detached candidate checkpoint writer for experimental shared-file mode.
 
@@ -933,8 +947,39 @@ class ExperimentalSharedGitLedger(IsolatedGitLedger):
             raise ValueError("shared state size limit exceeded")
         return text
 
+    def _refresh_evidence_only(self):
+        """Fast-forward unrelated uploaded evidence, never runtime or ledger changes."""
+        if not isinstance(self.branch, str) or not self.branch:
+            return False
+        current = self._git(self.root, "symbolic-ref", "--quiet", "--short", "HEAD")
+        if (current.returncode or current.stdout.strip() != self.branch.encode()
+                or self._git(self.root, "check-ref-format", "--branch", self.branch).returncode
+                or self._git(self.root, "diff", "--cached", "--quiet").returncode):
+            return False
+        head = self._head(self.root)
+        remote = self._remote()
+        if not head or not remote:
+            return False
+        if head == remote:
+            return True
+        if self._git(self.root, "fetch", "--no-tags", "origin", f"refs/heads/{self.branch}").returncode:
+            return False
+        fetched = self._git(self.root, "rev-parse", "--verify", "FETCH_HEAD")
+        if (fetched.returncode or fetched.stdout.strip() != remote or self._remote() != remote
+                or self._git(self.root, "merge-base", "--is-ancestor", head.decode(), remote.decode()).returncode):
+            return False
+        diff = self._git(self.root, "diff", "--no-renames", "--name-only", "-z", head.decode(), remote.decode())
+        paths = list(filter(None, diff.stdout.split(b"\0")))
+        if diff.returncode or not paths or not all(_nonruntime_evidence_path(path) for path in paths):
+            return False
+        if self._git(self.root, "merge", "--ff-only", remote.decode()).returncode:
+            return False
+        return self._head(self.root) == remote and self._remote() == remote
+
     def _open(self):
         try:
+            if not self._refresh_evidence_only():
+                return False
             old = self._git(self.root, "ls-tree", "HEAD", "--", self.OLD_LEDGER)
             if old.returncode or old.stdout:
                 return False
@@ -1362,9 +1407,10 @@ class ExperimentalSharedPublisher(ExperimentalSharedGitLedger):
             if (fetched.returncode or not remote_head or self._remote() != remote_head
                     or self._git(self.root, "merge-base", "--is-ancestor", base.decode(), remote_head.decode()).returncode):
                 return False
-            remote_changes = self._git(self.root, "diff", "--name-only", "-z", base.decode(), remote_head.decode())
-            if (remote_changes.returncode
-                    or set(filter(None, remote_changes.stdout.split(b"\0"))) - {self.LEDGER.encode()}):
+            remote_changes = self._git(self.root, "diff", "--no-renames", "--name-only", "-z", base.decode(), remote_head.decode())
+            changed_remote_paths = set(filter(None, remote_changes.stdout.split(b"\0")))
+            if (remote_changes.returncode or any(path != self.LEDGER.encode() and not _nonruntime_evidence_path(path)
+                                                for path in changed_remote_paths)):
                 return False
             for revision in (base.decode(), remote_head.decode()):
                 state_tree = self._git(self.root, "ls-tree", revision, "--", self.LEDGER)
@@ -1520,6 +1566,17 @@ async def reconcile_checkpointed(ledger, source, route, *, article_id, page, sig
     return corrected
 
 
+def _primary_checkout_current(root, branch, check_current):
+    """Permit a bounded fast-forward only for non-runtime diagnostic uploads."""
+    if check_current(root, branch):
+        return True
+    try:
+        ledger = ExperimentalSharedGitLedger(Path(root), branch)
+        return ledger._refresh_evidence_only() and check_current(root, branch)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def monitor_preflight(root, settings):
     """Fail before live features if a shared checkout cannot be trusted."""
     from .candidate_news_runner import _checkout_is_current, authoritative_branch
@@ -1527,7 +1584,7 @@ def monitor_preflight(root, settings):
     mode = checkout_storage_mode(root, state_path=settings.state_path, check_worktree=True)
     if mode == "shared":
         branch = authoritative_branch(settings, root)
-        if branch is None or not _checkout_is_current(root, branch):
+        if branch is None or not _primary_checkout_current(root, branch, _checkout_is_current):
             raise ValueError("shared primary authority unavailable or stale")
         value = _strict_json((Path(root) / "state/state.json").read_bytes())
         if _SHARED_RUN_HOLD in value:
@@ -1551,7 +1608,7 @@ def verify_monitor_run(root, settings):
         raise ValueError("shared state required")
     branch = authoritative_branch(settings, root)
     value = _strict_json((Path(root) / "state/state.json").read_bytes())
-    if (branch is None or not _checkout_is_current(root, branch)
+    if (branch is None or not _primary_checkout_current(root, branch, _checkout_is_current)
             or value.get(_SHARED_RUN_HOLD) != _actions_run_token()):
         raise ValueError("shared monitor hold is not confirmed for this run")
 

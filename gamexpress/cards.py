@@ -726,6 +726,7 @@ def maintenance_payload(
     media_inferred: bool = False,
     scheduled_end: bool = False,
     observed_source: str = "",
+    unversioned: bool = False,
 ) -> dict:
     """Build a Pre-Load Started, Maintenance Started or Servers Live Components V2 payload.
 
@@ -743,7 +744,7 @@ def maintenance_payload(
     if kind not in ("preload", "maintenance", "live", "phase2", "background"):
         raise ValueError(f"unsupported maintenance announcement kind: {kind!r}")
     ver = strip_invisible(_display_version(game, version)).strip()
-    if not ver:
+    if not ver and not (unversioned and game.key == "nte"):
         raise ValueError("maintenance announcement requires a non-empty version")
     # Servers Live is intentionally silent across every game. Keep this invariant at the
     # payload boundary so both initial posts and subsequent media/timing PATCHes cannot ping,
@@ -754,7 +755,8 @@ def maintenance_payload(
              "background": "Phase 2 Dynamic Background"}[kind]
     # The preferred card abbreviation must not change routing aliases derived from game.short.
     short = "AKE" if game.key == "endfield" else game.short
-    headline = f"## [{short} - {ver}] {label} {MAINT_HEADING_EMOJIS}"
+    identity = f"{short} - {ver}" if ver else short
+    headline = f"## [{identity}] {label} {MAINT_HEADING_EMOJIS}"
     if ping_obj:
         headline += f"\n{ping_obj.text}"
     if kind in ("phase2", "background"):

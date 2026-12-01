@@ -2199,6 +2199,67 @@ def test_nte_mid_update_change_runs_through_maintenance_planner_once():
         assert not ctx.webhook.sends
 
 
+
+def test_zzz_concurrent_launcher_videos_initial_posts_and_single_feed_fallback():
+    first = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/first.webm"
+    second = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/second.webm"
+    gid = GAMES["zzz"].launcher["game_id"]
+    entries = [{"video": first, "links": []}, {"video": second, "links": []}]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        seed = _phase2_ctx(path, GI_PRE - 3600, GI_PRE)
+        seed.overrides = {}
+        seed.fetcher = _Fetcher(available={first, second})
+        _run(seed, {gid: entries})
+        seed.state.save()
+        ctx = _phase2_ctx(path, GI_PRE + 60, GI_PRE)
+        ctx.overrides = {}
+        ctx.fetcher = _Fetcher(available={first, second})
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "pre-msg")])
+        _run(ctx, {gid: entries})
+        assert not ctx.errors and _gallery_urls(ctx.webhook.sends[0]) == [first, second]
+        assert _vstate(ctx, "zzz", "7.2")["phase2"]["status"] == "included"
+        ctx.state.save()
+        replay = _phase2_ctx(path, GI_PRE + 120, GI_PRE)
+        replay.overrides = {}
+        replay.fetcher = _Fetcher(available={first, second})
+        replay.webhook = ScriptedWebhook([])
+        _run(replay, {gid: entries})
+        assert not replay.webhook.sends and not replay.webhook.edits
+        maint = _phase2_ctx(path, GI_START + 60, GI_PRE)
+        maint.overrides = {}
+        maint.fetcher = _Fetcher(available={first, second})
+        maint.webhook = ScriptedWebhook([], [SendResult(True, 200, "maint-msg")])
+        _run(maint, {gid: entries})
+        assert _gallery_urls(maint.webhook.sends[0]) == [first, second]
+    ctx = type("Ctx", (), {"versions": {"zzz": {"pre": "7.2"}}, "now": GI_PRE + 60,
+                            "fetcher": _Fetcher(available={first, second})})()
+    plan = {"preinstall_ts": GI_PRE, "maint_start_ts": GI_START}
+    async def check():
+        choose = maintenance._zzz_concurrent_video
+        assert await choose(ctx, GAMES["zzz"], "7.2", plan, first, {gid: entries[:1]}, {}, {}) is None
+        bad = [{"video": first, "links": []}, {"video": second, "links": ["https://hoyo.link/v7.1"]}]
+        assert await choose(ctx, GAMES["zzz"], "7.2", plan, first, {gid: bad}, {}, {}) is None
+        assert await choose(ctx, GAMES["zzz"], "7.2", plan, "https://example.com/other.webm", {gid: entries}, {}, {}) is None
+        ctx.fetcher = _Fetcher(available={first})
+        assert await choose(ctx, GAMES["zzz"], "7.2", plan, first, {gid: entries}, {}, {}) is None
+    asyncio.run(check())
+
+
+def test_nte_midversion_display_uses_unambiguous_official_version_without_changing_event_identity():
+    start = GI_START
+    plans = {"1.1": {"maint_start_ts": start - 21 * 86400, "maint_provenance": "official"},
+             "1.2": {"maint_start_ts": start + 14 * 86400, "maint_provenance": "official"}}
+    assert maintenance._nte_event_version(plans, start) == "1.1"
+    assert maintenance._nte_event_version({"1.1": {**plans["1.1"], "timing_hold": 1}}, start) == ""
+    assert maintenance._nte_event_version({"1.1": plans["1.1"], "1.2": plans["1.1"]}, start) == ""
+    assert maintenance._nte_event_version({"1.1": {**plans["1.1"], "maint_provenance": "estimated"}}, start) == ""
+    assert maintenance._nte_event_version({"1.1": {**plans["1.1"], "maint_start_ts": start - 61 * 86400}}, start) == ""
+    assert "[NTE - 1.1] Maintenance Started" in _flat(maintenance_payload(GAMES["nte"], "1.1", "maintenance", start_ts=start))
+    assert "[NTE] Maintenance Started" in _flat(maintenance_payload(GAMES["nte"], "", "maintenance", start_ts=start,
+                                                                   unversioned=True))
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):

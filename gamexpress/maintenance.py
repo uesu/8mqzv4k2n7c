@@ -1086,6 +1086,22 @@ def resolve_version_plans(
             pre_ts = start_ts = end_ts = live_ts = None
             timing_notice = None
 
+        # A matching official update notice may itself carry artwork. Keep it as
+        # a lowest-tier fallback rather than dropping media when the launcher and
+        # program photo are unavailable. Never borrow from a different version.
+        fallback_images = list(merged_official.get("images") or [])
+        if game.key in ("nte", "endfield"):
+            for extract in ver_extracts:
+                item = extract.item
+                published = item.published_ts or item.reference_ts
+                if (extract.kind == "maintenance" and item.official and item.source == game.key
+                        and type(published) is int and 0 < published <= now):
+                    for image in item.images or []:
+                        if isinstance(image, str) and image not in fallback_images:
+                            fallback_images.append(image)
+                        if len(fallback_images) >= 12:
+                            break
+
         plans[ver] = {
             "version": ver,
             "endfield_bound_name": merged_official.get("endfield_bound_name") if game.key == "endfield" else None,
@@ -1107,7 +1123,7 @@ def resolve_version_plans(
             "maint_source": maint_src,
             "postponed": is_postponed,
             "timing_notice": timing_notice,
-            "schedule_images": list(merged_official.get("images") or []),
+            "schedule_images": fallback_images,
             "override": ov if isinstance(ov, dict) else {},
         }
 
@@ -1657,6 +1673,41 @@ def _media_inferred(vstate: dict, media_url: str | None) -> bool:
             and meta.get("slot") == "observed-launch-background")
 
 
+async def _zzz_concurrent_video(ctx, game: Game, version: str, plan: dict, primary: str | None,
+                                basic_info: dict, versions_state: dict, cache: dict) -> str | None:
+    """One additional launch video only when the same live launcher snapshot contains both.
+
+    A feed change later is handled by the separate background-observation path;
+    this function never manufactures a future phase from a URL or an upload date.
+    """
+    if game.key != "zzz" or not primary or not _is_video_url(primary):
+        return None
+    vinfo = ctx.versions.get(game.key) or {}
+    launcher_matches = version in (vinfo.get("pre"), vinfo.get("live"))
+    entries = basic_info.get(str(game.launcher.get("game_id") or "")) or []
+    eligible = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        url = entry.get("video") or ""
+        links = entry.get("links") or []
+        linked = [find_version(u) for u in links if find_version(u)]
+        if (not url or (linked and version not in linked) or (not linked and not launcher_matches)
+                or not _is_launch_window_compatible(url, now=ctx.now, preinstall_ts=plan.get("preinstall_ts"),
+                    maint_start_ts=plan.get("maint_start_ts"), explicit_version_link=version in linked)
+                or (version not in linked and _url_used_by_prior_version(url, version, versions_state,
+                    preinstall_ts=plan.get("preinstall_ts"), maint_start_ts=plan.get("maint_start_ts")))):
+            continue
+        if url not in eligible:
+            eligible.append(url)
+    if primary not in eligible:
+        return None  # A reviewed/pinned primary is not proof the second was co-observed.
+    for url in eligible:
+        if url != primary and await _verify_launch_video(ctx.fetcher, url, ctx.now, cache=cache):
+            return url
+    return None
+
+
 def _display_identity(game: Game, ver: str, plan: dict, vstate: dict) -> str:
     name = plan.get("endfield_bound_name") or vstate.get("endfield_bound_name")
     if game.key == "endfield" and ver.startswith("program:") and name:
@@ -1982,6 +2033,25 @@ async def run(ctx) -> None:
             ctx.errors.append(f"{game.short} maintenance failed: {exc}")
 
 
+def _nte_event_version(plans: dict, start: int) -> str:
+    """Identify the active version only from an unambiguous official launch window.
+
+    Mid-version event identity remains its date in the ledger; this association is
+    display-only and never turns the event into a launch milestone. Old or tied
+    launch windows cannot identify a version safely.
+    """
+    candidates = [(p["maint_start_ts"], v) for v, p in plans.items()
+                  if isinstance(v, str) and version_key(v) != (0, 0) and isinstance(p, dict)
+                  and p.get("maint_provenance") == "official" and not p.get("timing_hold")
+                  and type(p.get("maint_start_ts")) is int
+                  and 0 <= start - p["maint_start_ts"] <= 60 * 86400]
+    if not candidates:
+        return ""
+    latest = max(t for t, _ in candidates)
+    matches = {v for t, v in candidates if t == latest}
+    return next(iter(matches)) if len(matches) == 1 else ""
+
+
 async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, verified_cache):
     """Deliver distinct official NTE maintenance events without inventing a version."""
     changed = nte_maintenance.observe(record, ctx.items.get("nte", []), ctx.now)
@@ -2013,6 +2083,8 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
             changed = True
             for _, plan in same_day:
                 plan["nte_event_suppressed"] = True
+        display_version = (event.get("display_version") if "display_version" in event
+                           else _nte_event_version(plans, start)) or ""
         status = event.get("status")
         if status == "posting":
             event["status"] = status = "ambiguous"
@@ -2052,8 +2124,9 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                         and 0 <= ctx.now - t <= ACTIVE_WINDOW_S]
             if eligible:
                 observed_at, source_url = min(eligible)
-                payload = maintenance_payload(game, "Maintenance " + key, "live", start_ts=observed_at,
-                                              observed=True, observed_source="official completion post")
+                payload = maintenance_payload(game, display_version, "live", start_ts=observed_at,
+                                              observed=True, observed_source="official completion post",
+                                              unversioned=not bool(display_version))
                 event.update(live_status="posting", live_evidence_url=source_url, live_observed_at=observed_at)
                 if not ephemeral:
                     ctx.state.save()
@@ -2083,9 +2156,9 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
             if isinstance(url, str) and not _is_video_url(url) and await _verify_url(ctx.fetcher, url, ctx.now, cache=verified_cache):
                 media = url
                 break
-        payload = maintenance_payload(game, "Maintenance " + key, "maintenance", start_ts=start, end_ts=end,
+        payload = maintenance_payload(game, display_version, "maintenance", start_ts=start, end_ts=end,
                                       ping=ctx.settings.ping("maintenance", game.key), media_url=media,
-                                      scheduled_end=True)
+                                      scheduled_end=True, unversioned=not bool(display_version))
         # A crash or unknown outcome after intent is written is never retried.
         event["status"] = "posting"
         if not ephemeral:
@@ -2095,7 +2168,8 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
             event["status"] = "ambiguous"
             ctx.warnings.append(f"{game.short} maintenance event {key}: ambiguous delivery; held")
         elif result.ok:
-            event.update(status="posted", posted_at=ctx.now, message_id=result.message_id, media_url=media or "")
+            event.update(status="posted", posted_at=ctx.now, message_id=result.message_id, media_url=media or "",
+                         display_version=display_version)
             ctx.report.append(f"🚀 {game.short} maintenance event {key}: posted ({result.message_id})")
         else:
             # A definite rejection is retryable; uncertain outcomes are not.
@@ -2518,15 +2592,19 @@ async def _run_game_maintenance(
                             seen_changed = True
                 additional = None
                 phase2_included = vstate.get("phase2") or {}
-                if game.key in ("zzz", "endfield") and kind in ("preload", "maintenance"):
+                if game.key in ("zzz", "endfield") and kind in ("preload", "maintenance", "live"):
                     if phase2_included.get("status") == "included":
                         additional = phase2_included.get("media_url")
-                    elif not phase2_included and not any(
-                        (vstate.get(k) or {}).get("status") in ("posted", "ambiguous")
-                        for k in ("preload", "maintenance")
+                    elif kind in ("preload", "maintenance") and not phase2_included and (
+                        (game.key == "zzz" and kind == "maintenance") or not any(
+                            (vstate.get(k) or {}).get("status") in ("posted", "ambiguous")
+                            for k in ("preload", "maintenance")
+                        )
                     ):
+                        additional = await _zzz_concurrent_video(ctx, game, ver, plan, media_url, binfo,
+                                                               staged_all, verified_cache)
                         reviewed = _reviewed_phase2(plan, ctx.now)
-                        if (safe_url(media_url) and reviewed and reviewed[0] != safe_url(media_url)
+                        if (not additional and safe_url(media_url) and reviewed and reviewed[0] != safe_url(media_url)
                                 and await _verify_launch_video(ctx.fetcher, reviewed[0], ctx.now, cache=verified_cache)):
                             additional = reviewed[0]
                 payload = maintenance_payload(
