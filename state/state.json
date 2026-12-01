@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46648433550:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8444,6 +8443,16 @@
       }
     },
     "zzz": {
+      "3BRINGER1202": {
+        "first_seen": 1796128832,
+        "gate": "only reddit",
+        "last_seen": 1796128832,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
       "CBW0884678": {
         "first_seen": 1790323430,
         "last_seen": 1791276018,
