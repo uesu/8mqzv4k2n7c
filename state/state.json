@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46753257410:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6155,6 +6154,7 @@
         "sources": [
           "codehub",
           "ennead",
+          "humbao",
           "reddit",
           "seria"
         ],
@@ -8554,6 +8554,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "humbao",
           "ogc",
           "reddit",
           "seria"
@@ -8859,6 +8860,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "humbao",
           "ogc",
           "reddit",
           "seria"
@@ -8913,6 +8915,7 @@
           "ennead",
           "fandom",
           "hoyolab",
+          "humbao",
           "ogc",
           "reddit",
           "seria",
