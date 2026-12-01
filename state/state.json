@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46765543455:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7629,7 +7628,7 @@
       "NS4DU8AAGXBP": {
         "first_seen": 1794469224,
         "gate": "redeem-validated",
-        "last_seen": 1796122232,
+        "last_seen": 1796166048,
         "message_id": "1570342512294363137",
         "msg_codes": [
           "NS4DU8AAGXBP"
@@ -8458,10 +8457,38 @@
           1
         ],
         "posted_at": 1796130052,
-        "rewards": null,
+        "rewards": [
+          "Polychrome ×120"
+        ],
         "sources": [
+          "ennead",
+          "fandom",
+          "ogc",
           "reddit",
           "seria"
+        ],
+        "status": "posted",
+        "webhook_fp": "db5f4f8a75a5"
+      },
+      "AGENTVRELEASE34": {
+        "first_seen": 1796166048,
+        "gate": "2 independent sources",
+        "last_seen": 1796166048,
+        "message_id": "1577459529791185057",
+        "msg_codes": [
+          "AGENTVRELEASE34"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796166048,
+        "rewards": [
+          "Polychrome ×30"
+        ],
+        "sources": [
+          "fandom",
+          "ogc"
         ],
         "status": "posted",
         "webhook_fp": "db5f4f8a75a5"
@@ -9391,7 +9418,7 @@
     },
     "zzz": {
       "maint_api": {
-        "last_set_at": 1796165431,
+        "last_set_at": 1796166048,
         "seen_set_at": 1796163630,
         "version": "3.4"
       },
@@ -10599,8 +10626,8 @@
     },
     "zzz": {
       "cursor": [
-        1796121005,
-        "47621105"
+        1796166005,
+        "47627486"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -10699,6 +10726,11 @@
           1796121040,
           2,
           "8a9c5640ec002f61"
+        ],
+        "47627486": [
+          1796166048,
+          0,
+          "89dc4f91e58673b8"
         ]
       },
       "records": {
@@ -11291,6 +11323,21 @@
           ],
           "status": "posted",
           "ts": 1796121005
+        },
+        "47627486": {
+          "messages": [
+            "1577459556156448779",
+            "1577459561642856561",
+            "1577459566344540261",
+            "1577459571541282937",
+            "1577459576389771365",
+            "1577459581347569806",
+            "1577459586594770945",
+            "1577459591476809941",
+            "1577459596518494292"
+          ],
+          "status": "posted",
+          "ts": 1796166005
         }
       },
       "route": "5f931f917050e29a"
