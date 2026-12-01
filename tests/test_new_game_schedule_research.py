@@ -3783,6 +3783,9 @@ def test_nte_inferred_initial_send_and_failed_label_edit_retry():
 
 
 def test_refresh_current_nte_boundary_holds_wrong_routes_and_duplicate_posts():
+    # The private delivery tooling is intentionally excluded from production sync.
+    if not (ROOT / "tools" / "new_games_refresh_dedicated.py").exists():
+        return
     from gamexpress.cards import maintenance_payload
     from gamexpress.discord import SendResult
     from tools.new_games_history_dedicated import ROUTES
