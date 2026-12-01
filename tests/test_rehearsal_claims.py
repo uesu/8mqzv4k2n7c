@@ -596,6 +596,25 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("continue-on-error", json.dumps(job))
         self.assertEqual(claims.DELIVERY_PROFILES["new-games-history-dedicated"], "new_games_history_dedicated.py")
 
+    @unittest.skipUnless((ROOT / ".github/workflows/private_delivery.yml").exists(),
+                         "delivery workflow is development-only")
+    def test_zzz_schedule_history_preflights_before_permanent_claim(self):
+        workflow = self.load("private_delivery.yml")
+        job = workflow["jobs"]["zzz-schedule-history-dedicated"]
+        self.assertIn("github.ref == 'refs/heads/main'", job["if"])
+        self.assertIn("github.run_attempt == 1", job["if"])
+        steps = job["steps"]
+        runs = [step.get("run", "") for step in steps]
+        preview = next(i for i, cmd in enumerate(runs) if "zzz_schedule_history_dedicated.py --preview" in cmd)
+        route = next(i for i, cmd in enumerate(runs) if "zzz_schedule_history_dedicated.py --check-route" in cmd)
+        claim = next(i for i, cmd in enumerate(runs) if "rehearsal_claims.py execute zzz-schedule-history-dedicated" in cmd)
+        self.assertLess(preview, claim)
+        self.assertLess(route, claim)
+        self.assertNotIn("secrets.", json.dumps(steps[preview]))
+        self.assertEqual(job["permissions"], {"contents": "write"})
+        self.assertNotIn("continue-on-error", json.dumps(job))
+        self.assertEqual(claims.DELIVERY_PROFILES["zzz-schedule-history-dedicated"], "zzz_schedule_history_dedicated.py")
+
     def test_live_writers_reject_code_heads_before_begin_or_post(self):
         monitor = self.load("game_express.yml")
         steps = monitor["jobs"]["monitor"]["steps"]

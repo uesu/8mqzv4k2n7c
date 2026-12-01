@@ -3541,6 +3541,38 @@ def test_new_games_history_dedicated_replay_and_ambiguous_hold():
     assert boundary.held and boundary.attempts == 1
 
 
+def test_zzz_historical_schedule_primary_mirror_edits_and_replay():
+    from gamexpress.discord import SendResult
+    from tools import zzz_schedule_history_dedicated as trial
+
+    programs, notices = [], []
+    for case, tid in zip(trial.CASES, trial.PROGRAM_IDS, strict=True):
+        start = trial.ts(case["start"])
+        air = start - 12 * 86400
+        aired = datetime.fromtimestamp(air + 8 * 3600, tz=timezone.utc)
+        pre = datetime.fromtimestamp(trial.ts(case["pre"]) + 8 * 3600, tz=timezone.utc)
+        at = datetime.fromtimestamp(start + 8 * 3600, tz=timezone.utc)
+        title = f'Zenless Zone Zero Version {case["version"]} Special Program Announcement'
+        programs.append(Item("x", "zzz", tid, "https://x.com/ZZZ_EN/status/" + tid, "",
+                             title + f" The Version {case['version']} Special Program will begin on "
+                             f"{aired:%B %d} at {aired:%H:%M} (UTC+8).", air - 2 * 86400))
+        title = case.get("title", f'Version {case["version"]} "{case.get("name")}" Pre-Download & Update Notice')
+        text = (f"[Pre-Download Period]\n{pre:%Y/%m/%d %H:%M} (UTC+8) – {at:%Y/%m/%d} 05:50 (UTC+8)\n"
+                f"[Version Update Time]\n{at:%Y/%m/%d %H:%M} (UTC+8): We estimate this will take five hours.")
+        notices.append(Item("hoyolab", "zzz", case["id"], "https://www.hoyolab.com/article/" + case["id"],
+                            title, text, trial.ts(case["pre"]) + 300))
+    posts = []
+    async def fake(method, route, payload, mid):
+        if method == "POST":
+            posts.append((route, payload))
+            return SendResult(True, 200, message_id=str(len(posts)))
+        return SendResult(True, 200, message_id=mid)
+    boundary = trial.Boundary(fake)
+    asyncio.run(trial.exercise(programs, notices, boundary))
+    assert len(boundary.sends) == len(boundary.edits) == 14
+    assert all(p["allowed_mentions"] == {"parse": []} for _, p in posts)
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):
         if name.startswith("test_") and callable(fn):
