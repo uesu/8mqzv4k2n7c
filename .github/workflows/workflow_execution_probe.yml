@@ -1,0 +1,64 @@
+name: Workflow execution diagnostic (NO Discord)
+
+# Temporary controlled experiment: a NEW workflow identity, then a reviewed update.
+# Not a monitor replacement; no scheduler, delivery credentials, state or git writes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: execution-probe-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  diagnostic:
+    if: >-
+      (github.repository == 'uesu/Game-Express' || github.repository == 'uesu/8mqzv4k2n7c') &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PROBE_REVISION: baseline-v1
+    steps:
+      - name: Read the exact dispatched revision (no stored credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.2'
+      - name: Install uv (same pinned bootstrap as monitor; no packages installed)
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          enable-cache: false
+      - name: Report execution evidence only
+        env:
+          PROBE_ACTOR: ${{ github.actor }}
+          PROBE_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          PROBE_WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          # Explicitly selected non-secret metadata; never dump environment/context.
+          fields = (
+              'PROBE_REVISION', 'GITHUB_REPOSITORY', 'GITHUB_SHA', 'GITHUB_REF',
+              'GITHUB_EVENT_NAME', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT',
+              'PROBE_ACTOR', 'PROBE_TRIGGERING_ACTOR', 'PROBE_WORKFLOW_REF',
+          )
+          evidence = {name: os.environ[name] for name in fields}
+          assert evidence['GITHUB_EVENT_NAME'] == 'workflow_dispatch'
+          assert evidence['GITHUB_REF'] == 'refs/heads/main'
+          # No HTTP client, application import, transport, state read/write or push.
+          report = json.dumps(evidence, sort_keys=True, indent=2)
+          print(report)
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as summary:
+              summary.write('## No-Discord workflow execution diagnostic\n\n```json\n' + report + '\n```\n')
+              summary.write('\nExecution evidence only: not a production delivery or approval-exemption guarantee.\n')
+          PY

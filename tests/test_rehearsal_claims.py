@@ -167,6 +167,69 @@ class WorkflowTests(unittest.TestCase):
     def load(self, filename):
         return yaml.safe_load((ROOT / ".github/workflows" / filename).read_text())
 
+    def test_new_execution_diagnostic_is_manual_read_only_and_cannot_deliver(self):
+        wf = self.load("workflow_execution_probe.yml")
+        self.assertEqual(wf[True], {"workflow_dispatch": None})
+        self.assertEqual(wf["permissions"], {"contents": "read"})
+        self.assertFalse(wf["concurrency"]["cancel-in-progress"])
+        self.assertEqual(set(wf["jobs"]), {"diagnostic"})
+        job = wf["jobs"]["diagnostic"]
+        self.assertIn("github.ref == 'refs/heads/main'", job["if"])
+        self.assertIn("github.repository == 'uesu/8mqzv4k2n7c'", job["if"])
+        self.assertNotIn("environment", job)
+        self.assertNotIn("permissions", job)
+        self.assertNotIn("continue-on-error", job)
+        self.assertEqual(len(job["steps"]), 4)
+        checkout, python, uv, report = job["steps"]
+        self.assertFalse(checkout["with"]["persist-credentials"])
+        self.assertNotIn("ref", checkout["with"], "must execute dispatched SHA, not moving tip")
+        self.assertTrue(python["uses"].startswith("actions/setup-python@"))
+        self.assertTrue(uv["uses"].startswith("astral-sh/setup-uv@"))
+        self.assertFalse(uv["with"]["enable-cache"])
+        text = json.dumps(wf)
+        for forbidden in ("secrets.", "github.token", "toJSON(vars)", "gamexpress", "git push",
+                          "workflow_run", "repository_dispatch", "pull_request_target"):
+            self.assertNotIn(forbidden, text)
+        # Execute the actual inline report in isolation with no network/application imports.
+        script = report["run"].removeprefix("python - <<'PY'\n").removesuffix("PY\n")
+        with tempfile.TemporaryDirectory() as td:
+            summary = Path(td) / "summary.md"
+            env = {"PROBE_REVISION": "fixture", "GITHUB_REPOSITORY": "uesu/8mqzv4k2n7c",
+                   "GITHUB_SHA": "a" * 40, "GITHUB_REF": "refs/heads/main",
+                   "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_RUN_ID": "123",
+                   "GITHUB_RUN_ATTEMPT": "1", "PROBE_ACTOR": "fixture-owner",
+                   "PROBE_TRIGGERING_ACTOR": "fixture-owner", "PROBE_WORKFLOW_REF": "fixture@main",
+                   "GITHUB_STEP_SUMMARY": str(summary), "SECRET_SENTINEL": "must-not-appear"}
+            result = subprocess.run([sys.executable, "-I", "-c", script], cwd=td, env=env,
+                                    capture_output=True, text=True, timeout=10, check=True)
+            self.assertEqual(json.loads(result.stdout)["GITHUB_RUN_ATTEMPT"], "1")
+            self.assertNotIn("must-not-appear", result.stdout + summary.read_text())
+            self.assertEqual(sorted(p.name for p in Path(td).iterdir()), ["summary.md"])
+            env["GITHUB_REF"] = "refs/heads/untrusted"
+            self.assertNotEqual(subprocess.run([sys.executable, "-I", "-c", script], cwd=td, env=env,
+                                              capture_output=True, timeout=10).returncode, 0)
+
+    def test_diagnostic_sync_copies_exact_workflow_without_changing_monitor_or_state(self):
+        import sync_prod
+
+        relative = ".github/workflows/workflow_execution_probe.yml"
+        self.assertIn(relative, sync_prod.SYNC_WORKFLOW_FILES)
+        with tempfile.TemporaryDirectory() as td:
+            src, dst = Path(td) / "source", Path(td) / "prod"
+            (src / ".github/workflows").mkdir(parents=True)
+            (dst / ".github/workflows").mkdir(parents=True)
+            (src / relative).write_bytes((ROOT / relative).read_bytes())
+            monitor = dst / ".github/workflows/monitor.yml"
+            monitor.write_bytes(b"existing-live-monitor\n")
+            (dst / "state").mkdir()
+            state = dst / "state/state.json"
+            state.write_bytes(b'{"live":"preserve"}\n')
+            changed = sync_prod.sync_tree(src, dst)
+            self.assertEqual(changed["updated"], [relative])
+            self.assertEqual((dst / relative).read_bytes(), (src / relative).read_bytes())
+            self.assertEqual(monitor.read_bytes(), b"existing-live-monitor\n")
+            self.assertEqual(state.read_bytes(), b'{"live":"preserve"}\n')
+
     def test_ci_late_old_run_cannot_cancel_new_head_and_required_job_still_runs(self):
         ci = self.load("ci.yml")
         group = ci["concurrency"]["group"]

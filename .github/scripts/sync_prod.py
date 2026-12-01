@@ -48,6 +48,8 @@ SYNC_WORKFLOW_FILES = (
     ".github/workflows/python_version_bump.yml",
     ".github/workflows/candidate_news_recovery.yml",
     ".github/workflows/candidate_news_catchup.yml",
+    # Temporary manual no-Discord experiment; never replaces/schedules the monitor.
+    ".github/workflows/workflow_execution_probe.yml",
 )
 
 DEV_ONLY_WORKFLOW_FILES = (
