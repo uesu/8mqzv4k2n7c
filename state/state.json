@@ -4088,15 +4088,22 @@
     }
   },
   "bootstrapped": {
+    "codes-source:endfield:2ae4ad4db9938040b245fdfd01d92c30f3d0ebb43bc8c8d1242b3eb804bca3ef": 1796127630,
+    "codes-source:endfield:c0b51466c0698bc59a2686a92dcd129f0fa4ee6ab243855feaaef6561391d187": 1796127630,
+    "codes-source:nte:4e2179c87fd1e3162948fcc016f1a8244da17c819a09f23996455c624216c764": 1796127630,
     "codes:ananta": 1792660529,
+    "codes:endfield": 1796127641,
     "codes:genshin": 1790323434,
     "codes:hna": 1790992409,
+    "codes:nte": 1796127641,
     "codes:starrail": 1790323434,
     "codes:wuwa": 1790323434,
     "codes:zzz": 1790323434,
     "schedule:ananta": 1790992408,
+    "schedule:endfield": 1796127636,
     "schedule:genshin": 1790323164,
     "schedule:hna": 1790992408,
+    "schedule:nte": 1796127636,
     "schedule:starrail": 1790323164,
     "schedule:wuwa": 1790323164,
     "schedule:zzz": 1790323164
@@ -5978,10 +5985,83 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46645106007:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
+    "endfield": {
+      "AKEGACHAGAMING": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "last_seen": 1796127630,
+        "rewards": [
+          "Emergency Sanity Booster ×1",
+          "Intermediate Combat Record ×10",
+          "T-Creds ×5000"
+        ],
+        "sources": [
+          "ogc"
+        ],
+        "status": "seeded"
+      },
+      "ENDFIELD4PC": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "last_seen": 1796127630,
+        "rewards": [
+          "Advanced Combat Record ×2",
+          "Arms INSP Kit ×2",
+          "T-Creds ×13000"
+        ],
+        "sources": [
+          "ogc"
+        ],
+        "status": "seeded"
+      },
+      "ENDFIELDGIFT": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "last_seen": 1796127630,
+        "rewards": [
+          "Arms INSP Kit ×20",
+          "Intermediate Combat Record ×20",
+          "Oroberyl ×150",
+          "T-Creds ×10000"
+        ],
+        "sources": [
+          "ogc"
+        ],
+        "status": "seeded"
+      },
+      "ENDFIELDSTEAM": {
+        "durable": true,
+        "expiry_disputed": true,
+        "first_seen": 1796127630,
+        "last_seen": 1796127630,
+        "rewards": [
+          "Arms INSP Set ×2",
+          "Elementary Cognitive Carrier ×2",
+          "Heat-Driven Cog ×1",
+          "T-Creds ×8000"
+        ],
+        "sources": [
+          "ogc"
+        ],
+        "status": "seeded"
+      },
+      "ZAU2SYXHWX5L4ZH": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "last_seen": 1796127630,
+        "rewards": [
+          "Arms INSP Kit ×10",
+          "T-Creds ×5000"
+        ],
+        "sources": [
+          "ogc"
+        ],
+        "status": "seeded"
+      }
+    },
     "genshin": {
       "2BJ64QRZ7RT8": {
         "first_seen": 1790323430,
@@ -7019,6 +7099,88 @@
       }
     },
     "hna": {},
+    "nte": {
+      "BLACKBIRDINNTE": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "gate": "expired 2026-10-20 (valid-until date in gachafeed)",
+        "last_seen": 1796127630,
+        "rewards": null,
+        "sources": [],
+        "status": "rejected",
+        "valid_until": 1792540740
+      },
+      "CALLELYMS": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "gate": "expired 2026-11-30 (valid-until date in gachafeed)",
+        "last_seen": 1796127630,
+        "rewards": null,
+        "sources": [],
+        "status": "rejected",
+        "valid_until": 1796054340
+      },
+      "COMEBACK": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "last_seen": 1796127630,
+        "rewards": "Fabricated Dice ×1",
+        "sources": [
+          "gachafeed"
+        ],
+        "status": "seeded"
+      },
+      "EXENORESPONSE": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "gate": "expired 2026-11-01 (valid-until date in gachafeed)",
+        "last_seen": 1796127630,
+        "rewards": null,
+        "sources": [],
+        "status": "rejected",
+        "valid_until": 1793548740
+      },
+      "HIOLDFRIEND": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "gate": "expired 2026-11-01 (valid-until date in gachafeed)",
+        "last_seen": 1796127630,
+        "rewards": null,
+        "sources": [],
+        "status": "rejected",
+        "valid_until": 1793548740
+      },
+      "INVALIDNUMBER": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "gate": "expired 2026-11-01 (valid-until date in gachafeed)",
+        "last_seen": 1796127630,
+        "rewards": null,
+        "sources": [],
+        "status": "rejected",
+        "valid_until": 1793548740
+      },
+      "NTENIGHT1021": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "gate": "expired 2026-11-11 (valid-until date in gachafeed)",
+        "last_seen": 1796127630,
+        "rewards": null,
+        "sources": [],
+        "status": "rejected",
+        "valid_until": 1794412740
+      },
+      "WONDERLOGGIFT": {
+        "durable": true,
+        "first_seen": 1796127630,
+        "gate": "expired 2026-10-20 (valid-until date in gachafeed)",
+        "last_seen": 1796127630,
+        "rewards": null,
+        "sources": [],
+        "status": "rejected",
+        "valid_until": 1792540740
+      }
+    },
     "starrail": {
       "2TKRKAR6YG2X": {
         "first_seen": 1790323430,
@@ -8816,6 +8978,27 @@
     "zzz": "https://pbs.twimg.com/profile_images/2097499758462140416/YGW1eFcg_200x200.jpg"
   },
   "maintenance": {
+    "endfield": {
+      "endfield_background": {
+        "first_seen": 1796127630,
+        "history": [],
+        "image": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/b7/c2/b7c23b1626958a976a6140fe27a3621b.webp",
+        "image_hash_history": [],
+        "last_seen": 1796127630,
+        "locator": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+        "owner": "",
+        "previous_seen": 0,
+        "reused": false,
+        "snapshot_image": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/b7/c2/b7c23b1626958a976a6140fe27a3621b.webp",
+        "snapshot_image_md5": "b765ab5c1ea93c985fa12569e615fae5",
+        "snapshot_video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+        "video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4"
+      },
+      "paused": false,
+      "route": "b065a5413b2dc845",
+      "seeded_at": 1796127630,
+      "versions": {}
+    },
     "genshin": {
       "maint_api": {},
       "paused": false,
@@ -8911,6 +9094,40 @@
           }
         },
         "7.3": {}
+      }
+    },
+    "nte": {
+      "nte_background": {
+        "first_seen": 1796127630,
+        "history": [],
+        "last_seen": 1796127630,
+        "owner": "",
+        "previous_seen": 0,
+        "reused": false,
+        "sha256": "eb07597926ca3dc1f49da3926e4b66df337febde5690728d77fce837f9db955f",
+        "video": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979"
+      },
+      "nte_cancel_days": [],
+      "nte_events": {
+        "2026-12-02": {
+          "day": 1795996800,
+          "end_ts": 1796180400,
+          "first_notice_day": 1795996800,
+          "images": [
+            "https://ntevmg.perfectworld.com/webops/nte/121en.jpg"
+          ],
+          "start_ts": 1796162400,
+          "urls": [
+            "https://nte.perfectworld.com/en/article/news/gamebroad/20261130/265298.html",
+            "https://nte.perfectworld.com/en/article/news/gamenews/20261201/265321.html"
+          ]
+        }
+      },
+      "paused": false,
+      "route": "12975a7fb0e13152",
+      "seeded_at": 1796127630,
+      "versions": {
+        "1.5": {}
       }
     },
     "starrail": {
@@ -9197,6 +9414,16 @@
           }
         },
         "3.5": {}
+      },
+      "zzz_background": {
+        "image_tracking": true,
+        "last_seen": 1796127630,
+        "seen": [
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/5ec745ea3d0e834498370b88a8ee767c_7681296575276399853.webm",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f4d339e8f6fe9f94d123abb5ebef49d1_1654432811875979207.webp",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f94e3f6a9a4aaddc97e1b963a95c1ed4_7011465053234754089.webm",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/6093d04f1ba0dfd8f8ff75d9184695b0_2742441847253741452.webp"
+        ]
       }
     }
   },
@@ -10996,6 +11223,7 @@
   },
   "schedule": {
     "ananta": {},
+    "endfield": {},
     "genshin": {
       "7.1": {
         "calendar": {
@@ -11370,6 +11598,7 @@
       }
     },
     "hna": {},
+    "nte": {},
     "starrail": {
       "4.6": {
         "calendar": {
