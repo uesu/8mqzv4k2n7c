@@ -3781,6 +3781,30 @@ def test_nte_inferred_initial_send_and_failed_label_edit_retry():
         assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1 and event["display_version"] == "1.5"
 
 
+
+def test_refresh_current_nte_boundary_holds_wrong_routes_and_duplicate_posts():
+    from gamexpress.cards import maintenance_payload
+    from gamexpress.discord import SendResult
+    from tools.new_games_history_dedicated import ROUTES
+    from tools.new_games_refresh_dedicated import CurrentNTEBoundary
+
+    async def check():
+        calls = []
+        async def send(game, payload):
+            calls.append((game, payload))
+            return SendResult(True, 200, message_id="123")
+        payload = maintenance_payload(GAMES["nte"], "1.5", "maintenance", start_ts=1796162400,
+                                      end_ts=1796180400, scheduled_end=True, version_inferred=True)
+        wrong = CurrentNTEBoundary(send)
+        assert not (await wrong.send(ROUTES["endfield"], payload)).ok and wrong.held and not calls
+        good = CurrentNTEBoundary(send)
+        assert (await good.send(ROUTES["nte"], payload)).ok
+        assert len(calls) == 1 and calls[0][1]["allowed_mentions"] == {"parse": []}
+        assert "HISTORICAL TEST" in json.dumps(calls[0][1])
+        assert not (await good.send(ROUTES["nte"], payload)).ok and good.held and len(calls) == 1
+    asyncio.run(check())
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):
         if name.startswith("test_") and callable(fn):
