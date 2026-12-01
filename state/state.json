@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46651860648:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8446,13 +8445,24 @@
     "zzz": {
       "3BRINGER1202": {
         "first_seen": 1796128832,
-        "gate": "only reddit",
-        "last_seen": 1796128832,
+        "gate": "redeem-validated",
+        "last_seen": 1796130052,
+        "message_id": "1577308551645372458",
+        "msg_codes": [
+          "3BRINGER1202"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796130052,
         "rewards": null,
         "sources": [
-          "reddit"
+          "reddit",
+          "seria"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "db5f4f8a75a5"
       },
       "CBW0884678": {
         "first_seen": 1790323430,
