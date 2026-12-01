@@ -266,6 +266,110 @@ class WorkflowTests(unittest.TestCase):
     def load(self, filename):
         return yaml.safe_load((ROOT / ".github/workflows" / filename).read_text())
 
+    def named_monitor_environment(self, credentials, variables=None):
+        import re
+
+        declared = self.load("game_express.yml")["jobs"]["monitor"]["env"]
+        result = {"GE_VARS_JSON": json.dumps(variables or {})}
+        for name, expression in declared.items():
+            match = re.fullmatch(r"\$\{\{ secrets\.([A-Z0-9_]+) \}\}", str(expression))
+            if match:
+                self.assertEqual(name, match[1])
+                result[name] = credentials.get(match[1], "")
+        return result
+
+    def test_monitor_secret_inventory_is_explicit_complete_and_excludes_unrelated_credentials(self):
+        import re
+
+        from gamexpress.candidate_news_delivery import SOURCES
+        from gamexpress.config import FEATURES, _game_aliases, load_settings, slug
+
+        env = self.load("game_express.yml")["jobs"]["monitor"]["env"]
+        self.assertNotIn("GE_SECRETS_JSON", env)
+        self.assertNotIn("toJSON(secrets)", json.dumps(self.load("game_express.yml")))
+        aliases = _game_aliases()
+        slugs = {slug(k) for k in set(aliases) | SOURCES}
+        slugs.update(slug(a) for group in aliases.values() for a in group)
+        expected = {"DISCORD_WEBHOOK_URL", "DISCORD_WEBHOOK_SCHEDULE", "DISCORD_WEBHOOK_CODES",
+                    "DISCORD_WEBHOOK_BETA", "DISCORD_WEBHOOK_SCHEDULE_MIRROR", "DISCORD_WEBHOOK_CODES_MIRROR",
+                    "NITTER_RSS_TOKEN", "REDDIT_FEED_TOKEN", "DISCORD_BOT_TOKEN",
+                    "NEWS_CANDIDATES_LEDGER_TOKEN", "FORCE_WEBHOOK"}
+        expected.update(f"DISCORD_WEBHOOK_{f.upper()}_{g}" for f in FEATURES for g in slugs)
+        expected.update(f"DISCORD_WEBHOOK_{f}_MIRROR_{g}" for f in ("SCHEDULE", "CODES") for g in slugs)
+        actual = {k for k, v in env.items() if "secrets" in str(v).lower()}
+        self.assertEqual(actual, expected)
+        for name in expected:
+            self.assertEqual(env[name], "${{ secrets." + name + " }}")
+        for expression in env.values():
+            if "secrets" in str(expression).lower():
+                self.assertTrue(re.fullmatch(r"\$\{\{ secrets\.[A-Z0-9_]+ \}\}", expression))
+        unrelated = {"BUMP_PAT": "never-export-bump", "PROD_SYNC_PAT": "never-export-sync",
+                     "SOME_FUTURE_ADMIN_SECRET": "never-export-future", "github_token": "never-export-auto"}
+        runtime = self.named_monitor_environment(unrelated, {"PING_SCHEDULE": "123456789012345678"})
+        settings = load_settings(runtime)
+        for name, value in unrelated.items():
+            self.assertNotIn(name, runtime)
+            self.assertNotIn(name, settings.env)
+            self.assertNotIn(value, json.dumps(runtime))
+        self.assertEqual(settings.ping("schedule", "zzz").roles, ["123456789012345678"])
+
+    def test_named_monitor_credentials_reach_actual_routing_and_readers_without_json_secret_blob(self):
+        from gamexpress.candidate_news_delivery import SOURCES, destination
+        from gamexpress.config import FEATURES, _game_aliases, load_settings
+
+        hook = "https://discord.com/api/webhooks/100000000000000001/fixture_token_1234567890"
+        aliases = _game_aliases()
+        for game in set(aliases) | SOURCES:
+            for feature in FEATURES:
+                for suffix in [game.upper(), *aliases.get(game, [])]:
+                    name = f"DISCORD_WEBHOOK_{feature.upper()}_{suffix}"
+                    settings = load_settings(self.named_monitor_environment({name: hook}))
+                    self.assertEqual(settings.webhook_source(feature, game), (name, hook))
+                if feature in ("schedule", "codes"):
+                    for suffix in [game.upper(), *aliases.get(game, [])]:
+                        name = f"DISCORD_WEBHOOK_{feature.upper()}_MIRROR_{suffix}"
+                        settings = load_settings(self.named_monitor_environment({name: hook}))
+                        self.assertEqual(settings.mirror_webhook_source(feature, game), (name, hook))
+        for source in SOURCES:
+            settings = load_settings(self.named_monitor_environment({f"DISCORD_WEBHOOK_NEWS_{source.upper()}": hook}))
+            self.assertEqual(destination(settings, source)[0], hook)
+        settings = load_settings(self.named_monitor_environment({
+            "NITTER_RSS_TOKEN": "fixture-nitter", "REDDIT_FEED_TOKEN": "fixture-reddit",
+            "DISCORD_BOT_TOKEN": "fixture-intake-reader", "NEWS_CANDIDATES_LEDGER_TOKEN": "fixture-ledger",
+        }, {"INTAKE_CHANNEL_ID": "123456789012345678", "INTAKE_READER": "primary"}))
+        self.assertEqual(settings.nitter_token, "fixture-nitter")
+        self.assertEqual(settings.reddit_token, "fixture-reddit")
+        self.assertEqual(settings.discord_bot_token, "fixture-intake-reader")
+        self.assertEqual(settings.intake_channel_id, "123456789012345678")
+        self.assertEqual(settings.intake_reader, "primary")
+        self.assertEqual(settings.env["NEWS_CANDIDATES_LEDGER_TOKEN"], "fixture-ledger")
+
+    def test_named_monitor_credentials_preserve_precedence_fallbacks_and_dedicated_route_isolation(self):
+        from gamexpress.config import load_settings
+
+        hook = "https://discord.com/api/webhooks/100000000000000001/fixture_token_1234567890"
+        credentials = {"DISCORD_WEBHOOK_SCHEDULE_GENSHIN": hook,
+                       "DISCORD_WEBHOOK_SCHEDULE_GI": "alias-fallback", "DISCORD_WEBHOOK_SCHEDULE": "shared",
+                       "DISCORD_WEBHOOK_URL": "catch-all", "DISCORD_WEBHOOK_SCHEDULE_MIRROR": "mirror"}
+        settings = load_settings(self.named_monitor_environment(credentials,
+                                 {"DISCORD_WEBHOOK_SCHEDULE_GENSHIN": "variable-must-not-override-secret"}))
+        self.assertEqual(settings.webhook_source("schedule", "genshin"), ("DISCORD_WEBHOOK_SCHEDULE_GENSHIN", hook))
+        self.assertEqual(settings.webhook("schedule", "zzz"), "shared")
+        self.assertEqual(settings.webhook("codes", "zzz"), "catch-all")
+        self.assertEqual(settings.mirror_webhook_source("schedule", "zzz"), ("DISCORD_WEBHOOK_SCHEDULE_MIRROR", "mirror"))
+        del credentials["DISCORD_WEBHOOK_SCHEDULE_GENSHIN"]
+        self.assertEqual(load_settings(self.named_monitor_environment(credentials)).webhook("schedule", "genshin"), "alias-fallback")
+        for feature in ("news", "maintenance", "beta"):
+            self.assertIsNone(settings.webhook(feature, "zzz"))
+            self.assertEqual(settings.mirror_webhook_source(feature, "zzz"), ("", None))
+        credentials["FORCE_WEBHOOK"] = "forced-test"
+        settings = load_settings(self.named_monitor_environment(credentials))
+        self.assertEqual(settings.webhook("schedule", "zzz"), "forced-test")
+        self.assertEqual(settings.mirror_webhook_source("schedule", "zzz"), ("", None))
+        self.assertIsNone(settings.webhook("news", "zzz"))
+        for name in ("DISCORD_WEBHOOK_BETA_ZZZ", "DISCORD_WEBHOOK_BETA", "DISCORD_WEBHOOK_NEWS_ZZZ"):
+            self.assertEqual(load_settings(self.named_monitor_environment({name: hook})).webhook("beta", "zzz"), hook)
+
     def test_replacement_preserves_the_complete_live_monitor_protocol(self):
         old = self.load("monitor.yml")
         new = self.load("game_express.yml")

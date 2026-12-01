@@ -704,9 +704,11 @@ def _off_to_empty(value: str) -> str:
 
 
 def _merge_json_blobs(env: dict) -> None:
-    """GitHub Actions passes ALL repo secrets/variables as JSON (GE_SECRETS_JSON / GE_VARS_JSON)
-    so any per-game override you add (e.g. DISCORD_WEBHOOK_CODES_WUWA) works without
-    editing the workflow. Explicit non-empty env values always win."""
+    """Merge non-secret variable JSON and legacy tool/local secret JSON.
+
+    Monitor workflows now bind runtime credentials explicitly, not via all-secrets
+    serialization. Keep legacy callers compatible; non-empty direct env wins.
+    """
     for blob in ("GE_SECRETS_JSON", "GE_VARS_JSON"):
         raw = env.pop(blob, "")
         if not raw:

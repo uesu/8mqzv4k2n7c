@@ -12,7 +12,7 @@ Contract (identical to the News-Express reader, round 101):
 
 * `INTAKE_READER=primary|shadow|off` (default `primary`), secret `DISCORD_BOT_TOKEN`, Variable
   `INTAKE_CHANNEL_ID`, `INTAKE_STALE_SECONDS=1800`, `INTAKE_LOOKBACK_SECONDS=21600`.
-  GitHub Actions passes every secret/variable through `GE_SECRETS_JSON` / `GE_VARS_JSON`, so
+  Monitor Actions binds the reader token explicitly and variables via `GE_VARS_JSON`, so
   the workflow needs no edit.
 * `ok` is the ONLY status that serves a listing, and only for a target that has at least one
   record in the window. Every other state — unset, HTTP error, stale, empty, a target without
