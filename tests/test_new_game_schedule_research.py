@@ -3440,6 +3440,27 @@ def test_nte_dedicated_delivery_planner_guards_and_replay():
     assert start < observed < start + maintenance.LIVE_WINDOW_S
 
 
+def test_candidate_news_summary_does_not_contradict_legacy_reader():
+    from test_smoke import make_ctx
+
+    from gamexpress import runner
+
+    with tempfile.TemporaryDirectory() as tmp:
+        for enabled in ("0", "1"):
+            ctx = make_ctx(Path(tmp) / (enabled + ".json"), NEWS_ENABLED="1",
+                           NEWS_GAMES="nte,endfield,silverpalace", NEWS_CANDIDATES_BACKFILL=enabled)
+            ctx.games = [GAMES[key] for key in ("nte", "endfield", "silverpalace")]
+            asyncio.run(runner.run_news(ctx))
+            assert not ctx.errors and not ctx.warnings
+            assert not ctx.state.data.get("news")  # reporting never opens a ledger
+            if enabled == "1":
+                assert ctx.report == []  # the official-site runner reports its own status
+            else:
+                assert len(ctx.report) == 3
+                assert all("standard news: inactive (no HoYoLAB/Kuro reader)" in line for line in ctx.report)
+                assert not any("no verified source" in line for line in ctx.report)
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):
         if name.startswith("test_") and callable(fn):

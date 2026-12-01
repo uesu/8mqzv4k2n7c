@@ -748,7 +748,16 @@ async def run_news(ctx: Ctx) -> None:
             continue
         source = hoyolab if game.hoyolab_gid else kuro if game.kuro_news else None
         if source is None:
-            ctx.report.append(f"ℹ️ {game.short} news: no verified source (inactive)")
+            # NTE, Endfield and Silver use the separately guarded official-site
+            # reader. When it is enabled, its own report (or failure warning)
+            # is authoritative; reporting this legacy reader as "inactive"
+            # beside a healthy official-site summary looks contradictory.
+            from .candidate_news_delivery import SOURCES as CANDIDATE_NEWS_SOURCES
+
+            if (game.key in CANDIDATE_NEWS_SOURCES
+                    and ctx.settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1"):
+                continue
+            ctx.report.append(f"ℹ️ {game.short} standard news: inactive (no HoYoLAB/Kuro reader)")
             continue
         hook = ctx.settings.webhook("news", game.key)
         if not hook:
