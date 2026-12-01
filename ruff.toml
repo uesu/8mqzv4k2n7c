@@ -20,3 +20,8 @@ ignore = [
 
 [lint.per-file-ignores]
 "tests/*" = ["E731"]
+
+[lint.isort]
+# Development rehearsal tools are excluded from production; keep their import
+# classification stable in both checkouts so lint does not depend on presence.
+known-first-party = ["gamexpress", "tools"]
