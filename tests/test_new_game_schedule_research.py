@@ -3461,6 +3461,42 @@ def test_candidate_news_summary_does_not_contradict_legacy_reader():
                 assert not any("no verified source" in line for line in ctx.report)
 
 
+def test_latest_zzz_dedicated_planner_replays_and_holds_uncertain_transport():
+    from gamexpress.discord import SendResult
+    from tools import zzz_latest_dedicated_delivery as trial
+
+    notices = []
+    for case in trial.CASES:
+        pre = datetime.fromtimestamp(trial.ts(case["pre"]) + 8 * 3600, tz=timezone.utc)
+        start = datetime.fromtimestamp(trial.ts(case["start"]) + 8 * 3600, tz=timezone.utc)
+        text = (f"[Pre-Download Period]\n{pre:%Y/%m/%d %H:%M} (UTC+8) – "
+                f"{start:%Y/%m/%d} 05:50 (UTC+8)\n[Version Update Time]\n"
+                f"{start:%Y/%m/%d %H:%M} (UTC+8): We estimate this will take five hours.")
+        notices.append(Item("hoyolab", "zzz", case["id"], "https://www.hoyolab.com/article/" + case["id"],
+                            case["title"], text, trial.ts(case["pre"]) + 300))
+    fetcher = trial.HistoricalFetcher({row[2] for row in trial.EXPECTED})
+    accepted = []
+    async def fake(payload):
+        accepted.append(payload)
+        return SendResult(True, 200, message_id=str(len(accepted)))
+    asyncio.run(trial.exercise(fetcher, notices, trial.Boundary(fake)))
+    assert len(accepted) == 5
+    assert all(payload["allowed_mentions"] == {"parse": []} for payload in accepted)
+    assert all(trial.NOTE in json.dumps(payload, ensure_ascii=False) for payload in accepted)
+    assert not any("Servers Live" in json.dumps(payload) for payload in accepted)
+
+    async def uncertain(_payload):
+        return SendResult(False, 0, ambiguous=True)
+    boundary = trial.Boundary(uncertain)
+    try:
+        asyncio.run(trial.exercise(fetcher, notices, boundary))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unconfirmed send must stop the rehearsal")
+    assert boundary.held and boundary.attempts == 1
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):
         if name.startswith("test_") and callable(fn):
