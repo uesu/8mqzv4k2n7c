@@ -5962,7 +5962,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46576203381:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6082,7 +6081,7 @@
       "CDOF4X83H7X2": {
         "first_seen": 1793775019,
         "gate": "redeem-validated",
-        "last_seen": 1796056237,
+        "last_seen": 1796099442,
         "message_id": "1567440902862012537",
         "msg_codes": [
           "CDOF4X83H7X2",
@@ -8641,7 +8640,7 @@
       "ZZZ34SUNBRINGER": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1796056237,
+        "last_seen": 1796099442,
         "message_id": "1573324681019138079",
         "msg_codes": [
           "ZZZ34SUNBRINGER"
@@ -8695,7 +8694,7 @@
       "ZZZHSRCOLLAB": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1796056237,
+        "last_seen": 1796099442,
         "message_id": "1573322227099766785",
         "msg_codes": [
           "ZZZHSRCOLLAB"
@@ -9774,7 +9773,7 @@
       "rechecks": {
         "47618004": [
           1796097642,
-          1,
+          2,
           "15b609ec587e1218"
         ]
       },
@@ -10282,11 +10281,6 @@
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47597306": [
-          1795927249,
-          0,
-          "880fc6369f3d62d9"
-        ],
         "47597511": [
           1795944061,
           2,
@@ -11828,8 +11822,8 @@
               ]
             }
           },
-          "banners_checked_ts": 1796088634,
-          "banners_search_ts": 1796088634,
+          "banners_checked_ts": 1796099442,
+          "banners_search_ts": 1796099442,
           "banners_settled": [
             "phase1",
             "phase1_4",
@@ -12133,7 +12127,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1796088634
+          "ts": 1796099442
         },
         "data": {
           "announcement_locked": true,
@@ -12156,17 +12150,17 @@
               "Alice Thymefield"
             ]
           },
-          "banners_checked_ts": 1796088634,
+          "banners_checked_ts": 1796099442,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1796088634,
+          "banners_search_ts": 1796099442,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1796088634,
+          "calendar_ts": 1796099442,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
