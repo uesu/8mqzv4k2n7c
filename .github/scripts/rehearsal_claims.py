@@ -313,6 +313,7 @@ DELIVERY_PROFILES = {
     "zzz-latest-dedicated": "zzz_latest_dedicated_delivery.py",
     "zzz-schedule-history-dedicated": "zzz_schedule_history_dedicated.py",
     "new-games-history-dedicated": "new_games_history_dedicated.py",
+    "new-games-early-dedicated": "new_games_early_dedicated.py",
     "candidate-private-post": "candidate_private_pipeline_test.py",
     "silver-dedup-private": "silver_dedup_test.py",
 }

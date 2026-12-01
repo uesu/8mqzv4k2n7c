@@ -3573,6 +3573,42 @@ def test_zzz_historical_schedule_primary_mirror_edits_and_replay():
     assert all(p["allowed_mentions"] == {"parse": []} for _, p in posts)
 
 
+def test_early_new_games_dedicated_planner_is_idempotent_and_holds_unknown():
+    from gamexpress.discord import SendResult
+    from tools import new_games_early_dedicated as trial
+
+    ends, ntes = [], []
+    for cid, name, _, start in trial.END_CASES:
+        day = datetime.fromtimestamp(start + 8 * 3600, tz=timezone.utc)
+        body = (f"Pre-download for the [{name}] version is now available.\n"
+                f"Maintenance Time: {day:%b. %d, %Y} at 06:00 – {day:%b. %d, %Y} at 12:00 (UTC+8).")
+        ends.append(Item("endfield", "endfield", cid, "https://endfield.gryphline.com/en-us/news/" + cid,
+                         f"[{name}] Version Pre-Download & Update Notice", body, start - 2 * 86400))
+    for cid, version, start in trial.NTE_CASES:
+        day = datetime.fromtimestamp(start + 8 * 3600, tz=timezone.utc)
+        body = (f"NTE will undergo version maintenance on {day:%B %d, %Y} from 06:00 to 11:00 (UTC+8). "
+                f"\n[Maintenance & Compensation]\n● Duration: {day:%B %d, %Y}, 06:00 – 11:00 (UTC+8)")
+        ntes.append(Item("nte", "nte", cid, f"https://nte.perfectworld.com/en/article/news/gamenews/20261109/{cid}.html",
+                         f"Version {version} Patch Notes", body, 0, reference_ts=start - 2 * 86400))
+    calls = []
+    async def send(game, payload):
+        calls.append((game, payload))
+        return SendResult(True, 200, message_id=str(len(calls)))
+    boundary = trial.Boundary(send)
+    asyncio.run(trial.exercise(ends, ntes, boundary))
+    assert [g for g, _ in calls] == ["endfield"] * 4 + ["nte"] * 5
+    assert all(p["allowed_mentions"] == {"parse": []} for _, p in calls)
+    async def uncertain(*_args): return SendResult(False, 0, ambiguous=True)
+    boundary = trial.Boundary(uncertain)
+    try:
+        asyncio.run(trial.exercise(ends, ntes, boundary))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unconfirmed send must stop")
+    assert boundary.held and boundary.attempts == 1
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):
         if name.startswith("test_") and callable(fn):
