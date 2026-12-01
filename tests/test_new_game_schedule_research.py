@@ -3385,11 +3385,13 @@ def test_nte_dedicated_delivery_planner_guards_and_replay():
     # The delivery tool is intentionally not synced to the production repository.
     if not (ROOT / "tools/nte_dedicated_completion_delivery.py").exists():
         return
+    from importlib import import_module
+
     from gamexpress.config import load_settings
     from gamexpress.discord import SendResult
     from gamexpress.sources.twitter import XClient
-    from tools import nte_dedicated_completion_delivery as delivery
 
+    delivery = import_module("tools.nte_dedicated_completion_delivery")
     start, observed = delivery.START, delivery.SOCIAL_TIME
     post = Item("nte", "nte", "262810", delivery.ROW["url"], delivery.ROW["title"],
                 "Server maintenance on June 24, 2026, 06:00 – 11:00 (UTC+8).",
