@@ -1,7 +1,7 @@
 {
   "_help": [
     "Human-verified corrections — they win over every automatic source and the posted card is EDITED in place (silently, no re-ping) on the next run.",
-    "Shape: { \"<game key>\": { \"<version>\": { ...fields } } }. Game keys: genshin, starrail, zzz, wuwa, hna, ananta.",
+    "Shape: { \"<game key>\": { \"<version>\": { ...fields } } }. Game keys: genshin, starrail, zzz, wuwa, hna, ananta, nte, endfield, silverpalace.",
     "Times: unix seconds OR ISO text, e.g. \"2026-11-04T06:00:00+08:00\". Fields: program_ts, preinstall_ts, maint_start_ts, maint_end_ts, program_name, version_name, title_url, image, compensation.",
     "title_url also pins the source button to the same post (the announcement). image is the key art. Once a card has its announcement, later posts can no longer move its link or key art, so use these to correct one by hand.",
     "banners: reruns, phase1, phase1_4, phase2, phase2_4, four_star (Wuthering Waves summary line) — lists of names; an empty list shows TBA.",
@@ -17,6 +17,51 @@
         "reruns": ["Rerun A", "Rerun B"]
       },
       "maint_start_ts": "2026-11-09T06:00:00+08:00"
+    }
+  },
+
+  "nte": {
+    "1.5": {
+      "launch_video": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
+      "_why": "Operator confirmed this Peebify MP4 is NTE version 1.5 and played it in the private rehearsal. Its full SHA-256 is checked before selection; the direct URL remains mutable after the check. This does not identify a phase or establish first availability."
+    }
+  },
+
+  "endfield": {
+    "_program_links": {
+      "program:1795260600": {
+        "name": "Meeting You in the World o'Shrooms",
+        "announcement_url": "https://x.com/AKEndfield/status/2122162758519025850",
+        "notice_url": "https://endfield.gryphline.com/en-us/news/3835",
+        "proof_url": "https://www.youtube.com/live/7YZ4VIUwn5c",
+        "_why": "The official program description names Meeting You in the World o'Shrooms; the 2.0 reveal is a separate preview. The 1.7 display number is a community convention. Binding still requires the matching official announcement and update notice and does not merge existing delivery identities."
+      }
+    },
+    "_reviewed_launch_media": {
+      "Dreamscape of Wind and Snow": {
+        "reviewed": true,
+        "launch_video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/36/07/3607ba2c86410df64d7eee11eb1d90e3.mp4",
+        "observed_at": "2026-09-01T22:18:04Z",
+        "_why": "Operator visually identified this global launcher archive clip as 1.5; the archive recorded it 2026-09-01 22:18 UTC. Its earlier availability is not established."
+      },
+      "Sanctuary of Ink": {
+        "reviewed": true,
+        "launch_video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/96/b5/96b543cae04aaf6fe69e795c86602536.mp4",
+        "observed_at": "2026-10-14T22:06:51Z",
+        "_why": "Operator visually identified this archived global launcher clip as 1.6 phase one; the archive first recorded it 2026-10-14 22:06 UTC, after maintenance started. This does not establish preload availability.",
+        "phase2_media": {
+          "reviewed": true,
+          "video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/3e/78/3e785e7fd09b13750d20b4c2e2f1fda0.mp4",
+          "observed_at": "2026-11-05T04:02:37Z",
+          "_why": "Operator visually identified this archived clip as 1.6 phase two; archive observation was 2026-11-05 04:02 UTC. Earlier preload availability is not established."
+        }
+      },
+      "Meeting You in the World o'Shrooms": {
+        "reviewed": true,
+        "launch_video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+        "observed_at": "2026-11-24T22:13:51Z",
+        "_why": "Operator visually identified this archived global launcher clip as 1.7 phase one; the archive first recorded it 2026-11-24 22:13 UTC, after maintenance started. This does not establish preload availability."
+      }
     }
   },
 

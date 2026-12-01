@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -32,6 +33,10 @@ can answer with an endless stream, and `resp.text()` would buffer all of it unti
 runs out of memory or the job hits its timeout. Reading a bounded number of bytes turns that
 into one ordinary source failure instead. The largest real body seen in production is ~1.3 MB.
 """
+NTE_REVIEWED_VIDEO = "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979"
+NTE_REVIEWED_VIDEO_SHA256 = "eb07597926ca3dc1f49da3926e4b66df337febde5690728d77fce837f9db955f"
+NTE_REVIEWED_VIDEO_LIMIT = 48 * 1024 * 1024
+
 CHUNK_BYTES = 64 * 1024
 """Read size per iteration while streaming a body (see get_text)."""
 
@@ -175,6 +180,91 @@ class Fetcher:
             log.info("[%s] invalid JSON from %s", source, url.split("?")[0])
             return None
 
+    async def post_json_readonly(self, url: str, *, source: str, payload: dict,
+                                 timeout: float = 15, max_bytes: int = 1024 * 1024):
+        """One bounded, non-redirecting JSON metadata query; caller supplies a fixed endpoint.
+
+        This is for read-only APIs that use POST as a query, not Discord or state writes.
+        Unlike get_json it deliberately does not retry an ambiguous response.
+        """
+        try:
+            async with self._gate(), self.session.post(
+                    url, json=payload, headers={"User-Agent": BROWSER_UA}, allow_redirects=False,
+                    timeout=aiohttp.ClientTimeout(total=timeout)) as response:
+                if response.status != 200:
+                    self._mark(source, False, f"HTTP {response.status}")
+                    return None
+                raw = bytearray()
+                async for chunk in response.content.iter_chunked(CHUNK_BYTES):
+                    raw.extend(chunk)
+                    if len(raw) > max_bytes:
+                        self._mark(source, False, "response too large")
+                        return None
+                try:
+                    value = json.loads(raw)
+                except (ValueError, UnicodeDecodeError):
+                    self._mark(source, False, "invalid JSON")
+                    return None
+                self._mark(source, True)
+                return value
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, OSError) as exc:
+            self._mark(source, False, type(exc).__name__)
+            return None
+
+    async def verify_reviewed_nte_video(self, url: str) -> bool:
+        """Hash the one user-confirmed NTE 1.5 MP4, without saving or following redirects.
+
+        The direct URL can change after this check and before Discord fetches it; the
+        digest establishes only the bytes received now, not immutable hosting.
+        """
+        if url != NTE_REVIEWED_VIDEO:
+            return False
+        return await self._verify_nte_video_digest(url, NTE_REVIEWED_VIDEO_SHA256, "nte-reviewed-media")
+
+    async def verify_nte_feed_video(self, url: str, digest: str) -> bool:
+        """Verify the full feed-advertised bytes; this does not establish their version or phase."""
+        from .sources.nte_launcher import valid_video
+
+        if not valid_video(url, digest):
+            return False
+        return await self._verify_nte_video_digest(url, digest, "nte-feed-media")
+
+    async def _verify_nte_video_digest(self, url: str, expected: str, source: str) -> bool:
+        try:
+            async with self._gate(), self.session.get(
+                    url, allow_redirects=False, timeout=aiohttp.ClientTimeout(total=45),
+                    headers={"User-Agent": BROWSER_UA, "Referer": "https://peebify.net/",
+                             "Accept-Encoding": "identity"}) as response:
+                if response.status != 200:
+                    self._mark(source, False, f"HTTP {response.status}")
+                    return False
+                mime = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                encoding = response.headers.get("Content-Encoding", "identity").strip().lower()
+                declared = response.headers.get("Content-Length")
+                if (mime not in ("video/mp4", "application/octet-stream") or encoding not in ("", "identity")
+                        or (declared and (not declared.isdecimal() or int(declared) > NTE_REVIEWED_VIDEO_LIMIT))):
+                    self._mark(source, False, "unexpected headers")
+                    return False
+                digest = hashlib.sha256()
+                prefix = bytearray()
+                count = 0
+                async for chunk in response.content.iter_chunked(CHUNK_BYTES):
+                    count += len(chunk)
+                    if count > NTE_REVIEWED_VIDEO_LIMIT:
+                        self._mark(source, False, "response too large")
+                        return False
+                    if len(prefix) < 12:
+                        prefix.extend(chunk[:12 - len(prefix)])
+                    digest.update(chunk)
+                good = (count >= 12 and (not declared or count == int(declared)) and prefix[4:8] == b"ftyp"
+                        and prefix[8:12] not in (b"avif", b"avis", b"heic", b"heix", b"mif1", b"msf1")
+                        and digest.hexdigest() == expected)
+                self._mark(source, good, "" if good else "invalid format, length or digest")
+                return good
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, OSError) as exc:
+            self._mark(source, False, type(exc).__name__)
+            return False
+
     async def _news_media_prefix(self, url: str, *, dimensions: bool = False):
         """Allowlisted HTTPS GET, <=4 hops, <=256 KiB, bounded by the caller.
 
@@ -195,7 +285,8 @@ class Fetcher:
                  "nanoka.cc", "gachabase.net")
         # Only the observed official candidate image hosts, not their entire
         # parent namespaces. Every redirect still passes this same policy.
-        exact_hosts = ("web-static.hg-cdn.com", "ntevmg.perfectworld.com", "s.elementagames.com")
+        exact_hosts = ("web-static.hg-cdn.com", "gl-utils-public.hg-cdn.com",
+                       "ntevmg.perfectworld.com", "s.elementagames.com")
         asked = url
         try:
             for _ in range(4):

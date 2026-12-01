@@ -298,9 +298,37 @@ def _emoji_of(value) -> dict | None:
 
 
 # --------------------------------------------------------------------------- schedule card
+def _display_version(game: Game, version: str) -> str:
+    if game.key == "silverpalace" and version == "launch:official-preview":
+        return "Official Launch"
+    if game.key == "endfield" and version.startswith("name:"):
+        name = version[5:]
+        return game.reviewed_display_versions.get(name, name)
+    if game.key in ("endfield", "hna", "ananta") and version.startswith("program:"):
+        return "Upcoming"
+    return version
+
+
+def _schedule_display_version(game: Game, data: dict) -> str:
+    version = str(data.get("version") or TBA)
+    if game.key == "endfield" and version.startswith("program:") and data.get("endfield_bound_name"):
+        return _display_version(game, "name:" + str(data["endfield_bound_name"]))
+    return _display_version(game, version)
+
+
 def program_title(game: Game, d: dict) -> str:
+    if game.key == "silverpalace" and d.get("version") == "launch:official-preview":
+        return f"{game.name} Official Launch Special Preview"
+    # A new-game maintenance/update notice is not itself a livestream. In a
+    # backfill or a record missing an announcement, do not label its link as a
+    # Special Program just because it carries an update window.
+    if (game.key in ("nte", "endfield") and not d.get("program_ts")
+            and any(d.get(k) for k in ("maint_start_ts", "preinstall_ts", "preinstall_available"))):
+        return f"{game.name} Version {_schedule_display_version(game, d)} Update"
     program = d.get("program_name") or game.program_label
-    return game.card.title.format(game=game.name, version=d.get("version") or TBA, program=program,
+    if game.key in ("hna", "ananta") and str(d.get("version") or "").startswith("program:"):
+        return f"{game.name} {program}"
+    return game.card.title.format(game=game.name, version=_schedule_display_version(game, d), program=program,
                                   version_name=d.get("version_name") or "").strip()
 
 
@@ -311,7 +339,7 @@ def banners_block(game: Game, d: dict) -> str:
     # their provenance and their locks are exactly as each source wrote them (schedule's
     # _display_map built this dict), so a wiki correction simply re-renders the card.
     disp = d.get("banners_display") or {}
-    v = d.get("version") or TBA
+    v = _schedule_display_version(game, d)
     heading = f"Version {v} Banners (STC)"
     heading = f"**[{heading}]({game.card.banners_url})**" if game.card.banners_url else f"**{heading}**"
     lines = [heading]
@@ -338,24 +366,44 @@ def banners_block(game: Game, d: dict) -> str:
     # Roccia, Phoebe, Brant), Genshin's Chronicled Wish, HSR's Collaboration warps — one line
     # each under the label the sources agreed on (gachawiki.SPECIAL_KIND / schedule.SPECIAL_NOTICE).
     # Read as a phase, 3.8's Reverb Convene was the card's whole "Second Half" (2026-11-07).
-    for label, who in (b.get("special") or {}).items():
+    special = b.get("special") or {}
+    # State serializes object keys alphabetically. Preserve the order supplied by
+    # sources in a list so a restart cannot reorder lines and trigger a spurious
+    # edit; old records without that list use a deterministic fallback.
+    order = b.get("special_order") if isinstance(b.get("special_order"), list) else []
+    labels = list(dict.fromkeys(label for label in order if isinstance(label, str) and label in special))
+    labels.extend(sorted(label for label in special if label not in labels))
+    for label in labels:
+        who = special[label]
         if who:
             notes.append(f"※ {label}: {names(who, disp)}")
     if notes:
         lines += ["", *notes]
-    four = game.card.four_star_label
-    lines += ["", f"✦ First Half/Phase: {names(b.get('phase1'), disp)}",
-              f"- {four}: {names(b.get('phase1_4'), disp)}", "",
-              f"✦ Second Half/Phase: {names(b.get('phase2'), disp)}",
-              f"- {four}: {names(b.get('phase2_4'), disp)}"]
+    if game.key == "endfield":
+        # Chartered and RE-Factor have distinct schedules; the numbered lines
+        # describe only the Chartered notices, while RE-Factor is listed above.
+        lines += ["", f"✦ First Chartered Headhunting: {names(b.get('phase1'), disp)}",
+                  f"✦ Second Chartered Headhunting: {names(b.get('phase2'), disp)}"]
+    else:
+        four = game.card.four_star_label
+        lines += ["", f"✦ First Half/Phase: {names(b.get('phase1'), disp)}",
+                  f"- {four}: {names(b.get('phase1_4'), disp)}", "",
+                  f"✦ Second Half/Phase: {names(b.get('phase2'), disp)}",
+                  f"- {four}: {names(b.get('phase2_4'), disp)}"]
     return "\n".join(lines)
 
 
 def maintenance_block(game: Game, d: dict) -> str:
     lines = [f"**{game.card.maintenance_heading}**", ""]
     pre, start, end = d.get("preinstall_ts"), d.get("maint_start_ts"), d.get("maint_end_ts")
+    held = ((game.key == "nte" and bool(d.get("nte_timing_hold_day"))) or
+            (game.key == "endfield" and bool(d.get("endfield_regional_hold_ts"))))
+    if held:
+        pre = start = end = None
+    show_pre = bool(pre) or game.key not in ("nte", "endfield")
     if game.card.maintenance_style == "range":
-        lines.append(f"✦ Pre-Install: {discord_ts(pre, 'F')}")
+        if show_pre:
+            lines.append(f"✦ Pre-Install: {discord_ts(pre, 'F')}")
         if start and end:
             lines.append(f"✦ Maintenance: {discord_ts(start, 'f')} to {discord_ts(end, 't')}")
         elif start:
@@ -363,9 +411,12 @@ def maintenance_block(game: Game, d: dict) -> str:
         else:
             lines.append(f"✦ Maintenance: {TBA}")
     else:
-        lines += [f"✦ Pre-Install: {discord_ts(pre, 'F')}",
-                  f"✦ Start: {discord_ts(start, 'F')}",
-                  f"✦ End: {discord_ts(end, 'F')}"]
+        if show_pre:
+            lines.append(f"✦ Pre-Install: {discord_ts(pre, 'F')}")
+        lines += [f"✦ Start: {discord_ts(start, 'F')}", f"✦ End: {discord_ts(end, 'F')}"]
+    if held:
+        reason = "conflicting same-day official notices" if game.key == "nte" else "regional windows disagree or are incomplete"
+        lines.append(f"-# Timing held: {reason}")
     if d.get("compensation"):
         lines.append(f"✦ Compensation: {d['compensation']}")
     return "\n".join(lines)
@@ -517,8 +568,14 @@ def codes_card(game: Game, chunk: list[dict], settings: Settings, ping: Ping, de
         for c in chunk:
             rw = pretty_rewards(c.get("rewards"))
             body = f"✦ ~~{c['code']}~~ · expired" if c.get("expired") else f"✦ {c['code']}"
+            if game.key == "endfield" and c["code"] == "ENDFIELD4PC":
+                body += " · PC only"
             if rw:
                 body += f"\n-# {truncate(rw, 180)}"
+            if "valid_until" in c and not c.get("expired"):
+                until = c["valid_until"]
+                expiry = discord_ts(until, "f") if type(until) is int and until > 0 else "TBA"
+                body += f"\n-# Expiry: {expiry}"
             btn = None
             if not c.get("expired") and game.redeem_url:
                 btn = link_button("Redeem", game.redeem_url.format(code=quote(c["code"])),
@@ -587,11 +644,15 @@ SOURCE_LABELS = {
     "hoyolab": "HoYoLAB (official)",
     "x": "Official X",
     "kuro": "Kuro official news",
+    "nte_official": "NTE official news",
+    "endfield_official": "Endfield official news",
     "reddit_official": "Official Reddit",
     "reddit": "Reddit",
     "seria": "hoyo-codes.seria.moe (verified)",
     "humbao": "hoyoverse-codes (verified)",
     "ogc": "Open Gacha Codes",
+    "gachafeed": "Gachafeed",
+    "ntebuild": "NTE Build",
     "ennead": "api.ennead.cc",
     "fandom": "Fandom wiki",
     "codehub": "PromoGacha",
@@ -658,9 +719,13 @@ def maintenance_payload(
     end_ts: int | None = None,
     ping: Ping | None = None,
     media_url: str | None = None,
+    additional_media_url: str | None = None,
     estimated: bool = False,
     estimate_source: str = "",
     observed: bool = False,
+    media_inferred: bool = False,
+    scheduled_end: bool = False,
+    observed_source: str = "",
 ) -> dict:
     """Build a Pre-Load Started, Maintenance Started or Servers Live Components V2 payload.
 
@@ -670,23 +735,33 @@ def maintenance_payload(
       * Type 10 header with `[SHORT - VERSION]` + approved emojis + configured ping
       * Type 14 divider (`spacing: 1`)
       * Type 10 timestamp line (`:f` + `:R` for preload and live; `:f` + known `:t` for maintenance)
-      * Optional type 12 media gallery (omitted cleanly when no valid version-matched media exists)
+      * Up to two separate type 12 media galleries, in order, for caller-verified media.
+        A secondary is only shown alongside a distinct valid primary; this builder does not
+        establish a version/phase association or check media bytes.
       * Type 9 Citlali News section footer with `starwardyayy` link button accessory
     """
-    if kind not in ("preload", "maintenance", "live"):
+    if kind not in ("preload", "maintenance", "live", "phase2", "background"):
         raise ValueError(f"unsupported maintenance announcement kind: {kind!r}")
-    ver = strip_invisible(version).strip()
+    ver = strip_invisible(_display_version(game, version)).strip()
     if not ver:
         raise ValueError("maintenance announcement requires a non-empty version")
     # Servers Live is intentionally silent across every game. Keep this invariant at the
     # payload boundary so both initial posts and subsequent media/timing PATCHes cannot ping,
     # even though the runner passes the same configured maintenance Ping for each milestone.
-    ping_obj = Ping() if kind == "live" else (ping or Ping())
-    label = {"preload": "Pre-Load Started", "maintenance": "Maintenance Started", "live": "Servers Live"}[kind]
-    headline = f"## [{game.short} - {ver}] {label} {MAINT_HEADING_EMOJIS}"
+    ping_obj = Ping() if kind in ("live", "phase2", "background") else (ping or Ping())
+    label = {"preload": "Pre-Load Started", "maintenance": "Maintenance Started",
+             "live": "Servers Live", "phase2": "Phase 2 Dynamic Background",
+             "background": "Phase 2 Dynamic Background"}[kind]
+    # The preferred card abbreviation must not change routing aliases derived from game.short.
+    short = "AKE" if game.key == "endfield" else game.short
+    headline = f"## [{short} - {ver}] {label} {MAINT_HEADING_EMOJIS}"
     if ping_obj:
         headline += f"\n{ping_obj.text}"
-    if kind in ("preload", "live"):
+    if kind in ("phase2", "background"):
+        timing = f"※ **Observed:** <t:{int(start_ts)}:f> {MAINT_GEAR_EMOJI}"
+        if kind == "background":
+            timing += "\n-# Phase 2 labels a newly observed launcher background; version associated from timing, not officially confirmed"
+    elif kind in ("preload", "live"):
         timing = (
             f"※ **Date Time:** <t:{int(start_ts)}:f> "
             f"※ **Hour Time:** <t:{int(start_ts)}:R> {MAINT_GEAR_EMOJI}"
@@ -698,23 +773,33 @@ def maintenance_payload(
         )
     else:
         timing = f"※ **Date Time:** <t:{int(start_ts)}:f> {MAINT_GEAR_EMOJI}"
+    if scheduled_end and kind == "maintenance" and end_ts is not None:
+        timing += "\n-# Scheduled end; actual reopening may be earlier or later"
     if observed and kind == "live":
-        timing += "\n-# Detected from the game's maintenance status — official completion notice not yet published"
+        if observed_source == "official completion post":
+            timing += "\n-# Observed from the official completion post; exact reopening time is not established"
+        else:
+            timing += "\n-# Detected from the game's maintenance status — official completion notice not yet published"
     elif observed:
-        timing += "\n-# Observed available in launcher — official start time not published"
+        source = "official notice" if game.key == "endfield" else "launcher"
+        timing += f"\n-# Observed available in {source} — official start time not published"
     elif estimated:
         source_note = estimate_source.strip() or "version cadence"
         timing += f"\n-# Estimated ({source_note}) — subject to official notice"
+    if media_inferred and safe_url(media_url or ""):
+        timing += "\n-# Launcher feed media matched by observation and timing; version unconfirmed"
 
     children: list[dict] = [
         text(headline),
         sep(),
         text(timing),
     ]
-    if media_url:
-        safe_media = safe_url(media_url)
-        if safe_media:
-            children.append(gallery([safe_media]))
+    safe_media = safe_url(media_url) if media_url else None
+    if safe_media:
+        children.append(gallery([safe_media]))
+        safe_additional = safe_url(additional_media_url) if additional_media_url else None
+        if safe_additional and safe_additional != safe_media:
+            children.append(gallery([safe_additional]))
     footer_btn = link_button("Citlali News", NEWS_COMMUNITY, CITLALI_FOOTER_EMOJI)
     if footer_btn:
         children.append(section([CITLALI_FOOTER_TEXT], footer_btn))

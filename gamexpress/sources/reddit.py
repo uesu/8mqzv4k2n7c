@@ -41,6 +41,7 @@ import json
 import logging
 import math
 import re
+import time
 from calendar import timegm
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -53,9 +54,21 @@ from ..config import DEFAULT_REDDIT_ARCHIVE, Game, Settings
 from ..http import BROWSER_UA, Fetcher
 from ..models import CodeHit, Item
 from ..textutil import clean_text, dedupe, find_urls, find_versions, html_to_text, strip_invisible
-from .codes import extract_codes_from_text, sanitize
+from .codes import (
+    extract_codes_from_text,
+    extract_reddit_code_candidates,
+    sanitize,
+    social_expiry,
+    unsupported_social_restriction,
+)
 
 log = logging.getLogger("gamexpress.reddit")
+
+# Scoped to case-preserving candidate-code posts: a cited tracker is not a second
+# witness to that same tracker family. This is deliberately a conservative mention
+# check, not a claim that posts without citations have independent provenance.
+_CANDIDATE_TRACKER_CITATION = re.compile(
+    r"\b(?:game8|mobalytics|gachafeed|ntebuild|prydwen|ennead|open\s+gacha\s+codes|fandom)\b", re.I)
 
 REDDIT_BATCH = 3
 REDDIT_WORKING = 2
@@ -1125,7 +1138,10 @@ class RedditClient:
     async def _gather_listing(self, kind: str, target: str) -> list[dict] | None:
         # Devvit relay first: a healthy relay with records for this target IS the listing
         # (0 redlib / reddit.com requests); anything else falls through unchanged.
-        relay = await self.intake.listing(kind, target)
+        # New candidate targets may not be installed in the live relay's settings. An
+        # unrelated covered subreddit is not proof of their coverage; fall back when absent.
+        unproven = kind == "sub" and target.lower() in {"nevernesstoeverness", "endfield", "arknightsendfield"}
+        relay = await self.intake.listing(kind, target, allow_quiet=not unproven)
         if relay is not None:
             return relay
         merged: dict[str, dict] = {}
@@ -1622,24 +1638,45 @@ class RedditClient:
             author=found.get("author") or "",
         )
 
-    async def community_codes(self, subreddit: str) -> list[CodeHit] | None:
+    async def community_codes(self, subreddit: str, *, preserve_case: bool = False) -> list[CodeHit] | None:
         """Unverified `CodeHit(..., source='reddit')` extracted from recent `/r/<sub>/new` posts."""
         entries = await self.subreddit(subreddit)
         if entries is None:
             return None
         hits: list[CodeHit] = []
-        seen: set[str] = set()
+        seen: set = set()
         for e in entries:
-            blob = f"{e.get('title') or ''}\n{e.get('text') or ''}"
-            found_codes = list(extract_codes_from_text(blob))
-            for link in e.get("links") or []:
+            if preserve_case:
+                ts = e.get("ts")
+                now = time.time()
+                if (type(ts) not in (int, float) or not math.isfinite(ts) or ts <= 0 or ts > now + 3600
+                        or ts < now - self.settings.lookback_hours * 3600 or e.get("body_truncated")):
+                    continue
+            title, text = e.get("title") or "", e.get("text") or ""
+            blob = f"{title}\n{text}"
+            expired, until = social_expiry(blob, now, ts) if preserve_case else (False, None)
+            if expired and until is None:
+                continue  # unresolved deadline is unavailable, not an expired vote
+            found_codes = list(extract_reddit_code_candidates(title, text) if preserve_case else extract_codes_from_text(blob))
+            links = e.get("links") or []
+            cited = preserve_case and bool(_CANDIDATE_TRACKER_CITATION.search(
+                blob + "\n" + "\n".join(link for link in links if isinstance(link, str))))
+            origin = "unverified-trackers" if cited else ""
+            for link in (() if preserve_case else links):
                 m = _HOYO_REDEEM_LINK_RE.match(str(link or "").strip())
                 if m:
                     clean_code = sanitize(m.group(1))
                     if clean_code:
                         found_codes.append(clean_code)
             for code in found_codes:
-                if code not in seen:
-                    seen.add(code)
-                    hits.append(CodeHit(code, "reddit", None))
+                game = "endfield" if subreddit.lower() == "endfield" else "nte"
+                if preserve_case and unsupported_social_restriction(blob, game, code):
+                    continue
+                # Keep distinct deadlines: an earlier expired report must not be hidden
+                # by a newer active one for the same code (or vice versa).
+                key = (code, expired, until, origin) if preserve_case else code
+                if key not in seen:
+                    seen.add(key)
+                    hits.append(CodeHit(code, "reddit", None, url=(e.get("url") or "") if preserve_case else "",
+                                        expired=expired, expires_at=until, origin=origin))
         return hits

@@ -23,7 +23,7 @@ def page(number, rows, total):
     return {"code": 0, "data": {"current": number, "pageSize": 20, "total": total, "list": rows}}
 
 
-def test_unmatched_source_brackets_are_literal_but_links_remain_valid():
+def check_unmatched_source_brackets_are_literal_but_links_remain_valid():
     from gamexpress.cards import _split_expanded_text
     from gamexpress.sources.endfield import _escape_unmatched_brackets
 
@@ -144,6 +144,118 @@ class EndfieldCandidateTests(unittest.TestCase):
         self.assertIsNone(run(endfield.news_article(fetcher, None, {"id": "../0740", "ts": 300})))
         detail["data"]["data"] = ""
         self.assertIsNone(run(endfield.news_article(fetcher, None, {"id": "0740", "ts": 300})))
+
+
+def check_feature2_official_endfield_code_reader_uses_existing_validated_api():
+    """Reconstructed publisher article shape, fetched offline via real readers and parser."""
+    from datetime import datetime, timezone
+
+    from gamexpress.codeposter import gate, group_hits
+    from gamexpress.sources.endfield_codes import fetch_codes
+
+    published = 1791334800  # publisher's observed 3838 displayTime
+    now = int(datetime(2026, 10, 7, 2, tzinfo=timezone.utc).timestamp())  # after publisher displayTime
+    expiry = int(datetime(2026, 11, 25, 15, 59, 59, tzinfo=timezone.utc).timestamp())
+    title = "Steam Wishlist Milestone Reached: 300,000 and Counting!"
+    content = (
+        '<p>Dear Endministrator, thank you.</p><p><strong>▼// Redemption Code</strong></p>'
+        '<p>ENDFIELDSTEAM</p><p><strong>▼// Reward Details</strong></p><p>T-Creds ×8,000</p>'
+        '<p><strong>▼// Redemption Time</strong></p>'
+        '<p>Asia Server: Oct. 6, 2026 at 19:30 – Nov. 25, 2026 at 23:59 (UTC+8)</p>'
+        '<p>Americas / Europe Server: Oct. 6, 2026 at 06:30 – Nov. 25, 2026 at 10:59 (UTC-5)</p>'
+    )
+    listing = page(1, [{"cid": "3838", "title": title, "displayTime": published}], 1)
+    detail = {"code": 0, "data": {"cid": "3838", "title": title, "displayTime": published, "data": content}}
+    fetcher = Fetcher({1: listing}, detail)
+    hits = run(fetch_codes(fetcher, now=now))
+    assert len(hits) == 1
+    hit = hits[0]
+    assert (hit.code, hit.source, hit.verified, hit.expired, hit.expires_at, hit.url) == (
+        "ENDFIELDSTEAM", "endfield_official", True, False, expiry,
+        "https://endfield.gryphline.com/en-us/news/3838")
+    assert gate(group_hits(hits, now)["ENDFIELDSTEAM"], 2) == (True, "official")
+    assert len(fetcher.calls) == 3  # two equal listing walks, then one validated detail
+    assert all(call[1]["allow_redirects"] is False for call in fetcher.calls)
+    assert all(call[1]["params"]["code"] == "arknights_endfield_official" for call in fetcher.calls)
+
+    # Detail identity, deadline ambiguity, restriction, and failure cannot become official hits.
+    wrong_detail = {"code": 0, "data": {**detail["data"], "cid": "9999"}}
+    assert run(fetch_codes(Fetcher({1: listing}, wrong_detail), now=now)) is None
+    ambiguous = {"code": 0, "data": {**detail["data"], "data": content.replace("10:59 (UTC-5)", "11:59 (UTC-5)")}}
+    assert run(fetch_codes(Fetcher({1: listing}, ambiguous), now=now)) == []
+    limited = {"code": 0, "data": {**detail["data"], "data": content + "<p>PC only</p>"}}
+    assert run(fetch_codes(Fetcher({1: listing}, limited), now=now)) == []
+    assert run(fetch_codes(Fetcher({}, detail), now=now)) is None
+    assert run(fetch_codes(fetcher, now=now, lookback_hours=169)) is None
+
+
+def check_feature2_official_endfield_reader_budget_and_unavailable_detail():
+    from gamexpress.sources.endfield_codes import fetch_codes
+
+    now = 1_800_000_000
+    rows = [{"cid": str(i), "title": "Notice " + str(i), "displayTime": now - 10} for i in range(25)]
+    fetcher = Fetcher({1: page(1, rows[:20], 25), 2: page(2, rows[20:], 25)})
+    assert run(fetch_codes(fetcher, now=now)) is None
+    assert len(fetcher.calls) == 4  # over budget: no detail calls or partial results
+    fetcher = Fetcher({1: page(1, [rows[0]], 1)}, None)
+    assert run(fetch_codes(fetcher, now=now)) is None
+    assert len(fetcher.calls) == 3
+
+    class DriftingFetcher:
+        def __init__(self):
+            self.calls = []
+
+        async def get_json(self, url, **kwargs):
+            self.calls.append(url)
+            return page(1, [rows[len(self.calls) - 1]], 1)
+
+    drift = DriftingFetcher()
+    assert run(fetch_codes(drift, now=now)) is None
+    assert len(drift.calls) == 2  # disagreeing listing walks never fetch a detail
+
+
+def check_official_code_reader_does_not_process_future_dated_articles():
+    from gamexpress.sources.endfield_codes import fetch_codes
+
+    now = 1_800_000_000
+    rows = [row("100", now - 1), row("101", now + 1)]
+
+    class DetailsFetcher(Fetcher):
+        async def get_json(self, url, **kwargs):
+            if url == endfield.BASE:
+                return await super().get_json(url, **kwargs)
+            self.calls.append((url, kwargs))
+            cid = url.rsplit("/", 1)[-1]
+            record = next(r for r in rows if r["cid"] == cid)
+            token = "Current123" if cid == "100" else "Future123"
+            return {"code": 0, "data": {**record, "data": f"<p>Redeem Code: {token}</p>"}}
+
+    fetcher = DetailsFetcher({1: page(1, rows, 2)})
+    hits = run(fetch_codes(fetcher, now=now))
+    assert [h.code for h in hits] == ["Current123"]
+    assert len(fetcher.calls) == 3 and fetcher.calls[-1][0].endswith("/100")
+    fetcher = DetailsFetcher({1: page(1, rows, 2)})
+    hits = run(fetch_codes(fetcher, now=now + 1))
+    assert {h.code for h in hits} == {"Current123", "Future123"}
+    assert len(fetcher.calls) == 4
+    # A larger clock discrepancy still invalidates the whole snapshot.
+    rows[1]["displayTime"] = now + 3601
+    fetcher = DetailsFetcher({1: page(1, rows, 2)})
+    assert run(fetch_codes(fetcher, now=now)) is None and len(fetcher.calls) == 2
+
+
+class EndfieldFeature2Tests(unittest.TestCase):
+    def test_unmatched_source_brackets_are_literal_but_links_remain_valid(self):
+        check_unmatched_source_brackets_are_literal_but_links_remain_valid()
+
+    def test_official_code_reader_uses_existing_validated_api(self):
+        check_feature2_official_endfield_code_reader_uses_existing_validated_api()
+
+    def test_official_code_reader_budget_and_unavailable_detail(self):
+        check_feature2_official_endfield_reader_budget_and_unavailable_detail()
+
+    def test_official_code_reader_holds_future_articles_until_their_timestamp(self):
+        check_official_code_reader_does_not_process_future_dated_articles()
 
 
 if __name__ == "__main__":

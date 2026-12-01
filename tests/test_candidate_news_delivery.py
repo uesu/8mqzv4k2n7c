@@ -79,7 +79,7 @@ def payload(cid):
     return news_payloads(game, item)[0]
 
 
-def test_long_comma_list_splits_without_loss_or_markdown_corruption():
+def check_long_comma_list_splits_without_loss_or_markdown_corruption():
     from gamexpress.cards import _split_expanded_text
 
     content = (r"171137\*\*\*\*\*\*0311553、" * 5000) + "end"
@@ -4545,7 +4545,7 @@ asyncio.run(main())
         self.assertEqual(result["posted"]["1"]["messages"], ["101", "102"])
 
 
-def test_heading_moves_with_following_paragraph_without_losing_text():
+def check_heading_moves_with_following_paragraph_without_losing_text():
     from gamexpress.cards import _keep_headings_with_following_text, news_payloads, text, validate_payload
     from gamexpress.config import Game
     from gamexpress.models import Item
@@ -5125,6 +5125,14 @@ class SharedRunGuardTests(unittest.TestCase):
                         with self.assertRaises(ValueError):
                             asyncio.run(checkpoint_module.begin_monitor_run(fresh, fresh_settings))
                 assert session.calls == 1
+
+
+class ExpandedTextPlainRunnerTests(unittest.TestCase):
+    def test_long_comma_list_splits_without_loss_or_markdown_corruption(self):
+        check_long_comma_list_splits_without_loss_or_markdown_corruption()
+
+    def test_heading_moves_with_following_paragraph_without_losing_text(self):
+        check_heading_moves_with_following_paragraph_without_losing_text()
 
 
 if __name__ == "__main__":

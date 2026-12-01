@@ -309,6 +309,7 @@ DELIVERY_PROFILES = {
     "feature3-post": "feature3_webhook_test.py",
     "feature3-expanded-post": "feature3_expanded_test.py",
     "nte-thumbnail-post": "nte_thumbnail_test.py",
+    "nte-completion-dedicated": "nte_dedicated_completion_delivery.py",
     "candidate-private-post": "candidate_private_pipeline_test.py",
     "silver-dedup-private": "silver_dedup_test.py",
 }
@@ -338,6 +339,7 @@ def execute_private(root, profile):
         # code heads using this credential; independent issue journals keep their
         # own existing narrowly scoped token where needed.
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG_")}
+        env["REHEARSAL_CLAIM_PROFILE"] = profile
         subprocess.run([sys.executable, str(Path(root) / "tools" / DELIVERY_PROFILES[profile])],
                        cwd=root, env=env, stdin=subprocess.DEVNULL, check=True, timeout=1800)
         return True

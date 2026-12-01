@@ -307,7 +307,9 @@ class WebhookClient:
                         log.warning("Discord 429 — retrying in %.2fs", retry)
                         await asyncio.sleep(min(retry, 30) + 0.25)
                         continue
-                    if status >= 500 and method == "POST" and self.strict_posts:
+                    if status >= 500 and method == "POST" and (stop_on_ambiguous or self.strict_posts):
+                        # A proxy or server error does not prove that Discord did not create the
+                        # message. Opt-in callers must hold instead of retrying an uncertain POST.
                         return SendResult(False, status, error="POST outcome not confirmed", ambiguous=True)
                     if status >= 500:
                         log.warning("Discord %s — retry %d", status, attempt + 1)

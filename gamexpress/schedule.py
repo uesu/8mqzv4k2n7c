@@ -164,7 +164,10 @@ def is_program_announcement(game: Game, text: str, title: str = "") -> bool:
         return False
     if PROGRAM_EXCLUDE.search(body):
         return False
-    return bool(PROGRAM_AIR.search(body)) and bool(AIR_DATE.search(body))
+    # NTE's official 1.5 announcement says "airs October 28", without "on".
+    # Keep this additional wording game-scoped so other games' filters do not change.
+    air = PROGRAM_AIR.search(body) or (game.key == "nte" and re.search(r"\bairs\s+(?=\w)", body, re.I))
+    return bool(air) and bool(AIR_DATE.search(body))
 
 
 PRE_WORDS = re.compile(r"pre-?install|pre-?download|pre-?installation|pre-?load", re.I)
@@ -327,13 +330,14 @@ LABEL_NO_TIME = re.compile(r"storage|space|GB|file\s+size|download\s+size", re.I
 
 # precedence of sources for a field (higher wins). Derived values are below external countdown
 # estimates; the banner feed is the lowest (5). Any official source or override replaces both.
-PRIORITY = {"override": 100, "hoyolab": 50, "kuro": 50, "news": 45, "x": 40, "reddit": 38, "launcher": 20,
+PRIORITY = {"override": 100, "hoyolab": 50, "kuro": 50, "nte": 50, "endfield": 50,
+            "news": 45, "x": 40, "reddit": 38, "launcher": 20,
             "countdown": 10, "pattern": 9, "gachawiki": 6, "bannerfeed": 5}
 # Which program post may HOLD the card's link and key art (the lock). X first: its post carries the
 # announcement's own URL and its photo at full size. HoYoLAB and the official sites hold the card
 # when X cannot be read (nitter and the tweet-data services all down). A card locked to one of
 # them is upgraded once X shows the same announcement -- see _upgrade_announcement().
-LOCK_RANK = {"x": 3, "hoyolab": 2, "kuro": 2, "news": 1, "reddit": 1}
+LOCK_RANK = {"x": 3, "hoyolab": 2, "kuro": 2, "nte": 2, "endfield": 2, "news": 1, "reddit": 1}
 ESTIMATED_KEYS = ("program_ts", "preinstall_ts", "maint_start_ts", "maint_end_ts")
 MAINT_HOURS_ESTIMATE = 5          # typical HoYoverse / Kuro maintenance window
 WIKI_RECHECK_H = 6                  # a complete banner block with unconfirmed names is re-read this often
@@ -387,6 +391,10 @@ def wants(game: Game):
     """Combined pre-filter used before fetching full posts (schedule + codes share it)."""
     pats = program_patterns(game) + [MAINT_RE.pattern, DEFAULT_BANNER_RE] + game.banner_patterns + \
         [r"redemption\s+codes?|redeem\s+codes?|\bcodes?\s*[:：]"]
+    if game.key == "nte":
+        pats.append(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\b(?:patch|update)\s+notes\b")
+    elif game.key == "endfield":
+        pats.append(r"\bversion\s+update\s+notes\b")
     rx = re.compile("|".join(f"(?:{p})" for p in pats), re.I)
     return lambda text: bool(rx.search(text or ""))
 
@@ -399,7 +407,15 @@ def classify(game: Game, item: Item) -> str | None:
         and SUBSYSTEM_MAINT_TITLE.search(title_str)
         and not re.search(r"\bversion\s+\d+\.\d+\s+(?:update|maintenance)", title_str, re.I)
     )
-    if not is_subsys_maint and (MAINT_RE.search(title_str) or (item.source == "x" and MAINT_RE.search(lead))):
+    # The NTE 1.5 publisher patch notes contain the version maintenance window even
+    # though their title is only "Version 1.5 [...] Patch Notes". Require an
+    # official item and maintenance in the opening, not an arbitrary event patch.
+    nte_patch = (game.key == "nte" and item.official
+                 and re.search(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\b(?:patch|update)\s+notes\b", title_str, re.I)
+                 and re.search(r"\b(?:undergo|undergoing|begin|start)\s+(?:version\s+|server\s+)?maintenance\b", lead, re.I))
+    endfield_patch = (game.key == "endfield" and item.official
+                      and re.search(r"\bversion\s+update\s+notes\b", title_str, re.I))
+    if not is_subsys_maint and (nte_patch or endfield_patch or MAINT_RE.search(title_str) or (item.source == "x" and MAINT_RE.search(lead))):
         return "maintenance"
     if not is_subsys_maint and maintenance_completed(item):
         return "maintenance"
@@ -418,7 +434,7 @@ def classify(game: Game, item: Item) -> str | None:
 # --------------------------------------------------------------------------- extraction
 def extract_program(game: Game, item: Item) -> dict:
     text = item.full
-    ref = item.published_ts or None
+    ref = item.published_ts or item.reference_ts or None
     prog_rx = re.compile("|".join(program_patterns(game) + [r"premiere", r"\bair\b", r"livestream", r"broadcast",
                                                            r"will (?:begin|release|start)"]), re.I)
     ts = None
@@ -537,14 +553,15 @@ def extract_completion(item: Item, match) -> dict:
     """`maint_completed_ts`: the stated completion clock when the sentence names one, else the
     post's own timestamp (the publisher posts "maintenance has been completed" as the doors open)."""
     text = item.full or item.text or ""
-    ref = item.published_ts or None
+    ref = item.published_ts or item.reference_ts or None
     completed_ts = None
     for s in sentences(text):
         inner = _completion_match(s)
         if not inner:
             continue
         after = [dt for dt in find_datetimes(s, ref) if dt.start >= inner.end()]
-        completed_ts = after[0].ts if after else _clock_ts_after(s, inner.end(), ref)
+        # A listing day does not establish the day of a bare completion clock.
+        completed_ts = after[0].ts if after else _clock_ts_after(s, inner.end(), item.published_ts or None)
         if completed_ts:
             break
     if not completed_ts:
@@ -554,19 +571,28 @@ def extract_completion(item: Item, match) -> dict:
 
 def extract_maintenance(item: Item) -> dict:
     text = item.full
-    ref = item.published_ts or None
+    ref = item.published_ts or item.reference_ts or None
     completed = maintenance_completed(item)
     if completed:
         # A completion post may quote the window it just closed; those are not a new schedule.
         return extract_completion(item, completed)
     f: dict = extract_labelled(text, ref)   # labelled values win; the loop only setdefaults
+    if item.game == "nte" and item.official:
+        # Earlier publisher notes label the first line merely `Duration` under
+        # [Maintenance & Compensation], not `Maintenance Period`.
+        section = re.search(r"(?:\[)?Maintenance(?:\s+Window)?\s*&\s*Compensation(?:\])?\s*"
+                            r"(?:●\s*)?Duration\s*:\s*([^\n]+)", text, re.I)
+        ranges = find_time_ranges(section.group(1), ref) if section else []
+        if len(ranges) == 1:
+            f.setdefault("maint_start_ts", ranges[0][0])
+            f.setdefault("maint_end_ts", ranges[0][1])
     for s in sentences(text):
         extension = MAINT_EXTEND_RE.search(s)
         if extension:
             # Only a timestamp following the extension phrase is evidence of the new end;
             # the sentence may also quote the original window or later unrelated dates.
             after = [dt for dt in find_datetimes(s, ref) if dt.start >= extension.end()]
-            new_end = after[0].ts if after else _clock_ts_after(s, extension.end(), ref)
+            new_end = after[0].ts if after else _clock_ts_after(s, extension.end(), item.published_ts or None)
             if new_end:
                 f["maint_end_ts"] = new_end
                 f["maint_extended"] = True
@@ -597,6 +623,21 @@ def extract_maintenance(item: Item) -> dict:
                     end_clock = _clock_ts_after(s, found[0].end + end_words.end(), f["maint_start_ts"])
                     if end_clock and int(end_clock) > int(f["maint_start_ts"]):
                         f.setdefault("maint_end_ts", end_clock)
+    if item.game == "endfield":
+        # The publisher prints Asia and Americas/Europe windows separately. A
+        # single global card is safe only when both explicit windows agree in UTC.
+        asia = re.search(r"\bAsia\s+Server\s*:", text, re.I)
+        west = re.search(r"\bAmericas\s*/\s*Europe\s+Server\s*:", text, re.I)
+        if asia or west:
+            ar = find_time_ranges(text[asia.end():west.start()], ref) if asia and west and asia.end() < west.start() else []
+            wr = find_time_ranges(re.split(r"▼//|■", text[west.end():], maxsplit=1)[0], ref) if west else []
+            if len(ar) == len(wr) == 1 and ar[0] == wr[0]:
+                f["maint_start_ts"], f["maint_end_ts"] = ar[0]
+                f["regional_windows_agree"] = True
+            else:
+                f.pop("maint_start_ts", None)
+                f.pop("maint_end_ts", None)
+                f["regional_windows_unresolved"] = True
     postponed_to = None
     for s in sentences(text):
         check = MAINT_POSTPONE_TO_RE.search(s)
@@ -637,15 +678,31 @@ def extract_maintenance(item: Item) -> dict:
     # NOTE the phrase must be searched in title AND body. `item.title or text[:200]` short-circuits
     # to the TITLE ALONE whenever a title exists, and titles like "Version 7.1 Update Maintenance
     # Preview" never contain "pre-install" -- that one `or` was the whole gap.
-    if "preinstall_ts" not in f and item.published_ts and \
+    # Endfield's "now available" establishes availability by publication, not
+    # the exact opening time. Its official notice has no start clock; do not
+    # turn the publication time into a falsely exact Pre-Load Started alert.
+    if item.game != "endfield" and "preinstall_ts" not in f and item.published_ts and \
             PRE_WORDS.search(f"{item.title or ''}\n{text[:400]}") and \
             re.search(r"now\s+(?:available|open)|has\s+(?:begun|started)|is\s+now\s+live", text, re.I):
         f["preinstall_ts"] = int(item.published_ts)      # "Pre-installation is now available"
+    # An Endfield notice may say it is already available without a start clock.
+    # Preserve this as availability evidence, never as an exact opening time.
+    if item.game == "endfield" and item.official and item.source == "endfield" and re.search(
+        r"\bpre-?download\b[^.\n]{0,200}\bis\s+now\s+available\b", text, re.I
+    ):
+        f["preinstall_available"] = True
     m = COMP_RE.search(text)
     if m:
         comp = m.group(1).strip(" .;,")
         if re.search(r"\d", comp):
             f["compensation"] = comp
+    if item.game == "endfield":
+        comp = re.search(
+            r"\bUpdate\s*&\s*Maintenance\s+Compensation\b\s*"
+            r"(?::\s*|[\s\S]{0,150}?Compensation\s+Details\s*:\s*)"
+            r"\[([^\]\n]{2,40})\]\s*[×x]\s*([\d,]+)", text, re.I)
+        if comp:
+            f["compensation"] = f"{comp.group(1).strip()} ×{comp.group(2)}"
     if item.images:
         f["notice_images"] = item.images[:1]
     return f
@@ -844,12 +901,104 @@ def extract_banner(item: Item) -> dict:
     return out
 
 
+_ENDFIELD_RATEUP = re.compile(
+    r"(?:Rate[- ]?UP\s+6\s*[★⭐]\s+operator\s+\[([^\]\n]{1,60})\]|"
+    r"6\s*[★⭐]\s+operator\s+\[([^\]\n]{1,60})\]\s+is\s+(?:on\s+)?Rate[- ]?UP)", re.I)
+_ENDFIELD_BANNER_VERSION = re.compile(
+    r"\bAvailability\s*:\s*(?:opens\s+)?after\s+\[([^\]\n]{2,80})\]\s+version\s+(?:update|release)\b", re.I)
+
+
+def _extract_endfield_banner(item: Item) -> dict:
+    if (not item.official or not re.search(r"\bchartered\s+headhunting\b", item.title or "", re.I)):
+        return {}
+    matches = {_clean_name(m.group(1) or m.group(2)) for m in _ENDFIELD_RATEUP.finditer(item.full)}
+    if len(matches) != 1 or not all(plausible_name(n) for n in matches):
+        return {}
+    association = _ENDFIELD_BANNER_VERSION.search(item.full)
+    if not association:
+        return {}  # a server-time date alone does not prove which version or phase
+    return {"banner_five": list(matches), "banner_four": [], "banner_four_unsure": False,
+            "banner_phase": 1, "version_name": association.group(1).strip()}
+
+
+_ENDFIELD_UPDATE_TITLE = re.compile(r"^\s*\[([^\]\n]{2,80})\]\s+version\s+update\s+notes\b", re.I)
+_ENDFIELD_SECTION = re.compile(r"(?<!\d)\d+\.\s*\[([^\]\n]{1,100})\]\s+"
+                               r"(Chartered\s+Headhunting|RE-Factor\s+Headhunting(?:\s*#\d+)?)\b", re.I)
+_ENDFIELD_ANY_SECTION = re.compile(r"(?<!\d)\d+\.\s*\[[^\]\n]{1,100}\]|■|▼//", re.I)
+
+
+def _endfield_update_banners(item: Item) -> list[Extract]:
+    """Read explicitly rate-up operators from the publisher's numbered update sections.
+
+    Chartered banners and RE-Factor banners have separate schedules. Do not use
+    operator-pool lists, weapons, or assume a RE-Factor shares the Chartered phase.
+    """
+    title = _ENDFIELD_UPDATE_TITLE.search(item.title or "")
+    if not item.official or not title:
+        return []
+    version_name = title.group(1).strip()
+    text = item.text or ""
+    head = re.search(r"\bNew\s+Headhunting\s+Events\s+and\s+Issues\b", text, re.I)
+    if not head:
+        return []
+    text = text[head.end():]
+    end = re.search(r"■\s*New\s+Events\b|▼//", text, re.I)
+    if end:
+        text = text[:end.start()]
+    found = []
+    for section in _ENDFIELD_SECTION.finditer(text):
+        stop = _ENDFIELD_ANY_SECTION.search(text, section.end())
+        body = text[section.end():stop.start() if stop else len(text)]
+        rateups = {_clean_name(m.group(1) or m.group(2)) for m in _ENDFIELD_RATEUP.finditer(body)}
+        if len(rateups) != 1 or not all(plausible_name(n) for n in rateups):
+            continue
+        # The rate-up must be stated as details for this exact banner, not a
+        # quoted operator appearing later in an unrelated description.
+        details = re.search(r"\bHeadhunting\s+Details\s*:\s*\[([^\]\n]+)\]", body, re.I)
+        if not details or details.group(1).strip().casefold() != section.group(1).strip().casefold():
+            continue
+        availability = re.search(r"\bAvailability\s*:\s*([^·\n]{1,250})", body, re.I)
+        if not availability:
+            continue
+        association = _ENDFIELD_BANNER_VERSION.search("Availability: " + availability.group(1))
+        first = bool(association and association.group(1).strip().casefold() == version_name.casefold())
+        before_update = bool(re.search(r"\bbefore\s+(?:the\s+)?(?:next\s+)?version\s+update\s+and\s+maintenance\b",
+                                       availability.group(1), re.I))
+        found.append((section.group(1).strip(), section.group(2).lower(), next(iter(rateups)), first, before_update))
+    chartered = [row for row in found if row[1].startswith("chartered")]
+    out = []
+    if len(chartered) in (1, 2) and chartered[0][3] and (len(chartered) == 1 or chartered[1][4]):
+        for phase, row in enumerate(chartered, 1):
+            out.append(Extract(item=item, kind="banner", version=None,
+                               fields={"banner_five": [row[2]], "banner_four": [], "banner_phase": phase,
+                                       "banner_four_unsure": False, "version_name": version_name}))
+    for banner_name, family, operator, _, _ in found:
+        if family.startswith("re-factor"):
+            out.append(Extract(item=item, kind="banner", version=None,
+                               fields={"banner_five": [operator], "banner_special": f"RE-Factor — {banner_name}",
+                                       "version_name": version_name}))
+    return out
+
+
 def extract(game: Game, item: Item) -> Extract | None:
+    if game.key == "silverpalace" and not item.official:
+        return None
+    if game.key == "nte" and maintenance_completed(item):
+        # A regional-only completion is not proof of a global reopening. This
+        # applies to numbered launches too, not just standalone events. Also
+        # reject explicit correction/denial language in the notice opening.
+        lead = f"{item.title or ''}\n{(item.text or '')[:400]}"
+        if re.search(r"\b(?:asia|sea|europe|european|americas?|japan|regional|region|"
+                     r"only|some|not|never|incorrect|mistake|retracted|withdrawn|"
+                     r"offline|unavailable|closed|postponed|delayed|extended)\b", lead, re.I):
+            return None
     kind = classify(game, item)
     if not kind:
         return None
     version = find_version(f"{item.title}\n{item.text}")
     if kind == "program":
+        if game.key in ("nte", "endfield", "silverpalace") and not is_program_announcement(game, item.text, item.title):
+            return None
         fields = extract_program(game, item)
         if "program_ts" not in fields:
             return None                       # no air time -> not an announcement we can post
@@ -857,23 +1006,459 @@ def extract(game: Game, item: Item) -> Extract | None:
         if vn:
             fields["version_name"] = vn
     elif kind == "maintenance":
+        if (game.key == "nte" and item.official and not maintenance_completed(item)
+                and not re.search(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\b(?:patch|update)\s+notes\b",
+                                  item.title or "", re.I)
+                and re.search(r"\bbefore\s+(?:the\s+)?version\s+\d+\.\d+\s+ends\b", item.full[:5000], re.I)):
+            # NTE's publisher also schedules maintenance INSIDE an existing
+            # version (e.g. Oct 21 in v1.4). It must not replace that version's
+            # launch window or be posted as a new version's maintenance.
+            return None
         fields = extract_maintenance(item)
         if (
             not fields.get("maint_start_ts")
             and not fields.get("preinstall_ts")
+            and not fields.get("preinstall_available")
+            and not fields.get("regional_windows_unresolved")
             and not (fields.get("maint_extended") and fields.get("maint_end_ts"))
             and not fields.get("maint_postponed")
             and not fields.get("maint_completed_ts")
         ):
             return None
     else:
-        fields = extract_banner(item)
+        fields = _extract_endfield_banner(item) if game.key == "endfield" else extract_banner(item)
         if not fields:
             return None
     return Extract(item=item, kind=kind, version=version, fields=fields)
 
 
+_NTE_BOARD = re.compile(
+    r"\bLimited\s+Board\s+features\s+(?:the\s+)?(?:(?:exclusive|limited)\s+)?"
+    r"S[-\s]class\s+character\s+([^,.;\n]{1,60}),\s*(?:along\s+with|alongside|with)\s+"
+    r"A[-\s]class\s+characters\s+([^.;\n]{1,100})", re.I)
+
+
+def _nte_midversion_board(item: Item) -> list[Extract]:
+    """Accept the publisher's mid-version board only with an explicit transition.
+
+    A maintenance notice that says the current version has not ended is not
+    that version's launch maintenance. Preserve the board as a candidate; merge
+    requires its ending board's operator to match the locked phase-one roster.
+    """
+    if not item.official or item.source != "nte" or not re.search(r"\bmaintenance\b", item.title or "", re.I):
+        return []
+    version = re.search(r"\bbefore\s+(?:the\s+)?version\s+(\d+\.\d+)\s+ends\b", item.full, re.I)
+    previous = re.search(
+        r"(?:^|\n)\s*(?:※\s*)?(?:the\s+current\s+)?([A-Za-z][A-Za-z -]{0,40})['’]s\s+"
+        r'["“][^"”\n]+["”]\s+Limited\s+Board\s+(?:is\s+)?(?:available\s+until|ends?\s+on)\s+([^\n]+)',
+        item.text or "", re.I)
+    if not version or not previous:
+        return []
+    start = extract_maintenance(item).get("maint_start_ts")
+    prior_times = find_datetimes(previous.group(2), item.published_ts or item.reference_ts or None)
+    if not start or len(prior_times) != 1 or not (0 <= start - prior_times[0].ts <= 2 * 3600):
+        return []
+    leads, fours = [], None
+    for match in _NTE_BOARD.finditer(item.text or ""):
+        before = (item.text or "")[max(0, match.start() - 450):match.start()]
+        section = re.split(r"\b(?:New|Limited|Returning)\s+(?:Limited\s+)?S[-\s]Class\s+(?:Character|Arc)\b",
+                           before, flags=re.I)[-1]
+        available = re.search(r"\b(?:Available|Availability)\s*:\s*([A-Za-z]+\.?\s+\d{1,2})\s*"
+                              r"\(after\s+(?:the\s+)?update\)", section, re.I)
+        dates = find_datetimes(f"{available.group(1)} 00:00 (UTC+8)", item.published_ts or item.reference_ts or None) if available else []
+        if len(dates) != 1 or datetime.fromtimestamp(dates[0].ts, timezone(timedelta(hours=8))).date() != \
+                datetime.fromtimestamp(start, timezone(timedelta(hours=8))).date():
+            continue
+        lead = _clean_name(match.group(1))
+        names = [_clean_name(n) for n in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+", match.group(2), flags=re.I)]
+        if not plausible_name(lead) or not names or any(not plausible_name(n) for n in names):
+            continue
+        if fours is not None and not _same_names(fours, names):
+            return []
+        fours = names
+        if lead not in leads:
+            leads.append(lead)
+    if not leads or not fours:
+        return []
+    return [Extract(item=item, kind="banner", version=version.group(1),
+                    fields={"banner_five": leads, "banner_four": fours, "banner_phase": 2,
+                            "banner_four_unsure": False, "nte_previous_operator": previous.group(1).strip()})]
+
+
+def extract_all(game: Game, item: Item) -> list[Extract]:
+    """An NTE version patch can describe maintenance and several first-phase boards.
+
+    Only the publisher's explicit character-board line and its associated
+    after-update availability count; arcs, cosmetics, pool contents, and unphased
+    boards do not. All boards must agree on their A-class lineup.
+    """
+    primary = extract(game, item)
+    out = [primary] if primary else []
+    if game.key == "endfield":
+        return out + _endfield_update_banners(item)
+    if game.key == "nte" and not primary:
+        return _nte_midversion_board(item)
+    if (game.key != "nte" or not item.official or not primary or primary.kind != "maintenance"
+            or not primary.version or not re.search(r"\b(?:patch|update)\s+notes\b", item.title or "", re.I)):
+        return out
+    five, four = [], None
+    for match in _NTE_BOARD.finditer(item.text or ""):
+        before = (item.text or "")[max(0, match.start() - 450):match.start()]
+        # A prior section's availability cannot establish this board's phase.
+        section = re.split(r"\b(?:New|Limited|Returning)\s+(?:Limited\s+)?S[-\s]Class\s+(?:Character|Arc)\b",
+                           before, flags=re.I)[-1]
+        if not re.search(r"\b(?:available|availability)\s*:\s*[^\n]{0,100}\bafter\s+(?:the\s+)?update\b",
+                         section, re.I):
+            continue
+        lead = _clean_name(match.group(1))
+        names = [_clean_name(n) for n in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+", match.group(2), flags=re.I)]
+        if not plausible_name(lead) or not names or any(not plausible_name(n) for n in names):
+            continue
+        if four is not None and not _same_names(four, names):
+            return out
+        four = names
+        if lead not in five:
+            five.append(lead)
+    if five and four:
+        out.append(Extract(item=item, kind="banner", version=primary.version,
+                           fields={"banner_five": five, "banner_four": four, "banner_phase": 1,
+                                   "banner_four_unsure": False}))
+    return out
+
+
 # --------------------------------------------------------------------------- merging
+_ENDFIELD_NAME = re.compile(
+    r"\[([^\]\n]{2,80})\]\s+(?:version\s+(?:pre-?download|update|preview)|"
+    r"version\s+preview\s+(?:special\s+)?program)", re.I)
+
+
+def assign_endfield_identities(game: Game, extracts: list[Extract], records: dict,
+                               overrides: dict | None = None, maintenance_versions: dict | None = None) -> None:
+    """Associate exact names and times, or an explicitly reviewed program-to-name link.
+
+    An unnamed program retains its stable `program:<air-time>` identity. A reviewed
+    link requires the locked announcement URL, or that exact official announcement
+    in the current batch, and an independently fetched official named notice URL;
+    it cannot merge already-existing name-keyed delivery state.
+    An accepted link is carried in extract fields so each feature can persist it.
+    """
+    known = records if isinstance(records, dict) else {}
+    maint = maintenance_versions if isinstance(maintenance_versions, dict) else {}
+    names: dict[str, set[str]] = {}
+    times: dict[int, set[str]] = {}
+    bindings: dict[str, set[str]] = {}
+    for ver, record in known.items():
+        if not isinstance(record, dict):
+            continue
+        data = record.get("data") if isinstance(record.get("data"), dict) else {}
+        name = data.get("version_name") or (ver[5:] if ver.startswith("name:") else "")
+        if isinstance(name, str) and name.strip():
+            names.setdefault(name.strip().casefold(), set()).add(ver)
+        if type(data.get("program_ts")) is int:
+            times.setdefault(data["program_ts"], set()).add(ver)
+        if isinstance(data.get("endfield_bound_name"), str) and data["endfield_bound_name"].strip():
+            bindings.setdefault(ver, set()).add(data["endfield_bound_name"].strip())
+    for ver, record in maint.items():
+        if isinstance(record, dict) and isinstance(record.get("endfield_bound_name"), str) and record["endfield_bound_name"].strip():
+            bindings.setdefault(ver, set()).add(record["endfield_bound_name"].strip())
+    for ver, values in bindings.items():
+        known_names = {n for n, ids in names.items() if ver in ids}
+        conflict = len({v.casefold() for v in values} | known_names) > 1
+        for name in {v.casefold() for v in values} | known_names:
+            ids = names.setdefault(name, set())
+            ids.add(ver)
+            if conflict:
+                ids.add("<conflicting-bound-name>")
+    # A named maintenance record may have already sent alerts independently.
+    # It is a collision, not state that can be silently merged or replayed.
+    for ver in maint:
+        if isinstance(ver, str) and ver.startswith("name:"):
+            names.setdefault(ver[5:].casefold(), set()).add(ver)
+
+    def read_name(e):
+        if e.kind == "banner":
+            return str(e.fields.get("version_name") or "").strip()
+        text = e.item.full[:800] if e.kind == "program" else e.item.title or ""
+        match = _ENDFIELD_NAME.search(text)
+        return match.group(1).strip() if match else ""
+
+    links = (overrides or {}).get("_program_links") if isinstance(overrides, dict) else None
+    proposals: list[tuple[str, str, dict]] = []
+    receipts: dict[str, dict] = {}
+    if isinstance(links, dict) and len(links) <= 32:
+        for ver, link in links.items():
+            if not isinstance(ver, str) or not re.fullmatch(r"program:[0-9]{10}", ver) or not isinstance(link, dict):
+                continue
+            name, announcement, evidence, proof = (link.get(k) for k in
+                                                    ("name", "announcement_url", "notice_url", "proof_url"))
+            if (not isinstance(name, str) or not 2 <= len(name.strip()) <= 80 or name != name.strip()
+                    or any(ch in name for ch in "\n\r[]") or not isinstance(announcement, str)
+                    or not isinstance(evidence, str) or not isinstance(proof, str)):
+                continue
+            try:
+                parsed = urlparse(proof)
+                if (parsed.scheme != "https" or parsed.hostname not in
+                        {"endfield.gryphline.com", "x.com", "twitter.com", "www.youtube.com", "youtu.be"}
+                        or parsed.username or parsed.password or parsed.port not in (None, 443)):
+                    continue
+            except ValueError:
+                continue
+            record = known.get(ver)
+            data = record.get("data") if isinstance(record, dict) else None
+            # Either a previously locked announcement or the exact official
+            # announcement fetched in this same batch can establish the program.
+            # Do not use a fresh extract to override an existing untrusted record.
+            if ver not in known:
+                matching_programs = [e for e in extracts if e.item.game == "endfield" and e.item.official
+                                     and e.item.source == "x" and e.item.url == announcement
+                                     and e.kind == "program" and e.fields.get("program_ts") == int(ver[8:])
+                                     and is_program_announcement(game, e.item.text, e.item.title)]
+                if len(matching_programs) != 1:
+                    continue
+            elif (not isinstance(data, dict) or data.get("program_ts") != int(ver[8:])
+                  or not announcement_locked(data) or data.get("source_url") != announcement):
+                continue
+            previous = bindings.get(ver, set())
+            if previous and {v.casefold() for v in previous} != {name.casefold()}:
+                continue
+            if any(e.item.game == "endfield" and e.item.official and e.item.source == "endfield" and e.item.url == evidence
+                   and e.kind in ("maintenance", "banner") and read_name(e).casefold() == name.casefold()
+                   for e in extracts):
+                proposals.append((ver, name, {"name": name, "announcement_url": announcement,
+                                               "notice_url": evidence, "proof_url": proof}))
+    for ver, name, receipt in proposals:
+        # Reject ambiguous or already-owned names, as well as two reviewed
+        # programs claiming the same name in this run. Never migrate IDs.
+        if names.get(name.casefold(), set()) - {ver}:
+            continue
+        if len({v for v, n, _ in proposals if n.casefold() == name.casefold()}) != 1:
+            continue
+        if any(e.item.game == "endfield" and e.kind == "program" and e.fields.get("program_ts")
+               and e.fields["program_ts"] != int(ver[8:]) and read_name(e).casefold() == name.casefold()
+               for e in extracts):
+            continue
+        old_names = {n for n, ids in names.items() if ver in ids}
+        if old_names and old_names != {name.casefold()}:
+            continue
+        names.setdefault(name.casefold(), set()).add(ver)
+        bindings.setdefault(ver, set()).add(name)
+        receipts[ver] = receipt
+
+    for e in extracts:
+        if e.item.game != "endfield" or e.kind != "program":
+            continue
+        if not is_program_announcement(game, e.item.text, e.item.title):
+            e.version = None
+            continue
+        # A number attached to a future reveal is not the identity of the
+        # unnamed current update (the official 1.7 / 2.0 reveal example).
+        if e.version and re.search(r"\b" + re.escape(e.version) + r"\s+reveal\b", e.item.full, re.I):
+            e.version = None
+        name = read_name(e)
+        pts = e.fields.get("program_ts")
+        candidates = times.get(pts, set()) if pts else set()
+        name_candidates = names.get(name.casefold(), set()) if name else set()
+        if len(candidates) == 1:
+            e.version = next(iter(candidates))
+        elif len(candidates) > 1 or len(name_candidates) > 1:
+            e.version = None
+        elif name_candidates:
+            candidate = next(iter(name_candidates))
+            old_data = (known.get(candidate) or {}).get("data") or {}
+            old_pts = old_data.get("program_ts") if isinstance(old_data, dict) else None
+            seen_times = {at for at, ids in times.items() if candidate in ids}
+            e.version = candidate if (not old_pts or old_pts == pts) and (not seen_times or pts in seen_times) else None
+        elif not e.version:
+            e.version = "name:" + name if name else (f"program:{int(pts)}" if pts else None)
+        if name and e.version and any(e.version in ids and existing != name.casefold()
+                                      for existing, ids in names.items()):
+            e.version = None
+        if name and e.version:
+            e.fields["version_name"] = name
+            names.setdefault(name.casefold(), set()).add(e.version)
+        if pts and e.version:
+            times.setdefault(int(pts), set()).add(e.version)
+    for e in extracts:
+        if e.item.game != "endfield" or e.kind == "program":
+            continue
+        name = read_name(e)
+        if not name:
+            continue
+        candidates = names.get(name.casefold(), set())
+        if len(candidates) == 1:
+            e.version = next(iter(candidates))
+        elif not candidates:
+            e.version = "name:" + name
+        elif len(candidates) > 1:
+            e.version = None
+    for e in extracts:
+        values = bindings.get(e.version, set())
+        if len({v.casefold() for v in values}) == 1:
+            name = next(iter(values))
+            if names.get(name.casefold()) == {e.version}:
+                e.fields["endfield_bound_name"] = name
+                if e.version in receipts:
+                    e.fields["endfield_link_evidence"] = receipts[e.version]
+
+
+SILVER_LAUNCH_ID = "launch:official-preview"
+_SILVER_LAUNCH_PREVIEW = re.compile(r"\bofficial\s+launch\s+special\s+preview\b", re.I)
+_SILVER_PREVIEW_CORRECTION = re.compile(
+    r"\b(?:rescheduled|postponed|delayed|(?:air|broadcast|livestream|preview)\s+time\s+"
+    r"(?:has\s+been\s+|is\s+)?(?:changed|updated|adjusted))\b", re.I)
+
+
+def _silver_preview_correction(data: dict, prov: dict, items: list[Extract], now: int, put, notes) -> None:
+    """Apply only a later, explicit and unambiguous publisher rescheduling post.
+
+    The X clients provide no trustworthy revision ordering for a changed copy of
+    the same URL. Never let that overwrite a pinned time: a stale mirror could
+    then silently undo the correction. Distinct rescheduling posts have their own
+    publisher timestamps; ties or multiple stated dates are held for review.
+    """
+    original_url, original_ts = data.get("source_url"), int(data.get("announcement_ts") or 0)
+    if not original_url or not original_ts:
+        return
+    current = prov.get("program_ts")
+    last_ts = int(current[1]) if isinstance(current, (list, tuple)) and len(current) > 1 else original_ts
+    candidates: dict[int, list[Extract]] = {}
+    for e in items:
+        it = e.item
+        headline = it.title or (it.text or "").split("\n", 1)[0]
+        air = e.fields.get("program_ts")
+        if it.url == original_url:
+            if air and air != data.get("program_ts") and last_ts <= original_ts and notes is not None:
+                notes.append(f"⚠️ {it.game} launch preview: same-post time changed without ordered revision evidence; held")
+            continue
+        # The correction cue must qualify this preview, not some unrelated event
+        # mentioned elsewhere in the announcement.
+        correction = (_SILVER_PREVIEW_CORRECTION.search(headline) or any(
+            _SILVER_LAUNCH_PREVIEW.search(s) and _SILVER_PREVIEW_CORRECTION.search(s)
+            for s in sentences(it.full)))
+        if (it.source != "x" or not it.official or not it.url or not air
+                or not (original_ts < it.published_ts <= now + 3600)
+                or not _SILVER_LAUNCH_PREVIEW.search(headline) or not correction):
+            continue
+        dates = {d.ts for d in find_datetimes(it.full, it.published_ts)}
+        if dates != {air}:
+            if notes is not None:
+                notes.append(f"⚠️ {it.game} launch preview: ambiguous rescheduling dates; held")
+            continue
+        candidates.setdefault(it.published_ts, []).append(e)
+    if not candidates:
+        return
+    newest = max(candidates)
+    values = {e.fields["program_ts"] for e in candidates[newest]}
+    if len(values) != 1 or (newest == last_ts and next(iter(values)) != data.get("program_ts")):
+        if notes is not None:
+            notes.append("⚠️ silverpalace launch preview: conflicting rescheduling posts; held")
+        return
+    if newest > last_ts:
+        e = candidates[newest][0]
+        put("program_ts", e.fields["program_ts"], e.item.source, newest)
+
+
+def assign_silver_launch_identity(game: Game, extracts: list[Extract]) -> None:
+    """The publisher's explicitly named launch preview is not a numbered version.
+
+    An unnumbered maintenance notice must itself name the official launch
+    version in its headline. Never attach by proximity or a passing body mention.
+    """
+    if game.key != "silverpalace":
+        return
+    for e in extracts:
+        if not e.item.official:
+            continue
+        headline = e.item.title or (e.item.text or "").split("\n", 1)[0]
+        if e.kind == "program" and _SILVER_LAUNCH_PREVIEW.search(headline):
+            e.version = SILVER_LAUNCH_ID
+            e.fields["program_name"] = "Official Launch Special Preview"
+        elif (e.kind == "maintenance" and not e.version
+              and re.search(r"\bofficial\s+launch\s+version\b",
+                            e.item.title or (e.item.text or "").split("\n", 1)[0], re.I)):
+            e.version = SILVER_LAUNCH_ID
+
+
+def assign_prelaunch_programs(game: Game, extracts: list[Extract], records: dict,
+                              live: str | None, pre: str | None, now: int, notes: list[str]) -> list[Extract]:
+    """Track strictly announced, unnumbered HNA/ANANTA programs without inventing 1.0.
+
+    Only the exact existing announcement URL identifies the same program;
+    a different post is ambiguous while that record exists, even at the same time.
+    Do not join maintenance, banners, or versioned records by launch proximity.
+    """
+    if game.key not in ("hna", "ananta"):
+        return extracts
+    records = records if isinstance(records, dict) else {}
+    anonymous = {k: r for k, r in records.items()
+                 if isinstance(k, str) and re.fullmatch(r"program:[0-9]{10}", k) and isinstance(r, dict)}
+    prelaunch = game.prelaunch_program_identity and not game.released and not live and not pre
+    if not prelaunch and not anonymous:
+        return extracts
+    def data(record):
+        return record.get("data") if isinstance(record.get("data"), dict) else {}
+    numeric_records = any(version_key(k) != (0, 0) for k in records if isinstance(k, str))
+    numbered = [e for e in extracts if e.kind == "program" and e.version and e.item.official]
+    prospective = [e for e in extracts if e.kind == "program" and not e.version and e.item.official
+                   and e.item.url and is_program_announcement(game, e.item.text, e.item.title)
+                   and type(e.fields.get("program_ts")) is int]
+    prospective_times = {e.fields["program_ts"] for e in prospective}
+    prospective_urls = {e.item.url for e in prospective}
+    accepted: list[Extract] = []
+    for e in extracts:
+        if e.kind != "program" or (e.version and not anonymous):
+            accepted.append(e)
+            continue
+        if not e.item.official or not is_program_announcement(game, e.item.text, e.item.title):
+            continue
+        air = e.fields.get("program_ts")
+        if (type(air) is not int or not TS_MIN <= air <= TS_MAX or not e.item.url
+                or type(e.item.published_ts) is not int or not 0 < e.item.published_ts <= now + 3600):
+            continue
+        same_url = {v for v, r in anonymous.items() if data(r).get("source_url") == e.item.url}
+        if len(same_url) > 1:
+            notes.append(f"⚠️ {game.short}: multiple program records share an announcement; held")
+            continue
+        if same_url:
+            identity = next(iter(same_url))
+            if e.version and e.version in records and e.version != identity:
+                notes.append(f"⚠️ {game.short}: numbered and unnumbered program records collide; held")
+                continue
+            e.version = identity
+            accepted.append(e)
+            continue
+        if e.version:
+            if anonymous:
+                notes.append(f"⚠️ {game.short}: numbered program may duplicate an unnumbered card; held")
+                continue
+            accepted.append(e)
+            continue
+        if prelaunch and not numeric_records and not numbered:
+            correction = _SILVER_PREVIEW_CORRECTION.search(e.item.full)
+            dates = {d.ts for d in find_datetimes(e.item.full, e.item.published_ts)}
+            if anonymous or correction or len(prospective_times) > 1 or len(prospective_urls) > 1 or dates != {air}:
+                notes.append(f"⚠️ {game.short}: unnumbered program may be a correction or another program; held")
+                continue
+            e.version = f"program:{air}"
+        else:
+            # Do not use generic 3-hour proximity against a numbered record or
+            # an unrelated anonymous card, even after its broadcast has aired.
+            notes.append(f"⚠️ {game.short}: unnumbered program has no exact existing identity; held")
+            continue
+        accepted.append(e)
+    return accepted
+
+
+def valid_version_identity(game: Game, version: str) -> bool:
+    if game.key == "silverpalace" and version == SILVER_LAUNCH_ID:
+        return True
+    if version_key(version) != (0, 0):
+        return True
+    if game.key != "endfield" or not isinstance(version, str):
+        return False
+    return bool(re.fullmatch(r"name:[^\n\r]{2,80}|program:[0-9]{10}", version))
+
+
 def infer_versions(extracts: list[Extract], live: str | None, records: dict,
                    pre: str | None = None) -> None:
     """Fill missing versions (e.g. Genshin tweets/notices say 'Version "Luna II"' or 'the new version'):
@@ -884,7 +1469,35 @@ def infer_versions(extracts: list[Extract], live: str | None, records: dict,
     known_maint = [e for e in clean if e.version and e.kind == "maintenance"]
     known_banner = [e for e in clean if e.version and e.kind == "banner"]
     for e in clean:
-        if e.version:
+        if e.version or e.item.game in ("endfield", "silverpalace"):
+            continue
+        if e.item.game == "nte" and e.kind == "maintenance":
+            # The publisher also runs unnumbered server maintenance halfway
+            # through a version (e.g. June 24, 2026). Do not turn that into a
+            # new version via `pre`/`live`, or match it to a launch three days
+            # away. A precise shared start/preload time can corroborate a
+            # separately identified launch notice; ambiguity remains unjoined.
+            matches = set()
+            for key in ("maint_start_ts", "preinstall_ts"):
+                value = e.fields.get(key)
+                if not value:
+                    continue
+                for other in known_maint:
+                    other_time = other.fields.get(key)
+                    if other.item.official and other_time and abs(int(other_time) - int(value)) <= 3 * 3600:
+                        matches.add(other.version)
+                for ver, rec in safe_records.items():
+                    data = rec.get("data") if isinstance(rec, dict) else None
+                    prov = rec.get("prov") if isinstance(rec, dict) else None
+                    other_time = data.get(key) if isinstance(data, dict) else None
+                    rank = prov.get(key) if isinstance(prov, dict) else None
+                    if (isinstance(other_time, (int, float)) and isinstance(rank, (list, tuple)) and rank
+                            and isinstance(rank[0], (int, float)) and rank[0] >= PRIORITY["reddit"]
+                            and key not in (data.get("estimated") or [])
+                            and abs(int(other_time) - int(value)) <= 3 * 3600):
+                        matches.add(ver)
+            if len(matches) == 1:
+                e.version = matches.pop()
             continue
         pts = e.fields.get("program_ts")
         if e.kind == "program" and pts:
@@ -1695,10 +2308,12 @@ def apply_gacha_wiki(game: Game, data: dict, prov: dict, wiki: dict | None, now:
     if prov.get("b_special", [0])[0] <= PRIORITY["gachawiki"] and special != (banners.get("special") or {}):
         if special:
             banners["special"] = special
+            banners["special_order"] = list(special)
             prov["b_special"] = [PRIORITY["gachawiki"], now]
             prov["b_special_by"] = ["wiki"]
         else:
             banners.pop("special", None)
+            banners.pop("special_order", None)
             prov.pop("b_special", None)
             prov.pop("b_special_by", None)
         changed = True
@@ -1817,16 +2432,29 @@ def version_extracts(ctx, game: Game, log_missing: bool = False) -> dict[str, li
     vinfo = ctx.versions.get(game.key) or {}
     live = vinfo.get("live")
     records = ctx.state.schedule_records(game.key)
-    extracts = [e for e in (extract(game, it) for it in ctx.items.get(game.key, [])) if e]
+    extracts = [e for it in ctx.items.get(game.key, []) for e in extract_all(game, it)]
+    if game.key == "endfield":
+        maint = (ctx.state.data.get("maintenance") or {}).get(game.key) or {}
+        maint_versions = maint.get("versions") if isinstance(maint, dict) else {}
+        assign_endfield_identities(game, extracts, records, (ctx.overrides or {}).get(game.key), maint_versions)
+    assign_silver_launch_identity(game, extracts)
+    if game.key in ("hna", "ananta"):
+        extracts = assign_prelaunch_programs(game, extracts, records, live, vinfo.get("pre"), ctx.now, ctx.report)
     infer_versions(extracts, live, records, pre=vinfo.get("pre"))
     by_version: dict[str, list[Extract]] = {}
     for e in extracts:
+        if (game.key in ("hna", "ananta") and e.kind != "program" and e.version
+                and e.version.startswith("program:")):
+            # The generic inference path can use name/date proximity, which is
+            # not enough to bind a maintenance or banner notice to this card.
+            continue
         if not e.version:
             if log_missing:
                 log.info("[%s] %s item %s has no version yet — waiting for another source",
                          game.key, e.kind, e.item.url)
             continue
-        if live and version_key(e.version) < version_key(live):
+        if live and not (game.key in ("endfield", "silverpalace", "hna", "ananta")
+                         and version_key(e.version) == (0, 0)) and version_key(e.version) < version_key(live):
             continue
         by_version.setdefault(e.version, []).append(e)
     return by_version
@@ -2007,6 +2635,17 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
     prov = dict(record.get("prov")) if isinstance(record.get("prov"), dict) else {}
     data = dict(prev)
     data["version"] = version
+    if game.key == "endfield":
+        bound = {e.fields.get("endfield_bound_name") for e in extracts if e.fields.get("endfield_bound_name")}
+        if len(bound) == 1:
+            name = bound.pop()
+            if not data.get("endfield_bound_name") or data["endfield_bound_name"].casefold() == name.casefold():
+                data["endfield_bound_name"] = name
+                data.setdefault("version_name", name)
+                receipt = next((e.fields.get("endfield_link_evidence") for e in extracts
+                                if e.fields.get("endfield_link_evidence")), None)
+                if receipt:
+                    data.setdefault("endfield_link_evidence", dict(receipt))
     if isinstance(data.get("banners"), dict):
         healed_banners: dict[str, object] = {}
         for b_key, b_vals in data["banners"].items():
@@ -2045,10 +2684,66 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
             if pri > PRIORITY["countdown"]:
                 _unmark_estimated(data, key)      # an official time replaces an estimate
 
+    # Day-only NTE listings cannot order contradictory notices within a day.
+    # Hold those timing changes, including a conflict with persisted provenance,
+    # rather than letting listing order decide a production milestone.
+    ambiguous_days: set[int] = set()
+    if game.key == "nte":
+        by_day: dict[int, list[dict]] = {}
+        timing_keys = ("preinstall_ts", "maint_start_ts", "maint_end_ts", "maint_postponed")
+        for e in extracts:
+            if e.kind == "maintenance" and e.item.source == "nte" and not e.item.published_ts and e.item.reference_ts:
+                by_day.setdefault(e.item.reference_ts, []).append(e.fields)
+        for day, fields in by_day.items():
+            for key in timing_keys:
+                values = {f[key] for f in fields if f.get(key)}
+                if prov.get(key) == [PRIORITY["nte"], day] and prev.get(key):
+                    values.add(prev[key])
+                if len(values) > 1:
+                    ambiguous_days.add(day)
+            has_start = any(f.get("maint_start_ts") for f in fields) or (
+                prov.get("maint_start_ts") == [PRIORITY["nte"], day] and prev.get("maint_start_ts"))
+            has_postponement = any(f.get("maint_postponed") for f in fields) or (
+                prov.get("maint_postponed") == [PRIORITY["nte"], day] and prev.get("maint_postponed"))
+            if has_start and has_postponement:
+                ambiguous_days.add(day)
+        hold_day = max(int(data.get("nte_timing_hold_day") or 0), max(ambiguous_days, default=0))
+        latest_clear = max((day for day, fields in by_day.items() if day not in ambiguous_days
+                            and any(f.get("maint_start_ts") or f.get("maint_postponed") for f in fields)), default=0)
+        if hold_day and latest_clear <= hold_day:
+            data["nte_timing_hold_day"] = hold_day
+            if notes is not None:
+                notes.append(f"⚠️ {game.short} {version}: conflicting day-only timing notices held; review required.")
+        elif hold_day:
+            # A later dated publisher notice supersedes the ambiguous day. An
+            # outage or a single re-read from that day must not clear the hold.
+            data.pop("nte_timing_hold_day", None)
+
+    if game.key == "endfield":
+        regional = [e for e in extracts if e.kind == "maintenance" and e.item.source == "endfield"
+                    and e.item.official and e.item.published_ts > 0]
+        bad_ts = max((e.item.published_ts for e in regional if e.fields.get("regional_windows_unresolved")), default=0)
+        good_ts = max((e.item.published_ts for e in regional if e.fields.get("regional_windows_agree")), default=0)
+        hold_ts = max(int(data.get("endfield_regional_hold_ts") or 0), bad_ts)
+        if hold_ts and good_ts <= hold_ts:
+            data["endfield_regional_hold_ts"] = hold_ts
+            if notes is not None:
+                notes.append(f"⚠️ {game.short} {version}: regional timing disagreement held; review required.")
+        elif hold_ts:
+            data.pop("endfield_regional_hold_ts", None)
+
     program_items = []
     for e in sorted(extracts, key=lambda x: x.item.published_ts):
-        src, ts = e.item.source, e.item.published_ts
+        # NTE's validated listing supplies a calendar day, not a publication
+        # instant. Use the day solely as a coarse provenance ordering key so a
+        # maintenance-only installation can retain the notice; never render it
+        # as a publication or milestone timestamp.
+        src = e.item.source
+        ts = e.item.published_ts or (e.item.reference_ts if src == "nte" else 0)
         f = e.fields
+        if e.kind == "maintenance" and src == "nte" and not e.item.published_ts and ts in ambiguous_days:
+            f = {k: v for k, v in f.items() if k not in (
+                "preinstall_ts", "maint_start_ts", "maint_end_ts", "maint_postponed", "maint_extended")}
         if e.kind == "program":
             # Collected only. The announcement is decided ONCE, below, from a single post -- see
             # announcement_locked(). Merging every program post's fields here is what let a later
@@ -2094,6 +2789,10 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                 put(k, f.get(k), src, ts)
         elif e.kind == "banner":
             banners = dict(data.get("banners") or {})
+            previous_operator = f.get("nte_previous_operator")
+            if previous_operator and (not _official_owned(prov, "phase1") or not any(
+                    _same_person(previous_operator, name) for name in (banners.get("phase1") or []))):
+                continue  # a mid-version notice needs the locked preceding board as its anchor
             label = f.get("banner_special")
             if label:
                 # The Reverb Convene / Chronicled Wish notice: its own `※` line, never a phase.
@@ -2103,6 +2802,13 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                 cur_pri = prov.get("b_special", [0])[0]
                 if five and cur_pri <= PRIORITY.get(src, 10):
                     special = dict(banners.get("special") or {})
+                    # Preserve source order separately from the dict, whose keys
+                    # are sorted during state serialization.
+                    old_order = banners.get("special_order")
+                    order = ([k for k in old_order if isinstance(k, str) and k in special]
+                             if isinstance(old_order, list) else sorted(special))
+                    order = list(dict.fromkeys(order))
+                    order.extend(k for k in sorted(special) if k not in order)
                     # The same banner under the wiki's label (an X post without the bracketed
                     # name) keeps that label: one line, not two.
                     label = next((k for k, v in special.items() if _same_names(v, five)), label)
@@ -2110,6 +2816,9 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                         special[label] = five
                         banners["special"] = special
                         prov["b_special_by"] = ["official"]
+                    if label not in order:
+                        order.append(label)
+                    banners["special_order"] = order
                     prov["b_special"] = [PRIORITY.get(src, 10), ts]
                     data["banners"] = banners
                 continue
@@ -2259,7 +2968,12 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                 (e for e in program_items if data.get("source_url") and e.item.url == data.get("source_url")),
                 None,
             )
+            if game.key == "silverpalace" and version == SILVER_LAUNCH_ID:
+                _silver_preview_correction(data, prov, program_items, now, put, notes)
             if pinned is not None:
+                if (game.key in ("hna", "ananta") and version.startswith("program:")
+                        and pinned.fields.get("program_ts") != data.get("program_ts") and notes is not None):
+                    notes.append(f"⚠️ {game.short}: same-post program time changed without ordered revision evidence; held")
                 for k in ("version_name", "youtube_video"):
                     put(k, pinned.fields.get(k), pinned.item.source, pinned.item.published_ts)
                 if not data.get("images") and pinned.fields.get("images"):
@@ -2357,6 +3071,7 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                     prov[f"b_{k}"] = [PRIORITY["override"], now]
                     prov[f"b_{k}_by"] = ["override"]
                 banners[k] = v
+                banners["special_order"] = list(v)
             elif isinstance(v, list):
                 if banners.get(k) != v or prov.get(f"b_{k}", [0])[0] != PRIORITY["override"]:
                     prov[f"b_{k}"] = [PRIORITY["override"], now]
@@ -2491,6 +3206,8 @@ async def gather_banner_search(ctx, game: Game, records: dict, by_version: dict)
     live = (ctx.versions.get(game.key) or {}).get("live")
     due = []
     for ver, rec in records.items():
+        if game.key in ("hna", "ananta") and ver.startswith("program:"):
+            continue  # title search cannot prove which anonymous program owns a banner
         if live and version_key(ver) < version_key(live):
             continue                                  # older cards are frozen history
         data = rec.get("data")
@@ -2754,10 +3471,13 @@ async def _handle_version(ctx, game: Game, ver: str, extracts: list[Extract], re
     s, now = ctx.settings, ctx.now
     record = records.setdefault(ver, {"status": "new", "first_seen": now})
     notes: list[str] = []
-    wiki = await gather_wiki_lineup(ctx, game, ver, record)
-    data = merge(game, ver, extracts, record, override, live_info, now, notes, estimates, media,
-                 banner_feed, lead_h=observed_lead_h(records), records=records, wiki=wiki,
-                 calendar=(record.get("calendar") or {}).get("banners"))
+    anonymous_prelaunch = game.key in ("hna", "ananta") and ver.startswith("program:")
+    wiki = None if anonymous_prelaunch else await gather_wiki_lineup(ctx, game, ver, record)
+    data = merge(game, ver, extracts, record, override, live_info, now, notes,
+                 None if anonymous_prelaunch else estimates, media,
+                 None if anonymous_prelaunch else banner_feed, lead_h=observed_lead_h(records),
+                 records={} if anonymous_prelaunch else records, wiki=wiki,
+                 calendar=None if anonymous_prelaunch else (record.get("calendar") or {}).get("banners"))
     _persist_live_program_seed(ctx, game, ver, data, now)
     ctx.report.extend(notes)
     before = record.get("data") or {}      # merge() copies; record["data"] is reassigned below

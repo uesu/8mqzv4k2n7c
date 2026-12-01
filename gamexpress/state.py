@@ -129,9 +129,12 @@ class State:
 
     # ------------------------------------------------------------------ peer merge
     def merge_peer(self, peer: dict, *, include_news: bool = False,
-                   include_maintenance: bool = False, include_beta: bool = False) -> int:
-        """Import posted/seeded keys (and message ids) from the other instance.
-        Returns how many keys were imported."""
+                   include_maintenance: bool = False, include_beta: bool = False,
+                   durable_code_games: set[str] | None = None) -> int:
+        """Import peer delivery keys and reconcile guarded code holds conservatively.
+
+        Returns the number of imported or reconciled keys. This is not a writer lock.
+        """
         if not isinstance(peer, dict):
             return 0
         imported = 0
@@ -160,7 +163,73 @@ class State:
             for code, rec in codes.items():
                 if not isinstance(rec, dict):
                     continue
-                if code not in mine and rec.get("status") in ("posted", "seeded"):
+                cur = mine.get(code)
+                durable = (game in (durable_code_games or set()) or rec.get("durable") is True
+                           or (isinstance(cur, dict) and cur.get("durable") is True))
+                if durable:
+                    status = rec.get("status")
+                    if status not in ("posted", "seeded", "rejected", "ambiguous", "pending", "posting"):
+                        continue
+                    if not isinstance(cur, dict):
+                        mine[code] = copy.deepcopy(rec)
+                        mine[code]["durable"] = True
+                        if status == "posting":
+                            mine[code]["status"] = "ambiguous"  # send outcome is not known
+                        imported += 1
+                        continue
+                    changed = False
+                    if cur.get("status") == "posting":
+                        cur["status"] = "ambiguous"
+                        changed = True
+                    elif cur.get("status") == "pending" and status in ("posted", "seeded", "rejected", "ambiguous", "posting"):
+                        old_deadline = cur.get("valid_until")
+                        old_disputed = cur.get("expiry_disputed") is True
+                        old_seed_hold = cur.get("seed_expiry_conflict") is True
+                        old_conflicts = copy.deepcopy(cur.get("expiry_conflict_specs"))
+                        cur.update(copy.deepcopy(rec))
+                        if old_disputed:
+                            cur["expiry_disputed"] = True
+                        if status == "seeded" and old_seed_hold:
+                            cur["seed_expiry_conflict"] = True
+                            cur["expiry_conflict_specs"] = old_conflicts
+                        cur["durable"] = True
+                        if status == "posting":
+                            cur["status"] = "ambiguous"
+                        if type(old_deadline) is int and old_deadline > 0:
+                            peer_deadline = cur.get("valid_until")
+                            cur["valid_until"] = min(old_deadline, peer_deadline) if type(peer_deadline) is int and peer_deadline > 0 else old_deadline
+                        changed = True
+                    if cur.get("status") in ("pending", "seeded") and status in ("pending", "seeded"):
+                        peer_conflicts = rec.get("expiry_conflict_specs")
+                        local_conflicts = cur.get("expiry_conflict_specs")
+                        if isinstance(peer_conflicts, list) and len(peer_conflicts) <= 64 and all(
+                            isinstance(spec, str) and 0 < len(spec) <= 200 for spec in peer_conflicts
+                        ) and isinstance(local_conflicts or [], list) and len(local_conflicts or []) <= 64 and all(
+                            isinstance(spec, str) and 0 < len(spec) <= 200 for spec in (local_conflicts or [])
+                        ):
+                            combined = sorted(set(local_conflicts or []) | set(peer_conflicts))
+                            if len(combined) <= 64 and combined != (local_conflicts or []):
+                                cur["expiry_conflict_specs"] = combined
+                                changed = True
+                            if rec.get("seed_expiry_conflict") is True and cur.get("seed_expiry_conflict") is not True:
+                                cur["seed_expiry_conflict"] = True
+                                changed = True
+                    if rec.get("expiry_disputed") is True and cur.get("expiry_disputed") is not True:
+                        cur["expiry_disputed"] = True
+                        changed = True
+                    peer_until, local_until = rec.get("valid_until"), cur.get("valid_until")
+                    if type(peer_until) is int and peer_until > 0 and (type(local_until) is not int or local_until <= 0 or peer_until < local_until):
+                        cur["valid_until"] = peer_until
+                        changed = True
+                    peer_expiry, local_expiry = rec.get("expiry_observed_at"), cur.get("expiry_observed_at")
+                    if (type(peer_expiry) is int and peer_expiry > 0
+                            and (type(local_expiry) is not int or local_expiry <= 0 or peer_expiry < local_expiry)):
+                        cur["expiry_observed_at"] = peer_expiry
+                        changed = True
+                    if changed:
+                        cur["durable"] = True
+                        imported += 1
+                elif code not in mine and rec.get("status") in ("posted", "seeded"):
                     mine[code] = copy.deepcopy(rec)
                     imported += 1
         peer_boot = peer.get("bootstrapped")
@@ -242,6 +311,92 @@ class State:
                     mine.setdefault("route", other["route"])
                 if "seeded_at" in other:
                     mine["seeded_at"] = max(_safe_int(mine.get("seeded_at"), 0), _safe_int(other.get("seeded_at"), 0))
+                peer_background_posts = other.get("observed_background_posts")
+                if isinstance(peer_background_posts, dict):
+                    local_posts = _as_dict_slot(mine, "observed_background_posts")
+                    for key, entry in peer_background_posts.items():
+                        if (isinstance(key, str) and isinstance(entry, dict)
+                                and entry.get("status") in ("posted", "ambiguous")
+                                and (key not in local_posts or entry.get("status") == "ambiguous")
+                                and local_posts.get(key) != entry):
+                            local_posts[key] = copy.deepcopy(entry)
+                            imported += 1
+                if game == "nte":
+                    # Standalone events have their own identities and are never pruned as
+                    # numeric versions. A peer's uncertainty/intent is monotonic.
+                    incoming_days = other.get("nte_cancel_days")
+                    if isinstance(incoming_days, list) and all(type(d) is int for d in incoming_days):
+                        old_days = mine.get("nte_cancel_days")
+                        days = sorted(set((old_days if isinstance(old_days, list) else []) + incoming_days))
+                        if days != old_days:
+                            mine["nte_cancel_days"] = days
+                            imported += 1
+                    peer_events = other.get("nte_events")
+                    if isinstance(peer_events, dict):
+                        events = _as_dict_slot(mine, "nte_events")
+                        for event_id, src in peer_events.items():
+                            if (not isinstance(event_id, str) or not isinstance(src, dict)
+                                    or type(src.get("start_ts")) is not int or type(src.get("end_ts")) is not int
+                                    or not 1_000_000_000 <= src["start_ts"] <= 4_102_444_800
+                                    or not 0 < src["end_ts"] - src["start_ts"] <= 24 * 3600
+                                    or not isinstance(src.get("urls"), list)
+                                    or not all(isinstance(u, str) for u in src["urls"])
+                                    or src.get("status") not in (None, "seeded", "versioned", "posted", "posting", "ambiguous")):
+                                continue
+                            dst = events.get(event_id)
+                            if not isinstance(dst, dict):
+                                dst = copy.deepcopy(src)
+                                if dst.get("status") == "posting":
+                                    dst["status"] = "ambiguous"
+                                if dst.get("live_status") not in (None, "posted", "ambiguous"):
+                                    dst["live_status"] = "ambiguous"
+                                events[event_id] = dst
+                                imported += 1
+                                continue
+                            prev = copy.deepcopy(dst)
+                            if ((dst.get("start_ts"), dst.get("end_ts")) !=
+                                    (src.get("start_ts"), src.get("end_ts")) or src.get("hold")
+                                    or (dst.get("status") == src.get("status") == "versioned"
+                                        and dst.get("version") != src.get("version"))):
+                                dst["hold"] = True
+                            # Unknown legacy first-notice provenance stays
+                            # unknown; choosing the newer day could let an old
+                            # cancellation be incorrectly bypassed.
+                            if (type(dst.get("first_notice_day")) is int
+                                    and type(src.get("first_notice_day")) is int):
+                                dst["first_notice_day"] = min(dst["first_notice_day"], src["first_notice_day"])
+                            else:
+                                dst.pop("first_notice_day", None)
+                            urls = src.get("urls")
+                            if isinstance(urls, list) and all(isinstance(u, str) for u in urls):
+                                own_urls = dst.get("urls") if isinstance(dst.get("urls"), list) else []
+                                dst["urls"] = sorted(set(own_urls + urls))
+                            priority = {"seeded": 1, "versioned": 1, "posted": 2, "posting": 3, "ambiguous": 3}
+                            source_status = src.get("status")
+                            own_status = dst.get("status")
+                            if priority.get(source_status, 0) > priority.get(own_status if isinstance(own_status, str) else None, 0):
+                                dst["status"] = "ambiguous" if source_status == "posting" else source_status
+                                for field in ("posted_at", "message_id", "media_url", "version"):
+                                    if field in src:
+                                        dst[field] = copy.deepcopy(src[field])
+                            if src.get("completion_hold"):
+                                dst["completion_hold"] = True
+                            live_priority = {"posted": 1, "posting": 2, "ambiguous": 2}
+                            source_live = src.get("live_status")
+                            own_live = dst.get("live_status")
+                            if source_live not in (None, "posted", "posting", "ambiguous"):
+                                source_live = "ambiguous"
+                            if (source_live == own_live == "posted" and src.get("live_message_id")
+                                    and dst.get("live_message_id")
+                                    and src["live_message_id"] != dst["live_message_id"]):
+                                dst["live_status"] = "ambiguous"
+                            elif live_priority.get(source_live, 0) > live_priority.get(own_live if isinstance(own_live, str) else None, 0):
+                                dst["live_status"] = "ambiguous" if source_live == "posting" else source_live
+                                for field in ("live_message_id", "live_evidence_url", "live_observed_at"):
+                                    if field in src:
+                                        dst[field] = copy.deepcopy(src[field])
+                            if dst != prev:
+                                imported += 1
                 versions = _as_dict_slot(mine, "versions")
                 other_versions = other.get("versions")
                 for ver, vrec in (other_versions.items() if isinstance(other_versions, dict) else ()):
@@ -260,6 +415,11 @@ class State:
                             if isinstance(loc, str) and loc and loc not in merged_seen:
                                 merged_seen.append(loc)
                         dst["seen_media"] = merged_seen[-12:]
+                    other_phase2 = vrec.get("phase2")
+                    if (not dst.get("phase2") and isinstance(other_phase2, dict)
+                            and other_phase2.get("status") in ("included", "posted", "ambiguous")):
+                        dst["phase2"] = copy.deepcopy(other_phase2)
+                        imported += 1
                     for kind in ("preload", "maintenance"):
                         src_a = vrec.get(kind)
                         if not isinstance(src_a, dict):
@@ -415,7 +575,8 @@ class State:
                         imported += 1
         return imported
 
-    def prune(self, now: int, keep_versions: int = 6, code_days: int = 120) -> None:
+    def prune(self, now: int, keep_versions: int = 6, code_days: int = 120,
+              durable_code_games: set[str] | None = None) -> None:
         sched = _as_dict_slot(self.data, "schedule")
         for recs in sched.values():
             if isinstance(recs, dict) and len(recs) > keep_versions:
@@ -423,12 +584,12 @@ class State:
                 for ver in sorted(recs, key=version_key)[:-keep_versions]:
                     recs.pop(ver, None)
         codes_all = _as_dict_slot(self.data, "codes")
-        for codes in codes_all.values():
-            if not isinstance(codes, dict):
+        for game, codes in codes_all.items():
+            if not isinstance(codes, dict) or game in (durable_code_games or set()):
                 continue
             for code in [
                 c for c, r in codes.items()
-                if isinstance(r, dict)
+                if isinstance(r, dict) and r.get("durable") is not True
                 and now - _safe_int(r.get("last_seen") or r.get("first_seen"), now) > code_days * 86400
             ]:
                 codes.pop(code, None)

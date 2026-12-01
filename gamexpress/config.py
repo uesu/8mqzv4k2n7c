@@ -555,7 +555,6 @@ class Settings:
     test_mode: bool = False            # TEST_MODE=1 -> post current items, mark cards as TEST (never commit)
     enable_games: set[str] = field(default_factory=set)   # ENABLE_GAMES=hna,ananta -> switch on prepared games
     aliases: dict[str, list[str]] = field(default_factory=dict)   # game key -> extra env-name slugs (GI, HSR…)
-    codes_mark_expired: bool = True    # edit posted code cards when every source lists the code as expired
     countdown_estimates: bool = True   # COUNTDOWN_ESTIMATES=0 -> never fill times from countdown sites
     program_media: bool = True         # PROGRAM_MEDIA=0 -> never look an announcement up on the news page
     banner_feed: bool = True           # BANNER_FEED=0 -> never fill banner lineups from hub.json
@@ -609,6 +608,13 @@ class Settings:
         > DISCORD_WEBHOOK_<FEATURE> > DISCORD_WEBHOOK_URL."""
         if self.force_webhook and feature not in DEDICATED_FEATURES:
             return "FORCE_WEBHOOK", self.force_webhook
+        # These games share their own news channels for codes, not a generic catch-all.
+        # A dedicated code route remains an explicit per-game override.
+        if feature == "codes" and game_key in {"nte", "endfield"}:
+            for name in (f"DISCORD_WEBHOOK_CODES_{slug(game_key)}", f"DISCORD_WEBHOOK_NEWS_{slug(game_key)}"):
+                if value := _env(self.env, name):
+                    return name, value
+            return "", None
         f = slug(feature)
         if feature == "beta":
             names = [
@@ -634,6 +640,7 @@ class Settings:
         """(secret name, url) for the OPTIONAL second copy of a card — the game's own channel.
 
         Order: DISCORD_WEBHOOK_<FEATURE>_MIRROR_<GAME> > DISCORD_WEBHOOK_<FEATURE>_MIRROR.
+        NTE, Endfield and Silver Palace schedule mirrors require their own game-specific secret instead.
 
         Deliberately NOT routed through webhook_source(). That chain ends at
         DISCORD_WEBHOOK_URL, and an unset mirror has to mean "do not fan out" — never "fall
@@ -647,7 +654,9 @@ class Settings:
             return "", None
         f = slug(feature)
         names = [f"DISCORD_WEBHOOK_{f}_MIRROR_{g}" for g in self._game_slugs(game_key)]
-        names.append(f"DISCORD_WEBHOOK_{f}_MIRROR")
+        # New games must never inherit a shared mirror intended for another channel.
+        if feature != "schedule" or game_key not in {"nte", "endfield", "silverpalace"}:
+            names.append(f"DISCORD_WEBHOOK_{f}_MIRROR")
         for name in names:
             v = _env(self.env, name)
             if v:
@@ -659,6 +668,8 @@ class Settings:
         if feature == "beta":
             s = slug(game_key)
             return f"DISCORD_WEBHOOK_BETA_{s} (or DISCORD_WEBHOOK_BETA / DISCORD_WEBHOOK_NEWS_{s})"
+        if feature == "codes" and game_key in {"nte", "endfield"}:
+            return f"DISCORD_WEBHOOK_CODES_{slug(game_key)} (or DISCORD_WEBHOOK_NEWS_{slug(game_key)})"
         if feature in DEDICATED_FEATURES:
             return f"DISCORD_WEBHOOK_{f}_{slug(game_key)}"
         return f"DISCORD_WEBHOOK_{f}_{slug(game_key)} (or DISCORD_WEBHOOK_{f})"
@@ -858,7 +869,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         test_mode=_bool(env, "TEST_MODE"),
         enable_games={g.strip().lower() for g in _env(env, "ENABLE_GAMES").split(",") if g.strip()},
         aliases=aliases,
-        codes_mark_expired=_bool(env, "CODES_MARK_EXPIRED", True),
         news_enabled=news_enabled,
         news_games=_game_set_env(env, "NEWS_GAMES", aliases),
         news_group_long_strips=_bool(env, "NEWS_GROUP_LONG_STRIPS", False),
@@ -1020,6 +1030,7 @@ class Game:
     # monitored for announcements, it just has no real codes to fetch, so the test bench checks
     # its card with sample data (`test-card --unlaunched`, see __main__.sample_payloads).
     released: bool = True
+    prelaunch_program_identity: bool = False  # experimental unnumbered HNA/ANANTA program tracking
     icon: str = ""
     hoyolab_gid: int | None = None
     c3kay_feed: str = ""
@@ -1050,6 +1061,7 @@ class Game:
     # `Profile Reveal` posts the twitter/X pipeline already delivers as a card, and that pipeline
     # has no reveal ping yet, so the mention does not belong on Feature 3.
     reveal_ping: bool = True
+    reviewed_display_versions: dict[str, str] = field(default_factory=dict)  # display only, never identity
 
     @property
     def redeem_url(self) -> str:
@@ -1068,12 +1080,23 @@ def load_games(path: Path | None = None) -> dict[str, Game]:
         card = CardStyle(**{k: v for k, v in card_raw.items() if k in CardStyle.__dataclass_fields__})
         hl = g.get("hoyolab") or {}
         rd = g.get("reddit") or {}
+        raw_display = g.get("reviewed_display_versions")
+        # Explicit reviewed exact name→number labels only; never infer a future number.
+        # Malformed or excessive config fails closed to the publisher's name.
+        display = {}
+        if key == "endfield" and isinstance(raw_display, dict) and len(raw_display) <= 32:
+            display = {name: number for name, number in raw_display.items()
+                       if isinstance(name, str) and 2 <= len(name) <= 80 and name == name.strip()
+                       and not any(ch in name for ch in "\r\n[]") and isinstance(number, str)
+                       and re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}(?:\.[0-9]{1,3})?", number)}
         games[key] = Game(
             key=key,
             name=g["name"],
             short=g.get("short", key.upper()),
             enabled=bool(g.get("enabled", True)),
             released=bool(g.get("released", True)),
+            prelaunch_program_identity=g.get("prelaunch_program_identity") is True,
+            reviewed_display_versions=display,
             color=int(g.get("color", defaults.get("color", DEFAULT_COLOR))),
             icon=g.get("icon", ""),
             hoyolab_gid=hl.get("gid"),

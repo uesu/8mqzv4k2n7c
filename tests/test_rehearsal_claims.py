@@ -163,6 +163,33 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(s.read("private-feature3-post-v1")["status"], "sent")
 
 
+    def test_nte_dedicated_profile_claims_once_and_preserves_main_guards(self):
+        with store_fixture() as (s, _):
+            env = {"GITHUB_REPOSITORY": "uesu/Game-Express", "GITHUB_REF": "refs/heads/main",
+                   "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_RUN_ATTEMPT": "1",
+                   "GITHUB_RUN_ID": "44", "CLAIMS_TOKEN": "synthetic-fixture-not-a-secret"}
+            actual_run = subprocess.run
+            deliveries = []
+            def run(argv, **kwargs):
+                if argv[0] == sys.executable:
+                    deliveries.append((argv, kwargs))
+                    return subprocess.CompletedProcess(argv, 0)
+                return actual_run(argv, **kwargs)
+            with patch.dict(os.environ, env, clear=True), patch.object(claims, "ClaimStore", return_value=s), \
+                    patch.object(subprocess, "run", side_effect=run), patch("sys.stdout", new_callable=io.StringIO):
+                claims.execute_private(ROOT, "nte-completion-dedicated")
+                os.environ["CLAIMS_TOKEN"] = "synthetic-fixture-not-a-secret"
+                claims.execute_private(ROOT, "nte-completion-dedicated")  # replay is read-only
+            self.assertEqual(len(deliveries), 1)
+            argv, opts = deliveries[0]
+            self.assertEqual(argv, [sys.executable, str(ROOT / "tools/nte_dedicated_completion_delivery.py")])
+            self.assertEqual(opts["env"]["REHEARSAL_CLAIM_PROFILE"], "nte-completion-dedicated")
+            self.assertNotIn("CLAIMS_TOKEN", opts["env"])
+            self.assertFalse(any(k.startswith("GIT_CONFIG_") for k in opts["env"]))
+            self.assertEqual(s.read("private-nte-completion-dedicated-v1")["status"], "sent")
+            self.assertEqual(len(s.audit("private-nte-completion-dedicated-v1")), 2)
+
+
 class ProductionSyncTests(unittest.TestCase):
     def test_shared_hold_blocks_sync_and_push_race_but_successful_monitor_unblocks_it(self):
         for scenario in ("held", "released", "push-race"):
@@ -512,6 +539,24 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotEqual(resolved("old-approved-late"), resolved("new-current-head"))
         self.assertEqual(resolved("current"), resolved("current"))
         self.assertNotIn("pull_request_target", ci[True])
+
+    @unittest.skipUnless((ROOT / ".github/workflows/private_delivery.yml").exists(),
+                         "delivery workflow is development-only")
+    def test_nte_dedicated_profile_preflights_before_permanent_claim(self):
+        workflow = self.load("private_delivery.yml")
+        job = workflow["jobs"]["nte-completion-dedicated"]
+        self.assertIn("github.ref == 'refs/heads/main'", job["if"])
+        self.assertIn("github.run_attempt == 1", job["if"])
+        steps = job["steps"]
+        runs = [step.get("run", "") for step in steps]
+        preview = next(i for i, cmd in enumerate(runs) if "nte_dedicated_completion_delivery.py --preview" in cmd)
+        route = next(i for i, cmd in enumerate(runs) if "nte_dedicated_completion_delivery.py --check-route" in cmd)
+        claim = next(i for i, cmd in enumerate(runs) if "rehearsal_claims.py execute nte-completion-dedicated" in cmd)
+        self.assertLess(preview, claim)
+        self.assertLess(route, claim)
+        self.assertNotIn("secrets.", json.dumps(steps[preview]))
+        self.assertEqual(job["permissions"], {"contents": "write"})
+        self.assertNotIn("continue-on-error", json.dumps(job))
 
     def test_live_writers_reject_code_heads_before_begin_or_post(self):
         monitor = self.load("game_express.yml")

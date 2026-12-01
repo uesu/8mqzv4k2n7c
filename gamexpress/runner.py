@@ -18,7 +18,7 @@ from .config import Game, Ping, Settings, active_games, load_games, load_overrid
 from .discord import WebhookClient, payload_media_urls, unresolved_media_urls, webhook_fingerprint
 from .http import BOT_UA, Fetcher, Probe
 from .models import Item
-from .sources import bannerfeed, countdown, hoyolab, kuro, launcher, newspage
+from .sources import bannerfeed, countdown, hoyolab, kuro, launcher, new_schedule, newspage
 from .sources.codes import CodeSources
 from .sources.reddit import RedditClient
 from .sources.twitter import XClient
@@ -39,8 +39,12 @@ class Ctx:
     code_sources: CodeSources
     overrides: dict
     now: int
+    code_games: list[Game] | None = None  # code-only games do not join other feature pipelines
+    durable_code_games: set[str] = field(default_factory=set)  # includes disabled configured games
     versions: dict = field(default_factory=dict)
     items: dict[str, list[Item]] = field(default_factory=dict)
+    code_social_items: dict[str, list[Item]] = field(default_factory=dict)  # validated X details for guarded full games
+    nte_completion_items: list[Item] = field(default_factory=list)  # separately verified official X details
     reachable: dict[str, bool] = field(default_factory=dict)   # did ANY source answer for this game?
     report: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -84,12 +88,17 @@ async def _gather_game(ctx: Ctx, g: Game, since: int) -> None:
     probe = Probe(ctx.fetcher)              # counts THIS game's answers while games run in parallel
     parts = await asyncio.gather(hoyolab.fetch_items(probe, g, want, since),
                                  kuro.fetch_items(probe, g, want, since),
-                                 ctx.x.items(g, want, since))
-    items: list[Item] = [it for part in parts for it in part]
+                                 ctx.x.items(g, want, since),
+                                 new_schedule.fetch_items(ctx.fetcher, g, want, since, ctx.now))
+    articles = parts[-1]
+    items: list[Item] = [it for part in parts if part is not None for it in part]
     x_reachable = getattr(ctx.x, "reachable", ())
     x_ok = any(a.lower() in x_reachable for a in g.x_accounts)
-    has_primary_api = bool(g.hoyolab_gid or g.kuro_news)
-    primary_ok = (not has_primary_api) or probe.ok > 0
+    new_source = g.key in ("nte", "endfield")
+    has_primary_api = bool(g.hoyolab_gid or g.kuro_news or new_source)
+    primary_ok = (articles is not None if new_source else (not has_primary_api or probe.ok > 0))
+    if new_source and articles is None:
+        ctx.warnings.append(f"{g.short}: official article scan incomplete or unavailable")
     # True failover backup: when primary APIs + X both answered, skip `/user/<official>` requests
     # (`0` extra schedule HTTP requests on healthy runs); fail over automatically in the same run
     # whenever X or a primary official feed could not be reached.
@@ -100,7 +109,7 @@ async def _gather_game(ctx: Ctx, g: Game, since: int) -> None:
         any(f"u/{a.lower()}" in ctx.reddit.reachable for a in g.reddit_official)
         or any(f"r/{s.lower()}" in ctx.reddit.reachable for s in g.subreddits)
     )
-    ctx.reachable[g.key] = probe.ok > 0 or x_ok or reddit_ok
+    ctx.reachable[g.key] = (primary_ok if new_source else probe.ok > 0) or x_ok or reddit_ok
     icons = ctx.state.data.setdefault("icons", {})
     fresh = next((ctx.x.avatars[a.lower()] for a in g.x_accounts if a.lower() in ctx.x.avatars), None)
     if fresh and icons.get(g.key) != fresh:
@@ -154,6 +163,12 @@ async def find_program(ctx, g: Game, ver: str) -> dict | None:
       4. feed mirror its RSS/Atom mirror (Kuro's site is a JS build the scraper cannot read).
 
     -> {'url','title','images','youtube','text','ts','program_ts','source'} or None."""
+    if ((g.key == "endfield" and ver.startswith(("name:", "program:")))
+            or (g.key in ("hna", "ananta") and ver.startswith("program:"))
+            or (g.key == "silverpalace" and ver == schedule.SILVER_LAUNCH_ID)):
+        # Generic lookup matches version-less tweets by wording and could attach
+        # an unrelated announcement to this nonnumeric identity.
+        return None
     now = ctx.now
     source_url = ""
     item: Item | None = None
@@ -265,6 +280,47 @@ async def gather_items(ctx: Ctx) -> None:
     await asyncio.gather(*(_gather_game(ctx, g, since) for g in ctx.games))
 
 
+async def gather_code_only_social(ctx: Ctx) -> None:
+    """Validate official code tweets for guarded games, without replacing schedule items."""
+    from .sources.codes import extract_exact_social_codes
+
+    async def gather(game):
+        if (not codeposter.guarded_codes(game)
+                or (not game.codes.get("codes_only") and not game.codes.get("ready", True))
+                or "x" not in game.codes.get("sources", [])):
+            return
+        since = ctx.now - ctx.settings.lookback_hours * 3600
+        items = await ctx.x.official_code_items(game, lambda text: bool(extract_exact_social_codes(text)), since)
+        # Unknown timestamps or retweets must not be promoted to official evidence.
+        checked = [it for it in items if it.source == "x" and it.official
+                   and since <= it.published_ts <= ctx.now + 3600]
+        if game.codes.get("codes_only"):
+            ctx.items[game.key] = checked
+        else:
+            ctx.code_social_items[game.key] = checked
+
+    await asyncio.gather(*(gather(game) for game in ctx.code_games or []))
+
+
+async def gather_nte_completion(ctx: Ctx) -> None:
+    """Use verified detail identity, never the ordinary timeline's inferred author."""
+    game = next((g for g in ctx.games if g.key == "nte"), None)
+    if not game or "nte" not in ctx.settings.maintenance_games:
+        return
+    record = ctx.state.data.get("maintenance", {}).get("nte", {})
+    events = record.get("nte_events", {}) if isinstance(record, dict) else {}
+    if not isinstance(events, dict) or not any(
+            isinstance(e, dict) and e.get("status") == "posted" and type(e.get("start_ts")) is int
+            and e["start_ts"] <= ctx.now <= e["start_ts"] + maintenance.LIVE_WINDOW_S
+            for e in events.values()):
+        return
+    # Broader than the completion parser so dated denials/corrections can hold
+    # a completion in the same batch. No such items join the schedule pipeline.
+    ctx.nte_completion_items = await ctx.x.official_code_items(
+        game, lambda text: bool(re.search(r"\bmaintenance\b", text, re.I)),
+        ctx.now - ctx.settings.lookback_hours * 3600)
+
+
 async def failover_check(ctx: Ctx) -> None:
     s = ctx.settings
     if not s.peer_state_url:
@@ -280,9 +336,11 @@ async def failover_check(ctx: Ctx) -> None:
             include_news="news" in s.features,
             include_maintenance="maintenance" in s.features,
             include_beta="beta" in s.features,
+            durable_code_games=ctx.durable_code_games | {g.key for g in (ctx.code_games or ctx.games)
+                                                        if codeposter.guarded_codes(g)},
         )
         if n:
-            ctx.report.append(f"🔄 imported {n} posted key(s) from the peer instance")
+            ctx.report.append(f"🔄 imported or reconciled {n} state key(s) from the peer instance")
     if s.instance_role != "standby":
         return
     if not isinstance(peer, dict):
@@ -326,9 +384,26 @@ def reddit_targets(games: list[Game]) -> dict[str, set[str]]:
     for g in games:
         for spec in (g.codes or {}).get("sources") or []:
             kind, _, arg = str(spec).partition(":")
-            if kind.strip().lower() == "reddit" and arg.strip():
+            if kind.strip().lower() in {"reddit", "reddit-case"} and arg.strip():
                 subs.add(arg.strip())
     return {"sub": subs, "user": users}
+
+
+def active_code_games(games: list[Game], games_all: dict[str, Game], settings: Settings) -> list[Game]:
+    """Add codes-only games without enabling schedule, maintenance or ordinary news.
+
+    A missing dedicated destination parks the game before fetching or seeding; the
+    normal codes feature is on by default, but route creation is an explicit opt-in.
+    """
+    out = list(games)
+    for game in games_all.values():
+        if not game.codes.get("codes_only") or not game.codes.get("enabled") or not game.codes.get("ready", True):
+            continue
+        if settings.games_filter and game.key not in settings.games_filter:
+            continue
+        if settings.webhook("codes", game.key):
+            out.append(game)
+    return out
 
 
 async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
@@ -347,14 +422,17 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
     try:
         started = time.monotonic()
         fetcher = Fetcher(session, timeout=settings.http_timeout)
-        games = active_games(games_all, settings)
+        games = [g for g in active_games(games_all, settings) if not g.codes.get("codes_only")]
+        code_games = active_code_games(games, games_all, settings)
         # The relay's quiet mode may only trust a target it has demonstrably listed inside this
         # engine's own scope (`INTAKE_QUIET_TARGETS`; unused when off).
-        reddit = RedditClient(fetcher, settings, targets=reddit_targets(games))
+        reddit = RedditClient(fetcher, settings, targets=reddit_targets(code_games))
+        durable_code_games = {g.key for g in games_all.values() if codeposter.guarded_codes(g)}
         ctx = Ctx(settings=settings, games=games, state=state, fetcher=fetcher,
                   webhook=WebhookClient(session, dry_run=settings.dry_run), x=XClient(fetcher, settings),
-                  code_sources=CodeSources(fetcher, reddit=reddit), overrides=overrides,
-                  now=int(time.time()), reddit=reddit, candidate_deadline=started + 600)
+                  code_sources=CodeSources(fetcher, reddit=reddit, lookback_hours=settings.lookback_hours), overrides=overrides,
+                  now=int(time.time()), reddit=reddit, candidate_deadline=started + 600, code_games=code_games,
+                  durable_code_games=durable_code_games)
         ctx.webhook.strict_posts = shared_live
         ephemeral = settings.dry_run or settings.test_mode
         features: set[str] = set()
@@ -375,9 +453,11 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                                             f"re-reads the last {settings.lookback_hours}h, so nothing is missed")
                 if "schedule" in features:
                     await _safe_step(ctx, "schedule", schedule.run(ctx))
-                if "codes" in features:
-                    await _safe_step(ctx, "codes", codeposter.run(ctx))
+            if "codes" in features and ctx.code_games:
+                await _safe_step(ctx, "codes social", gather_code_only_social(ctx))
+                await _safe_step(ctx, "codes", codeposter.run(ctx))
             if "maintenance" in features:
+                await _safe_step(ctx, "NTE completion intake", gather_nte_completion(ctx))
                 await _safe_step(ctx, "maintenance", maintenance.run(ctx))
             elif ctx.active and not settings.maintenance_enabled:
                 maint_map = state.data.get("maintenance")
@@ -422,7 +502,8 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                 ctx.errors.append("Shared monitor run held: inspect warnings and delivery evidence before resuming")
             if ctx.active and features and not ctx.errors and not ephemeral:
                 state.heartbeat(settings.instance_name, settings.heartbeat_min, ctx.now)
-            state.prune(ctx.now)
+            # Preserve guarded code identities even while a game or its code feature is disabled.
+            state.prune(ctx.now, durable_code_games=durable_code_games)
             state.prune_beta()
             if not ephemeral:
                 if state.save():

@@ -61,7 +61,7 @@ class _Fetcher:
     async def get_text(self, url, *, source, headers=None, params=None, retries=2, timeout=None):
         return None
 
-    async def get_json(self, url, *, source, headers=None, params=None, retries=2, timeout=None):
+    async def get_json(self, url, *, source, headers=None, params=None, retries=2, timeout=None, allow_redirects=True):
         if url == GI_MAINT_URL:
             self.calls.append((source, dict(headers or {})))
             return self.maint() if callable(self.maint) else self.maint
@@ -484,6 +484,1719 @@ def test_repost_target_accepts_the_live_kind():
     assert maintenance._repost_matches("genshin:7.2:live", "genshin", "7.2", "live")
     assert not maintenance._repost_matches("genshin:7.2:preload", "genshin", "7.2", "live")
     assert maintenance.MILESTONE_KINDS == ("preload", "maintenance", "live")
+
+
+def test_feature4_video_preflight_rejects_images_and_nonvideo_assets():
+    from gamexpress.http import Fetcher
+
+    async def run():
+        fetcher = Fetcher(session=None)
+        root = "https://fastcdn.hoyoverse.com/test/"
+        contents = {
+            root + "good.mp4?token=keep": (b"\x00\x00\x00\x18ftypisom" + b"0" * 16, "video/mp4"),
+            root + "good.webm": (b"\x1aE\xdf\xa3" + b"0" * 16, "application/octet-stream"),
+            root + "image.mp4": (b"\x89PNG\r\n\x1a\n" + b"0" * 16, "image/png"),
+            root + "avif.mp4": (b"\x00\x00\x00\x18ftypavif" + b"0" * 16, "application/octet-stream"),
+            root + "wrong-extension.webm": (b"\x00\x00\x00\x18ftypisom" + b"0" * 16, "video/mp4"),
+            root + "wrong-mime.mp4": (b"\x00\x00\x00\x18ftypisom" + b"0" * 16, "video/webm"),
+            root + "missing.mp4": None,
+        }
+        reads = []
+        async def prefix(url, **kwargs):
+            reads.append(url)
+            return contents.get(url)
+        fetcher._news_media_prefix = prefix
+        cache = {}
+        assert await maintenance._verify_launch_video(fetcher, root + "good.mp4?token=keep", 1, cache=cache)
+        assert await maintenance._verify_launch_video(fetcher, root + "good.mp4?token=keep", 1, cache=cache)
+        assert reads.count(root + "good.mp4?token=keep") == 1
+        assert await maintenance._verify_launch_video(fetcher, root + "good.webm", 1, cache=cache)
+        for name in ("image.mp4", "avif.mp4", "wrong-extension.webm", "wrong-mime.mp4", "missing.mp4", "poster.jpg"):
+            assert not await maintenance._verify_launch_video(fetcher, root + name, 1, cache=cache), name
+        assert root + "poster.jpg" not in reads
+        assert not await maintenance._verify_launch_video(fetcher, "https://youtube.com/watch?v=example", 1, cache=cache)
+    asyncio.run(run())
+
+
+def test_feature4_posted_video_that_becomes_an_image_falls_back_without_reposting():
+    from gamexpress.http import Fetcher
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = _gi_ctx(Path(tmp) / "state.json", now=GI_PRE - 60)
+        video = GI_VIDEO
+        art = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/launch_7_2.webp"
+        bodies = {video: (b"\x00\x00\x00\x18ftypisom" + b"0" * 16, "video/mp4"),
+                  art: (b"RIFF" + b"0" * 4 + b"WEBP" + b"0" * 16, "image/webp")}
+        ctx.fetcher = Fetcher(session=None)
+        async def prefix(url, **kwargs):
+            return bodies.get(url)
+        ctx.fetcher._news_media_prefix = prefix
+        binfo = {"gopR6Cufr3": [{"id": "launch-72", "video": video, "background": art,
+                                 "links": ["https://hoyo.link/v7.2"]}]}
+        _run(ctx, binfo)
+        assert not ctx.webhook.sent
+        ctx.now = GI_PRE + 60
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "preload-72")])
+        _run(ctx, binfo)
+        entry = _vstate(ctx)["preload"]
+        assert entry["media_tier"] == 1 and entry["media_url"] == video
+        bodies[video] = (b"\x89PNG\r\n\x1a\n" + b"0" * 16, "image/png")
+        ctx.now += 60
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+        _run(ctx, binfo)
+        assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        assert ctx.webhook.edits[0][0] == "preload-72"
+        assert _gallery_urls(ctx.webhook.edits[0][1]) == [art]
+        assert entry["media_tier"] == 2 and entry["media_url"] == art
+
+
+def test_feature4_video_version_isolation_across_synthetic_successive_releases():
+    from dataclasses import replace
+
+    from gamexpress.http import Fetcher
+
+    async def run():
+        # Simulated sequence, not a claim about any publisher's release history.
+        for key in ("genshin", "starrail", "zzz", "wuwa", "hna", "ananta", "nte", "endfield"):
+            game = GAMES[key]
+            if key == "hna":
+                game = replace(game, launcher={"type": "hoyoplay", "game_id": "synthetic"})
+            versions = ("name:First", "name:Second", "name:Latest") if key == "endfield" else ("1.0", "1.1", "1.2")
+            state = {}
+            fetcher = Fetcher(session=None)
+            base = "https://fastcdn.hoyoverse.com/test/"
+            async def prefix(url, **kwargs):
+                if url.endswith(".jpg"):
+                    return (b"\xff\xd8\xff" + b"0" * 16, "image/jpeg")
+                if url.endswith(".mp4"):
+                    return (b"\x00\x00\x00\x18ftypisom" + b"0" * 16, "video/mp4")
+                return None
+            fetcher._news_media_prefix = prefix
+            ctx = type("Context", (), {"fetcher": fetcher, "now": 1800000000, "versions": {}})()
+            for n, version in enumerate(versions):
+                start = 1800000000 + n * 42 * 86400
+                ctx.now = start
+                ctx.versions[key] = {"pre": version}
+                old = base + f"clip-{n - 1}.mp4"
+                video = base + f"clip-{n}.mp4"
+                art = base + f"art-{n}.jpg"
+                plan = {"preinstall_ts": start, "maint_start_ts": start + 86400,
+                        "schedule_images": [art], "override": {}}
+                vstate = state.setdefault(version, {})
+                binfo = {}
+                kmedia = None
+                if game.launcher.get("type") == "hoyoplay":
+                    gid = game.launcher["game_id"]
+                    # Wrong version has an explicit link, even if listed first.
+                    binfo[gid] = [{"id": "old", "video": old, "links": [f"https://hoyo.link/v{versions[max(0, n - 1)]}"]},
+                                  {"id": f"current-{n}", "video": video, "links": [f"https://hoyo.link/v{version}"]}]
+                    if n == 0:
+                        binfo[gid] = binfo[gid][1:]
+                elif game.launcher.get("type") == "kuro":
+                    ctx.versions[key]["pre_media"] = {"version": version, "video": video}
+                else:
+                    # No verified automatic launcher source: only an explicit reviewed override.
+                    plan["override"]["launch_video"] = video
+                tier, selected = await maintenance.resolve_launch_media(ctx, game, version, plan, vstate,
+                                    basic_info=binfo, program_pins={}, kuro_media=kmedia, versions_state=state)
+                assert (tier, selected) == (1, video), (key, version, tier, selected)
+                assert vstate["launch_media"]["version"] == version
+                for kind in ("preload", "maintenance", "live"):
+                    card = maintenance_payload(game, version, kind, start_ts=start, media_url=selected)
+                    assert not validate_payload(card) and _gallery_urls(card) == [video]
+                assert all((state[v].get("launch_media") or {}).get("video") == base + f"clip-{j}.mp4"
+                           for j, v in enumerate(versions[:n + 1]))
+    asyncio.run(run())
+
+
+GRYPHLINE_BASE = "https://gl-utils-public.hg-cdn.com/hg-utils/prod/example/"
+
+
+def test_archived_launcher_shapes_and_no_inferred_version():
+    response = {"data_version": "", "main_bg_image": {
+        "url": GRYPHLINE_BASE + "image.webp", "md5": "image-only-hash", "video_url": GRYPHLINE_BASE + "clip.mp4?key=opaque"}}
+    assert launcher_mod.parse_gryphline_main_background(response) == {"image": GRYPHLINE_BASE + "image.webp", "video": GRYPHLINE_BASE + "clip.mp4?key=opaque"}
+    response["main_bg_image"]["video_url"] = ""
+    assert launcher_mod.parse_gryphline_main_background(response) == {"image": GRYPHLINE_BASE + "image.webp", "video": ""}
+
+
+def test_rejects_malformed_and_untrusted_media_instead_of_silently_accepting_partial():
+    for value in (None, {}, {"main_bg_image": []}, {"main_bg_image": {"url": "", "video_url": None}}):
+        assert launcher_mod.parse_gryphline_main_background(value) is None
+    for url in ("http://gl-utils-public.hg-cdn.com/clip.mp4",
+                "https://gl-utils-public.hg-cdn.com.evil.invalid/clip.mp4",
+                "https://user@gl-utils-public.hg-cdn.com/clip.mp4",
+                "https://gl-utils-public.hg-cdn.com:444/clip.mp4",
+                GRYPHLINE_BASE + "clip.mp4#fragment", GRYPHLINE_BASE + "image.webp", GRYPHLINE_BASE + "clip.mp4\n",
+                "https://gl-utils-public.hg-cdn.com\\@evil.invalid/clip.mp4"):
+        assert launcher_mod.parse_gryphline_main_background({"main_bg_image": {"url": GRYPHLINE_BASE + "image.webp", "video_url": url}}) is None
+    assert launcher_mod.parse_gryphline_main_background({"main_bg_image": {"url": GRYPHLINE_BASE + "clip.mp4", "video_url": ""}}) is None
+
+
+def test_user_identified_zzz_launch_and_later_phase_assets_are_not_interchanged():
+    """Historical URLs are user-labelled observations; clocks here are synthetic test anchors."""
+    from datetime import datetime, timezone
+
+    def utc(s):
+        return int(datetime.fromisoformat(s).replace(tzinfo=timezone.utc).timestamp())
+
+    prefix = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/"
+    fixtures = (
+        ("3.1", "2026-07-29T00:00:00",
+         prefix + "07/27/ac4360ca5c3247dd5630ecb5a261d9ca_2272221460347633592.webm",
+         prefix + "07/27/b6a0494d0222066c1b962eccf92d7412_8501420629551084544.webp",
+         prefix + "08/17/f1ca2e4158a18b4a770bb956a07f8ea8_823680119809509683.webm",
+         prefix + "08/17/467d79a09078b7e5a96a46c092f3d972_6212424333152206963.webp"),
+        ("3.2", "2026-09-09T00:00:00",
+         prefix + "09/07/4cce94f51e9c284d57aca5b1e8eb4402_2004184150440516738.webm",
+         prefix + "09/07/282df38cbd3d35b01b273d7d153d9400_6449815538685864374.webp",
+         prefix + "09/28/b0a00690fb2c2a6b8d475a281bfd676d_1399158587140561816.webm",
+         prefix + "09/28/24c9eb12f1bc0e6a6a2432f7ca87645d_5625297695429328414.webp"),
+        ("3.3", "2026-10-21T00:00:00",
+         prefix + "10/19/d9666bfb6df441d244dc24dfdfac5a58_8954332136235293402.webm",
+         prefix + "10/19/7fed3cc9957dc9d9ee124489ca986432_2474341198014569023.webp",
+         prefix + "11/09/e4949966c2e5037c4faf887cb29abb15_626007086342027565.webm",
+         prefix + "11/09/ec930c54619b8284230739491e6fdc0a_8103163892211065846.webp"),
+    )
+
+    async def run():
+        for version, date, first_video, first_image, later_video, later_image in fixtures:
+            start = utc(date)
+            game = GAMES["zzz"]
+            gid = game.launcher["game_id"]
+            # The deliberately version-tagged links test selection, not a claim the real feed
+            # included such a link, or that both videos existed in it at the same time.
+            entries = [{"id": "later", "video": later_video, "background": later_image,
+                        "links": [f"https://hoyo.link/v{version}"]},
+                       {"id": "first", "video": first_video, "background": first_image,
+                        "links": [f"https://hoyo.link/v{version}"]}]
+            plan = {"preinstall_ts": start - 86400, "maint_start_ts": start, "override": {}}
+            state = {}
+            ctx = type("Context", (), {"fetcher": _Fetcher(available={first_video, first_image, later_video, later_image}),
+                                        "now": start, "versions": {"zzz": {"pre": version}}})()
+            tier, url = await maintenance.resolve_launch_media(ctx, game, version, plan, state,
+                basic_info={gid: entries}, program_pins={}, versions_state={version: state})
+            assert (tier, url) == (1, first_video)
+            assert state["launch_media"]["artwork"] == first_image
+            for kind in ("preload", "maintenance"):
+                assert _gallery_urls(maintenance_payload(game, version, kind, start_ts=start, media_url=url)) == [first_video]
+            # Unavailable video falls back to this version's first KV, not the later KV.
+            ctx.fetcher = _Fetcher(available={first_image, later_image})
+            state = {}
+            tier, url = await maintenance.resolve_launch_media(ctx, game, version, plan, state,
+                basic_info={gid: entries}, program_pins={}, versions_state={version: state})
+            assert (tier, url) == (2, first_image)
+            # A mid-patch image or video alone must not silently replace the launch asset.
+            ctx.fetcher = _Fetcher(available={later_video, later_image})
+            state = {}
+            tier, url = await maintenance.resolve_launch_media(ctx, game, version, plan, state,
+                basic_info={gid: entries[:1]}, program_pins={}, versions_state={version: state})
+            assert (tier, url) == (5, None)
+
+    asyncio.run(run())
+
+
+def test_user_identified_endfield_clip_works_as_reviewed_override_not_automatic_binding():
+    from gamexpress.http import Fetcher
+
+    video = ("https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/"
+             "YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4")
+
+    async def run():
+        fetcher = Fetcher(session=None)
+        async def prefix(url, **kwargs):
+            assert url == video
+            return b"\x00\x00\x00\x18ftypisom" + bytes(20), "video/mp4"
+        fetcher._news_media_prefix = prefix
+        ctx = type("Context", (), {"fetcher": fetcher, "now": GI_PRE, "versions": {"endfield": {}}})()
+        game = GAMES["endfield"]
+        plan = {"override": {"launch_video": video}}
+        state = {}
+        tier, url = await maintenance.resolve_launch_media(ctx, game, "name:Example", plan, state,
+            basic_info={}, program_pins={}, versions_state={"name:Example": state})
+        assert (tier, url) == (1, video) and state["launch_media"]["version"] == "name:Example"
+        # Identifying the clip visually does not make an unversioned parsed response selectable.
+        empty_tier, empty_url = await maintenance.resolve_launch_media(ctx, game, "name:Other", {"override": {}}, {},
+            basic_info={}, program_pins={}, versions_state={})
+        assert (empty_tier, empty_url) == (5, None)
+    asyncio.run(run())
+
+
+PHASE2_VIDEO = "https://fastcdn.hoyoverse.com/static-resource-v2/fixture/phase2.webm"
+
+
+def _phase2_ctx(path, now, observed_at, *, first=True):
+    ctx = make_ctx(path, now=now, MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES="zzz",
+                   DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK, PING_MAINTENANCE_ZZZ=PING)
+    ctx.games = [GAMES["zzz"]]
+    ctx.state.schedule_records("zzz")["7.2"] = {
+        "status": "posted", "data": {"version": "7.2", "preinstall_ts": GI_PRE,
+                                       "maint_start_ts": GI_START, "maint_end_ts": GI_END},
+        "prov": {"preinstall_ts": [50, 1], "maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
+    ctx.versions["zzz"] = {"live": "7.1", "pre": "7.2", "live_tag": "7.1.0"}
+    ctx.items["zzz"] = []
+    data = {"reviewed": True, "video": PHASE2_VIDEO, "observed_at": observed_at}
+    override = {"phase2_media": data}
+    if first:
+        override["launch_video"] = GI_VIDEO
+    ctx.overrides = {"zzz": {"7.2": override}}
+    ctx.fetcher = _Fetcher(available={GI_VIDEO, PHASE2_VIDEO})
+    return ctx
+
+
+def test_reviewed_phase2_in_initial_card_survives_edits_and_replay():
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        seed = _phase2_ctx(path, GI_PRE - 3600, GI_PRE - 100)
+        _run(seed)
+        seed.state.save()
+        ctx = _phase2_ctx(path, GI_PRE + 60, GI_PRE - 100)
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "pre-msg")])
+        _run(ctx)
+        assert not ctx.errors and len(ctx.webhook.sends) == 1
+        assert _gallery_urls(ctx.webhook.sends[0]) == [GI_VIDEO, PHASE2_VIDEO]
+        assert _vstate(ctx, "zzz", "7.2")["phase2"]["status"] == "included"
+        assert _vstate(ctx, "zzz", "7.2")["preload"]["additional_media_url"] == PHASE2_VIDEO
+        ctx.state.save()
+        replay = _phase2_ctx(path, GI_PRE + 120, GI_PRE - 100)
+        replay.webhook = ScriptedWebhook([])
+        _run(replay)
+        assert not replay.webhook.sends and not replay.webhook.edits
+        # A future maintenance card carries both too, without a separate phase-two post.
+        maint = _phase2_ctx(path, GI_START + 60, GI_PRE - 100)
+        maint.versions["zzz"] = {"live": "7.2", "pre": None, "live_tag": "7.2.0"}
+        maint.webhook = ScriptedWebhook([], [SendResult(True, 200, "maint-msg")])
+        _run(maint)
+        assert len(maint.webhook.sends) == 1
+        assert _gallery_urls(maint.webhook.sends[0]) == [GI_VIDEO, PHASE2_VIDEO]
+        maint.webhook = ScriptedWebhook([SendResult(True, 200)])
+        asyncio.run(maintenance._correct_maintenance_end(maint, GAMES["zzz"], "7.2", {},
+                    _vstate(maint, "zzz", "7.2"), HOOK, maint.settings.ping("maintenance", "zzz"), GI_START + 1800,
+                    ephemeral=True))
+        assert len(maint.webhook.edits) == 1
+        assert _gallery_urls(maint.webhook.edits[0][1]) == [GI_VIDEO, PHASE2_VIDEO]
+
+
+def test_reviewed_phase2_later_is_silent_idempotent_and_ambiguous_is_held():
+    for result in (SendResult(True, 200, "phase-msg"), SendResult(False, 0, ambiguous=True)):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            observed = GI_PRE + 8 * 3600
+            seed = _phase2_ctx(path, GI_PRE - 3600, observed)
+            _run(seed)
+            seed.state.save()
+            first = _phase2_ctx(path, GI_PRE + 60, observed)
+            first.webhook = ScriptedWebhook([], [SendResult(True, 200, "pre-msg")])
+            _run(first)
+            assert _gallery_urls(first.webhook.sends[0]) == [GI_VIDEO]
+            first.state.save()
+            later = _phase2_ctx(path, observed + 60, observed)
+            later.webhook = ScriptedWebhook([], [result])
+            _run(later)
+            assert not later.errors and len(later.webhook.sends) == 1
+            payload = later.webhook.sends[0]
+            assert "Phase 2 Dynamic Background" in _flat(payload)
+            assert payload["allowed_mentions"] == {"parse": []}
+            assert _gallery_urls(payload) == [PHASE2_VIDEO] and not validate_payload(payload)
+            assert later.webhook.stop_flags == [True]
+            assert _vstate(later, "zzz", "7.2")["phase2"]["status"] == ("posted" if result.ok else "ambiguous")
+            later.state.save()
+            replay = _phase2_ctx(path, observed + 120, observed)
+            replay.webhook = ScriptedWebhook([])
+            _run(replay)
+            assert not replay.webhook.sends
+
+
+def test_phase2_in_ambiguous_initial_send_is_held_on_replay():
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        observed = GI_PRE - 100
+        seed = _phase2_ctx(path, GI_PRE - 3600, observed)
+        _run(seed)
+        seed.state.save()
+        first = _phase2_ctx(path, GI_PRE + 60, observed)
+        first.webhook = ScriptedWebhook([], [SendResult(False, 0, ambiguous=True)])
+        _run(first)
+        assert _gallery_urls(first.webhook.sends[0]) == [GI_VIDEO, PHASE2_VIDEO]
+        assert _vstate(first, "zzz", "7.2")["preload"]["status"] == "ambiguous"
+        assert _vstate(first, "zzz", "7.2")["phase2"]["status"] == "ambiguous"
+        first.state.save()
+        retry = _phase2_ctx(path, GI_PRE + 120, observed)
+        retry.webhook = ScriptedWebhook([])
+        _run(retry)
+        assert not retry.webhook.sends
+
+
+def test_phase2_temporarily_unavailable_during_preload_posts_separately_once_verified():
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        observed = GI_PRE - 100
+        seed = _phase2_ctx(path, GI_PRE - 3600, observed)
+        _run(seed)
+        seed.state.save()
+        first = _phase2_ctx(path, GI_PRE + 60, observed)
+        first.fetcher = _Fetcher(available={GI_VIDEO})
+        first.webhook = ScriptedWebhook([], [SendResult(True, 200, "pre-msg")])
+        _run(first)
+        assert _gallery_urls(first.webhook.sends[0]) == [GI_VIDEO] and "phase2" not in _vstate(first, "zzz", "7.2")
+        first.state.save()
+        retry = _phase2_ctx(path, GI_PRE + 120, observed)
+        retry.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-msg")])
+        _run(retry)
+        assert len(retry.webhook.sends) == 1 and _gallery_urls(retry.webhook.sends[0]) == [PHASE2_VIDEO]
+        assert retry.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+
+
+def test_phase2_http_5xx_stops_and_persists_hold():
+    from gamexpress.discord import WebhookClient
+
+    class Response:
+        status = 502
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *exc):
+            return False
+        async def text(self):
+            return "gateway failure"
+
+    class Session:
+        def __init__(self):
+            self.calls = 0
+        def request(self, method, url, **kwargs):
+            self.calls += 1
+            assert method == "POST" and "wait=true" in url
+            return Response()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        observed = GI_PRE + 8 * 3600
+        seed = _phase2_ctx(path, GI_PRE - 3600, observed)
+        _run(seed)
+        seed.state.save()
+        first = _phase2_ctx(path, GI_PRE + 60, observed)
+        first.webhook = ScriptedWebhook([], [SendResult(True, 200, "pre-msg")])
+        _run(first)
+        first.state.save()
+        ctx = _phase2_ctx(path, observed + 60, observed)
+        session = Session()
+        ctx.webhook = WebhookClient(session, dry_run=False)
+        _run(ctx)
+        assert session.calls == 1 and _vstate(ctx, "zzz", "7.2")["phase2"]["status"] == "ambiguous"
+        ctx.state.save()
+        retry = _phase2_ctx(path, observed + 120, observed)
+        retry.webhook = WebhookClient(session, dry_run=False)
+        _run(retry)
+        assert session.calls == 1 and _vstate(retry, "zzz", "7.2")["phase2"]["status"] == "ambiguous"
+
+
+def test_later_phase2_never_duplicates_either_milestone_media():
+    async def run():
+        with tempfile.TemporaryDirectory() as tmp:
+            for key in ("zzz", "genshin", "starrail", "wuwa", "nte", "endfield"):
+                ctx = _gi_ctx(Path(tmp) / f"{key}.json", now=GI_PRE + 60)
+                ctx.fetcher = _Fetcher(available={PHASE2_VIDEO})
+                ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-msg")])
+                plan = {"override": {"phase2_media": {"reviewed": True, "video": PHASE2_VIDEO,
+                                                     "observed_at": GI_PRE}}}
+                for status in ("posted", "ambiguous"):
+                    for field in ("media_url", "additional_media_url"):
+                        record = {"preload": {"status": "posted", "posted_at": GI_PRE - 1,
+                                              "media_url": GI_VIDEO},
+                                  "maintenance": {"status": status, field: PHASE2_VIDEO}}
+                        await maintenance._send_reviewed_phase2(ctx, GAMES[key], "1.0", plan, record, HOOK,
+                            seeded_at=GI_PRE - 100, ephemeral=True, verified_cache={})
+                        assert not ctx.webhook.sends and "phase2" not in record
+                # An unrelated earlier image must not prevent the distinct later clip.
+                record = {"preload": {"status": "posted", "posted_at": GI_PRE - 1, "media_url": GI_VIDEO},
+                          "maintenance": {"status": "posted", "media_url": GI_VIDEO}}
+                await maintenance._send_reviewed_phase2(ctx, GAMES[key], "1.0", plan, record, HOOK,
+                    seeded_at=GI_PRE - 100, ephemeral=True, verified_cache={})
+                assert len(ctx.webhook.sends) == 1 and _gallery_urls(ctx.webhook.sends[0]) == [PHASE2_VIDEO]
+                assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+                assert record["phase2"]["status"] == "posted"
+    asyncio.run(run())
+
+
+def test_phase2_fail_retry_and_peer_merge_are_safe_across_games():
+    from gamexpress.state import State
+
+    async def run():
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for key in ("zzz", "genshin", "starrail", "wuwa", "nte", "endfield", "silverpalace", "hna", "ananta"):
+                ctx = _gi_ctx(root / f"{key}.json", now=GI_PRE + 60)
+                ctx.fetcher = _Fetcher(available={PHASE2_VIDEO})
+                ctx.webhook = ScriptedWebhook([], [SendResult(False, 400), SendResult(True, 200, f"{key}-id")])
+                plan = {"override": {"phase2_media": {"reviewed": True, "video": PHASE2_VIDEO, "observed_at": GI_PRE}}}
+                record = {"preload": {"status": "posted", "posted_at": GI_PRE - 1, "media_url": GI_VIDEO}}
+                await maintenance._send_reviewed_phase2(ctx, GAMES[key], "1.0", plan, record, HOOK,
+                    seeded_at=GI_PRE - 100, ephemeral=True, verified_cache={})
+                assert "phase2" not in record and len(ctx.webhook.sends) == 1
+                await maintenance._send_reviewed_phase2(ctx, GAMES[key], "1.0", plan, record, HOOK,
+                    seeded_at=GI_PRE - 100, ephemeral=True, verified_cache={})
+                assert record["phase2"]["status"] == "posted" and len(ctx.webhook.sends) == 2
+                assert all(p["allowed_mentions"] == {"parse": []} for p in ctx.webhook.sends)
+                peer = {"maintenance": {key: {"route": "route-a", "versions": {"1.0": record}}}}
+                standby = State.load(root / f"standby-{key}.json")
+                standby.maintenance_record(key)["route"] = "route-a"
+                assert standby.merge_peer(peer, include_maintenance=True) >= 1
+                merged = standby.maintenance_record(key)["versions"]["1.0"]
+                assert merged["phase2"] == record["phase2"]
+                await maintenance._send_reviewed_phase2(ctx, GAMES[key], "1.0", plan, merged, HOOK,
+                    seeded_at=GI_PRE - 100, ephemeral=True, verified_cache={})
+                assert len(ctx.webhook.sends) == 2
+                other = State.load(root / f"other-{key}.json")
+                other.maintenance_record(key)["route"] = "different"
+                other.merge_peer(peer, include_maintenance=True)
+                assert "1.0" not in other.maintenance_record(key)["versions"]
+
+    asyncio.run(run())
+
+
+def test_reviewed_phase2_guards_prevent_unreviewed_and_stale_sends():
+    for data in ({"video": PHASE2_VIDEO, "observed_at": GI_PRE},
+                 {"reviewed": True, "video": "https://peebify.net/test.mp4", "observed_at": GI_PRE},
+                 {"reviewed": True, "video": "https://user@fastcdn.hoyoverse.com/test.webm", "observed_at": GI_PRE},
+                 {"reviewed": True, "video": PHASE2_VIDEO, "observed_at": GI_PRE + 1},
+                 {"reviewed": True, "video": "http://fastcdn.hoyoverse.com/test.webm", "observed_at": GI_PRE},
+                 {"reviewed": True, "video": PHASE2_VIDEO, "observed_at": True},
+                 {"reviewed": True, "video": PHASE2_VIDEO, "observed_at": -1},
+                 {"reviewed": True, "video": "https://fastcdn.hoyoverse.com/" + "a" * 1100 + ".webm", "observed_at": GI_PRE}):
+        assert maintenance._reviewed_phase2({"override": {"phase2_media": data}}, GI_PRE) is None
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        # A new installation at a historical point must not backfill phase two.
+        ctx = _phase2_ctx(path, GI_START + 86400, GI_PRE)
+        ctx.webhook = ScriptedWebhook([])
+        _run(ctx)
+        assert not ctx.webhook.sends
+        ctx.state.save()
+        replay = _phase2_ctx(path, GI_START + 86460, GI_PRE)
+        replay.webhook = ScriptedWebhook([])
+        _run(replay)
+        assert not replay.webhook.sends
+
+
+def test_maintenance_card_supports_two_distinct_separate_galleries():
+    phase2 = "https://fastcdn.hoyoverse.com/static-resource-v2/fixture-phase2.webm"
+    for kind in ("preload", "maintenance", "live"):
+        card = maintenance_payload(GAMES["genshin"], "7.2", kind, start_ts=GI_PRE,
+                                   media_url=GI_VIDEO, additional_media_url=phase2)
+        galleries = [c for c in card["components"][0]["components"] if c["type"] == 12]
+        assert not validate_payload(card)
+        assert len(galleries) == 2 and all(len(g["items"]) == 1 for g in galleries)
+        assert _gallery_urls(card) == [GI_VIDEO, phase2]
+    for primary, secondary, expected in (
+        (GI_VIDEO, GI_VIDEO, [GI_VIDEO]),
+        (GI_VIDEO, "javascript:alert(1)", [GI_VIDEO]),
+        (None, phase2, []),
+        ("javascript:alert(1)", phase2, []),
+    ):
+        card = maintenance_payload(GAMES["genshin"], "7.2", "preload", start_ts=GI_PRE,
+                                   media_url=primary, additional_media_url=secondary)
+        assert not validate_payload(card) and _gallery_urls(card) == expected
+
+
+def test_kuro_dated_background_ambiguous_or_mixed_dates_never_bind_or_lock():
+    day = 1794312000  # synthetic launch plan around 2026-11-10 12:00 UTC
+    video = "https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50019/G153/steam/assets/background/20261110/a.mp4"
+    art = "https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50019/G153/steam/assets/background/20261110/a.webp"
+    bg = {"video": video, "artwork": art, "video_meta": {"asset_date": "2026-11-10"},
+          "artwork_meta": {"asset_date": "2026-11-10"}}
+    plan = {"preinstall_ts": day, "maint_start_ts": day + 86400, "schedule_images": [], "override": {}}
+    info = {"live": "3.7", "pre": "3.8"}
+    record = {"kuro_background": {"locator": "existing", "owner": "3.7"}}
+    import copy
+    initial = copy.deepcopy(record)
+    unique, changed = maintenance._attribute_kuro_background(record, bg, info, {"3.8": plan}, day)
+    assert unique["version"] == "3.8" and not changed and record == initial
+    bad = [
+        (bg, {"3.7": plan, "3.8": plan}),  # simultaneous eligible windows are ambiguous
+        ({**bg, "artwork": "https://hw-pcdownload-qcloud.aki-game.net/launcher/undated.webp",
+          "artwork_meta": {}}, {"3.8": plan}),  # one asset is not evidence for the other
+        ({**bg, "artwork_meta": {"asset_date": "bad-date"}}, {"3.8": plan}),
+        ({**bg, "video_meta": {"asset_date": "bad-date"},
+          "artwork_meta": {"asset_date": "bad-date"}}, {"3.8": plan}),
+        ({**bg, "artwork_meta": {"asset_date": "2026-11-09"}}, {"3.8": plan}),
+    ]
+    for source, plans in bad:
+        tagged, changed = maintenance._attribute_kuro_background(record, source, info, plans, day)
+        assert tagged["version"] == "" and not changed and record == initial
+        ctx = type("Context", (), {"now": day, "versions": {"wuwa": info},
+                                   "fetcher": _Fetcher(available=[video, art])})()
+        state = {}
+        result = asyncio.run(maintenance.resolve_launch_media(
+            ctx, GAMES["wuwa"], "3.8", plan, state, basic_info={}, program_pins={}, kuro_media=tagged))
+        assert result == (5, None) and not state["launch_media"].get("video")
+
+
+def test_feature4_unreachable_program_pin_falls_through_to_official_program_lookup():
+    from gamexpress import runner
+
+    bad = "https://pbs.twimg.com/media/unreachable.jpg?name=orig"
+    good = "https://pbs.twimg.com/media/working.jpg?name=orig"
+    fetcher = _Fetcher(available=[good])
+    ctx = type("Context", (), {"fetcher": fetcher, "now": GI_PRE, "versions": {"zzz": {}}})()
+    plan = {"override": {}, "schedule_images": []}
+    pins = {"zzz": {"3.4": {"image": bad}}}
+    lookup = AsyncMock(return_value={"images": [bad, good]})
+    with patch.object(runner, "find_program", new=lookup):
+        selected = asyncio.run(maintenance.resolve_launch_media(
+            ctx, GAMES["zzz"], "3.4", plan, {}, basic_info={}, program_pins=pins))
+    assert selected == (4, good)
+    lookup.assert_awaited_once_with(ctx, GAMES["zzz"], "3.4")
+
+    # Preferred valid pin still wins without extra lookup; a failed lookup omits media.
+    ctx.fetcher.available = {bad, good}
+    lookup.reset_mock()
+    with patch.object(runner, "find_program", new=lookup):
+        selected = asyncio.run(maintenance.resolve_launch_media(
+            ctx, GAMES["zzz"], "3.4", plan, {}, basic_info={}, program_pins=pins))
+    assert selected == (4, bad)
+    lookup.assert_not_awaited()
+    ctx.fetcher.available = set()
+    with patch.object(runner, "find_program", new=lookup):
+        selected = asyncio.run(maintenance.resolve_launch_media(
+            ctx, GAMES["zzz"], "3.4", plan, {}, basic_info={}, program_pins=pins))
+    assert selected == (5, None)
+
+    # Do not widen the existing guard for a versionless Endfield identity.
+    lookup.reset_mock()
+    ctx.versions["endfield"] = {}
+    with patch.object(runner, "find_program", new=lookup):
+        selected = asyncio.run(maintenance.resolve_launch_media(
+            ctx, GAMES["endfield"], "name:Example", plan, {}, basic_info={},
+            program_pins={"endfield": {"name:Example": {"image": bad}}}))
+    assert selected == (5, None)
+    lookup.assert_not_awaited()
+
+
+def test_zzz_34_sample_fallback_stale_background_and_silent_art_upgrade():
+    # User-observed Special Program image and production timing; background URLs
+    # are synthetic and intentionally not evidence of actual launcher contents.
+    program = "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
+    old = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/09/old-phase.webp"
+    new = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/new-launch.webp"
+    pre, start = 1796011200, 1796162400
+    with tempfile.TemporaryDirectory() as directory:
+        ctx = make_ctx(Path(directory) / "state.json", now=pre - 60,
+                       MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES="zzz",
+                       DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK, PING_MAINTENANCE_ZZZ=PING)
+        ctx.state.schedule_records("zzz")["3.4"] = {
+            "status": "posted",
+            "data": {"version": "3.4", "preinstall_ts": pre, "maint_start_ts": start, "images": [program]},
+            "prov": {"preinstall_ts": [50, 1], "maint_start_ts": [50, 1], "images": [50, 1]},
+        }
+        ctx.versions["zzz"] = {"live": "3.3", "pre": "3.4"}
+        ctx.items["zzz"] = []
+        ctx.fetcher = _Fetcher(available=[program, old, new])
+        old_info = {"U5hbdsT9W7": [{"id": "old", "background": old, "video": "", "links": []}]}
+        _run(ctx, old_info)  # seed, no delivery
+        ctx.now = pre + 39
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "preload")])
+        _run(ctx, old_info)
+        entry = _vstate(ctx, "zzz", "3.4")["preload"]
+        assert len(ctx.webhook.sends) == 1 and _gallery_urls(ctx.webhook.sends[0]) == [program]
+        assert entry["media_tier"] == 4 and entry["media_url"] == program
+
+        # A verified, version-labelled launch image becomes available inside the
+        # post-delivery window: edit the same message silently, preserving its mention.
+        ctx.now += 600
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+        new_info = {"U5hbdsT9W7": [{"id": "new", "background": new, "video": "",
+                                     "links": ["https://hoyo.link/v3.4"]}]}
+        _run(ctx, new_info)
+        assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        assert ctx.webhook.edits[0][0] == "preload"
+        assert _gallery_urls(ctx.webhook.edits[0][1]) == [new]
+        assert ctx.webhook.edits[0][1]["allowed_mentions"] == {"parse": [], "roles": [PING]}
+        assert entry["media_tier"] == 2 and entry["media_url"] == new
+
+
+def test_media_window_24_hours_is_independent_of_timing_window_and_keeps_posted_metadata():
+    program = "https://pbs.twimg.com/media/window-test.jpg?name=orig"
+    video = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/window-test.mp4"
+    binfo = {"gopR6Cufr3": [{"id": "launch-72", "video": video, "background": "",
+                             "links": ["https://hoyo.link/v7.2"]}]}
+    assert maintenance.ACTIVE_WINDOW_S == 12 * 3600
+    assert maintenance.LATE_MEDIA_EDIT_WINDOW_S == 24 * 3600
+    # Every case is a separately posted card with a fixed posted_at; +24h is inclusive.
+    for offset in (6 * 3600 + 1, 12 * 3600 + 1, 24 * 3600, 24 * 3600 + 1):
+        with tempfile.TemporaryDirectory() as directory:
+            ctx = _gi_ctx(Path(directory) / "state.json", GI_PRE + offset)
+            ctx.fetcher = _Fetcher(available=[program, video])
+            rec = ctx.state.maintenance_record("genshin")
+            rec["seeded_at"] = GI_PRE - 3600
+            # The posted observed time intentionally differs from the new official time.
+            entry = {"status": "posted", "ts": GI_PRE - 300, "posted_at": GI_PRE,
+                     "message_id": "preload", "provenance": "observed", "media_tier": 4,
+                     "media_url": program, "edit_attempts": 0, "edit_count": 0}
+            rec["versions"] = {"7.2": {"preload": entry}}
+            ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+            with patch.object(launcher_mod, "hoyoplay_basic_info", new=AsyncMock(return_value=binfo)) as basic:
+                asyncio.run(maintenance.run(ctx))
+            assert not ctx.webhook.sends
+            if offset <= maintenance.LATE_MEDIA_EDIT_WINDOW_S:
+                assert len(ctx.webhook.edits) == 1 and basic.await_count == 1
+                payload = ctx.webhook.edits[0][1]
+                assert _gallery_urls(payload) == [video]
+                assert payload["allowed_mentions"] == {"parse": [], "roles": [PING]}
+                if offset > maintenance.ACTIVE_WINDOW_S:
+                    assert entry["ts"] == GI_PRE - 300 and entry["provenance"] == "observed"
+                    assert "Observed available" in _flat(payload)
+                    assert f"<t:{GI_PRE - 300}:f>" in _flat(payload)
+                    assert entry["edit_count"] == 1 and not entry.get("timing_edit_count")
+            else:
+                assert not ctx.webhook.edits and basic.await_count == 0
+                assert entry["media_tier"] == 4 and entry["media_url"] == program
+
+    # A media-only update after 12 hours must not silently apply a newly changed
+    # maintenance end time, even though the new plan has an official value.
+    with tempfile.TemporaryDirectory() as directory:
+        ctx = _gi_ctx(Path(directory) / "state.json", GI_START + 13 * 3600)
+        ctx.fetcher = _Fetcher(available=[program, video])
+        rec = ctx.state.maintenance_record("genshin")
+        rec["seeded_at"] = GI_PRE - 3600
+        old_end = GI_END + 3600
+        entry = {"status": "posted", "ts": GI_START, "end_ts": old_end, "posted_at": GI_START,
+                 "message_id": "maintenance", "provenance": "official", "media_tier": 4,
+                 "media_url": program, "edit_attempts": 0, "edit_count": 0}
+        rec["versions"] = {"7.2": {"preload": {"status": "seeded", "ts": GI_PRE}, "maintenance": entry}}
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+        _run(ctx, binfo)
+        assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        payload = ctx.webhook.edits[0][1]
+        assert _gallery_urls(payload) == [video]
+        assert f"<t:{old_end}:t>" in _flat(payload) and f"<t:{GI_END}:t>" not in _flat(payload)
+        assert entry["end_ts"] == old_end and entry["edit_count"] == 1
+        assert not entry.get("timing_edit_count")
+
+
+def test_media_window_after_twelve_hours_still_respects_failure_and_edit_caps():
+    video = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/window-test.mp4"
+    binfo = {"gopR6Cufr3": [{"id": "launch-72", "video": video, "background": "",
+                             "links": ["https://hoyo.link/v7.2"]}]}
+    for attempts, edits in ((maintenance.MAX_LATE_MEDIA_ATTEMPTS, 0), (0, maintenance.MAX_LATE_EDITS)):
+        with tempfile.TemporaryDirectory() as directory:
+            ctx = _gi_ctx(Path(directory) / "state.json", GI_PRE + 13 * 3600)
+            ctx.fetcher = _Fetcher(available=[video])
+            rec = ctx.state.maintenance_record("genshin")
+            rec["seeded_at"] = GI_PRE - 3600
+            entry = {"status": "posted", "ts": GI_PRE, "posted_at": GI_PRE,
+                     "message_id": "preload", "provenance": "official", "media_tier": 5,
+                     "media_url": "", "edit_attempts": attempts, "edit_count": edits}
+            rec["versions"] = {"7.2": {"preload": entry}}
+            ctx.webhook = ScriptedWebhook([], [])
+            with patch.object(launcher_mod, "hoyoplay_basic_info", new=AsyncMock(return_value=binfo)) as basic:
+                asyncio.run(maintenance.run(ctx))
+            assert not ctx.webhook.sends and not ctx.webhook.edits and basic.await_count == 0
+            assert entry["edit_attempts"] == attempts and entry["edit_count"] == edits
+
+    # A failed edit must not lock in the candidate or change the displayed
+    # provenance; a later successful retry uses the separate media budget.
+    with tempfile.TemporaryDirectory() as directory:
+        ctx = _gi_ctx(Path(directory) / "state.json", GI_PRE + 13 * 3600)
+        ctx.fetcher = _Fetcher(available=[video])
+        rec = ctx.state.maintenance_record("genshin")
+        rec["seeded_at"] = GI_PRE - 3600
+        entry = {"status": "posted", "ts": GI_PRE - 600, "posted_at": GI_PRE,
+                 "message_id": "preload", "provenance": "estimated", "estimate_source": "test estimate",
+                 "media_tier": 5, "media_url": "", "edit_attempts": 0, "edit_count": 0}
+        rec["versions"] = {"7.2": {"preload": entry}}
+        ctx.webhook = ScriptedWebhook([SendResult(False, 500, error="upstream"), SendResult(True, 200)], [])
+        _run(ctx, binfo)
+        assert entry["edit_attempts"] == 1 and entry["edit_count"] == 0
+        assert entry["media_tier"] == 5 and not rec["versions"]["7.2"].get("launch_media", {}).get("locked")
+        _run(ctx, binfo)
+        assert len(ctx.webhook.edits) == 2 and not ctx.webhook.sends
+        assert entry["edit_attempts"] == 0 and entry["edit_count"] == 1 and entry["media_tier"] == 1
+        assert entry["provenance"] == "estimated" and entry["ts"] == GI_PRE - 600
+        assert "Estimated (test estimate)" in _flat(ctx.webhook.edits[1][1])
+        assert not entry.get("timing_edit_count")
+
+
+def test_hoyoplay_launcher_malformed_rows_do_not_break_other_games_or_select_error_data():
+    # Invented malformed JSON around valid entries; this is resilience coverage,
+    # not a claim that these errors occurred in the publisher's live response.
+    video = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/test.mp4?signature=keep"
+    valid_info = {"game": {"id": "gopR6Cufr3", "biz": "hk4e_global"}, "backgrounds": [
+        {"id": "launch", "video": {"url": video}, "background": {"url": "", "link": "https://hoyo.link/v7.2"},
+         "theme": ["invalid"], "icon": "invalid"},
+        {"video": {"url": {"invalid": "url"}}, "background": {"url": 12}},
+    ]}
+    payload = {"retcode": 0, "data": {"game_info_list": [
+        {"game": "malformed", "backgrounds": 42}, {"game": {"id": "other"}, "backgrounds": 42}, valid_info]}}
+    parsed = launcher_mod.parse_basic_info(payload)
+    assert len(parsed["gopR6Cufr3"]) == 1 and parsed["gopR6Cufr3"] == parsed["hk4e_global"]
+    assert parsed["gopR6Cufr3"][0]["video"] == video
+    assert parsed["gopR6Cufr3"][0]["links"] == ["https://hoyo.link/v7.2"]
+    assert parsed["other"] == []
+    for bad in (42, {}, "not-a-list"):
+        assert launcher_mod.parse_basic_info({"data": {"game_info_list": bad}}) == {}
+        assert launcher_mod.parse_branches({"data": {"game_branches": bad}}) == {}
+    assert launcher_mod.parse_basic_info({**payload, "retcode": -1}) == {}
+    assert launcher_mod.parse_basic_info({**payload, "retcode": True}) == {}
+    branches = {"retcode": 0, "data": {"game_branches": [
+        {"game": {"id": ["invalid"]}, "main": {"tag": 4}},
+        {"game": {"id": "gopR6Cufr3"}, "main": {"tag": "7.1.0"}, "pre_download": {"tag": "7.2.0"}},
+        {"game": {"id": "other"}, "main": {"tag": 4}, "pre_download": {"tag": {}}},
+    ]}}
+    versions = launcher_mod.parse_branches(branches)
+    assert versions["gopR6Cufr3"] == {"live": "7.1", "pre": "7.2", "live_tag": "7.1.0"}
+    assert versions["other"] == {"live": None, "pre": None, "live_tag": ""}
+    assert launcher_mod.parse_branches({**branches, "retcode": -1}) == {}
+
+    ctx = type("Context", (), {"fetcher": _Fetcher(available=[video]), "now": GI_PRE,
+                                "versions": {"genshin": versions["gopR6Cufr3"]}})()
+    selected = asyncio.run(maintenance.resolve_launch_media(
+        ctx, GAMES["genshin"], "7.2", {"preinstall_ts": GI_PRE, "maint_start_ts": GI_START, "override": {}},
+        {}, basic_info=parsed, program_pins={}))
+    assert selected == (1, video)
+
+
+def test_kuro_tied_pack_versions_hold_instead_of_using_order_or_stale_fallback():
+    from gamexpress.sources import kuro
+
+    live = {"resourcePacks": {"uhd": {"version": "3.7.2"}, "hd": {"version": "3.7.2"}}}
+    pre = {"resourcePacks": {"uhd": {"version": "3.8.0"}, "hd": {"version": "3.8.0"}}}
+    assert kuro.parse_launcher_index_v2({**live, "predownload": pre}) == {"live": "3.7", "pre": "3.8"}
+    # The malformed value is ignored; a unique 2-to-1 leader remains selectable.
+    mixed = {"resourcePacks": {"uhd": {"version": "3.7.2"}, "hd": {"version": "3.7.1"},
+                                "sd": {"version": "3.8.0"}, "common": {"version": 42}}}
+    assert kuro.parse_launcher_index_v2(mixed) == {"live": "3.7", "pre": None}
+    tied = {"resourcePacks": {"uhd": {"version": "3.7.2"}, "hd": {"version": "3.8.0"}}}
+    assert kuro.parse_launcher_index_v2(tied) == {}
+    assert kuro.parse_launcher_index_v2({**live, "predownload": tied}) == {}
+    assert kuro.parse_launcher_index({"default": {"version": 42}, "predownload": {"version": []}}) == {
+        "live": None, "pre": None}
+
+    class JsonFetcher:
+        def __init__(self, result):
+            self.result = result
+            self.calls = []
+
+        async def get_json(self, url, **kwargs):
+            self.calls.append(url)
+            return self.result if url == kuro.LAUNCHER_V2_INDEX else {"default": {"version": "3.6.0"}}
+
+    for response in (tied, {**live, "predownload": tied}):
+        fetcher = JsonFetcher(response)
+        assert asyncio.run(kuro.launcher_versions(fetcher)) == {}
+        assert fetcher.calls == [kuro.LAUNCHER_V2_INDEX]
+    # An unavailable v2 feed still uses the existing legacy fallback.
+    fetcher = JsonFetcher(None)
+    assert asyncio.run(kuro.launcher_versions(fetcher)) == {"live": "3.6", "pre": None}
+    assert fetcher.calls == [kuro.LAUNCHER_V2_INDEX, kuro.LAUNCHER_INDEX]
+
+
+def test_zzz_34_automatic_program_cache_to_preload_fallback():
+    # Identity and photo were confirmed from the user's official X post and
+    # FxTwitter. The transport and clock are mocked; no production write/send.
+    from gamexpress.sources import twitter as tw
+
+    post_id = "2122177844079988868"
+    image = "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
+    text = 'Zenless Zone Zero Version 3.4 "The Finality of the Day" Special Program Announcement. '
+    text += "The Version 3.4 Special Program will begin on November 20 at 18:30 (UTC+8)!"
+    tweet = tw._from_fx({"id": post_id, "text": text, "created_timestamp": 1794801600,
+                         "author": {"screen_name": "ZZZ_EN"},
+                         "url": f"https://x.com/ZZZ_EN/status/{post_id}",
+                         "media": {"photos": [{"url": image, "width": 1920, "height": 1080}]}}, post_id)
+    client = tw.XClient(None, None)
+    client.timeline = AsyncMock(return_value=[{"id": post_id, "ts": 1794801600, "text": text,
+                                                "images": [image], "links": []}])
+    client.tweet = AsyncMock(return_value=tweet)
+    with tempfile.TemporaryDirectory() as directory:
+        seed_path = Path(directory) / "programs.json"
+        real_save = tw.save_program_seed
+        with patch.object(tw, "program_seed", return_value={}), \
+             patch.object(tw, "save_program_seed", side_effect=lambda g, v, e: real_save(g, v, e, path=seed_path)):
+            item = asyncio.run(client.program_tweet(GAMES["zzz"], "3.4"))
+        assert item and item.id == post_id and item.images == [image]
+        pins = json.loads(seed_path.read_text())
+        assert pins["zzz"]["3.4"]["id"] == post_id and pins["zzz"]["3.4"]["image"] == image
+        ctx = type("Context", (), {"fetcher": _Fetcher(available=[image]), "now": 1796011239,
+                                    "versions": {"zzz": {"live": "3.3", "pre": "3.4"}}})()
+        plan = {"preinstall_ts": 1796011200, "maint_start_ts": 1796162400, "override": {}}
+        chosen = asyncio.run(maintenance.resolve_launch_media(
+            ctx, GAMES["zzz"], "3.4", plan, {}, basic_info={}, program_pins=pins))
+        assert chosen == (4, image)
+        card = maintenance_payload(GAMES["zzz"], "3.4", "preload", start_ts=1796011200, media_url=chosen[1])
+        assert _gallery_urls(card) == [image] and not validate_payload(card)
+
+
+def test_endfield_catalogue_later_phase2_is_silent_and_never_historical_backfill():
+    from gamexpress.config import load_overrides
+
+    game = GAMES["endfield"]
+    overrides = load_overrides()["endfield"]
+    version = "name:Sanctuary of Ink"
+    item = overrides["_reviewed_launch_media"]["Sanctuary of Ink"]
+    observed = schedule._to_ts(item["phase2_media"]["observed_at"])
+    records = {version: {"data": {"version": version}}}
+    plan = maintenance.resolve_version_plans(game, records, [], {}, overrides, observed)[version]
+    first_video = item["launch_video"]
+    second_video = item["phase2_media"]["video"]
+    card = maintenance_payload(game, version, "preload", start_ts=observed,
+                               media_url=first_video, additional_media_url=second_video)
+    assert _gallery_urls(card) == [first_video, second_video] and not validate_payload(card)
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = _phase2_ctx(Path(tmp) / "state.json", observed + 60, observed)
+        ctx.fetcher = _Fetcher(available={second_video})
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-msg")])
+        record = {"preload": {"status": "posted", "posted_at": observed - 100,
+                              "media_url": first_video}}
+        async def run():
+            await maintenance._send_reviewed_phase2(ctx, game, version, plan, record, HOOK,
+                                                    seeded_at=observed - 3600, ephemeral=True, verified_cache={})
+            assert len(ctx.webhook.sends) == 1
+            payload = ctx.webhook.sends[0]
+            assert "AKE - 1.6" in _flat(payload) and "Phase 2 Dynamic Background" in _flat(payload)
+            assert payload["allowed_mentions"] == {"parse": []}
+            assert _gallery_urls(payload) == [second_video] and not validate_payload(payload)
+            assert record["phase2"]["status"] == "posted"
+            await maintenance._send_reviewed_phase2(ctx, game, version, plan, record, HOOK,
+                                                    seeded_at=observed - 3600, ephemeral=True, verified_cache={})
+            assert len(ctx.webhook.sends) == 1
+            seeded = {"preload": {"status": "posted", "posted_at": observed - 100}}
+            await maintenance._send_reviewed_phase2(ctx, game, version, plan, seeded, HOOK,
+                                                    seeded_at=observed, ephemeral=True, verified_cache={})
+            assert "phase2" not in seeded and len(ctx.webhook.sends) == 1
+            ctx.now = observed + maintenance.ACTIVE_WINDOW_S + 1
+            await maintenance._send_reviewed_phase2(ctx, game, version, plan, seeded, HOOK,
+                                                    seeded_at=observed - 3600, ephemeral=True, verified_cache={})
+            assert "phase2" not in seeded and len(ctx.webhook.sends) == 1
+        asyncio.run(run())
+
+
+def test_wuwa_38_recorded_carousel_stays_tier3_then_automatically_upgrades_to_recorded_video():
+    # Real URLs and timestamps from production state; HTTP, clock and webhooks are mocked.
+    from gamexpress.sources import kuro
+
+    art = ("https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50004/G153/official/assets/"
+           "news/20261111/193a51a500414696b6b919670f9b266b.png")
+    video = ("https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50019/G153/steam/assets/"
+             "background/20261106/ff0934ed0155490ebee95201b758e07a.mp4")
+    bg_art = "https://hw-pcdownload-qcloud.aki-game.net/launcher/test/20261106/fixture.webp"
+    start, pre, end = 1794427200, 1794276000, 1794452400
+    slide = {"url": art, "version": "3.8", "asset_date": "2026-11-11"}
+    bg = {"video": video, "video_meta": {"bg_hash": "d5f20901184c427d97817dfa289b4cbd", "slot": "background"}}
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=start - 3600, ONLY="maintenance",
+                       MAINTENANCE_GAMES="wuwa", DISCORD_WEBHOOK_MAINTENANCE_WUWA=HOOK)
+        ctx.games = [GAMES["wuwa"]]
+        ctx.versions["wuwa"] = {"live": "3.7", "pre": "3.8"}
+        ctx.items["wuwa"] = []
+        ctx.overrides = {}  # prove no per-version manual media override is required
+        ctx.fetcher = _Fetcher(available={art, video, bg_art})
+        ctx.state.schedule_records("wuwa")["3.8"] = {
+            "status": "posted", "data": {"version": "3.8", "preinstall_ts": pre,
+                                           "maint_start_ts": start, "maint_end_ts": end},
+            "prov": {"preinstall_ts": [50, 1], "maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
+        with (patch.object(kuro, "launcher_media", new=AsyncMock(return_value={})) as media,
+              patch.object(kuro, "launcher_slides", new=AsyncMock(return_value=[slide]))):
+            asyncio.run(maintenance.run(ctx))  # silent baseline
+            ctx.now = start + 33
+            ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "maint")])
+            asyncio.run(maintenance.run(ctx))
+            state = ctx.state.maintenance_record("wuwa")["versions"]["3.8"]
+            assert not ctx.errors and len(ctx.webhook.sends) == 1
+            assert _gallery_urls(ctx.webhook.sends[0]) == [art]
+            assert state["maintenance"]["media_tier"] == 3
+            ctx.now = start + 619
+            ctx.webhook = ScriptedWebhook([])
+            asyncio.run(maintenance.run(ctx))
+            assert not ctx.webhook.edits and not ctx.webhook.sends
+            assert state["maintenance"]["media_tier"] == 3
+            # A genuine newly matched launcher artwork may outrank the carousel.
+            plan = {"preinstall_ts": pre, "maint_start_ts": start, "schedule_images": [], "override": {}}
+            scratch = {"launch_media": dict(state["launch_media"])}
+            artwork = {"version": "3.8", "artwork": bg_art}
+            tier = asyncio.run(maintenance.resolve_launch_media(ctx, GAMES["wuwa"], "3.8", plan, scratch,
+                               basic_info={}, program_pins={}, kuro_media=artwork))
+            assert tier == (2, bg_art) and scratch["launch_media"]["artwork"] == bg_art
+            media.return_value = bg
+            ctx.now = start + 3454
+            ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+            asyncio.run(maintenance.run(ctx))
+            assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+            mid, payload = ctx.webhook.edits[0]
+            assert mid == "maint" and _gallery_urls(payload) == [video] and not validate_payload(payload)
+            assert state["maintenance"]["media_tier"] == 1 and state["maintenance"]["media_url"] == video
+            assert state["launch_media"]["video_meta"]["bg_hash"] == bg["video_meta"]["bg_hash"]
+            ctx.webhook = ScriptedWebhook([])
+            asyncio.run(maintenance.run(ctx))
+            assert not ctx.webhook.sends and not ctx.webhook.edits
+
+
+def _endfield_launcher_archive_fixture():
+    # Selected facts from channel-6 en-us launcher archive e0dc312f. The
+    # archival commit reports Nov 30; this is an offline source-shape fixture.
+    art = ("https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/"
+           "YDUTE5gscDZ229CW/7d/0e/7d0e2c46a354ef1ab871f5461aa942e5.jpg")
+    title = "[Meeting You in the World o'Shrooms] Version Update Notes"
+    article = "https://endfield.gryphline.com/news/0740"
+    banner = {"url": art, "jump_url": article, "need_token": False}
+    notice = {"content": title, "jump_url": article, "need_token": False, "start_ts": "1795568400000"}
+    response = {"proxy_rsps": [
+        {"kind": "get_banner", "get_banner_rsp": {"banners": [banner]}},
+        {"kind": "get_announcement", "get_announcement_rsp": {"tabs": [{"announcements": [notice]}]}}]}
+    return response, art, banner, notice
+
+
+def test_gryphline_launcher_art_exact_article_join_and_rejections():
+    import copy
+    response, art, banner, notice = _endfield_launcher_archive_fixture()
+    name = "Meeting You in the World o'Shrooms"
+    now = 1795568400
+    parse = launcher_mod.parse_gryphline_version_art
+    assert parse(response, now) == {name: {"artwork": art, "article_id": "0740"}}
+    assert parse(response, now - 1) == {}
+    for url in ("https://endfield.gryphline.com.evil.invalid/news/0740",
+                "https://endfield.gryphline.com/news/0740?foo=bar",
+                "https://user@endfield.gryphline.com/news/0740", "https://endfield.gryphline.com/news/9999"):
+        bad = copy.deepcopy(response)
+        bad["proxy_rsps"][0]["get_banner_rsp"]["banners"][0]["jump_url"] = url
+        assert parse(bad, now) == {}
+    for url in ("http://gl-utils-public.hg-cdn.com/a.jpg", "https://evil.invalid/a.jpg",
+                "https://gl-utils-public.hg-cdn.com/a.mp4", "https://gl-utils-public.hg-cdn.com/a.jpg#x"):
+        bad = copy.deepcopy(response)
+        bad["proxy_rsps"][0]["get_banner_rsp"]["banners"][0]["url"] = url
+        assert parse(bad, now) == {}
+    for content in ("A character event", "[Other] Event Update Notes", "[Other] Version Update Notes extra"):
+        bad = copy.deepcopy(response)
+        bad["proxy_rsps"][1]["get_announcement_rsp"]["tabs"][0]["announcements"][0]["content"] = content
+        assert parse(bad, now) == {}
+    for mutate in (lambda v: v["proxy_rsps"].append(v["proxy_rsps"][0]),
+                   lambda v: v["proxy_rsps"][0]["get_banner_rsp"].update(banners={}),
+                   lambda v: v["proxy_rsps"][1]["get_announcement_rsp"]["tabs"][0]["announcements"][0].update(need_token=True),
+                   lambda v: v["proxy_rsps"][1]["get_announcement_rsp"]["tabs"][0]["announcements"][0].update(start_ts=True)):
+        bad = copy.deepcopy(response)
+        mutate(bad)
+        assert parse(bad, now) == {}
+    bad = copy.deepcopy(response)
+    bad["proxy_rsps"][1]["get_announcement_rsp"]["tabs"][0]["announcements"].append(
+        {**notice, "content": "[Another Update] Version Update Notes"})
+    assert parse(bad, now) == {}  # one article cannot name two updates
+    bad = copy.deepcopy(response)
+    bad["proxy_rsps"][0]["get_banner_rsp"]["banners"].append({**banner, "url": GRYPHLINE_BASE + "other.png"})
+    assert parse(bad, now) == {}  # no arbitrary winner for two images
+    bad = copy.deepcopy(response)
+    bad["proxy_rsps"][1]["get_announcement_rsp"]["tabs"][0]["announcements"].append(
+        {"content": "[Old] Version Update Notes", "jump_url": "https://endfield.gryphline.com/news/1234",
+         "need_token": False, "start_ts": "1795568400000"})
+    assert parse(bad, now) == {name: {"artwork": art, "article_id": "0740"}}
+
+
+def test_gryphline_launcher_art_runner_posts_and_upgrades_without_cross_version_bleed():
+    response, art, _, _ = _endfield_launcher_archive_fixture()
+    video = GRYPHLINE_BASE + "fixture.mp4"
+    start = 1795568400
+    version = "name:Meeting You in the World o'Shrooms"
+    class Fetcher(_Fetcher):
+        def __init__(self):
+            super().__init__(available={art, video})
+            self.queries = []
+        async def post_json_readonly(self, url, **kwargs):
+            self.queries.append((url, kwargs))
+            return response
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=start - 3600, ONLY="maintenance",
+                       MAINTENANCE_GAMES="endfield", DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD=HOOK)
+        ctx.games = [GAMES["endfield"]]
+        ctx.items["endfield"] = []
+        ctx.fetcher = Fetcher()
+        ctx.state.schedule_records("endfield")[version] = {
+            "status": "posted", "data": {"version": version, "maint_start_ts": start,
+                                          "maint_end_ts": start + 3600},
+            "prov": {"maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
+        asyncio.run(maintenance.run(ctx))
+        assert len(ctx.fetcher.queries) == 1  # one background baseline read, no artwork query
+        ctx.now = start + 1
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "maint")])
+        asyncio.run(maintenance.run(ctx))
+        record = ctx.state.maintenance_record("endfield")["versions"][version]
+        assert not ctx.errors and len(ctx.webhook.sends) == 1 and len(ctx.fetcher.queries) == 3
+        assert _gallery_urls(ctx.webhook.sends[0]) == [art]
+        assert "[AKE - 1.7]" in _flat(ctx.webhook.sends[0]) and not validate_payload(ctx.webhook.sends[0])
+        assert record["maintenance"]["media_tier"] == 2
+        assert record["launch_media"]["artwork_meta"]["asset_id"] == "gryphline-news:0740"
+        endpoint, request = ctx.fetcher.queries[-1]
+        assert endpoint == launcher_mod.GRYPHLINE_WEB_PROXY
+        assert [row["kind"] for row in request["payload"]["proxy_reqs"]] == ["get_banner", "get_announcement"]
+        assert all(row[row["kind"] + "_req"]["sub_channel"] == "6" for row in request["payload"]["proxy_reqs"])
+        # On replay the background is checked once; the locked art causes no extra art query or edit.
+        ctx.webhook = ScriptedWebhook([])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sends and not ctx.webhook.edits and len(ctx.fetcher.queries) == 4
+        # A separately reviewed exact video still wins over the launcher artwork.
+        plan = {"maint_start_ts": start, "override": {"launch_video": video}}
+        chosen = asyncio.run(maintenance.resolve_launch_media(ctx, GAMES["endfield"], version, plan, {},
+                             basic_info={}, program_pins={}, get_endfield_art=AsyncMock(return_value={})))
+        assert chosen == (1, video)
+        # No title/URL similarity may bind a neighboring patch or unbound program.
+        callback = AsyncMock(return_value=launcher_mod.parse_gryphline_version_art(response, ctx.now))
+        opted_out = asyncio.run(maintenance.resolve_launch_media(ctx, GAMES["endfield"], version,
+                            {"override": {"launch_image": ""}}, {}, basic_info={}, program_pins={},
+                            get_endfield_art=callback))
+        assert opted_out == (5, None) and callback.await_count == 0
+        for other in ("name:Other Update", "program:1795568400"):
+            chosen = asyncio.run(maintenance.resolve_launch_media(ctx, GAMES["endfield"], other,
+                                 {"override": {}}, {}, basic_info={}, program_pins={}, get_endfield_art=callback))
+            assert chosen == (5, None)
+
+
+def test_gryphline_readonly_post_bounds_redirects_and_json():
+    from gamexpress.http import Fetcher
+
+    class Response:
+        def __init__(self, data, status=200):
+            self.content, self.data, self.status = self, data, status
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *_):
+            return False
+        async def iter_chunked(self, _):
+            yield self.data[:3]
+            yield self.data[3:]
+    class Session:
+        def __init__(self, response):
+            self.response, self.calls = response, []
+        def post(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            return self.response
+    session = Session(Response(b'{"success": true}'))
+    fetcher = Fetcher(session)
+    result = asyncio.run(fetcher.post_json_readonly(launcher_mod.GRYPHLINE_WEB_PROXY, source="test", payload={"test": 1}))
+    assert result == {"success": True}
+    url, options = session.calls[0]
+    assert url == launcher_mod.GRYPHLINE_WEB_PROXY and options["json"] == {"test": 1}
+    assert options["allow_redirects"] is False and options["timeout"].total == 15
+    assert fetcher.health["test"].ok == 1
+    for response, limit in ((Response(b'{}', status=302), 100), (Response(b'not-json'), 100),
+                            (Response(b'{"too":"long"}'), 8), (Response(b'\xff'), 100)):
+        session.response = response
+        assert asyncio.run(fetcher.post_json_readonly(url, source="test", payload={}, max_bytes=limit)) is None
+    assert fetcher.health["test"].fail == 4 and len(session.calls) == 5
+
+
+def test_endfield_launcher_art_silently_upgrades_the_same_card_after_publication():
+    response, art, _, _ = _endfield_launcher_archive_fixture()
+    start, version = 1795568400, "name:Meeting You in the World o'Shrooms"
+    fallback = "https://pbs.twimg.com/media/endfield-program.jpg?name=orig"
+    class Fetcher(_Fetcher):
+        def __init__(self):
+            super().__init__(available={art, fallback})
+            self.response, self.queries = {}, 0
+        async def post_json_readonly(self, url, **kwargs):
+            self.queries += 1
+            assert url == launcher_mod.GRYPHLINE_WEB_PROXY
+            return self.response
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=start - 3600, ONLY="maintenance",
+                       MAINTENANCE_GAMES="endfield", DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD=HOOK)
+        ctx.games = [GAMES["endfield"]]
+        ctx.items["endfield"] = []
+        ctx.fetcher = Fetcher()
+        ctx.state.schedule_records("endfield")[version] = {
+            "status": "posted", "data": {"version": version, "maint_start_ts": start,
+                                          "maint_end_ts": start + 3600, "images": [fallback]},
+            "prov": {"maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
+        asyncio.run(maintenance.run(ctx))
+        ctx.now = start + 1
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "maint")])
+        asyncio.run(maintenance.run(ctx))
+        rec = ctx.state.maintenance_record("endfield")["versions"][version]
+        assert _gallery_urls(ctx.webhook.sends[0]) == [fallback]
+        assert rec["maintenance"]["media_tier"] == 4 and ctx.fetcher.queries == 3
+        ctx.fetcher.response = response
+        ctx.now += 60
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        mid, payload = ctx.webhook.edits[0]
+        assert mid == "maint" and _gallery_urls(payload) == [art] and not validate_payload(payload)
+        assert payload["allowed_mentions"] == {"parse": []}
+        assert rec["maintenance"]["media_tier"] == 2 and rec["maintenance"]["edit_count"] == 1
+        ctx.webhook = ScriptedWebhook([])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sends and not ctx.webhook.edits and ctx.fetcher.queries == 6
+
+
+
+def test_nte_reviewed_video_full_digest_and_transport_guards():
+    import hashlib
+
+    import gamexpress.http as http
+
+    body = bytes((0, 0, 0, 24)) + b"ftypisom" + bytes(80)
+    class Response:
+        def __init__(self, content=body, status=200, mime="video/mp4", length=None, encoding="identity"):
+            self.content, self.body, self.status = self, content, status
+            self.headers = {"Content-Type": mime, "Content-Length": str(len(content) if length is None else length),
+                            "Content-Encoding": encoding}
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *_):
+            return False
+        async def iter_chunked(self, _):
+            yield self.body[:20]
+            yield self.body[20:]
+    class Session:
+        def __init__(self):
+            self.response, self.calls = Response(), []
+        def get(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            return self.response
+    async def run():
+        session = Session()
+        fetcher = http.Fetcher(session)
+        with patch.object(http, "NTE_REVIEWED_VIDEO_SHA256", hashlib.sha256(body).hexdigest()):
+            assert await fetcher.verify_reviewed_nte_video(http.NTE_REVIEWED_VIDEO)
+            _, kw = session.calls[0]
+            assert not kw["allow_redirects"] and kw["headers"]["Referer"] == "https://peebify.net/"
+            assert kw["timeout"].total == 45
+            assert not await fetcher.verify_reviewed_nte_video(http.NTE_REVIEWED_VIDEO + "x")
+            assert len(session.calls) == 1
+            for response in (Response(body + b"changed"), Response(status=302), Response(mime="text/html"),
+                             Response(length=len(body) + 1), Response(encoding="gzip"),
+                             Response(length=http.NTE_REVIEWED_VIDEO_LIMIT + 1),
+                             Response(bytes((0, 0, 0, 24)) + b"ftypavif" + bytes(80))):
+                session.response = response
+                assert not await fetcher.verify_reviewed_nte_video(http.NTE_REVIEWED_VIDEO)
+            assert fetcher.health["nte-reviewed-media"].ok == 1
+            assert fetcher.health["nte-reviewed-media"].fail == 7
+        assert not await maintenance._verify_launch_video(_Fetcher(available={http.NTE_REVIEWED_VIDEO}),
+                                                          http.NTE_REVIEWED_VIDEO, 1)
+        digest = hashlib.sha256(body).hexdigest()
+        dynamic = ("https://peebify.net/launcher/wallpaper/neverness-to-everness/"
+                   f"wallpaper_0.mp4?v={digest[:8]}")
+        session.response = Response()
+        assert await fetcher.verify_nte_feed_video(dynamic, digest)
+        assert await maintenance._verify_launch_video(fetcher, dynamic, 1, expected_sha256=digest, cache={})
+        assert not await maintenance._verify_launch_video(fetcher, dynamic, 1, expected_sha256="0" * 64, cache={})
+        session.response = Response(body + b"changed")
+        assert not await fetcher.verify_nte_feed_video(dynamic, digest)
+        assert not await fetcher.verify_nte_feed_video(dynamic.replace("peebify.net", "evil.example"), digest)
+    asyncio.run(run())
+
+
+def test_confirmed_nte_15_video_reaches_maintenance_card_only_for_its_version():
+    from gamexpress.config import load_overrides
+    from gamexpress.http import NTE_REVIEWED_VIDEO
+
+    start = 1794434400
+    class Fetcher(_Fetcher):
+        def __init__(self):
+            super().__init__()
+            self.confirmed = True
+            self.calls = 0
+        async def verify_reviewed_nte_video(self, url):
+            assert url == NTE_REVIEWED_VIDEO
+            self.calls += 1
+            return self.confirmed
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=start - 3600, ONLY="maintenance",
+                       MAINTENANCE_GAMES="nte", DISCORD_WEBHOOK_MAINTENANCE_NTE=HOOK)
+        ctx.games = [GAMES["nte"]]
+        ctx.items["nte"] = []
+        ctx.fetcher = Fetcher()
+        ctx.overrides = {"nte": load_overrides()["nte"]}
+        ctx.state.schedule_records("nte")["1.5"] = {
+            "status": "posted", "data": {"version": "1.5", "maint_start_ts": start,
+                                          "maint_end_ts": start + 3600},
+            "prov": {"maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
+        asyncio.run(maintenance.run(ctx))  # silent seed
+        assert not ctx.webhook.sent
+        ctx.now = start + 1
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "nte-maint")])
+        asyncio.run(maintenance.run(ctx))
+        rec = ctx.state.maintenance_record("nte")["versions"]["1.5"]
+        assert not ctx.errors and len(ctx.webhook.sends) == 1
+        assert _gallery_urls(ctx.webhook.sends[0]) == [NTE_REVIEWED_VIDEO]
+        assert rec["maintenance"]["media_tier"] == 1 and rec["maintenance"]["media_url"] == NTE_REVIEWED_VIDEO
+        assert ctx.fetcher.calls == 1
+        ctx.webhook = ScriptedWebhook([])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        plans = maintenance.resolve_version_plans(GAMES["nte"], {"1.6": {"data": {"version": "1.6"}}},
+                                                    [], {}, ctx.overrides["nte"], ctx.now)
+        assert not plans["1.6"]["override"].get("launch_video")
+        ctx.fetcher.confirmed = False
+        selected = asyncio.run(maintenance.resolve_launch_media(
+            ctx, GAMES["nte"], "1.5", {"override": {"launch_video": NTE_REVIEWED_VIDEO}}, {},
+            basic_info={}, program_pins={}, verified_cache={}))
+        assert selected == (5, None)
+
+def test_nte_feed_parser_and_observed_launch_guards():
+    import copy
+
+    from gamexpress.sources import nte_launcher
+
+    base = "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v="
+    a, b = "a" * 64, "b" * 64
+    def feed(digest):
+        row = {"backgroundFile": base + digest[:8], "backgroundFileType": "video", "backgroundFileHash": digest}
+        return {**row, "backgrounds": [dict(row)]}
+    assert nte_launcher.parse_feed(feed(a)) == {"video": base + a[:8], "sha256": a}
+    for bad in ({}, {**feed(a), "backgrounds": []}, {**feed(a), "backgrounds": feed(a)["backgrounds"] * 2},
+                {**feed(a), "backgroundFileHash": b}, {**feed(a), "backgroundFile": base + "cccccccc"}):
+        assert nte_launcher.parse_feed(bad) is None
+    start = 1800000000
+    plans = {"1.6": {"maint_start_ts": start, "preinstall_ts": start - 86400, "maint_provenance": "official"}}
+    record = {}
+    assert maintenance._nte_background_observation(record, nte_launcher.parse_feed(feed(a)), start - 7200)
+    assert not maintenance._nte_background_owner(record, plans, start - 7200)
+    assert not maintenance._nte_background_observation(record, None, start - 100)
+    assert maintenance._nte_background_observation(record, nte_launcher.parse_feed(feed(b)), start + 1)
+    fresh = copy.deepcopy(record)
+    assert not maintenance._nte_background_owner(record, {**plans, "1.7": plans["1.6"]}, start + 1)
+    assert not maintenance._nte_background_owner(record, {"1.6": {**plans["1.6"], "timing_hold": 1}}, start + 1)
+    assert not maintenance._nte_background_owner(record, {"1.6": {**plans["1.6"], "maint_provenance": "estimated"}}, start + 1)
+    assert not maintenance._nte_background_owner(record, plans, start + 49 * 3600)
+    stale = copy.deepcopy(fresh)
+    stale["nte_background"]["previous_seen"] = start - 49 * 3600
+    assert not maintenance._nte_background_owner(stale, plans, start + 1)
+    assert maintenance._nte_background_owner(record, plans, start + 1)
+    assert record["nte_background"]["owner"] == "1.6"
+    assert maintenance._nte_background_observation(record, nte_launcher.parse_feed(feed(a)), start + 2)
+    assert record["nte_background"]["reused"] and not maintenance._nte_background_owner(record, plans, start + 2)
+
+
+def test_nte_feed_change_silently_upgrades_card_and_rechecks_digest_after_restart():
+    base = "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v="
+    a, b = "a" * 64, "b" * 64
+    fallback = "https://pbs.twimg.com/media/nte-program.jpg?name=orig"
+    start = 1800000000
+    class Fetcher(_Fetcher):
+        def __init__(self):
+            super().__init__(available={fallback})
+            self.digest, self.verified = a, []
+        async def get_json(self, url, **kw):
+            from gamexpress.sources.nte_launcher import NTE_FEED
+            assert url == NTE_FEED and kw["allow_redirects"] is False and kw["retries"] == 0
+            row = {"backgroundFile": base + self.digest[:8], "backgroundFileType": "video",
+                   "backgroundFileHash": self.digest}
+            return {**row, "backgrounds": [dict(row)]}
+        async def verify_nte_feed_video(self, url, digest):
+            self.verified.append((url, digest))
+            return (url, digest) == (base + b[:8], b)
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=start - 3600, ONLY="maintenance",
+                       MAINTENANCE_GAMES="nte", DISCORD_WEBHOOK_MAINTENANCE_NTE=HOOK)
+        ctx.games, ctx.items["nte"], ctx.fetcher = [GAMES["nte"]], [], Fetcher()
+        ctx.state.schedule_records("nte")["1.6"] = {
+            "status": "posted", "data": {"version": "1.6", "maint_start_ts": start,
+                                          "maint_end_ts": start + 3600, "images": [fallback]},
+            "prov": {"maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
+        asyncio.run(maintenance.run(ctx))
+        ctx.now = start + 1
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "maint")])
+        asyncio.run(maintenance.run(ctx))
+        assert _gallery_urls(ctx.webhook.sends[0]) == [fallback]
+        ctx.state = type(ctx.state).load(Path(tmp) / "state.json")
+        ctx.fetcher.digest, ctx.now = b, start + 60
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)])
+        asyncio.run(maintenance.run(ctx))
+        rec = ctx.state.maintenance_record("nte")["versions"]["1.6"]
+        assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        mid, payload = ctx.webhook.edits[0]
+        assert mid == "maint" and _gallery_urls(payload) == [base + b[:8]]
+        assert payload["allowed_mentions"] == {"parse": []}
+        assert "version unconfirmed" in _flat(payload) and rec["maintenance"]["media_inferred"]
+        assert rec["launch_media"]["video_meta"]["hash"] == b and ctx.fetcher.verified == [(base + b[:8], b)]
+        ctx.state = type(ctx.state).load(Path(tmp) / "state.json")
+        ctx.webhook = ScriptedWebhook([])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        assert ctx.fetcher.verified == [(base + b[:8], b), (base + b[:8], b)]
+        assert "phase2" not in ctx.state.maintenance_record("nte")["versions"]["1.6"]
+
+
+def test_endfield_background_proxy_and_observation_guards():
+    import copy
+
+    base = "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/"
+    old = base + "96/b5/96b543cae04aaf6fe69e795c86602536.mp4"
+    new = base + "1a/ac/1aaccbf685888149b299a1a854d68546.mp4"
+    image = base + "b7/c2/b7c23b1626958a976a6140fe27a3621b.webp"
+    async def fetch(response):
+        class Fetch:
+            async def post_json_readonly(self, endpoint, **kwargs):
+                assert endpoint == launcher_mod.GRYPHLINE_WEB_PROXY
+                rows = kwargs["payload"]["proxy_reqs"]
+                assert len(rows) == 1 and rows[0]["kind"] == "get_main_bg_image"
+                assert rows[0]["get_main_bg_image_req"]["channel"] == "6"
+                return response
+        return await launcher_mod.gryphline_main_background(Fetch())
+    envelope = {"proxy_rsps": [{"kind": "get_main_bg_image", "get_main_bg_image_rsp": {
+        "main_bg_image": {"url": image, "video_url": old}}}]}
+    assert asyncio.run(fetch(envelope)) == {"image": image, "video": old}
+    for malformed in (None, {}, {"proxy_rsps": []}, {"proxy_rsps": envelope["proxy_rsps"] * 2},
+                      {"proxy_rsps": [{"kind": "get_banner"}]},
+                      {"proxy_rsps": [{"kind": "get_main_bg_image", "get_main_bg_image_rsp": {
+                          "main_bg_image": {"url": image, "video_url": "https://evil.example/a.mp4"}}}]}):
+        assert asyncio.run(fetch(malformed)) is None
+    start = 1795568400
+    version = "name:Meeting You in the World o'Shrooms"
+    plans = {version: {"maint_start_ts": start, "maint_provenance": "official"}}
+    art = {version[5:]: {"article_id": "0740", "artwork": image}}
+    record = {}
+    assert maintenance._endfield_background_observation(record, {"video": old, "image": image}, start - 3600)
+    assert not maintenance._endfield_background_owner(record, plans, art, start - 3600)  # first sighting
+    assert not maintenance._endfield_background_observation(record, None, start - 1800)
+    assert maintenance._endfield_background_observation(record, {"video": new, "image": image}, start + 1)
+    fresh = copy.deepcopy(record)
+    assert not maintenance._endfield_background_owner(record, plans, {}, start + 1)
+    assert not maintenance._endfield_background_owner(record, {**plans, "name:Other": plans[version]},
+                                                       {**art, "Other": art[version[5:]]}, start + 1)
+    assert not maintenance._endfield_background_owner(record, {**plans, "name:Other": plans[version]}, art, start + 1)
+    assert not maintenance._endfield_background_owner(record, {version: {**plans[version], "timing_hold": 1}},
+                                                       art, start + 1)
+    assert not maintenance._endfield_background_owner(record, {version: {**plans[version], "maint_provenance": "estimated"}},
+                                                       art, start + 1)
+    assert not maintenance._endfield_background_owner(record, plans, art, start + 49 * 3600)
+    assert maintenance._endfield_background_owner(record, plans, art, start + 1)
+    assert record["endfield_background"]["owner"] == version
+    assert record["endfield_background"]["association"] == "observed-change-and-named-update-window"
+    assert not maintenance._endfield_background_observation(record, {"video": new, "image": image}, start + 2)
+    assert maintenance._endfield_background_observation(record, {"video": old, "image": image}, start + 3)
+    assert record["endfield_background"]["reused"]
+    assert not maintenance._endfield_background_owner(record, plans, art, start + 3)
+    stale = copy.deepcopy(fresh)
+    stale["endfield_background"]["previous_seen"] = start - 49 * 3600
+    assert not maintenance._endfield_background_owner(stale, plans, art, start + 1)
+    for bad in (new + "?x=1", new.replace("1a/ac/1a", "1b/ac/1a"), new.replace("https:", "http:")):
+        other = copy.deepcopy(fresh)
+        other["endfield_background"]["video"] = bad
+        assert not maintenance._endfield_background_owner(other, plans, art, start + 1)
+
+
+def test_endfield_observed_background_silently_upgrades_real_runner_card():
+    response, art, _, _ = _endfield_launcher_archive_fixture()
+    base = "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/"
+    old = base + "96/b5/96b543cae04aaf6fe69e795c86602536.mp4"
+    new = base + "1a/ac/1aaccbf685888149b299a1a854d68546.mp4"
+    start, version = 1795568400, "name:Meeting You in the World o'Shrooms"
+    class Fetcher(_Fetcher):
+        def __init__(self):
+            super().__init__(available={art, old, new})
+            self.video, self.kinds = old, []
+        async def post_json_readonly(self, endpoint, **kwargs):
+            kinds = [row["kind"] for row in kwargs["payload"]["proxy_reqs"]]
+            self.kinds.append(kinds)
+            assert endpoint == launcher_mod.GRYPHLINE_WEB_PROXY
+            if kinds == ["get_main_bg_image"]:
+                return {"proxy_rsps": [{"kind": kinds[0], "get_main_bg_image_rsp": {
+                    "main_bg_image": {"url": art, "video_url": self.video}}}]}
+            assert kinds == ["get_banner", "get_announcement"]
+            return response
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=start - 3600, ONLY="maintenance",
+                       MAINTENANCE_GAMES="endfield", DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD=HOOK)
+        ctx.games, ctx.items["endfield"], ctx.fetcher = [GAMES["endfield"]], [], Fetcher()
+        ctx.state.schedule_records("endfield")[version] = {
+            "status": "posted", "data": {"version": version, "maint_start_ts": start,
+                                          "maint_end_ts": start + 3600},
+            "prov": {"maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
+        asyncio.run(maintenance.run(ctx))  # initial observation is never bound
+        ctx.now = start + 1
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "maint")])
+        asyncio.run(maintenance.run(ctx))
+        rec = ctx.state.maintenance_record("endfield")["versions"][version]
+        assert _gallery_urls(ctx.webhook.sends[0]) == [art] and rec["maintenance"]["media_tier"] == 2
+        ctx.state = type(ctx.state).load(Path(tmp) / "state.json")  # across monitor processes
+        rec = ctx.state.maintenance_record("endfield")["versions"][version]
+        ctx.fetcher.video = new
+        ctx.now += 60
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        mid, payload = ctx.webhook.edits[0]
+        assert mid == "maint" and _gallery_urls(payload) == [new] and payload["allowed_mentions"] == {"parse": []}
+        assert "matched by observation and timing; version unconfirmed" in _flat(payload)
+        assert rec["maintenance"]["media_tier"] == 1 and rec["maintenance"]["media_inferred"]
+        assert rec["launch_media"]["video_meta"]["slot"] == "observed-launch-background"
+        ctx.webhook = ScriptedWebhook([])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        assert "phase2" not in rec  # a rotating unversioned slot is not phase evidence
+
+
+def test_zzz_observed_background_guards_and_silent_delivery():
+    import copy
+
+    start, first = 1800000000, 1800000000 + 20 * 86400
+    old = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/10/19/old.webm"
+    video = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/09/new.webm"
+    plans = {"3.3": {"maint_start_ts": start, "maint_provenance": "official"}}
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=first, ONLY="maintenance")
+        record = ctx.state.maintenance_record("zzz")
+        record.update(seeded_at=start - 100, versions={"3.3": {"maintenance": {
+            "status": "posted", "media_url": old}}})
+        assert maintenance._zzz_background_observation(record, [{"video": old}], first - 60)
+        assert not maintenance._observed_background_version(GAMES["zzz"], record, plans, first - 60)
+        assert maintenance._zzz_background_observation(record, [{"video": video}], first)
+        assert maintenance._observed_background_version(GAMES["zzz"], record, plans, first)[0] == "3.3"
+        for changes in ({"previous_seen": 0}, {"previous_seen": first - 49 * 3600},
+                        {"locator": "https://invalid.test/new.webm"}):
+            bad = copy.deepcopy(record)
+            bad["zzz_background"].update(changes)
+            assert maintenance._observed_background_version(GAMES["zzz"], bad, plans, first) is None
+        assert maintenance._observed_background_version(GAMES["zzz"], record, plans, first + 13 * 3600) is None
+        assert maintenance._observed_background_version(GAMES["zzz"], record, {**plans, "3.4": {
+            "maint_start_ts": first + 86400, "maint_provenance": "official"}}, first) is None
+        assert maintenance._observed_background_version(GAMES["nte"], record, plans, first) is None
+        ctx.fetcher = _Fetcher()
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "msg")])
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["zzz"], record, plans, HOOK,
+                                                         ephemeral=False, verified_cache={}))
+        assert not ctx.webhook.sends
+        ctx.fetcher.available.add(video)
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["zzz"], record, plans, HOOK,
+                                                         ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+        payload = ctx.webhook.sends[0]
+        assert _gallery_urls(payload) == [video] and payload["allowed_mentions"] == {"parse": []}
+        assert "Phase 2 Dynamic Background" in _flat(payload) and "Phase 2 labels a newly observed launcher background" in _flat(payload)
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["zzz"], record, plans, HOOK,
+                                                         ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1
+        peer = type(ctx.state).load(Path(tmp) / "state.json")
+        fresh = type(ctx.state).load(Path(tmp) / "fresh.json")
+        fresh.merge_peer(peer.data, include_maintenance=True)
+        assert fresh.maintenance_record("zzz")["observed_background_posts"] == record["observed_background_posts"]
+
+
+
+def test_zzz_multiple_new_assets_prioritize_one_video_and_remember_snapshot():
+    first = 1800000000
+    base = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/09/"
+    record = {}
+    assert maintenance._zzz_background_observation(record, [{"background": base + "old.webp"}], first)
+    assert maintenance._zzz_background_observation(record, [
+        {"background": base + "old.webp"}, {"background": base + "new.webp"},
+        {"video": base + "new.webm"}], first + 60)
+    assert record["zzz_background"]["video"] == base + "new.webm"
+    assert len(record["zzz_background"]["seen"]) == 3
+    assert not maintenance._zzz_background_observation(record, [
+        {"background": base + "old.webp"}, {"background": base + "new.webp"},
+        {"video": base + "new.webm"}], first + 120)
+
+
+def test_zzz_detects_changed_image_with_unchanged_video_and_migrates_legacy_seen():
+    first = 1800000000
+    base = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/09/"
+    video, old, new = base + "same.webm", base + "old.webp", base + "new.webp"
+    record = {"zzz_background": {"seen": [video], "last_seen": first}}
+    assert maintenance._zzz_background_observation(record, [{"video": video, "background": old}], first + 60)
+    assert record["zzz_background"]["image_tracking"]
+    assert "first_seen" not in record["zzz_background"]  # migration silently seeds paired artwork
+    assert maintenance._zzz_background_observation(record, [{"video": video, "background": new}], first + 120)
+    assert record["zzz_background"]["video"] == ""
+    assert record["zzz_background"]["image"] == new
+    assert not maintenance._zzz_background_observation(record, [{"video": video, "background": new}], first + 180)
+
+
+def test_zzz_mid_update_launcher_changes_post_new_card_without_editing_first():
+    start, first = 1800000000, 1800000000 + 20 * 86400
+    old = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/10/19/d9666bfb6df441d244dc24dfdfac5a58_8954332136235293402.webm"
+    new = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/09/e4949966c2e5037c4faf887cb29abb15_626007086342027565.webm"
+    old_image = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/10/19/7fed3cc9957dc9d9ee124489ca986432_2474341198014569023.webp"
+    new_image = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/09/ec930c54619b8284230739491e6fdc0a_8103163892211065846.webp"
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = make_ctx(path, now=first, ONLY="maintenance", MAINTENANCE_GAMES="zzz",
+                       DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK)
+        ctx.games, ctx.items["zzz"] = [GAMES["zzz"]], []
+        ctx.versions["zzz"] = {"live": "3.3", "pre": ""}
+        ctx.state.schedule_records("zzz")["3.3"] = {
+            "status": "posted", "data": {"version": "3.3", "maint_start_ts": start},
+            "prov": {"maint_start_ts": [50, 1]}}
+        record = ctx.state.maintenance_record("zzz")
+        record.update(seeded_at=start - 1000, versions={"3.3": {"maintenance": {
+            "status": "posted", "posted_at": start, "ts": start, "message_id": "old", "media_url": old,
+            "media_tier": 1}}})
+        ctx.fetcher = _Fetcher(available={old, new})
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-two")])
+        gid = GAMES["zzz"].launcher["game_id"]
+        # Pairing and poll timing are simulated; the archive corroborates filenames,
+        # not this reconstructed API response or phase association.
+        _run(ctx, {gid: [{"video": old, "background": old_image}]})
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        ctx.now += 60
+        _run(ctx, {gid: [{"video": new, "background": new_image}]})
+        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+        assert _gallery_urls(ctx.webhook.sends[0]) == [new]
+        assert "Phase 2 Dynamic Background" in _flat(ctx.webhook.sends[0])
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        assert record["versions"]["3.3"]["maintenance"]["media_url"] == old
+        ctx.state = type(ctx.state).load(path)
+        _run(ctx, {gid: [{"video": new, "background": new_image}]})
+        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+
+
+def test_zzz_detected_still_image_fallback_is_separate():
+    start, first = 1800000000, 1800000000 + 20 * 86400
+    old = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/10/19/old.webp"
+    new = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/09/ec930c54619b8284230739491e6fdc0a_8103163892211065846.webp"
+    plans = {"3.3": {"maint_start_ts": start, "maint_provenance": "official"}}
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=first, ONLY="maintenance")
+        record = ctx.state.maintenance_record("zzz")
+        record.update(seeded_at=start - 1, versions={"3.3": {"maintenance": {"status": "posted", "media_url": old}}})
+        assert maintenance._zzz_background_observation(record, [{"background": old}], first - 60)
+        assert maintenance._zzz_background_observation(record, [{"background": new}], first)
+        ctx.fetcher = _Fetcher(available={new})
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-two")])
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["zzz"], record, plans, HOOK,
+                                                         ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+        assert _gallery_urls(ctx.webhook.sends[0]) == [new]
+        assert "Phase 2 Dynamic Background" in _flat(ctx.webhook.sends[0])
+
+
+def test_endfield_archived_snapshots_replay_hash_alias_and_identified_video_change():
+    # Public archive at e0dc312f79aceac4644f822f4cfd8a3643b65e3d; timings below
+    # simulate an active poll, not the sparse archive's observation intervals.
+    snapshots = json.loads((ROOT / "tests/fixtures/launcher/endfield_archive_snapshots.json").read_text())
+    rows = [launcher_mod.parse_gryphline_main_background(row["rsp"]) for row in snapshots]
+    assert rows[0]["image"] != rows[1]["image"]
+    assert rows[0]["image_md5"] == rows[1]["image_md5"] == "31e4e9b08bfd50566e02c95ec76b39f6"
+    record = {}
+    now = 1800000000
+    assert maintenance._endfield_background_observation(record, rows[0], now)
+    assert maintenance._endfield_background_observation(record, rows[1], now + 60)
+    assert record["endfield_background"]["first_seen"] == now  # no new event
+    assert record["endfield_background"]["snapshot_image"] == rows[1]["image"]
+    assert not maintenance._endfield_background_observation(record, rows[1], now + 120)
+    assert rows[2]["image"] == rows[3]["image"]
+    assert rows[2]["video"].endswith("96b543cae04aaf6fe69e795c86602536.mp4")
+    assert rows[3]["video"].endswith("3e785e7fd09b13750d20b4c2e2f1fda0.mp4")
+    start = now - 20 * 86400
+    version = "name:Sanctuary of Ink"
+    plans = {version: {"maint_start_ts": start, "maint_provenance": "official"}}
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=now, ONLY="maintenance")
+        rec = ctx.state.maintenance_record("endfield")
+        rec.update(seeded_at=start - 10, versions={version: {"maintenance": {
+            "status": "posted", "media_url": rows[2]["video"], "media_tier": 1}}})
+        assert maintenance._endfield_background_observation(rec, rows[2], now - 60)
+        assert maintenance._endfield_background_observation(rec, rows[3], now)
+        ctx.fetcher = _Fetcher(available={rows[3]["video"]})
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-two")])
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], rec, plans, HOOK,
+                                                         ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+        assert _gallery_urls(ctx.webhook.sends[0]) == [rows[3]["video"]]
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        assert rec["versions"][version]["maintenance"]["media_url"] == rows[2]["video"]
+        ctx.state = type(ctx.state).load(Path(tmp) / "state.json")
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"],
+                    ctx.state.maintenance_record("endfield"), plans, HOOK, ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1
+
+
+def test_endfield_new_image_with_unchanged_video_posts_once_separately():
+    start, now = 1800000000, 1800000000 + 20 * 86400
+    base = "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/"
+    video = base + "aa/bb/" + "aabb" + "1" * 28 + ".mp4"
+    old = base + "cc/dd/" + "ccdd" + "2" * 28 + ".webp"
+    new = base + "ee/ff/" + "eeff" + "3" * 28 + ".webp"
+    version = "name:Sanctuary of Ink"
+    plans = {version: {"maint_start_ts": start, "maint_provenance": "official"}}
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=now, ONLY="maintenance")
+        record = ctx.state.maintenance_record("endfield")
+        record.update(seeded_at=start - 100, versions={version: {"maintenance": {
+            "status": "posted", "media_url": video, "media_tier": 1}}})
+        assert maintenance._endfield_background_observation(record, {"video": video, "image": old}, now - 60)
+        assert maintenance._endfield_background_observation(record, {"video": video, "image": new}, now)
+        assert record["endfield_background"]["video"] == ""
+        ctx.fetcher = _Fetcher(available={new})
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-two")])
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
+                                                         ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+        assert _gallery_urls(ctx.webhook.sends[0]) == [new]
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        assert not maintenance._endfield_background_observation(record, {"video": video, "image": new}, now + 1)
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
+                                                         ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1
+        assert maintenance._endfield_background_observation(record, {"video": video, "image": old}, now + 2)
+        assert record["endfield_background"]["reused"]
+
+
+def test_endfield_observed_background_inference_and_ambiguous_replay_hold():
+    start = 1800000000
+    first = start + 20 * 86400
+    video = ("https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/"
+             "YDUTE5gscDZ229CW/3e/78/3e785e7fd09b13750d20b4c2e2f1fda0.mp4")
+    version = "name:Sanctuary of Ink"
+    plans = {version: {"maint_start_ts": start, "maint_provenance": "official"}}
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=first, ONLY="maintenance")
+        ctx.fetcher = _Fetcher(available={video})
+        ctx.webhook = ScriptedWebhook([], [SendResult(False, 500, ambiguous=True)])
+        rec = ctx.state.maintenance_record("endfield")
+        rec.update(seeded_at=start - 100, versions={version: {"maintenance": {"status": "posted"}}},
+                   endfield_background={"video": video, "first_seen": first, "previous_seen": first - 3600})
+        assert maintenance._observed_background_version(GAMES["endfield"], rec, plans, first)[0] == version
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], rec, plans, HOOK,
+                                                         ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1 and next(iter(rec["observed_background_posts"].values()))["status"] == "ambiguous"
+        assert "Phase 2 Dynamic Background" in _flat(ctx.webhook.sends[0])
+        assert "Phase 2 labels a newly observed launcher background" in _flat(ctx.webhook.sends[0])
+        assert _gallery_urls(ctx.webhook.sends[0]) == [video]
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        ctx.state = type(ctx.state).load(Path(tmp) / "state.json")
+        rec = ctx.state.maintenance_record("endfield")
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], rec, plans, HOOK,
+                                                         ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1
+        rec["endfield_background"]["video"] = video.replace("3e/78", "3e/79")
+        assert maintenance._observed_background_version(GAMES["endfield"], rec, plans, first) is None
+
+
+def test_nte_mid_update_change_runs_through_maintenance_planner_once():
+    start = 1800000000
+    first = start + 20 * 86400
+    a, b = "a" * 64, "b" * 64
+    base = "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v="
+
+    class Fetcher(_Fetcher):
+        digest = a
+
+        async def get_json(self, url, **kw):
+            row = {"backgroundFile": base + self.digest[:8], "backgroundFileType": "video",
+                   "backgroundFileHash": self.digest}
+            return {**row, "backgrounds": [dict(row)]}
+
+        async def verify_nte_feed_video(self, url, digest):
+            return digest == b
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = make_ctx(path, now=first, ONLY="maintenance", MAINTENANCE_GAMES="nte",
+                       DISCORD_WEBHOOK_MAINTENANCE_NTE=HOOK)
+        ctx.games, ctx.items["nte"], ctx.fetcher = [GAMES["nte"]], [], Fetcher()
+        ctx.state.schedule_records("nte")["1.6"] = {
+            "status": "posted", "data": {"version": "1.6", "maint_start_ts": start},
+            "prov": {"maint_start_ts": [50, 1]}}
+        rec = ctx.state.maintenance_record("nte")
+        rec.update(seeded_at=start - 1000, versions={"1.6": {"maintenance": {
+            "status": "posted", "posted_at": start, "ts": start, "message_id": "old"}}})
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "new")])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sends
+        ctx.fetcher.digest, ctx.now = b, first + 60
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sends  # NTE does not participate in phase-two detection
+        ctx.state = type(ctx.state).load(path)
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sends
 
 
 if __name__ == "__main__":

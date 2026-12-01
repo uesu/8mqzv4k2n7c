@@ -22,6 +22,9 @@ class Item:
     article_blocks: list[dict] = field(default_factory=list)
     author: str = ""
     modified_ts: int = 0
+    # Day-only official listings may supply a year-resolution and coarse day-order hint.
+    # This is not a publication instant or milestone, nor proof of same-day ordering.
+    reference_ts: int = 0
 
     @property
     def full(self) -> str:
@@ -166,4 +169,5 @@ class CodeHit:
     url: str = ""
     expired: bool = False            # the source explicitly lists this code as EXPIRED / invalid
     expires_at: int | None = None    # explicit "valid until" time given by the source (unix seconds)
-    origin: str = ""                 # aggregators only: the upstream they copied it from (seria / fandom)
+    origin: str = ""                 # known upstream family for copied or explicitly attributed evidence
+    expiry_unconfirmed: bool = False # source's expired label may mean disappearance, not confirmed expiry

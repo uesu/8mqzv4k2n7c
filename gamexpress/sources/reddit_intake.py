@@ -453,7 +453,7 @@ class IntakeReader:
             return False
         return bool((res.get("covered") or {}).get(kind))
 
-    async def listing(self, kind: str, target: str) -> list[dict] | None:
+    async def listing(self, kind: str, target: str, *, allow_quiet: bool = True) -> list[dict] | None:
         """Relay listing for `r/<target>` (kind `sub`) or `u/<target>` (kind `user`), newest first;
         `None` whenever the old chain must run (off / shadow / not ok / no record for the target).
 
@@ -471,7 +471,7 @@ class IntakeReader:
         else:
             hits = [e for e in res["records"] if e["subreddit"].lower() == key]
         if not hits:
-            if self._quiet_allowed(kind, res):
+            if allow_quiet and self._quiet_allowed(kind, res):
                 self.quiet.append(label)
                 log.info("[reddit:intake] %s quiet — no new post in the relay window, "
                          "no fleet request (INTAKE_QUIET_TARGETS=1)", label)

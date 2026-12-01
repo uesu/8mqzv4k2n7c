@@ -170,6 +170,8 @@ def find_datetimes(text: str, ref_ts: int | float | None = None,
 
 
 _RANGE_SEP = r"\s*(?:-|–|—|~|〜|to|until)\s*"
+_RANGE_AMPM1 = r"\s*(?P<ampm1>[AaPp]\.?\s?[Mm]\.?)?"
+_RANGE_AMPM2 = r"\s*(?P<ampm2>[AaPp]\.?\s?[Mm]\.?)?"
 _TZ_OPT1 = (
     r"(?:\s*[\(（]?\s*(?:UTC|GMT)\s*(?P<tzsign1>[+\-−–])\s*(?P<tzh1>\d{1,2})"
     r"(?::?(?P<tzm1>\d{2}))?\s*[\)）]?)?"
@@ -178,15 +180,15 @@ _TZ_REQ = r"\s*[\(（]?\s*(?:UTC|GMT)\s*(?P<tzsign>[+\-−–])\s*(?P<tzh>\d{1,2
 # 2026/09/30 04:00 - 11:00 (UTC+8)   |   2026/09/30 04:00 (UTC+8) - 2026/09/30 11:00 (UTC+8)
 _RE_RANGE_YMD = re.compile(
     r"(?P<y>\d{4})[/\-.](?P<mo>\d{1,2})[/\-.](?P<d>\d{1,2})" + _JOIN +
-    r"(?P<h>\d{1,2}):(?P<mi>\d{2})" + _TZ_OPT1 + _RANGE_SEP +
+    r"(?P<h>\d{1,2}):(?P<mi>\d{2})" + _RANGE_AMPM1 + _TZ_OPT1 + _RANGE_SEP +
     r"(?:(?P<y2>\d{4})[/\-.](?P<mo2>\d{1,2})[/\-.](?P<d2>\d{1,2})" + _JOIN + r")?"
-    r"(?P<h2>\d{1,2}):(?P<mi2>\d{2})" + _TZ_REQ, re.I)
+    r"(?P<h2>\d{1,2}):(?P<mi2>\d{2})" + _RANGE_AMPM2 + _TZ_REQ, re.I)
 # September 30, 2026, 04:00 - 11:00 (UTC+8)  |  December 31, 2027, 23:00 - January 1, 2028, 04:00 (UTC+8)
 _RE_RANGE_NAMED = re.compile(
     r"\b(?P<mon>" + _MONTH_NAMES + r")\.?\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(?P<y>\d{4}))?" + _JOIN +
-    r"(?P<h>\d{1,2}):(?P<mi>\d{2})" + _TZ_OPT1 + _RANGE_SEP +
+    r"(?P<h>\d{1,2}):(?P<mi>\d{2})" + _RANGE_AMPM1 + _TZ_OPT1 + _RANGE_SEP +
     r"(?:(?P<mon2>" + _MONTH_NAMES + r")\.?\s+(?P<d2>\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(?P<y2>\d{4}))?" + _JOIN + r")?"
-    r"(?P<h2>\d{1,2}):(?P<mi2>\d{2})" + _TZ_REQ, re.I)
+    r"(?P<h2>\d{1,2}):(?P<mi2>\d{2})" + _RANGE_AMPM2 + _TZ_REQ, re.I)
 
 
 def find_time_ranges(text: str, ref_ts: int | float | None = None) -> list[tuple[int, int]]:
@@ -215,7 +217,15 @@ def find_time_ranges(text: str, ref_ts: int | float | None = None) -> list[tuple
                     tz1 = timezone(timedelta(hours=off1))
                 else:
                     tz1 = tz2
-                start = datetime(year, month, day, int(gd["h"]), int(gd["mi"]), tzinfo=tz1)
+                marker1, marker2 = gd.get("ampm1"), gd.get("ampm2")
+                inferred_marker = bool(marker1) != bool(marker2)
+                if inferred_marker and (int(gd["h"]) > 12 or int(gd["h2"]) > 12):
+                    continue  # mixing a 24-hour clock and a partial AM/PM is ambiguous
+                hour1 = _hour24(int(gd["h"]), marker1 or marker2)
+                hour2 = _hour24(int(gd["h2"]), marker2 or marker1)
+                if hour1 is None or hour2 is None:
+                    continue
+                start = datetime(year, month, day, hour1, int(gd["mi"]), tzinfo=tz1)
                 if gd.get("mon2") and gd.get("d2"):
                     month2 = MONTHS[gd["mon2"].lower().rstrip(".")]
                     day2 = int(gd["d2"])
@@ -223,12 +233,12 @@ def find_time_ranges(text: str, ref_ts: int | float | None = None) -> list[tuple
                         year2 = int(gd["y2"])
                     else:
                         year2 = year + 1 if (month2, day2) < (month, day) else year
-                    end = datetime(year2, month2, day2, int(gd["h2"]), int(gd["mi2"]), tzinfo=tz2)
+                    end = datetime(year2, month2, day2, hour2, int(gd["mi2"]), tzinfo=tz2)
                 elif gd.get("y2"):
-                    end = datetime(int(gd["y2"]), int(gd["mo2"]), int(gd["d2"]), int(gd["h2"]), int(gd["mi2"]), tzinfo=tz2)
+                    end = datetime(int(gd["y2"]), int(gd["mo2"]), int(gd["d2"]), hour2, int(gd["mi2"]), tzinfo=tz2)
                 else:
-                    end = datetime(year, month, day, int(gd["h2"]), int(gd["mi2"]), tzinfo=tz2)
-                    if end <= start:
+                    end = datetime(year, month, day, hour2, int(gd["mi2"]), tzinfo=tz2)
+                    if end <= start and not inferred_marker:
                         end += timedelta(days=1)
             except (ValueError, KeyError):
                 continue

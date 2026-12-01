@@ -447,6 +447,54 @@ class XClient:
         return out
 
 
+    async def official_code_items(self, game: Game, want: Callable[[str], bool], since_ts: int) -> list[Item]:
+        """Only accept code posts whose third-party detail explicitly matches ID and author.
+
+        Unlike ordinary schedule lookup, do not infer an author from a Nitter status URL.
+        """
+        if not self.settings.x_enabled:
+            return []
+        timelines = await asyncio.gather(*(self.timeline(a) for a in game.x_accounts))
+        picked = [(account, e) for account, tl in zip(game.x_accounts, timelines) for e in tl
+                  if e.get("ts") and e["ts"] >= since_ts and want(e.get("text") or "")][:10]
+
+        async def matched_detail(entry):
+            for name, url in FX_SOURCES:
+                data = await self.fetcher.get_json(url.format(id=entry["id"]), source=name,
+                                                   headers={"User-Agent": X_UA}, retries=0)
+                tweet = data.get("tweet") if isinstance(data, dict) else None
+                if (isinstance(tweet, dict) and str(tweet.get("id") or "") == str(entry["id"])
+                        and isinstance(tweet.get("author"), dict) and tweet["author"].get("screen_name")):
+                    try:
+                        return _from_fx(tweet, entry["id"])
+                    except (TypeError, ValueError):
+                        continue
+            data = await self.fetcher.get_json(VXTWITTER_URL.format(id=entry["id"]), source="vxtwitter",
+                                               headers={"User-Agent": X_UA}, retries=0)
+            if (isinstance(data, dict) and str(data.get("tweetID") or "") == str(entry["id"])
+                    and data.get("user_screen_name")):
+                try:
+                    return _from_vx(data, entry["id"])
+                except (TypeError, ValueError):
+                    pass
+            return None
+
+        details = await asyncio.gather(*(matched_detail(e) for _, e in picked))
+        items = []
+        for (account, entry), detail in zip(picked, details):
+            if (not detail or str(detail.get("author") or "").lower() != account.lower()
+                    or str(detail.get("id") or "") != str(entry["id"])):
+                continue
+            body = detail.get("text") or ""
+            ts = detail.get("ts") or 0
+            if ts < since_ts or not want(body) or re.match(r"^\s*RT\s+@", body, re.I):
+                continue
+            items.append(Item(source="x", game=game.key, id=entry["id"],
+                              url=detail.get("url") or f"https://x.com/{account}/status/{entry['id']}",
+                              title="", text=body, published_ts=ts))
+        return items
+
+
 def item_from_fx_json(game_key: str, data: dict) -> Item:
     """Build an Item from a raw FxTwitter /status response (tests + TEST tools)."""
     t = data.get("tweet") or data

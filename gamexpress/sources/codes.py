@@ -26,9 +26,12 @@ from __future__ import annotations
 
 import asyncio
 import calendar
+import json
 import logging
 import re
 import time
+from datetime import datetime, timezone
+from html.parser import HTMLParser
 
 from ..http import Fetcher
 from ..models import CodeHit
@@ -52,7 +55,7 @@ CODE_SHAPE = re.compile(r"^[A-Z0-9]{5,20}$")
 JUNK_CODES = {"TEST", "TESTCODE", "EXAMPLE", "SAMPLE", "CODE", "REDEEM", "EXPIRED", "COPY", "NEW"}
 
 # Which sources share an origin — codes need agreement between DIFFERENT families.
-SOURCE_FAMILY = {"ogc": "ennead", "ennead": "ennead"}
+SOURCE_FAMILY = {"ogc": "ennead", "ogc-case": "ennead", "ennead": "ennead"}
 VALIDATORS = {"seria", "humbao", "hoyolab"}      # a real redemption attempt / the official module
 
 
@@ -67,6 +70,16 @@ def sanitize(code: str) -> str:
     if code in JUNK_CODES:
         return ""
     return code if CODE_SHAPE.match(code) and re.search(r"[A-Z]", code) else ""
+
+
+def exact_code(value) -> str:
+    """Preserve a case-sensitive token verbatim; never repair punctuation or join words."""
+    if not isinstance(value, str):
+        return ""
+    value = value.strip()
+    if not re.fullmatch(r"[A-Za-z0-9]{5,20}", value) or not re.search(r"[A-Za-z]", value):
+        return ""
+    return "" if value.upper() in JUNK_CODES else value
 
 
 def drop_concatenations(hits: list[CodeHit]) -> list[CodeHit]:
@@ -150,14 +163,15 @@ def parse_ennead(data: dict) -> list[CodeHit]:
     return hits
 
 
-def parse_ogc(data) -> list[CodeHit]:
+def parse_ogc(data, *, preserve_case: bool = False) -> list[CodeHit]:
     """Open Gacha Codes: [{"code": "...", "rewards": ["Astrite x50", ...]}]  (active only)."""
     hits: list[CodeHit] = []
     seen: set[str] = set()
     for c in data if isinstance(data, list) else []:
         if not isinstance(c, dict):
             continue
-        code = sanitize(c.get("code") or "")
+        raw = c.get("code") or ""
+        code = exact_code(raw) if preserve_case else sanitize(raw)
         if not code or code in seen:
             continue
         seen.add(code)
@@ -497,14 +511,499 @@ def extract_codes_from_text(text: str) -> list[str]:
     return out[:10]
 
 
+_SOCIAL_LABEL = re.compile(r"(?i)^(?:new\s+)?(?:(?:redeem|redemption|promo|gift|exchange)\s+)?codes?\s*[:：-]\s*(.*)$")
+_SOCIAL_TOKEN = re.compile(r"^[`*]*([A-Za-z0-9]{5,20})[`*]*$")
+_SOCIAL_HEADING = re.compile(r"(?i)^(?:▼\s*//\s*)?(?:redeem|redemption|promo|gift|exchange)\s+codes?\s*:?$")
+
+
+def extract_exact_social_codes(text: str) -> list[str]:
+    """Extract only explicitly labelled tokens or consecutive lines below a codes heading.
+
+    Preserve case; never turn prose, URLs or punctuation into a code. This intentionally
+    misses image-only and ambiguously formatted posts. An explicit expired notice is ignored.
+    """
+    text = text or ""
+    if re.search(r"\b(?:expired|no longer (?:works?|valid)|invalid codes?)\b", text, re.I):
+        return []
+    out = []
+    in_list = False
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        label = _SOCIAL_LABEL.fullmatch(line)
+        if _SOCIAL_HEADING.fullmatch(line):
+            in_list = True
+            continue
+        if label:
+            value = label.group(1).strip()
+            in_list = not value
+        elif in_list:
+            value = re.sub(r"^(?:[-*•✦]|\d+[.)])\s*", "", line)
+        else:
+            continue
+        if not value:
+            continue
+        match = _SOCIAL_TOKEN.fullmatch(value)
+        if not match:
+            in_list = False
+            continue
+        code = exact_code(match.group(1))
+        if (not code or code.upper() in _STOP or
+                not (code.isupper() or re.search(r"\d", code) or sum(c.isupper() for c in code) >= 3)):
+            in_list = False
+            continue
+        if code not in out:
+            out.append(code)
+    return out[:10]
+
+
+_REDDIT_LIST_TITLE = re.compile(
+    r"(?i)^(?:(?:\d{1,2}\.\d{1,2}\s+)?(?:preview\s+)?(?:new\s+)?"
+    r"(?:redeem|redemption|promo|gift|exchange)\s+codes?\s*[!]?|"
+    r"all\s+(?:currently\s+)?active\s+codes\s+to\s+redeem\s*[!]?)$"
+)
+_REDDIT_NEW_CODE_REWARD_TITLE = re.compile(
+    r"(?i)^new\s+code\s*[-:：]\s*([A-Za-z0-9]{5,20})\s+for\s+\d[^\n]{0,100}$"
+)
+
+
+def extract_reddit_code_candidates(title: str, body: str) -> list[str]:
+    """Bounded community code patterns; results remain unverified, never official votes.
+
+    A real NTE title can be '1.5 Preview Redeem Codes' followed by bare code lines;
+    an Endfield post can say 'New code: **TOKEN**'. Do not mine arbitrary prose,
+    comments, links, image text, questions, or mixed/expired lists.
+    """
+    title, body = (title or "").strip(), (body or "").strip()
+    text = f"{title}\n{body}"
+    if (len(text) > 100_000 or re.search(r"\b(?:expired|no longer (?:works?|valid)|invalid codes?)\b", text, re.I)
+            or re.search(r"(?i)(?:\?|\b(?:can(?:not|'t)|not working|does(?:n't| not) work|help)\b)", title)):
+        return []
+    labelled = extract_exact_social_codes(text)
+    reward_title = _REDDIT_NEW_CODE_REWARD_TITLE.fullmatch(title)
+    if reward_title:
+        code = exact_code(reward_title.group(1))
+        if code and code.upper() not in _STOP and (code.isupper() or re.search(r"\d", code)
+                                                   or sum(c.isupper() for c in code) >= 3):
+            labelled = list(dict.fromkeys([code, *labelled]))[:10]
+    if not _REDDIT_LIST_TITLE.fullmatch(title):
+        return labelled
+    candidates, intro = [], 0
+    for line in body.splitlines():
+        value = re.sub(r"^(?:[-*•✦]|\d+[.)])\s+", "", line.strip())
+        if not value:
+            continue
+        match = _SOCIAL_TOKEN.fullmatch(value)
+        code = exact_code(match.group(1)) if match else ""
+        if code and code.upper() not in _STOP and (code.isupper() or re.search(r"\d", code)
+                                                   or sum(c.isupper() for c in code) >= 3):
+            candidates.append(code)
+            if len(candidates) == 10:
+                break
+        elif candidates:
+            break
+        else:
+            intro += 1
+            if intro > 3:
+                break
+    # A lone token following prose is too ambiguous; a pure one-line body is fine.
+    if len(candidates) >= 2 or (len(candidates) == 1 and intro == 0):
+        return list(dict.fromkeys(labelled + candidates))[:10]
+    return labelled
+
+
+def _strict_zoned_expiry(text: str, now: float) -> tuple[bool, int | None]:
+    """Parse a single unambiguous 24-hour date and UTC/GMT offset, or reject it."""
+    dates = list(_ISO_DATE.finditer(text)) + list(_NAMED_DATE.finditer(text))
+    zones = list(re.finditer(r"\b(?:UTC|GMT)(?:\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?)?\b", text, re.I))
+    if (len(dates) != 1 or len(zones) != 1 or re.search(
+            r"\b(?:AM|PM|PST|PDT|PT|EST|EDT|ET|Pacific|Eastern)\b", text, re.I)):
+        return True, None
+    zone = zones[0]
+    if re.match(r"\s*[+\-:]", text[zone.end():]):
+        return True, None  # malformed or truncated offset, not plain UTC
+    if zone.group(2) and (int(zone.group(2)) > 14 or int(zone.group(3) or 0) > 59
+                          or (int(zone.group(2)) == 14 and int(zone.group(3) or 0))):
+        return True, None
+    date = dates[0]
+    try:
+        if date.re is _ISO_DATE:
+            y, month, day = map(int, date.group(1, 2, 3))
+        else:
+            y, month, day = int(date[3]), _MONTHS[date[1][:3].lower()], int(date[2])
+        if not date[4]:
+            return True, None  # do not invent a date-only end-of-day convention
+        hh, minute = int(date[4]), int(date[5])
+        if not 2020 <= y <= 2100:
+            return True, None
+        datetime(y, month, day, hh, minute)
+    except (ValueError, KeyError):
+        return True, None
+    offset = 0
+    if zone.group(2):
+        offset = (int(zone.group(2)) * 60 + int(zone.group(3) or 0)) * (1 if zone.group(1) == "+" else -1)
+    until = int(calendar.timegm((y, month, day, hh, minute, 59, 0, 0, 0)) - offset * 60)
+    return until <= now, until
+
+
+def _endfield_redemption_period(text: str, now: float) -> tuple[bool, int | None]:
+    """Recognize GRYPHLINE's two equivalent server windows, never infer a region."""
+    sections = re.findall(r"(?im)^\s*(?:▼\s*//\s*)?Redemption Time\s*$", text)
+    if len(sections) != 1:
+        return True, None
+    header = re.search(r"(?im)^\s*(?:▼\s*//\s*)?Redemption Time\s*$", text)
+    lines = [line.strip() for line in text[header.end():].splitlines() if line.strip()]
+    if len(lines) < 2:
+        return True, None
+    pattern = (r"(?i)^(Asia Server|Americas\s*/\s*Europe Server):\s*"
+               r"(.+?)\s*[–—-]\s*(.+?)\s*\((UTC[+-]\d{1,2}(?::\d{2})?)\)\s*$")
+    # Any additional server window could have different eligibility or timing.
+    for line in lines[2:]:
+        if re.match(r"^(?:▼\s*//|#{1,3}\s)", line):
+            break
+        if re.search(r"(?i)\bserver\s*:", line):
+            return True, None
+    rows = [re.fullmatch(pattern, line) for line in lines[:2]]
+    if not all(rows) or {r.group(1).lower().replace(" ", "") for r in rows} != {
+            "asiaserver", "americas/europeserver"}:
+        return True, None
+    starts, ends = [], []
+    for row in rows:
+        _, start = _strict_zoned_expiry(row.group(2) + " " + row.group(4), now)
+        _, end = _strict_zoned_expiry(row.group(3) + " " + row.group(4), now)
+        if start is None or end is None or end <= start:
+            return True, None
+        starts.append(start - 59)  # start of the stated minute; deadlines include its last second
+        ends.append(end)
+    if len(set(starts)) != 1 or len(set(ends)) != 1 or now < starts[0]:
+        return True, None
+    return ends[0] <= now, ends[0]
+
+
+def unsupported_social_restriction(text: str, game: str, code: str) -> bool:
+    """Only ENDFIELD4PC's explicit PC restriction has a supported card label."""
+    text = text or ""
+    other = re.search(
+        r"\b(?:region[- ](?:locked|only)|server[- ](?:locked|only)|"
+        r"(?:mobile|Android|iOS|PS5|Asia|Europe|Americas?|NA|EU|CN)(?:\s+(?:region|server))?\s+(?:only|exclusive)|"
+        r"only\s+(?:available|valid|redeemable)\s+(?:in|on|for)|"
+        r"(?:only|exclusive)\s+(?:available\s+|valid\s+|redeemable\s+)?(?:in|on|for|to)\s+"
+        r"(?:the\s+)?(?:mobile|Android|iOS|PS5|Asia|Europe|Americas?|NA|EU|CN))\b", text, re.I)
+    if other:
+        return True
+    pc = re.search(r"\b(?:PC\s+(?:only|exclusive)|(?:only|exclusive)\s+(?:on|for|to)\s+(?:the\s+)?PC)\b", text, re.I)
+    return bool(pc) and not (game == "endfield" and code == "ENDFIELD4PC")
+
+
+def _yearless_social_expiry(value: str, now: float, published_ts) -> tuple[bool, int | None]:
+    """Resolve a narrowly shaped yearless deadline from the post date, not today's date.
+
+    Only a deadline from publication through 180 days later is supported. If the post
+    date, time zone or range is ambiguous, treat it as unavailable rather than guessing.
+    """
+    match = re.fullmatch(
+        r"\s*:?\s*([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*"
+        r"\(((?:UTC|GMT)(?:[+-]\d{1,2}(?::\d{2})?)?)\)\s*[.!]?\s*", value, re.I)
+    if not match or type(published_ts) not in (int, float) or not 0 < published_ts <= now + 3600:
+        return True, None
+    try:
+        year = datetime.fromtimestamp(published_ts, timezone.utc).year
+    except (ValueError, OverflowError, OSError):
+        return True, None
+    deadlines = []
+    for candidate in (year, year + 1):
+        date = f"{match[1]} {match[2]}, {candidate} {match[3]}:{match[4]} {match[5]}"
+        _, until = _strict_zoned_expiry(date, now)
+        if until is not None and published_ts <= until <= published_ts + 180 * 86400:
+            deadlines.append(until)
+    if len(deadlines) != 1:
+        return True, None
+    return deadlines[0] <= now, deadlines[0]
+
+
+def social_expiry(text: str, now: float, published_ts=None) -> tuple[bool, int | None]:
+    """Require a parseable explicitly zoned deadline; bounded year inference needs a post date."""
+    text = text or ""
+    if re.search(r"(?i)\bredemption\s+time\b", text):
+        # Other kinds of end date mixed with server windows remain ambiguous.
+        if re.search(r"(?i)\b(?:expires?|expir(?:ation|y)|deadline|valid (?:until|through|to)|"
+                     r"available until|redeem (?:before|by)|ends?)\b", text):
+            return True, None
+        return _endfield_redemption_period(text, now)
+    matches = list(re.finditer(
+        r"(?i)\b(?:expires?|expir(?:ation|y)|deadline|valid (?:until|through|to)|available until|"
+        r"redeem (?:before|by)|ends?)\b([^\n]{0,120})", text))
+    if not matches:
+        return False, None
+    if len(matches) != 1:
+        return True, None
+    value = matches[0].group(1)
+    result = _strict_zoned_expiry(value, now)
+    return result if result[1] is not None else _yearless_social_expiry(value, now, published_ts)
+
+
+def parse_nte_fandom(data, now: float | None = None) -> list[CodeHit] | None:
+    """Strict NTE wiki table reader. An old/undated revision is unavailable, not empty."""
+    now = time.time() if now is None else now
+    try:
+        pages = data["query"]["pages"]
+        if not isinstance(pages, dict) or len(pages) != 1:
+            return None
+        page = next(iter(pages.values()))
+        rev = page["revisions"][0]
+        modified = _iso_timestamp(rev["timestamp"])
+        text = rev["slots"]["main"]["*"]
+    except (TypeError, KeyError, IndexError, StopIteration):
+        return None
+    if modified is None or modified > now + 3600 or now - modified > 7 * 86400 or not isinstance(text, str):
+        return None
+    headings = list(re.finditer(r"(?mi)^==\s*(Active|Expired) Codes\s*==\s*$", text))
+    if len(headings) != 2 or [m.group(1).lower() for m in headings] != ["active", "expired"]:
+        return None
+    hits, seen = [], set()
+    for index, heading in enumerate(headings):
+        segment = text[heading.end():headings[index + 1].start() if index + 1 < len(headings) else len(text)]
+        table = re.search(r"\{\|[^\n]*\n(.*?)\n\|\}", segment, re.S)
+        if not table:
+            return None
+        for row in re.split(r"(?m)^\|-\s*$", table.group(1))[1:]:
+            lines = [line[1:].strip() for line in row.splitlines() if line.startswith("|")]
+            cells = []
+            for line in lines:
+                # Double pipes separate table cells, but template pipes do not.
+                cells.extend(re.split(r"\|\|", line))
+            if len(cells) != 4:
+                return None
+            raw = re.sub(r"^'{2,3}|'{2,3}$", "", cells[0].strip()).strip()
+            code = exact_code(raw)
+            flag = cells[3].strip().lower()
+            if not code or code in seen or flag not in {"yes", "no"}:
+                return None
+            seen.add(code)
+            expiry = cells[2].strip()
+            if expiry and not looks_like_expiry(expiry):
+                return None
+            if (_ISO_DATE.search(expiry) or _NAMED_DATE.search(expiry)) and not re.search(r"\b(?:UTC|GMT)\b", expiry, re.I):
+                return None  # the NTE wiki does not establish a default time zone
+            if _ISO_DATE.search(expiry) or _NAMED_DATE.search(expiry):
+                expired, until = _strict_zoned_expiry(expiry, now)
+                if until is None:
+                    return None
+            else:
+                expired, until = parse_expiry(expiry.upper(), now)
+            hits.append(CodeHit(code, "fandom", _wiki_rewards([cells[1]]),
+                                expired=index == 1 or flag == "yes" or expired, expires_at=until,
+                                url="https://neverness-to-everness.fandom.com/wiki/Redemption_Codes"))
+    return hits
+
+
+GACHAFEED = "https://gachafeed.moe/{}/codes/"
+NTEBUILD = "https://www.ntebuild.com/codes"
+PRYDWEN_NTE = "https://www.prydwen.gg/neverness-to-everness/codes"
+
+
+def _iso_timestamp(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return int(parsed.timestamp()) if parsed.tzinfo is not None else None
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+class _PrydwenNteActive(HTMLParser):
+    """Recognize only the public active-card section and its update-date marker."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.dates = []
+        self.sections = 0
+        self.depth = 0
+        self.edited = False
+        self.rows = []
+        self.invalid = False
+
+    def handle_starttag(self, tag, attrs):
+        names = [key for key, _ in attrs]
+        if len(set(names)) != len(names):
+            self.invalid = True
+        data = dict(attrs)
+        classes = (data.get("class") or "").split()
+        if tag == "p" and "codes-edited" in classes:
+            self.edited = True
+        if tag == "time" and self.edited:
+            self.dates.append(data.get("datetime"))
+        if tag == "div":
+            if self.depth:
+                self.depth += 1
+            elif data.get("id") == "active-code-list":
+                self.sections += 1
+                self.depth = 1
+        if tag == "article" and self.depth:
+            if "code-card" not in classes:
+                self.invalid = True
+            self.rows.append(data)
+            if len(self.rows) > 100:
+                self.invalid = True
+
+    def handle_endtag(self, tag):
+        if tag == "p" and self.edited:
+            self.edited = False
+        if tag == "div" and self.depth:
+            self.depth -= 1
+
+
+def parse_prydwen_nte(page: str, now: float | None = None) -> list[CodeHit] | None:
+    """Fresh, explicitly active cards only; all tracker ancestry remains unverified."""
+    if not isinstance(page, str) or len(page) > 2 * 1024 * 1024:
+        return None
+    now = time.time() if now is None else now
+    parser = _PrydwenNteActive()
+    try:
+        parser.feed(page)
+        parser.close()
+    except (ValueError, AssertionError, RecursionError):
+        return None
+    if parser.invalid or parser.sections != 1 or parser.depth or len(parser.dates) != 1:
+        return None
+    date = parser.dates[0]
+    if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return None
+    try:
+        updated = datetime.strptime(date, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return None
+    if updated > now or now - updated > 7 * 86400:
+        return None
+    hits, seen = [], set()
+    for row in parser.rows:
+        code = exact_code(row.get("data-code"))
+        if (not code or code in seen or row.get("data-code-group") != "general"
+                or row.get("data-state") != "active" or row.get("data-manually-expired") != "false"):
+            return None
+        seen.add(code)
+        raw_until = row.get("data-expires-at")
+        until = _iso_timestamp(raw_until) if raw_until else None
+        if raw_until and until is None:
+            return None
+        hits.append(CodeHit(code, "prydwen", url=PRYDWEN_NTE,
+                            expired=bool(until and until <= now), expires_at=until))
+    return hits
+
+
+def parse_gachafeed(page: str, game: str, now: float | None = None) -> list[CodeHit] | None:
+    """Read the game-specific embedded JSON, not surrounding advertising or article text.
+
+    The site is community evidence, never an official/validator vote. Unknown/malformed
+    markup is unreachable rather than an empty successful baseline.
+    """
+    if game not in {"nte", "endfield"} or not isinstance(page, str):
+        return None
+    section = re.search(r'<section\b[^>]*\bdata-codes=["\']' + game + r'["\'][^>]*>(.*?)</section>',
+                        page, re.I | re.S)
+    if not section:
+        return None
+    scripts = re.findall(r'<script\b[^>]*type=["\']application/json["\'][^>]*>(.*?)</script>',
+                         section.group(1), re.I | re.S)
+    if len(scripts) != 1:
+        return None
+    try:
+        data = json.loads(scripts[0])
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(data, list) or len(data) > 500:
+        return None
+    now = time.time() if now is None else now
+    hits = []
+    seen = set()
+    for row in data:
+        if not isinstance(row, dict) or row.get("game") != game:
+            return None
+        code = exact_code(row.get("code"))
+        status = row.get("status")
+        if not code or status not in {"active", "expired"} or code in seen:
+            return None
+        seen.add(code)
+        region = str(row.get("region") or "").strip().lower()
+        if region and region not in {"global", "all", "worldwide"}:
+            continue
+        until = _iso_timestamp(row.get("expiresAt"))
+        if row.get("expiresAt") and until is None:
+            return None
+        last = _iso_timestamp(row.get("lastSeenAt"))
+        if status == "active" and not (until and until > now) and (not last or last > now + 3600 or now - last > 7 * 86400):
+            continue
+        expired = status == "expired" or bool(until and until <= now)
+        # A source-marked expiry may record a discovery timestamp rather than an announced end.
+        hard_until = until if status == "active" or row.get("expiredReason") == "date" else None
+        reward = row.get("rewards")
+        if not isinstance(reward, str) or len(reward) > 1000:
+            reward = None
+        # Gachafeed says a code can be marked expired merely because it dropped
+        # off its source list. An undated label can hold a candidate but does not
+        # establish expiry on an already posted card.
+        hits.append(CodeHit(code, "gachafeed", reward, url=GACHAFEED.format(game),
+                            expired=expired, expires_at=hard_until,
+                            expiry_unconfirmed=expired and not (hard_until and hard_until <= now)))
+    return hits
+
+
+def parse_ntebuild(page: str, now: float | None = None) -> list[CodeHit] | None:
+    """Conservative structured tracker: an old or inconsistent verification date is not current evidence."""
+    now = time.time() if now is None else now
+    candidates = []
+    for script in re.findall(r'<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
+                             page or "", re.I | re.S):
+        try:
+            data = json.loads(script)
+        except (TypeError, ValueError):
+            continue
+        graph = data.get("@graph", []) if isinstance(data, dict) else []
+        for item in graph if isinstance(graph, list) else []:
+            if isinstance(item, dict) and item.get("@type") == "ItemList" and "NTE Redeem Codes" in str(item.get("name")):
+                candidates.append(item)
+    if len(candidates) != 1:
+        return None
+    listing = candidates[0]
+    match = re.search(r"verified ([A-Za-z]{3} \d{1,2}, \d{4})", str(listing.get("name")), re.I)
+    if not match:
+        return None
+    try:
+        verified_at = datetime.strptime(match.group(1), "%b %d, %Y").replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return None
+    # Date-only verification is never a real-time redeem validator.
+    if verified_at > now + 86400 or now - verified_at > 7 * 86400:
+        return None
+    rows = listing.get("itemListElement")
+    if not isinstance(rows, list) or len(rows) != listing.get("numberOfItems") or len(rows) > 100:
+        return None
+    hits, seen = [], set()
+    for row in rows:
+        item = row.get("item") if isinstance(row, dict) else None
+        if not isinstance(item, dict):
+            return None
+        code = exact_code(item.get("name"))
+        if not code or code in seen:
+            return None
+        seen.add(code)
+        description = str(item.get("description") or "")
+        reward = re.search(r"^Rewards:\s*(.*?)\.(?:\s|$)", description)
+        hits.append(CodeHit(code, "ntebuild", reward.group(1) if reward else None, url=NTEBUILD))
+    return hits
+
+
 # ------------------------------------------------------------------ fetchers
 class CodeSources:
     """Per-run cache + in-flight de-duplication: every spec is fetched at most once per
     run even when all games prefetch concurrently (codehub's JSON is shared by 4 games)."""
 
-    def __init__(self, fetcher: Fetcher, reddit=None) -> None:
+    def __init__(self, fetcher: Fetcher, reddit=None, *, lookback_hours: int = 72) -> None:
         self.fetcher = fetcher
         self._reddit = reddit
+        self._lookback_hours = lookback_hours
         self._inflight: dict[str, asyncio.Task] = {}
 
     async def _once(self, key: str, factory):
@@ -545,15 +1044,32 @@ class CodeSources:
         if kind == "seria":
             d = await f.get_json(SERIA, source="codes:seria", params={"game": arg})
             return parse_seria(d) if d is not None else None
-        if kind == "ogc":
+        if kind in {"ogc", "ogc-case"}:
             d = await f.get_json(OGC.format(arg), source="codes:ogc")
-            return parse_ogc(d) if d is not None else None
+            return parse_ogc(d, preserve_case=kind == "ogc-case") if d is not None else None
+        if kind == "endfield-news" and not arg:
+            from .endfield_codes import fetch_codes
+            return await fetch_codes(f, lookback_hours=self._lookback_hours)
+        if kind == "gachafeed" and arg in {"nte", "endfield"}:
+            text = await f.get_text(GACHAFEED.format(arg), source="codes:gachafeed", retries=1,
+                                    allow_redirects=False)
+            return parse_gachafeed(text, arg) if text is not None else None
+        if kind == "ntebuild" and arg == "nte":
+            text = await f.get_text(NTEBUILD, source="codes:ntebuild", retries=1, allow_redirects=False)
+            return parse_ntebuild(text) if text is not None else None
+        if kind == "prydwen" and arg == "nte":
+            text = await f.get_text(PRYDWEN_NTE, source="codes:prydwen", retries=1, allow_redirects=False)
+            return parse_prydwen_nte(text) if text is not None else None
         if kind == "ennead":
             d = await f.get_json(ENNEAD.format(arg), source="codes:ennead")
             return parse_ennead(d) if d is not None else None
         if kind == "humbao":
             t = await self._once(f"humbao:{arg}", lambda: self._github_raw(HUMBAO, arg, source="codes:humbao"))
             return parse_humbao(t) if t is not None else None
+        if kind == "fandom-nte" and arg == "Redemption_Codes":
+            url = FANDOM.format(wiki="neverness-to-everness", page=arg).replace("rvprop=content", "rvprop=timestamp%7Ccontent")
+            data = await f.get_json(url, source="codes:fandom", headers={"User-Agent": "Game-Express (code monitor)"})
+            return parse_nte_fandom(data) if data is not None else None
         if kind == "fandom":
             wiki, _, page = arg.partition("/")
             d = await f.get_json(FANDOM.format(wiki=wiki, page=page or "Redemption_Code"),
@@ -566,11 +1082,13 @@ class CodeSources:
             t = await f.get_text(WUTHERING_GG, source="codes:wuthering.gg", retries=1,
                                  headers={"Accept": "text/html,application/xhtml+xml"})
             return parse_wuthering_gg(t) if t is not None else None
-        if kind == "reddit":
+        if kind in {"reddit", "reddit-case"}:
             if self._reddit is None:
                 from ..config import load_settings
                 from .reddit import RedditClient
                 self._reddit = RedditClient(f, load_settings({}))
+            if kind == "reddit-case":
+                return await self._reddit.community_codes(arg, preserve_case=True)
             return await self._reddit.community_codes(arg)
         log.warning("unknown code source spec %r", spec)
         return None

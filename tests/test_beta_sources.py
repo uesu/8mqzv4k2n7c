@@ -148,20 +148,6 @@ def test_gachabase_outage_is_reported_once_and_not_retried_in_the_run():
     assert kit["name"] == "Ju Fufu" and kit["portrait"] == ""   # no skill heading or signed portrait here
 
 
-if __name__ == "__main__":
-    TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
-    failed = 0
-    for fn in TESTS:
-        try:
-            fn()
-            print(f"  ok   {fn.__name__}")
-        except Exception as exc:  # noqa: BLE001
-            failed += 1
-            print(f"  FAIL {fn.__name__}: {exc}")
-    print(f"\n{len(TESTS) - failed}/{len(TESTS)} passed")
-    sys.exit(1 if failed else 0)
-
-
 def test_wuwa_encore_is_second_and_gachabase_is_third_when_nanoka_is_silent():
     from gamexpress.beta_sources import SOURCE_ENCORE, SOURCE_GACHABASE, choose_source
 
@@ -178,3 +164,17 @@ def test_test_named_heading_posts_with_a_placeholder_warning_and_real_headings_d
     assert flagged[0].startswith("-# ⚠️ This item's name") and "**[Robin Test Engine]" in flagged[1]
     plain = ["**[Concerto]** *(R1)*:", "    * **[NEW]** Real effect text."]
     assert _test_placeholder_warning(plain) == plain
+
+
+if __name__ == "__main__":
+    TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for fn in TESTS:
+        try:
+            fn()
+            print(f"  ok   {fn.__name__}")
+        except Exception as exc:  # noqa: BLE001
+            failed += 1
+            print(f"  FAIL {fn.__name__}: {exc}")
+    print(f"\n{len(TESTS) - failed}/{len(TESTS)} passed")
+    sys.exit(1 if failed else 0)

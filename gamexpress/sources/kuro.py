@@ -166,12 +166,14 @@ def parse_launcher_index(data: dict) -> dict:
         return {}
     default = data.get("default") if isinstance(data.get("default"), dict) else {}
     def_cfg = default.get("config") if isinstance(default.get("config"), dict) else {}
-    live = short_version(default.get("version") or def_cfg.get("version"))
+    live_tag = default.get("version") or def_cfg.get("version")
+    live = short_version(live_tag) if isinstance(live_tag, str) else None
     pre_obj = data.get("predownload") if isinstance(data.get("predownload"), dict) else {}
     pre = None
     if pre_obj:
         pre_cfg = pre_obj.get("config") if isinstance(pre_obj.get("config"), dict) else {}
-        pre = short_version(pre_obj.get("version") or pre_cfg.get("version"))
+        pre_tag = pre_obj.get("version") or pre_cfg.get("version")
+        pre = short_version(pre_tag) if isinstance(pre_tag, str) else None
     out: dict = {"live": live, "pre": pre}
     pre_video, pre_vmeta, pre_art, pre_ameta = _launcher_media_fields(pre_obj if isinstance(pre_obj, dict) else None)
     live_video, live_vmeta, live_art, live_ameta = _launcher_media_fields(default if isinstance(default, dict) else None)
@@ -199,22 +201,35 @@ def parse_launcher_index(data: dict) -> dict:
     return out
 
 
-def _pack_versions(obj: dict | None) -> str | None:
-    """Most common short version across `resourcePacks.{uhd,hd,sd,common}.version`."""
+def _pack_version_counts(obj: dict | None) -> dict[str, int]:
     if not isinstance(obj, dict):
-        return None
+        return {}
     packs = obj.get("resourcePacks") if isinstance(obj.get("resourcePacks"), dict) else {}
     seen: dict[str, int] = {}
     for pack in packs.values():
-        version = short_version(pack.get("version")) if isinstance(pack, dict) else None
+        tag = pack.get("version") if isinstance(pack, dict) else None
+        version = short_version(tag) if isinstance(tag, str) else None
         if version:
             seen[version] = seen.get(version, 0) + 1
-    return max(seen, key=seen.get) if seen else None
+    return seen
+
+
+def _pack_versions_ambiguous(obj: dict | None) -> bool:
+    counts = _pack_version_counts(obj)
+    return bool(counts and sum(n == max(counts.values()) for n in counts.values()) > 1)
+
+
+def _pack_versions(obj: dict | None) -> str | None:
+    """Most common short version across resource packs; tied leaders are unknown."""
+    counts = _pack_version_counts(obj)
+    return max(counts, key=counts.get) if counts and not _pack_versions_ambiguous(obj) else None
 
 
 def parse_launcher_index_v2(data: dict) -> dict:
     """Extract live/pre versions and the background function code from the new protocol index."""
     if not isinstance(data, dict) or "resourcePacks" not in data:
+        return {}
+    if _pack_versions_ambiguous(data) or _pack_versions_ambiguous(data.get("predownload")):
         return {}
     live = _pack_versions(data)
     pre = _pack_versions(data.get("predownload"))
@@ -233,6 +248,11 @@ async def launcher_versions(fetcher: Fetcher) -> dict:
     v2 = parse_launcher_index_v2(data) if data else {}
     if v2.get("live"):
         return v2
+    # Contradictory pack versions are not an outage. Falling back to an older
+    # legacy snapshot here could assign a launch to the wrong version.
+    if isinstance(data, dict) and (_pack_versions_ambiguous(data) or
+                                   _pack_versions_ambiguous(data.get("predownload"))):
+        return {}
     data = await fetcher.get_json(LAUNCHER_INDEX, source="kuro-launcher", retries=1)
     return parse_launcher_index(data) if data else {}
 

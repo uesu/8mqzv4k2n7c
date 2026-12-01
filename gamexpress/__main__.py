@@ -489,7 +489,11 @@ def cmd_validate(_args) -> int:
                        ("MAINTENANCE_GAMES", settings.maintenance_games),
                        ("BETA_GAMES", settings.beta_games)):
         candidate_keys = CANDIDATE_NEWS_SOURCES if name == "NEWS_GAMES" and candidate_opt_in else ()
-        unknown = sorted(k for k in gset if k not in games and k not in candidate_keys)
+        # Registering a schedule-only game does not make its ordinary news
+        # reader available or bypass the candidate-news opt-in and route gate.
+        unknown = sorted(k for k in gset if (k not in games and k not in candidate_keys) or (
+            name == "NEWS_GAMES" and k in CANDIDATE_NEWS_SOURCES and not candidate_opt_in
+            and k in games and not (games[k].hoyolab_gid or games[k].kuro_news)))
         if unknown:
             print(f"  ! {name} contains unknown game key(s): {', '.join(unknown)}")
             ok = False
