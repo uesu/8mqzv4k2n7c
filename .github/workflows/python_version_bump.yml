@@ -128,6 +128,7 @@ jobs:
           if [ -f tests/test_candidate_news_delivery.py ]; then python tests/test_candidate_news_delivery.py; fi
           if [ -f tests/test_candidate_private_pipeline.py ] && [ -f tools/candidate_private_pipeline_test.py ] && [ -f tools/silver_dedup_test.py ] && [ -f tools/candidate_private_backfill.py ] && [ -f tools/candidate_private_backfill_control.py ] && [ -f tools/silver_animation_upload_probe.py ]; then python tests/test_candidate_private_pipeline.py; fi
           python tests/test_maintenance_live.py
+          if [ -f tests/test_rehearsal_claims.py ]; then python tests/test_rehearsal_claims.py; fi
           # The research tool is dev-only and is not part of the production manifest.
           if [ -f tools/source_research_probe.py ]; then python tools/source_research_probe.py --self-test; fi
           if [ -f tools/live_candidate_probe.py ]; then python tools/live_candidate_probe.py --self-test; fi

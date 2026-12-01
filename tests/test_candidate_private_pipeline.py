@@ -42,7 +42,7 @@ class SharedGitProbeTests(unittest.TestCase):
     def test_shared_probe_workflow_is_manual_branch_scoped_and_has_no_webhook_secrets(self):
         import yaml
 
-        workflow = yaml.safe_load((ROOT / ".github/workflows/source_research_probe.yml").read_text())
+        workflow = yaml.safe_load((ROOT / ".github/workflows/private_delivery.yml").read_text())
         job = workflow["jobs"]["shared-git-probe"]
         self.assertIn("shared-git-probe", job["if"])
         self.assertIn("uesu/Game-Express", job["if"])
@@ -85,7 +85,7 @@ class SharedWebhookProbeTests(unittest.TestCase):
     def test_private_probe_workflow_is_branch_scoped_and_only_uses_private_webhook(self):
         import yaml
 
-        workflow = yaml.safe_load((ROOT / ".github/workflows/source_research_probe.yml").read_text())
+        workflow = yaml.safe_load((ROOT / ".github/workflows/private_delivery.yml").read_text())
         job = workflow["jobs"]["shared-webhook-probe"]
         self.assertIn("shared-webhook-probe", job["if"])
         self.assertIn("uesu/Game-Express", job["if"])

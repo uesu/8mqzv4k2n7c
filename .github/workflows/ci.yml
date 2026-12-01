@@ -17,6 +17,10 @@ name: CI — compile + offline tests
 # wait for attended review/merge. Package-only Dependabot PRs remain opt-in automatic.
 
 on:
+  # Read-only validation can also be dispatched for a selected branch when a
+  # bot-generated PR run is awaiting GitHub approval. This does not approve or
+  # replace a required pull_request check, and cannot activate auto-merge.
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -27,11 +31,10 @@ permissions:
   contents: read
 
 concurrency:
-  # A new commit on the same PR/branch makes the previous CI run pointless, so cancel it: the
-  # reviewer gets the answer for the newest commit sooner and no runner minute is spent proving
-  # something about a commit nobody will merge. Safe here and NOT in monitor.yml — this workflow
-  # only reads; it never posts to Discord and never writes state.
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Cancel duplicate runs for the same commit only. An older bot-triggered PR run may be
+  # approved later than a newer human-triggered run; a PR-wide group lets that stale run
+  # cancel validation of the current head. This workflow is read-only and never posts.
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -89,6 +92,7 @@ jobs:
           python tests/test_candidate_thumbnail.py
           python tests/test_candidate_news_delivery.py
           python tests/test_maintenance_live.py
+          python tests/test_rehearsal_claims.py
 
       # Private research tools are deliberately excluded from the production sync.
       # Keep these mandatory in development without requiring them in production.

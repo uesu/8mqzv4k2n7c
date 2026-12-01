@@ -179,6 +179,12 @@ jobs:
         run: python -m gamexpress validate || true
 
       # ══ LIVE RUN ══════════════════════════════════════════════════════════════════════
+      - name: Refuse live writes from a code or PR branch
+        if: inputs.mode == 'live' && github.ref != 'refs/heads/main'
+        run: |
+          echo '::error::Live monitor may run only on main; use read-only research or fake rehearsal for PRs.'
+          exit 1
+
       - name: Check live state storage
         id: state_mode
         if: inputs.mode == 'live'
