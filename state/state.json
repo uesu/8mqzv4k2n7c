@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46783663549:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9175,6 +9174,7 @@
           ],
           "media_url": "https://ntevmg.perfectworld.com/webops/nte/121en.jpg",
           "message_id": "1577444443147997267",
+          "midversion_video_url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
           "posted_at": 1796162449,
           "start_ts": 1796162400,
           "status": "posted",
@@ -9420,7 +9420,7 @@
     },
     "zzz": {
       "maint_api": {
-        "last_set_at": 1796172627,
+        "last_set_at": 1796173243,
         "seen_set_at": 1796163630,
         "version": "3.4"
       },
@@ -10736,7 +10736,7 @@
         ],
         "47628017": [
           1796171435,
-          1,
+          2,
           "d46ab2dcc6e165c8"
         ]
       },
