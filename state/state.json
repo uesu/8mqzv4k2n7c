@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46992077131:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7661,7 +7660,7 @@
       "NS4DU8AAGXBP": {
         "first_seen": 1794469224,
         "gate": "redeem-validated",
-        "last_seen": 1796209830,
+        "last_seen": 1796253033,
         "message_id": "1570342512294363137",
         "msg_codes": [
           "NS4DU8AAGXBP"
@@ -8507,7 +8506,7 @@
       "AGENTVRELEASE34": {
         "first_seen": 1796166048,
         "gate": "2 independent sources",
-        "last_seen": 1796209830,
+        "last_seen": 1796253033,
         "message_id": "1577459529791185057",
         "msg_codes": [
           "AGENTVRELEASE34"
