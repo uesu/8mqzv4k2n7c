@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46909313117:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7261,6 +7260,7 @@
         "posted_at": 1796212233,
         "rewards": null,
         "sources": [
+          "reddit",
           "seria"
         ],
         "status": "posted",
