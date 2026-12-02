@@ -1,0 +1,442 @@
+NEEDS MORE POLISHING AND REFINEMENTS FOR CORRECTIONS AND PATTERNS:
+
+1. the posts did get sent so that's a green or good
+2. the mirror is fine or indeed posted
+
+also what is this, 
+00:00:59 INFO    gamexpress.schedule: [nte] maintenance item https://nte.perfectworld.com/en/article/news/gamebroad/20261130/265298.html has no version yet — waiting for another source
+00:00:59 INFO    gamexpress.schedule: [nte] maintenance item https://nte.perfectworld.com/en/article/news/gamenews/20261201/265321.html has no version yet — waiting for another source
+
+see screenshots also
+
+then this seems good so check or green for this:
+
+{
+  "attachments": [],
+  "webhook_id": "1552947103658025040",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 HISTORICAL TEST — official source data; simulated clock and state; not an announcement"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Neverness to Everness Version 1.5 Special Program](https://x.com/NTE_GL/status/2113193643674681498) <:ananta1:1558340472525693018>\n<t:1793187000:F> or <t:1793187000:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.5 Banners (STC)**\n\n✦ First Half/Phase: Elyms, Shinku\n- A-Class Characters: Mint, Edgar, Adler\n\n✦ Second Half/Phase: TBA\n- A-Class Characters: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Start: <t:1794348000:F>\n✦ End: <t:1794366000:F>\n✦ Compensation: Annulith x300"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/jjBjWRnw7WQKRCf0g8tKmtE0E2mBemfGkxyZfszeb1g/%3Fname%3Dorig/https/pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@NTE_Official"
+            },
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Twitch",
+              "emoji": {
+                "id": "1508647148902813776",
+                "name": "hsrbbsevanescia",
+                "animated": true
+              },
+              "url": "https://www.twitch.tv/nte_global"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 14,
+          "type": 10,
+          "content": "-# Updated <t:1794186000:R>"
+        }
+      ]
+    }
+  ]
+}
+
+hopefully when the phase 2 comes, the live detection would indeed post or update and edit silently
+
+next is Arknights: Endfield Version 1.7 Special Program
+
+correct it seems so it's a green check:
+
+{
+  "attachments": [],
+  "webhook_id": "1552947103658025040",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 HISTORICAL TEST — official source data; simulated clock and state; not an announcement"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Arknights: Endfield Version 1.7 Special Program](https://x.com/AKEndfield/status/2122162758519025850) <:ananta1:1558340472525693018>\n<t:1795260600:F> or <t:1795260600:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.7 Banners (STC)**\n\n※ RE-Factor — To Every Wish Adrift: Gilberta\n※ RE-Factor — Precious Scarlet: Rossi\n\n✦ First Chartered Headhunting: Kay\n✦ Second Chartered Headhunting: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Start: <t:1795557600:F>\n✦ End: <t:1795579200:F>\n✦ Compensation: Oroberyl ×900"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HXNqNpJaoAAVdYF.png?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/IPhXYApy4sGzIgno_DstpRjVwp0P20JLXHYJuMKgqG0/%3Fname%3Dorig/https/pbs.twimg.com/media/HXNqNpJaoAAVdYF.png",
+                "width": 3840,
+                "height": 2160,
+                "content_type": "image/png"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@arknightsendfieldEN"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# Updated <t:1795572000:R>"
+        }
+      ]
+    }
+  ]
+}
+
+next is Neverness to Everness Version 1.4 Special Program
+
+correct it seems but no data? on banners and maintenance? so this is not a green check for me
+
+{
+  "attachments": [],
+  "webhook_id": "1552947103658025040",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 HISTORICAL TEST — official source data; simulated clock and state; not an announcement"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Neverness to Everness Version 1.4 Special Program](https://x.com/NTE_GL/status/2097973367202791467) <:ananta1:1558340472525693018>\n<t:1789558200:F> or <t:1789558200:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.4 Banners (STC)**\n\n✦ First Half/Phase: TBA\n- A-Class Characters: TBA\n\n✦ Second Half/Phase: TBA\n- A-Class Characters: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Start: TBA\n✦ End: TBA"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HRwnI_raUAADZV_.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/t1gGp24Pozony16BxfKjwY_d-7btfMC7dz5HjhXMQmM/%3Fname%3Dorig/https/pbs.twimg.com/media/HRwnI_raUAADZV_.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@NTE_Official"
+            },
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Twitch",
+              "emoji": {
+                "id": "1508647148902813776",
+                "name": "hsrbbsevanescia",
+                "animated": true
+              },
+              "url": "https://www.twitch.tv/nte_global"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        }
+      ]
+    }
+  ]
+}
+
+next is Arknights: Endfield Version 1.6 Special Program
+
+the link is wrong, the image or media content is wrong (the image is in portrait? when it is not?) and it was posted on october 3, while the correct is october 1 which is the early date
+
+you do know that we use also https://status.d420.net/ right the nitter, teapawt family
+
+https://x.com/AKEndfield/status/2106232782292680947?a=2kMrnF64fMafXk6i0yE&s=20 this is what you posted
+
+this is the correct pattern: https://x.com/AKEndfield/status/2105508003554189727?a=ATqiwYn3WNSCMy9B0_A&s=20 which is the version 1.6
+
+and this is also the correct pattern which is version 1.2 https://x.com/AKEndfield/status/2040987867460391374?a=OmY4wUf7ERuiH6BNDQw&s=20
+
+{
+  "attachments": [],
+  "webhook_id": "1552947103658025040",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 HISTORICAL TEST — official source data; simulated clock and state; not an announcement"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Arknights: Endfield Version 1.6 Special Program](https://x.com/AKEndfield/status/2106232782292680947) <:ananta1:1558340472525693018>\n<t:1791286200:F> or <t:1791286200:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.6 Banners (STC)**\n\n✦ First Chartered Headhunting: TBA\n✦ Second Chartered Headhunting: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Start: TBA\n✦ End: TBA"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HTigzuGbYAAz0wq.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/1i4s4KWRuFXKE0WY7kJ7uq7whJcAUOqDml7uzLO6jbo/%3Fname%3Dorig/https/pbs.twimg.com/media/HTigzuGbYAAz0wq.jpg",
+                "width": 2160,
+                "height": 3840,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@arknightsendfieldEN"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        }
+      ]
+    }
+  ]
+}
+
+lastly as the NTE on the latest 1.5 has NO VIDEO FOR IT WHY!?
+
+as well as the endfield, but the AKE - 1.3, AKE - 1.4 was correct because there were no videos for it but AKE 1.5 to 1.6 and 1.7 HAS NONE?
+
+so your update was not truly 100% true
+
+https://x.com/AKEndfield/status/2040987867460391374/photo/1
