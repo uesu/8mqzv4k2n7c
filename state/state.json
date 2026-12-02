@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46775022699:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9419,7 +9418,7 @@
     },
     "zzz": {
       "maint_api": {
-        "last_set_at": 1796169027,
+        "last_set_at": 1796169650,
         "seen_set_at": 1796163630,
         "version": "3.4"
       },
@@ -12289,8 +12288,8 @@
               ]
             }
           },
-          "banners_checked_ts": 1796158426,
-          "banners_search_ts": 1796158426,
+          "banners_checked_ts": 1796169650,
+          "banners_search_ts": 1796169650,
           "banners_settled": [
             "phase1",
             "phase1_4",
@@ -12581,10 +12580,7 @@
           "banners": [
             {
               "endsAt": 1799737199,
-              "featured": [
-                "Sunbringer",
-                "Robin"
-              ],
+              "featured": [],
               "featured4": [
                 "Ben",
                 "Lucy"
@@ -12594,7 +12590,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1796158426
+          "ts": 1796169650
         },
         "data": {
           "announcement_locked": true,
@@ -12617,17 +12613,17 @@
               "Alice Thymefield"
             ]
           },
-          "banners_checked_ts": 1796158426,
+          "banners_checked_ts": 1796169650,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1796158426,
+          "banners_search_ts": 1796169650,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1796158426,
+          "calendar_ts": 1796169650,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
