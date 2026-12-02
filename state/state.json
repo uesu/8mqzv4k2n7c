@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46800554181:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9566,13 +9565,6 @@
       "floor": 1794362701,
       "paused": false,
       "records": {
-        "47283828": {
-          "messages": [
-            "1566650691605364757"
-          ],
-          "status": "posted",
-          "ts": 1793589005
-        },
         "47284161": {
           "messages": [
             "1566663318465417338"
@@ -10524,7 +10516,7 @@
         ],
         "5830": [
           1796180448,
-          0,
+          1,
           "5f5eb2fca0d1b667"
         ]
       },
@@ -10791,7 +10783,7 @@
         ],
         "47628931": [
           1796180448,
-          0,
+          1,
           "b502e223a8b01819"
         ]
       },
@@ -12358,8 +12350,8 @@
               "Hiyuki"
             ],
             "phase2_4": [
-              "Baizhi",
               "Danjin",
+              "Baizhi",
               "Yuanwu"
             ],
             "reruns": [
@@ -12378,12 +12370,13 @@
               ]
             }
           },
-          "banners_checked_ts": 1796169650,
-          "banners_search_ts": 1796169650,
+          "banners_checked_ts": 1796181038,
+          "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
             "phase1_4",
             "phase2",
+            "phase2_4",
             "reruns"
           ],
           "compensation": "Astrite x300, Crystal Solvent x2",
@@ -12413,10 +12406,10 @@
         ],
         "first_seen": 1793329238,
         "message_id": "1565561054497480738",
-        "mirror_hash": "0c92e8a64e85459b",
+        "mirror_hash": "75325215dc05e4f4",
         "mirror_message_id": "1565561076589006939",
         "mirror_webhook_fp": "a85deaa1f0fb",
-        "payload_hash": "6d9af2a29ff03f0e",
+        "payload_hash": "086d8e029e0d17e5",
         "posted_at": 1793329238,
         "preinstall_offset_h": 42.0,
         "prov": {
@@ -12436,20 +12429,22 @@
           ],
           "b_phase1_multi": true,
           "b_phase2": [
-            6,
-            1794060033
+            50,
+            1795663533
           ],
           "b_phase2_4": [
-            6,
-            1794366033
+            50,
+            1795663533
           ],
           "b_phase2_4_by": [
-            "wiki"
+            "official"
           ],
           "b_phase2_by": [
             "feed",
+            "official",
             "wiki"
           ],
+          "b_phase2_id": "5830",
           "b_reruns": [
             6,
             1794060033
@@ -12494,7 +12489,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1794367220,
+        "updated_at": 1796181038,
         "webhook_fp": "19991534cf6d"
       }
     },
@@ -12670,7 +12665,10 @@
           "banners": [
             {
               "endsAt": 1799737199,
-              "featured": [],
+              "featured": [
+                "Sunbringer",
+                "Robin"
+              ],
               "featured4": [
                 "Ben",
                 "Lucy"
@@ -12678,9 +12676,22 @@
               "startsAt": 1796173200,
               "title": "",
               "version": "3.4"
+            },
+            {
+              "endsAt": 1799737199,
+              "featured": [
+                "Alice"
+              ],
+              "featured4": [
+                "Piper",
+                "Seth"
+              ],
+              "startsAt": 1798776000,
+              "title": "",
+              "version": "3.4"
             }
           ],
-          "ts": 1796169650
+          "ts": 1796181038
         },
         "data": {
           "announcement_locked": true,
@@ -12699,21 +12710,25 @@
               "Kafka",
               "Alice"
             ],
+            "phase2_4": [
+              "Piper",
+              "Seth"
+            ],
             "reruns": [
               "Alice Thymefield"
             ]
           },
-          "banners_checked_ts": 1796169650,
+          "banners_checked_ts": 1796181038,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1796169650,
+          "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1796169650,
+          "calendar_ts": 1796181038,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
@@ -12747,10 +12762,10 @@
         ],
         "first_seen": 1794801633,
         "message_id": "1571736727951773787",
-        "mirror_hash": "82dd2f51b4c82695",
+        "mirror_hash": "50b2fe4642c6bca6",
         "mirror_message_id": "1571736737644810295",
         "mirror_webhook_fp": "db5f4f8a75a5",
-        "payload_hash": "ed58eb3c4299174a",
+        "payload_hash": "e66fa45785d99914",
         "posted_at": 1794801633,
         "preinstall_offset_h": 42.0,
         "prov": {
@@ -12772,6 +12787,13 @@
           "b_phase2": [
             40,
             1795172118
+          ],
+          "b_phase2_4": [
+            5,
+            1796181038
+          ],
+          "b_phase2_4_by": [
+            "calendar"
           ],
           "b_phase2_by": [
             "official"
@@ -12814,7 +12836,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1796011825,
+        "updated_at": 1796181038,
         "webhook_fp": "19991534cf6d"
       }
     }
