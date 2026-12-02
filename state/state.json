@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46779448056:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8462,6 +8461,7 @@
           "Polychrome ×120"
         ],
         "sources": [
+          "codehub",
           "ennead",
           "fandom",
           "ogc",
@@ -9419,7 +9419,7 @@
     },
     "zzz": {
       "maint_api": {
-        "last_set_at": 1796170833,
+        "last_set_at": 1796171435,
         "seen_set_at": 1796163630,
         "version": "3.4"
       },
@@ -10627,8 +10627,8 @@
     },
     "zzz": {
       "cursor": [
-        1796166005,
-        "47627486"
+        1796170906,
+        "47628017"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -10732,6 +10732,11 @@
           1796166048,
           2,
           "89dc4f91e58673b8"
+        ],
+        "47628017": [
+          1796171435,
+          0,
+          "d46ab2dcc6e165c8"
         ]
       },
       "records": {
@@ -11339,6 +11344,13 @@
           ],
           "status": "posted",
           "ts": 1796166005
+        },
+        "47628017": {
+          "messages": [
+            "1577482151707021457"
+          ],
+          "status": "posted",
+          "ts": 1796170906
         }
       },
       "route": "5f931f917050e29a"
