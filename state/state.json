@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46785024884:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8448,7 +8447,7 @@
       "3BRINGER1202": {
         "first_seen": 1796128832,
         "gate": "redeem-validated",
-        "last_seen": 1796130052,
+        "last_seen": 1796173833,
         "message_id": "1577308551645372458",
         "msg_codes": [
           "3BRINGER1202"
@@ -9421,7 +9420,7 @@
     },
     "zzz": {
       "maint_api": {
-        "last_set_at": 1796173243,
+        "last_set_at": 1796173833,
         "seen_set_at": 1796163630,
         "version": "3.4"
       },
