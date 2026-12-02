@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46911289275:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8522,7 +8521,8 @@
         ],
         "sources": [
           "fandom",
-          "ogc"
+          "ogc",
+          "reddit"
         ],
         "status": "posted",
         "webhook_fp": "db5f4f8a75a5"
