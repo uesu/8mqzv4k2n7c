@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46804257144:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7102,6 +7101,17 @@
     },
     "hna": {},
     "nte": {
+      "834924228GFFYOLT": {
+        "durable": true,
+        "first_seen": 1796182833,
+        "gate": "only reddit",
+        "last_seen": 1796182833,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
       "BLACKBIRDINNTE": {
         "durable": true,
         "first_seen": 1796127630,
@@ -10789,7 +10799,7 @@
         ],
         "47629217": [
           1796182243,
-          0,
+          1,
           "11bb175e07e73d52"
         ]
       },
