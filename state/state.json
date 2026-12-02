@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46838843461:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7355,7 +7354,7 @@
         "sources": [
           "reddit"
         ],
-        "status": "pending"
+        "status": "rejected"
       },
       "BESTCOFFEEEVER": {
         "first_seen": 1790323430,
@@ -9039,6 +9038,7 @@
   "icons": {
     "genshin": "https://pbs.twimg.com/profile_images/2117809147018371072/kvJNhHo2_200x200.jpg",
     "hna": "https://pbs.twimg.com/profile_images/2068894455588098048/Q__sajpM_200x200.jpg",
+    "nte": "https://pbs.twimg.com/profile_images/1813026692761546754/KZqruaq9_200x200.jpg",
     "starrail": "https://pbs.twimg.com/profile_images/2061274429456334851/xQfl3Ve__200x200.jpg",
     "wuwa": "https://pbs.twimg.com/profile_images/2085696982958665728/qlgc729S_200x200.jpg",
     "zzz": "https://pbs.twimg.com/profile_images/2097499758462140416/YGW1eFcg_200x200.jpg"
