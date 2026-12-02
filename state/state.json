@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "46806699564:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9571,69 +9570,19 @@
   "news": {
     "genshin": {
       "cursor": [
-        1795924802,
-        "47597059"
+        1796184002,
+        "47629506"
       ],
       "floor": 1794362701,
       "paused": false,
+      "rechecks": {
+        "47629506": [
+          1796184050,
+          0,
+          "2589cc91498aab5e"
+        ]
+      },
       "records": {
-        "47284161": {
-          "messages": [
-            "1566663318465417338"
-          ],
-          "status": "posted",
-          "ts": 1793592005
-        },
-        "47284162": {
-          "messages": [
-            "1566663323447992425"
-          ],
-          "status": "posted",
-          "ts": 1793592006
-        },
-        "47284163": {
-          "messages": [
-            "1566663328275759229"
-          ],
-          "status": "posted",
-          "ts": 1793592006
-        },
-        "47284164": {
-          "messages": [
-            "1566663333497536513"
-          ],
-          "status": "posted",
-          "ts": 1793592006
-        },
-        "47284165": {
-          "messages": [
-            "1566663338815914036"
-          ],
-          "status": "posted",
-          "ts": 1793592006
-        },
-        "47284166": {
-          "messages": [
-            "1566663343811334157"
-          ],
-          "status": "posted",
-          "ts": 1793592006
-        },
-        "47284167": {
-          "messages": [
-            "1566663348999823491"
-          ],
-          "status": "posted",
-          "ts": 1793592006
-        },
-        "47284168": {
-          "messages": [
-            "1566663354565787718",
-            "1566663359489769603"
-          ],
-          "status": "posted",
-          "ts": 1793592007
-        },
         "47284233": {
           "messages": [
             "1566665854412660847"
@@ -9941,6 +9890,13 @@
           ],
           "status": "posted",
           "ts": 1795924802
+        },
+        "47629506": {
+          "messages": [
+            "1577535055658491945"
+          ],
+          "status": "posted",
+          "ts": 1796184002
         }
       },
       "route": "a0f2147590c35140"
@@ -10510,8 +10466,8 @@
     },
     "wuwa": {
       "cursor": [
-        1796180400,
-        "5830"
+        1796184000,
+        "5828"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -10525,6 +10481,11 @@
           1796120184,
           2,
           "40d71d6da3cca513"
+        ],
+        "5828": [
+          1796184050,
+          0,
+          "e27c9ca747ac3801"
         ],
         "5830": [
           1796180448,
@@ -10658,6 +10619,13 @@
           "status": "posted",
           "ts": 1796119200
         },
+        "5828": {
+          "messages": [
+            "1577535155109761085"
+          ],
+          "status": "posted",
+          "ts": 1796184000
+        },
         "5830": {
           "messages": [
             "1577520000892141622",
@@ -10672,17 +10640,12 @@
     },
     "zzz": {
       "cursor": [
-        1796183105,
-        "47629345"
+        1796184005,
+        "47629509"
       ],
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47606971": [
-          1796011239,
-          2,
-          "e098189d284f9f6f"
-        ],
         "47606997": [
           1796011825,
           2,
@@ -10800,23 +10763,26 @@
         ],
         "47629217": [
           1796182243,
-          1,
+          2,
           "11bb175e07e73d52"
         ],
         "47629345": [
           1796183429,
-          0,
+          1,
           "24b82253c09058c5"
+        ],
+        "47629507": [
+          1796184050,
+          0,
+          "22f00b5f31fd2fad"
+        ],
+        "47629509": [
+          1796184050,
+          0,
+          "afb93fcde21d1af6"
         ]
       },
       "records": {
-        "47284170": {
-          "messages": [
-            "1566663375356829808"
-          ],
-          "status": "posted",
-          "ts": 1793592007
-        },
         "47284265": {
           "messages": [
             "1566667046308286668"
@@ -11456,6 +11422,20 @@
           ],
           "status": "posted",
           "ts": 1796183105
+        },
+        "47629507": {
+          "messages": [
+            "1577535082913206343"
+          ],
+          "status": "posted",
+          "ts": 1796184003
+        },
+        "47629509": {
+          "messages": [
+            "1577535091981418587"
+          ],
+          "status": "posted",
+          "ts": 1796184005
         }
       },
       "route": "5f931f917050e29a"
@@ -11834,6 +11814,81 @@
         },
         "status": "posted",
         "updated_at": 1795075236,
+        "webhook_fp": "19991534cf6d"
+      },
+      "7.3": {
+        "data": {
+          "announcement_locked": true,
+          "announcement_source": "x",
+          "announcement_ts": 1796184000,
+          "banners_checked_ts": 1796184050,
+          "estimate_sources": [
+            "version cadence"
+          ],
+          "estimated": [
+            "preinstall_ts",
+            "maint_start_ts",
+            "maint_end_ts"
+          ],
+          "images": [
+            "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
+          ],
+          "maint_end_ts": 1797390000,
+          "maint_start_ts": 1797372000,
+          "preinstall_ts": 1797217200,
+          "program_name": "Special Program",
+          "program_seen": true,
+          "program_ts": 1796385600,
+          "source_label": "X Post",
+          "source_links": [
+            [
+              "X Post",
+              "https://x.com/GenshinImpact/status/2127976050239901749"
+            ],
+            [
+              "HoYoLAB",
+              "https://www.hoyolab.com/article/47629506"
+            ]
+          ],
+          "source_url": "https://x.com/GenshinImpact/status/2127976050239901749",
+          "title_url": "https://x.com/GenshinImpact/status/2127976050239901749",
+          "version": "7.3"
+        },
+        "estimated_reported": [
+          "preinstall_ts",
+          "maint_start_ts",
+          "maint_end_ts"
+        ],
+        "first_seen": 1796184050,
+        "message_id": "1577535015313481893",
+        "mirror_hash": "879de53cb026a8e0",
+        "mirror_message_id": "1577535020376260730",
+        "mirror_webhook_fp": "ee502f83bdf4",
+        "payload_hash": "573847ec232cb197",
+        "posted_at": 1796184050,
+        "prov": {
+          "maint_end_ts": [
+            9,
+            1796184050
+          ],
+          "maint_start_ts": [
+            9,
+            1796184050
+          ],
+          "preinstall_ts": [
+            9,
+            1796184050
+          ],
+          "program_name": [
+            40,
+            1796184000
+          ],
+          "program_ts": [
+            40,
+            1796184000
+          ]
+        },
+        "status": "posted",
         "webhook_fp": "19991534cf6d"
       }
     },
