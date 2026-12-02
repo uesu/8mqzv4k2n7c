@@ -728,6 +728,7 @@ def maintenance_payload(
     observed_source: str = "",
     unversioned: bool = False,
     version_inferred: bool = False,
+    media_version_level: bool = False,
 ) -> dict:
     """Build a Pre-Load Started, Maintenance Started or Servers Live Components V2 payload.
 
@@ -793,6 +794,8 @@ def maintenance_payload(
         timing += f"\n-# Estimated ({source_note}) — subject to official notice"
     if media_inferred and safe_url(media_url or ""):
         timing += "\n-# Launcher feed media matched by observation and timing; version unconfirmed"
+    if media_version_level and game.key == "nte" and safe_url(media_url or ""):
+        timing += "\n-# Reviewed version-level video; phase not confirmed"
 
     children: list[dict] = [
         text(headline),

@@ -2177,6 +2177,31 @@ def _nte_history_version(game: Game, items: list, start: int, now: int) -> str:
     return _nte_event_version(plans, start)
 
 
+async def _nte_midversion_video(ctx, version: str, start: int, cache: dict) -> str:
+    """Optional explicitly reviewed version-level media, never a phase assertion.
+
+    Do not backdate the review, accept unpinned mirror URLs, or use a video for
+    an unknown version. A full-file hash check is mandatory for Peebify media.
+    """
+    game_overrides = (ctx.overrides or {}).get("nte") or {}
+    override = game_overrides.get(version) if isinstance(game_overrides, dict) else None
+    if not version or not isinstance(override, dict):
+        return ""
+    reviewed = override.get("midversion_video_reviewed_at")
+    if isinstance(reviewed, bool):
+        return ""
+    try:
+        reviewed_at = schedule._to_ts(reviewed)
+    except (TypeError, ValueError, OverflowError):
+        return ""
+    url, digest = override.get("launch_video"), override.get("launch_video_sha256") or ""
+    if (type(reviewed_at) is not int or not 0 < reviewed_at <= start <= ctx.now
+            or not isinstance(url, str) or not isinstance(digest, str)
+            or not (url == NTE_REVIEWED_VIDEO or nte_launcher.valid_video(url, digest))):
+        return ""
+    return url if await _verify_launch_video(ctx.fetcher, url, ctx.now, cache=cache, expected_sha256=digest) else ""
+
+
 async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, verified_cache):
     """Deliver distinct official NTE maintenance events without inventing a version."""
     changed = nte_maintenance.observe(record, ctx.items.get("nte", []), ctx.now)
@@ -2262,26 +2287,37 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
         if event.get("hold"):
             ctx.warnings.append(f"{game.short} maintenance event {key}: conflicting or postponed notice; held")
             continue
-        if status == "posted" and not event.get("display_version") and display_version and event.get("message_id"):
+        video = ""
+        if (display_version and status in (None, "posted") and not event.get("hold")
+                and not event.get("midversion_video_url") and 0 <= ctx.now - start <= ACTIVE_WINDOW_S):
+            video = await _nte_midversion_video(ctx, display_version, start, verified_cache)
+        needs_label = bool(status == "posted" and not event.get("display_version") and display_version)
+        needs_video = bool(status == "posted" and video and not event.get("midversion_video_url"))
+        if (needs_label or needs_video) and event.get("message_id"):
             # Correct the existing message in place, never repost or re-ping.
-            # Retain the recorded event image and scheduled window; the version
-            # is explicitly labelled as an inference, not a notice assertion.
+            # Retain the official notice art alongside the explicitly version-level
+            # video; neither the version nor the clip is presented as phase proof.
             payload = maintenance_payload(game, display_version, "maintenance", start_ts=start, end_ts=end,
                                           ping=ctx.settings.ping("maintenance", game.key),
-                                          media_url=event.get("media_url") or None,
-                                          scheduled_end=True, version_inferred=True)
+                                          media_url=video or event.get("media_url") or None,
+                                          additional_media_url=event.get("media_url") if video else None,
+                                          scheduled_end=True, version_inferred=True, media_version_level=bool(video))
             payload["allowed_mentions"] = {"parse": []}
             result = await ctx.webhook.edit(hook, event["message_id"], payload)
             if result.ok:
-                event["display_version"] = display_version
-                event["display_version_inferred"] = True
+                if needs_label:
+                    event["display_version"] = display_version
+                    event["display_version_inferred"] = True
+                if video:
+                    event["midversion_video_url"] = video
                 changed = True
                 if not ephemeral:
                     ctx.state.save()
-                ctx.report.append(f"✏️ {game.short} maintenance event {key}: version label updated without ping")
+                ctx.report.append(f"✏️ {game.short} maintenance event {key}: reviewed details updated without ping")
             else:
-                ctx.warnings.append(f"{game.short} maintenance event {key}: version label edit failed ({result.status})")
-                display_version = ""  # do not claim the edit succeeded
+                ctx.warnings.append(f"{game.short} maintenance event {key}: detail edit failed ({result.status})")
+                if needs_label:
+                    display_version = ""  # do not claim the edit succeeded
         if event.get("completion_hold"):
             ctx.warnings.append(f"{game.short} maintenance event {key}: completion correction held for review")
         elif status == "posted" and not live_status:
@@ -2322,9 +2358,10 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                 media = url
                 break
         payload = maintenance_payload(game, display_version, "maintenance", start_ts=start, end_ts=end,
-                                      ping=ctx.settings.ping("maintenance", game.key), media_url=media,
+                                      ping=ctx.settings.ping("maintenance", game.key), media_url=video or media,
+                                      additional_media_url=media if video else None,
                                       scheduled_end=True, unversioned=not bool(display_version),
-                                      version_inferred=bool(display_version))
+                                      version_inferred=bool(display_version), media_version_level=bool(video))
         # A crash or unknown outcome after intent is written is never retried.
         event["status"] = "posting"
         if not ephemeral:
@@ -2336,6 +2373,8 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
         elif result.ok:
             event.update(status="posted", posted_at=ctx.now, message_id=result.message_id, media_url=media or "",
                          display_version=display_version, display_version_inferred=bool(display_version))
+            if video:
+                event["midversion_video_url"] = video
             ctx.report.append(f"🚀 {game.short} maintenance event {key}: posted ({result.message_id})")
         else:
             # A definite rejection is retryable; uncertain outcomes are not.

@@ -23,12 +23,20 @@
   "nte": {
     "1.5": {
       "launch_video": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
-      "_why": "Operator confirmed this Peebify MP4 is NTE version 1.5 and played it in the private rehearsal. Its full SHA-256 is checked before selection; the direct URL remains mutable after the check. This does not identify a phase or establish first availability."
+      "midversion_video_reviewed_at": "2026-11-30T15:34:31Z",
+      "_why": "Operator confirmed this Peebify MP4 is NTE version 1.5 and played it in the private rehearsal. Its full SHA-256 is checked before selection; the direct URL remains mutable after the check. Mid-version use is explicitly version-level, not phase-identified; the recorded review time is not the video's first availability."
     }
   },
 
   "endfield": {
     "_program_links": {
+      "program:1791286200": {
+        "name": "Sanctuary of Ink",
+        "announcement_url": "https://x.com/AKEndfield/status/2105508003554189727",
+        "notice_url": "https://endfield.gryphline.com/en-us/news/0744",
+        "proof_url": "https://x.com/AKEndfield/status/2105508003554189727",
+        "_why": "The October 1 official announcement names Sanctuary of Ink; the independently fetched named update notice supplies the matching launch. The October 3 reminder is not the original announcement. Binding never merges pre-existing delivery identities."
+      },
       "program:1795260600": {
         "name": "Meeting You in the World o'Shrooms",
         "announcement_url": "https://x.com/AKEndfield/status/2122162758519025850",

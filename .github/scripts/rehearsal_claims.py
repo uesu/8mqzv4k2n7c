@@ -306,6 +306,7 @@ def rehearse(root=None):
 # Reviewed branch-agnostic private tools. Historical journal tools retain their
 # original independent guards/claims and are not silently re-authorized here.
 DELIVERY_PROFILES = {
+    "new-games-polish-dedicated": "new_games_polish_dedicated.py",
     "new-games-refresh-dedicated": "new_games_refresh_dedicated.py",
     "feature3-post": "feature3_webhook_test.py",
     "feature3-expanded-post": "feature3_expanded_test.py",

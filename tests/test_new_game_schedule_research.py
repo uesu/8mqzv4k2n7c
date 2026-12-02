@@ -3808,6 +3808,228 @@ def test_refresh_current_nte_boundary_holds_wrong_routes_and_duplicate_posts():
     asyncio.run(check())
 
 
+def test_nte_unnumbered_official_midversion_board_requires_unique_official_launch():
+    """The 2026-12-01 notice names outgoing and incoming boards, not a version."""
+    g = GAMES["nte"]
+    post = item("nte", "Server Maintenance Notice: December 2",
+                "NTE will undergo maintenance on December 2, 2026, 06:00 – 11:00 (UTC+8).\n"
+                '※ Elyms\'s "Android Dreams" Limited Board is available until December 2, 2026, 05:59 (UTC+8).\n'
+                "● New Limited S-Class Character: Exe\n"
+                "Available: December 2 (after update) – December 23, 05:59 (UTC+8)\n"
+                'Board Details: The "Offline Equations" Limited Board features the exclusive S-class character Exe, '
+                "along with A-class characters Haniel, Aurelia, and Skia.\n"
+                "● Returning Limited S-Class Character: Chaos\n"
+                "Available: December 2 (after update) – December 23, 05:59 (UTC+8)\n"
+                'Board Details: The "Forsaken Path" Limited Board features the exclusive S-class character Chaos, '
+                "along with A-class characters Haniel, Aurelia, and Skia.",
+                source="nte", published="2026-12-01T00:00:00")
+    launch = ts("2026-11-10T22:00:00")
+    records = {"1.5": {"data": {"maint_start_ts": launch, "banners": {"phase1": ["Elyms", "Shinku"]}},
+                       "prov": {"maint_start_ts": [schedule.PRIORITY["nte"], launch - 86400],
+                                "b_phase1": [schedule.PRIORITY["nte"], launch - 86400]}}}
+    es = schedule.extract_all(g, post)
+    assert [(e.kind, e.version) for e in es] == [("maintenance", None), ("banner", None)]
+    schedule.infer_versions(es, None, records)
+    assert es[0].version is None  # never turn a mid-version event into launch maintenance
+    assert es[1].version == "1.5" and es[1].version_inferred
+    assert es[1].fields["banner_five"] == ["Exe", "Chaos"]
+    assert es[1].fields["banner_four"] == ["Haniel", "Aurelia", "Skia"]
+    merged = schedule.merge(g, "1.5", [es[1]], records["1.5"], {}, {}, post.published_ts, [])
+    assert merged["banners"]["phase2"] == ["Exe", "Chaos"]
+    assert merged["banners"]["phase2_4"] == ["Haniel", "Aurelia", "Skia"]
+    assert merged["maint_start_ts"] == launch
+
+    for bad in ({},
+                {"1.5": {**records["1.5"], "prov": {"maint_start_ts": [schedule.PRIORITY["nte"], launch]}}},
+                {"1.5": {**records["1.5"], "data": {**records["1.5"]["data"], "estimated": ["maint_start_ts"]}}},
+                {**records, "1.6": {"data": {"maint_start_ts": launch + 86400},
+                                    "prov": {"maint_start_ts": [schedule.PRIORITY["nte"], launch]}}},
+                {**records, "1.6": records["1.5"]}):
+        es = schedule.extract_all(g, post)
+        schedule.infer_versions(es, "1.5", bad)
+        assert es[1].version is None
+    es = schedule.extract_all(g, replace(post, text=post.text.replace("Elyms's", "Other's")))
+    schedule.infer_versions(es, None, records)
+    assert es[1].version is None
+    assert not schedule.extract_all(g, replace(post, official=False))[1:]
+
+
+def test_nte_unnumbered_phase2_silently_edits_both_existing_cards_once():
+    from test_smoke import ScriptedWebhook, make_ctx
+
+    from gamexpress.discord import SendResult, webhook_fingerprint
+
+    g = replace(GAMES["nte"], enabled=True, codes={**GAMES["nte"].codes, "codes_only": False})
+    launch = ts("2026-11-10T22:00:00")
+    record = {"message_id": "primary", "mirror_message_id": "mirror", "status": "posted",
+              "data": {"version": "1.5", "program_ts": ts("2026-10-28T11:30:00"),
+                       "program_seen": True, "announcement_locked": True,
+                       "source_url": "https://x.com/NTE_GL/status/2113193643674681498",
+                       "title_url": "https://x.com/NTE_GL/status/2113193643674681498",
+                       "maint_start_ts": launch, "maint_end_ts": launch + 18000,
+                       "banners": {"phase1": ["Elyms", "Shinku"], "phase1_4": ["Mint", "Edgar", "Adler"]}},
+              "prov": {"maint_start_ts": [schedule.PRIORITY["nte"], launch - 86400],
+                       "maint_end_ts": [schedule.PRIORITY["nte"], launch - 86400],
+                       "b_phase1": [schedule.PRIORITY["nte"], launch - 86400],
+                       "b_phase1_4": [schedule.PRIORITY["nte"], launch - 86400]}}
+    post = item("nte", "Server Maintenance Notice: December 2",
+                "NTE will undergo maintenance on December 2, 2026, 06:00 – 11:00 (UTC+8).\n"
+                '※ Elyms\'s "Android Dreams" Limited Board is available until December 2, 2026, 05:59 (UTC+8).\n'
+                "● New Limited S-Class Character: Exe\n"
+                "Available: December 2 (after update) – December 23, 05:59 (UTC+8)\n"
+                'Board Details: The "Offline Equations" Limited Board features the exclusive S-class character Exe, '
+                "along with A-class characters Haniel, Aurelia, and Skia.\n"
+                "● Returning Limited S-Class Character: Chaos\n"
+                "Available: December 2 (after update) – December 23, 05:59 (UTC+8)\n"
+                'Board Details: The "Forsaken Path" Limited Board features the exclusive S-class character Chaos, '
+                "along with A-class characters Haniel, Aurelia, and Skia.",
+                source="nte", published="2026-12-01T00:00:00")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        env = {"DISCORD_WEBHOOK_SCHEDULE_MIRROR_NTE": "https://discord.com/api/webhooks/9876543210/abc",
+               "PING_ROLE_ID": "", "BANNER_FEED": "0", "BANNER_SEARCH": "0", "BANNER_CALENDAR": "0", "GACHA_WIKI": "0"}
+        ctx = make_ctx(path, items={"nte": [post]}, now=post.published_ts + 3600, **env)
+        ctx.games = [g]
+        ctx.reachable["nte"] = True
+        ctx.state.mark_bootstrapped("schedule", "nte")
+        record["webhook_fp"] = webhook_fingerprint(ctx.settings.webhook("schedule", "nte"))
+        record["mirror_webhook_fp"] = webhook_fingerprint(ctx.settings.mirror_webhook_source("schedule", "nte")[1])
+        ctx.state.schedule_records("nte")["1.5"] = record
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200), SendResult(True, 200)])
+        asyncio.run(schedule.run(ctx))
+        assert not ctx.errors and not ctx.webhook.sends
+        assert {mid for mid, _ in ctx.webhook.edits} == {"primary", "mirror"}, ctx.report
+        for _, payload in ctx.webhook.edits:
+            rendered = json.dumps(payload)
+            assert all(name in rendered for name in ("Exe", "Chaos", "Haniel", "Aurelia", "Skia"))
+            assert payload["allowed_mentions"] == {"parse": []}
+        saved = ctx.state.schedule_records("nte")["1.5"]["data"]
+        assert saved["maint_start_ts"] == launch
+        assert saved["source_url"] == record["data"]["source_url"]
+        ctx.state.save()
+        ctx = make_ctx(path, items={"nte": [post]}, now=post.published_ts + 3660, **env)
+        ctx.games = [g]
+        ctx.reachable["nte"] = True
+        ctx.webhook = ScriptedWebhook([])
+        asyncio.run(schedule.run(ctx))
+        assert not ctx.errors and not ctx.webhook.sends and not ctx.webhook.edits
+
+
+def test_endfield_quoted_program_name_supplies_stable_named_identity():
+    g = GAMES["endfield"]
+    program = item("endfield", "", 'Arknights: Endfield "Sanctuary of Ink" Special Program goes live '
+                   'on October 6 at 19:30 (UTC+8).', published="2026-10-01T04:00:01")
+    e = schedule.extract(g, program)
+    assert e and e.kind == "program" and e.version is None
+    schedule.assign_endfield_identities(g, [e], {})
+    assert e.version == "name:Sanctuary of Ink" and e.fields["version_name"] == "Sanctuary of Ink"
+    later = item("endfield", "[Sanctuary of Ink] Version Pre-Download & Update Notice",
+                 "Maintenance Time: October 15, 2026 at 06:00 – October 15, 2026 at 12:00 (UTC+8).",
+                 source="endfield", published="2026-10-12T00:00:00")
+    notice = schedule.extract(g, later)
+    records = {e.version: {"data": {"version_name": "Sanctuary of Ink", "program_ts": e.fields["program_ts"]}}}
+    schedule.assign_endfield_identities(g, [notice], records)
+    assert notice.version == e.version
+    untrusted = replace(program, official=False)
+    bad = schedule.extract(g, untrusted)
+    assert bad is not None
+    schedule.assign_endfield_identities(g, [bad], {})
+    assert bad.version != "name:Sanctuary of Ink"
+
+
+def test_nte_midversion_reviewed_video_silent_update_and_version_phase_guards():
+    from test_smoke import HOOK, ScriptedWebhook, make_ctx
+
+    from gamexpress.config import load_overrides
+    from gamexpress.discord import SendResult, payload_media_urls, webhook_fingerprint
+    from gamexpress.http import NTE_REVIEWED_VIDEO
+
+    start = ts("2026-12-01T22:00:00")
+    image = "https://ntevmg.perfectworld.com/webops/nte/121en.jpg"
+    class Fetch:
+        def __init__(self):
+            self.verified = True
+            self.calls = 0
+        async def verify_reviewed_nte_video(self, url):
+            assert url == NTE_REVIEWED_VIDEO
+            self.calls += 1
+            return self.verified
+        async def verify_media(self, _url):
+            return True
+    plans = {"1.5": {"maint_start_ts": ts("2026-11-10T22:00:00"), "maint_provenance": "official"}}
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = make_ctx(path, items={"nte": []}, now=start + 60, ONLY="maintenance", MAINTENANCE_GAMES="nte",
+                       DISCORD_WEBHOOK_MAINTENANCE_NTE=HOOK, overrides=load_overrides())
+        ctx.games = [GAMES["nte"]]
+        ctx.fetcher = Fetch()
+        record = ctx.state.maintenance_record("nte")
+        record.update(seeded_at=start - 3600, nte_events={"2026-12-02": {
+            "start_ts": start, "end_ts": start + 18000, "status": "posted", "urls": [],
+            "message_id": "existing", "media_url": image, "display_version": "1.5",
+            "display_version_inferred": True}})
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)])
+        asyncio.run(maintenance._run_nte_standalone(ctx, GAMES["nte"], HOOK, webhook_fingerprint(HOOK), record,
+                                                   plans, ephemeral=False, verified_cache={}))
+        assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        mid, payload = ctx.webhook.edits[0]
+        assert mid == "existing" and payload["allowed_mentions"] == {"parse": []}
+        assert payload_media_urls(payload) == {NTE_REVIEWED_VIDEO, image}
+        assert "Reviewed version-level video; phase not confirmed" in json.dumps(payload)
+        event = record["nte_events"]["2026-12-02"]
+        assert event["midversion_video_url"] == NTE_REVIEWED_VIDEO and event["media_url"] == image
+        ctx.webhook = ScriptedWebhook([])
+        asyncio.run(maintenance._run_nte_standalone(ctx, GAMES["nte"], HOOK, webhook_fingerprint(HOOK), record,
+                                                   plans, ephemeral=False, verified_cache={}))
+        assert not ctx.webhook.edits and ctx.fetcher.calls == 1
+        assert not asyncio.run(maintenance._nte_midversion_video(ctx, "1.6", start, {}))
+        assert not asyncio.run(maintenance._nte_midversion_video(ctx, "1.5", ts("2026-11-01T00:00:00"), {}))
+        ctx.fetcher.verified = False
+        assert not asyncio.run(maintenance._nte_midversion_video(ctx, "1.5", start, {}))
+        assert not asyncio.run(maintenance._nte_midversion_video(ctx, "", start, {}))
+
+        # A new unversioned event uses no borrowed video when there is no
+        # authoritative version association, even if a reviewed override exists.
+        record["nte_events"] = {"2026-12-02": {"start_ts": start, "end_ts": start + 18000,
+                                                  "images": [image], "urls": []}}
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, message_id="new")])
+        asyncio.run(maintenance._run_nte_standalone(ctx, GAMES["nte"], HOOK, webhook_fingerprint(HOOK), record,
+                                                   {}, ephemeral=False, verified_cache={}))
+        assert len(ctx.webhook.sends) == 1 and payload_media_urls(ctx.webhook.sends[0]) == {image}
+
+
+def test_polish_media_boundary_holds_bad_route_unverified_and_duplicates():
+    if not (ROOT / "tools/new_games_polish_dedicated.py").exists():
+        return  # private rehearsal tools are excluded from production sync
+    from gamexpress.cards import maintenance_payload
+    from gamexpress.discord import SendResult
+    from gamexpress.http import NTE_REVIEWED_VIDEO
+    from tools.new_games_history_dedicated import ROUTES
+    from tools.new_games_polish_dedicated import MEDIA_NOTE, MediaBoundary
+
+    async def check():
+        calls = []
+        async def send(game, payload):
+            calls.append((game, payload))
+            return SendResult(True, 200, message_id="123")
+        image = "https://ntevmg.perfectworld.com/webops/nte/121en.jpg"
+        payload = maintenance_payload(GAMES["nte"], "1.5", "maintenance", start_ts=1796162400,
+                                      end_ts=1796180400, media_url=NTE_REVIEWED_VIDEO,
+                                      additional_media_url=image, scheduled_end=True,
+                                      version_inferred=True, media_version_level=True)
+        bad = MediaBoundary(send, "nte", "1.5", NTE_REVIEWED_VIDEO, current_nte=True)
+        assert not (await bad.send(ROUTES["endfield"], payload)).ok and bad.held and not calls
+        bad = MediaBoundary(send, "nte", "1.5", NTE_REVIEWED_VIDEO, current_nte=True)
+        no_video = maintenance_payload(GAMES["nte"], "1.5", "maintenance", start_ts=1796162400)
+        assert not (await bad.send(ROUTES["nte"], no_video)).ok and bad.held and not calls
+        good = MediaBoundary(send, "nte", "1.5", NTE_REVIEWED_VIDEO, current_nte=True)
+        assert (await good.send(ROUTES["nte"], payload)).ok
+        assert len(calls) == 1 and calls[0][1]["allowed_mentions"] == {"parse": []}
+        assert MEDIA_NOTE in json.dumps(calls[0][1], ensure_ascii=False)
+        assert not (await good.send(ROUTES["nte"], payload)).ok and good.held and len(calls) == 1
+    asyncio.run(check())
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):
         if name.startswith("test_") and callable(fn):

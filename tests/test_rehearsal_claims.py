@@ -617,6 +617,25 @@ class WorkflowTests(unittest.TestCase):
 
     @unittest.skipUnless((ROOT / ".github/workflows/private_delivery.yml").exists(),
                          "delivery workflow is development-only")
+    def test_new_games_polish_preflights_before_its_own_permanent_claim(self):
+        workflow = self.load("private_delivery.yml")
+        job = workflow["jobs"]["new-games-polish-dedicated"]
+        self.assertIn("github.ref == 'refs/heads/main'", job["if"])
+        self.assertIn("github.run_attempt == 1", job["if"])
+        steps = job["steps"]
+        runs = [step.get("run", "") for step in steps]
+        preview = next(i for i, cmd in enumerate(runs) if "new_games_polish_dedicated.py --preview" in cmd)
+        route = next(i for i, cmd in enumerate(runs) if "new_games_polish_dedicated.py --check-route" in cmd)
+        claim = next(i for i, cmd in enumerate(runs) if "rehearsal_claims.py execute new-games-polish-dedicated" in cmd)
+        self.assertLess(preview, claim)
+        self.assertLess(route, claim)
+        self.assertNotIn("secrets.", json.dumps(steps[preview]))
+        self.assertEqual(job["permissions"], {"contents": "write"})
+        self.assertNotIn("continue-on-error", json.dumps(job))
+        self.assertEqual(claims.DELIVERY_PROFILES["new-games-polish-dedicated"], "new_games_polish_dedicated.py")
+
+    @unittest.skipUnless((ROOT / ".github/workflows/private_delivery.yml").exists(),
+                         "delivery workflow is development-only")
     def test_new_games_refresh_preflights_before_its_own_permanent_claim(self):
         workflow = self.load("private_delivery.yml")
         job = workflow["jobs"]["new-games-refresh-dedicated"]
