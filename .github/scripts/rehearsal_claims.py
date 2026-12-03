@@ -324,8 +324,11 @@ DELIVERY_PROFILES = {
     "new-games-milestones-dedicated": "new_games_milestones_dedicated.py",
     # The original milestones claim was consumed on 2026-12-03 by the delivery
     # of the pre-correction 4-card model; the corrected 3-card model delivers
-    # under its own fresh one-shot claim key.
+    # under its own fresh one-shot claim key. The -2 claim was burned the same
+    # day by the dateless-phase2-notice hold (holds block for ever by design);
+    # -3 carries the fixed model.
     "new-games-milestones-dedicated-2": "new_games_milestones_dedicated.py",
+    "new-games-milestones-dedicated-3": "new_games_milestones_dedicated.py",
     "new-games-program-dedicated": "new_games_program_dedicated.py",
     "candidate-private-post": "candidate_private_pipeline_test.py",
     "silver-dedup-private": "silver_dedup_test.py",
