@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47012093942:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8480,7 +8479,7 @@
       "3BRINGER1202": {
         "first_seen": 1796128832,
         "gate": "redeem-validated",
-        "last_seen": 1796217633,
+        "last_seen": 1796261448,
         "message_id": "1577308551645372458",
         "msg_codes": [
           "3BRINGER1202"
