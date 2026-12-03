@@ -5985,7 +5985,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47003813987:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -5993,7 +5992,7 @@
       "AKEGACHAGAMING": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1796214034,
+        "last_seen": 1796257837,
         "rewards": [
           "Emergency Sanity Booster ×1",
           "Intermediate Combat Record ×10",
@@ -6007,7 +6006,7 @@
       "ENDFIELD4PC": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1796214034,
+        "last_seen": 1796257837,
         "rewards": [
           "Advanced Combat Record ×2",
           "Arms INSP Kit ×2",
@@ -6021,7 +6020,7 @@
       "ENDFIELDGIFT": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1796214034,
+        "last_seen": 1796257837,
         "rewards": [
           "Arms INSP Kit ×20",
           "Intermediate Combat Record ×20",
@@ -6037,7 +6036,7 @@
         "durable": true,
         "expiry_disputed": true,
         "first_seen": 1796127630,
-        "last_seen": 1796214034,
+        "last_seen": 1796257837,
         "rewards": [
           "Arms INSP Set ×2",
           "Elementary Cognitive Carrier ×2",
@@ -6052,7 +6051,7 @@
       "ZAU2SYXHWX5L4ZH": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1796214034,
+        "last_seen": 1796257837,
         "rewards": [
           "Arms INSP Kit ×10",
           "T-Creds ×5000"
@@ -7136,7 +7135,7 @@
       "COMEBACK": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1796214034,
+        "last_seen": 1796257837,
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed"
