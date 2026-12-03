@@ -1692,8 +1692,9 @@ class CandidateDeliveryTests(unittest.TestCase):
                 path, seed = root / "state/state.json", root / "config/program_announcements.json"
                 path.write_text(json.dumps(original), encoding="utf-8")
                 seed.write_text('{"initial":true}\n', encoding="utf-8")
-                (root / "runtime.py").write_text("version = 1\n", encoding="utf-8")
-                git(root, "add", "state", "config", "runtime.py")
+                (root / "gamexpress").mkdir()
+                (root / "gamexpress/runtime.py").write_text("version = 1\n", encoding="utf-8")
+                git(root, "add", "state", "config", "gamexpress/runtime.py")
                 git(root, "commit", "-m", "initial")
                 git(root, "remote", "add", "origin", str(remote))
                 git(root, "push", "origin", "HEAD:refs/heads/test")
@@ -1716,8 +1717,8 @@ class CandidateDeliveryTests(unittest.TestCase):
                     local = copy.deepcopy(original)
                     local["codes"]["local"] = {"status": "posted"}
                     path.write_text(json.dumps(local), encoding="utf-8")
-                    (other / "runtime.py").write_text("version = 2\n", encoding="utf-8")
-                    git(other, "add", "runtime.py")
+                    (other / "gamexpress/runtime.py").write_text("version = 2\n", encoding="utf-8")
+                    git(other, "add", "gamexpress/runtime.py")
                 git(other, "commit", "-m", "concurrent")
                 git(other, "push", "origin", "HEAD:refs/heads/test")
                 remote_before = git(root, "--git-dir", str(remote), "rev-parse", "refs/heads/test")
@@ -4569,14 +4570,16 @@ def check_heading_moves_with_following_paragraph_without_losing_text():
 
 class SharedRunGuardTests(unittest.TestCase):
     def test_unrelated_diagnostic_uploads_do_not_break_shared_monitor(self):
-        """Only evidence files may advance independently; runtime changes still hold."""
-        allowed = checkpoint_module._nonruntime_evidence_path
-        for path in (b"error 3.txt", b"shared state held/state.json"):
-            assert allowed(path)
-        for path in (b"state/state.json", b"config/overrides.json", b"gamexpress/test.txt",
-                     b".github/workflows/ci.yml", b"shared state held/../state/state.json", b"runtime.py",
-                     b"requirements.txt", b"shared state held/anything.py"):
-            assert not allowed(path)
+        """Operator-owned changes ride along; runtime changes still hold."""
+        runtime_owned = checkpoint_module._runtime_owned_path
+        for path in (b"error 3.txt", b"shared state held/state.json",
+                     b"more refining and polishing.txt", b"runtime.py",
+                     b"shared state held/anything.py", b"brand new folder/notes.txt"):
+            assert not runtime_owned(path)
+        for path in (b"state/state.json", b"state/candidate_news.json", b"config/overrides.json",
+                     b"gamexpress/test.txt", b".github/workflows/ci.yml", b"state/../state/state.json",
+                     b"requirements.txt", b"ruff.toml"):
+            assert runtime_owned(path)
         for method in ("open", "publish", "held_publish", "unsafe", "requirements", "wrong_branch", "untracked", "diverged", "staged", "unsafe_publish"):
             with self.subTest(method=method), tempfile.TemporaryDirectory() as tmp:
                 base = Path(tmp)
@@ -4605,6 +4608,7 @@ class SharedRunGuardTests(unittest.TestCase):
                 git(other, "config", "user.name", "Test")
                 git(other, "config", "user.email", "test@example.invalid")
                 (other / "error 3.txt").write_text("diagnostic\n")
+                (other / "more refining and polishing.txt").write_text("operator notes\n")
                 (other / "shared state held").mkdir()
                 (other / "shared state held/state.json").write_text("evidence\n")
                 if method in ("unsafe", "unsafe_publish"):
@@ -4659,6 +4663,89 @@ class SharedRunGuardTests(unittest.TestCase):
                         assert (root / "error 3.txt").read_text() == "untracked evidence"
                     assert json.loads(state.read_text()) == local
                     asyncio.run(ledger.close())
+
+    def test_owner_uploads_mid_run_never_poison_checkpoint_publish_or_begin(self):
+        """The 3 Dec production failure, reproduced: the repository owner pushes
+        their own files while a live run is open. Foreign commits must
+        fast-forward under the checkpoint, the publish, and the next begin; a
+        runtime-owned remote change must still fail closed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root, remote, other = base / "root", base / "remote.git", base / "other"
+            root.mkdir()
+            def git(where, *args):
+                return subprocess.run(["git", *args], cwd=where, check=True, capture_output=True).stdout
+            git(base, "init", "--bare", str(remote))
+            git(root, "init", "-b", "test")
+            git(root, "config", "user.name", "Test")
+            git(root, "config", "user.email", "test@example.invalid")
+            (root / "state").mkdir()
+            ledger = initialized_ledger(INITIAL_ROUTES)
+            shared = _pack_shared_state(prepare_shared_state('{"schema":1,"codes":{}}',
+                                                             json.dumps(ledger), INITIAL_ROUTES))
+            (root / "state/state.json").write_text(json.dumps(shared), encoding="utf-8")
+            git(root, "add", "state")
+            git(root, "commit", "-m", "seed")
+            git(root, "remote", "add", "origin", str(remote))
+            git(root, "push", "origin", "HEAD:refs/heads/test")
+            git(base, "clone", "-b", "test", str(remote), str(other))
+            git(other, "config", "user.name", "Test")
+            git(other, "config", "user.email", "test@example.invalid")
+            source, route = "silverpalace", INITIAL_ROUTES["silverpalace"]
+            writer = ExperimentalSharedGitLedger(root, "test")
+            self.assertTrue(asyncio.run(writer.open()))
+            # The owner pushes their own files while the run is open.
+            (other / "more refining and polishing.txt").write_text("operator notes\n")
+            (other / "shared state held").mkdir()
+            (other / "shared state held/state.json").write_text("evidence\n")
+            git(other, "add", ".")
+            git(other, "commit", "-m", "owner upload")
+            git(other, "push", "origin", "HEAD:refs/heads/test")
+            # The open checkpoint still delivers and pushes atop the foreign commit.
+            queue = delivery.ingest(source, route, writer.data["candidate_news"][source],
+                                    [row("901")], max_ids=writer.max_ids)
+            sends = []
+            async def checkpoint(snapshot):
+                return await writer.checkpoint(source, snapshot)
+            async def render(article):
+                return [payload(article["id"])]
+            async def send(page):
+                sends.append(page)
+                return SimpleNamespace(ok=True, message_id=str(len(sends)), ambiguous=False)
+            result = asyncio.run(delivery.deliver_oldest(queue, source, route, as_of=NOW,
+                checkpoint=checkpoint, render=render, send=send, max_ids=writer.max_ids))
+            self.assertEqual(len(sends), 1)
+            self.assertEqual(result["posted"]["901"]["messages"], ["1"])
+            asyncio.run(writer.close())
+            # The publish rides atop the foreign commit as well.
+            monitor = State.load(root / "state/state.json")
+            monitor.data["codes"]["mid"] = {"status": "posted"}
+            self.assertTrue(monitor.save())
+            publisher = ExperimentalSharedPublisher(root, "test")
+            self.assertTrue(asyncio.run(publisher.publish()))
+            git(root, "checkout", "--", "state/state.json")
+            git(root, "pull", "--ff-only", "origin", "test")
+            remote_state = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
+            self.assertEqual(remote_state["codes"]["mid"], {"status": "posted"})
+            # The next begin also fast-forwards over fresh owner uploads.
+            git(other, "pull", "--ff-only", "origin", "test")
+            (other / "another operator upload.txt").write_text("notes\n")
+            git(other, "add", ".")
+            git(other, "commit", "-m", "owner upload 2")
+            git(other, "push", "origin", "HEAD:refs/heads/test")
+            guard = checkpoint_module.ExperimentalSharedRunGuard(root, "test")
+            self.assertTrue(asyncio.run(guard.begin("555:1")))
+            remote_state = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
+            self.assertEqual(remote_state["candidate_news_monitor_hold"], "555:1")
+            # A runtime-owned remote change is still another writer: fail closed.
+            git(other, "pull", "--ff-only", "origin", "test")
+            (other / "requirements.txt").write_text("changed runtime dependency\n")
+            git(other, "add", "requirements.txt")
+            git(other, "commit", "-m", "runtime change")
+            git(other, "push", "origin", "HEAD:refs/heads/test")
+            writer2 = ExperimentalSharedGitLedger(root, "test")
+            self.assertFalse(asyncio.run(writer2.open()))
+            asyncio.run(writer2.close())
 
     def test_shared_monitor_hold_crash_failed_publish_and_ambiguous_begin(self):
         """Offline bare remote: uncertain Git outcomes never authorize a fresh monitor."""

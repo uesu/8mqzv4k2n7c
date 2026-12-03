@@ -398,15 +398,16 @@ def reddit_targets(games: list[Game]) -> dict[str, set[str]]:
 
 async def reddit_candidate_scope_probe(settings: Settings, games_all: dict[str, Game], code_games: list[Game],
                                        features: set[str], reddit) -> str:
-    """Explain a parked candidate's relay coverage with evidence, not a canned disclaimer.
+    """Ask the relay about a parked candidate's coverage; never a prose note.
 
     The shared Devvit relay demonstrably lists Silver Palace subreddits for News-Express
     (including `r/SilverPalaceLeak`, whose records are News-Express's scope by design and
     never Game-Express targets). When this engine's candidate-official-news opt-in is active
     but the game sits outside the schedule/code scope, actually ask the relay for the
-    configured official subreddit through the normal intake listing — the answer (served
-    count / quiet / not listed) becomes the note, so the summary can never claim relay
-    coverage that was not observed, nor deny coverage that exists.
+    configured official subreddit through the normal intake listing — a served listing
+    then simply appears in the intake summary's served list, so the summary can never
+    claim relay coverage that was not observed. Returns no prose of its own: this must
+    never read as relay health, as an enablement claim, or as a separate summary line.
     """
     if (not ("news" in features and settings.news_enabled and settings.reddit_enabled
              and settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1"
@@ -417,20 +418,15 @@ async def reddit_candidate_scope_probe(settings: Settings, games_all: dict[str, 
     intake = getattr(reddit, "intake", None)
     if intake is None:
         return ""
-    prefix = ("ℹ️ SILVERPALACE Reddit: outside this run's schedule/code scope; "
-              "candidate official news is publisher-API only")
     res = await intake.fetch()
     if res.get("status") != "ok":
-        return f"{prefix}; shared relay not readable this run ({res.get('status') or 'unknown'})"
-    official = await intake.listing("sub", "SilverPalaceOfficial", allow_quiet=False)
-    if official is None:
-        return f"{prefix}; relay lists no r/SilverPalaceOfficial record in this window"
-    leak = sum(1 for e in (res.get("records") or [])
-               if str(e.get("subreddit") or "").lower() == "silverpalaceleak")
-    note = f"{prefix}; relay serves r/SilverPalaceOfficial ({len(official)} record(s) in window)"
-    if leak:
-        note += f"; r/SilverPalaceLeak stays News-Express's scope ({leak} record(s))"
-    return note
+        return ""
+    # Asking through the normal intake listing is the whole point: a served
+    # r/SilverPalaceOfficial appears in the intake summary's served list. The
+    # probe itself returns no prose — it must never read as relay health, as an
+    # enablement claim, or as a separate summary line.
+    await intake.listing("sub", "SilverPalaceOfficial", allow_quiet=False)
+    return ""
 
 
 def active_code_games(games: list[Game], games_all: dict[str, Game], settings: Settings) -> list[Game]:
@@ -533,12 +529,13 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                         record["paused"] = True
             if not features:
                 ctx.report.append("⏸️ no active features this run (ENABLED_FEATURES=none or passive standby)")
+            # The probe's relay listing must run BEFORE the summary renders so a
+            # served r/SilverPalaceOfficial simply appears in the intake's served
+            # list; the probe deliberately adds no prose line of its own.
+            await reddit_candidate_scope_probe(settings, games_all, code_games, features, reddit)
             intake_line = reddit.intake.summary_line()
             if intake_line:
                 ctx.report.append(intake_line)
-            scope_note = await reddit_candidate_scope_probe(settings, games_all, code_games, features, reddit)
-            if scope_note:
-                ctx.report.append(scope_note)
         except Exception as exc:  # noqa: BLE001 — guarantee persistence & step summary on unexpected abort
             log.exception("unexpected failure during run_once orchestration")
             ctx.errors.append(f"orchestration failed: {_summary_text(exc)}")

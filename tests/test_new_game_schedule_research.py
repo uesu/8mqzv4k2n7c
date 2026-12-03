@@ -3697,7 +3697,7 @@ def test_milestone_media_dedicated_tool_scripts_and_fallbacks():
         return  # Rehearsal tools are deliberately excluded from production sync.
     from gamexpress.config import load_overrides
     from gamexpress.discord import SendResult, payload_media_urls
-    from gamexpress.http import NTE_REVIEWED_VIDEO
+    from gamexpress.http import NTE_REVIEWED_VIDEO, NTE_REVIEWED_VIDEO_SHA256
     from tools import new_games_milestones_dedicated as trial
 
     name = trial.END_NAME
@@ -3733,19 +3733,36 @@ def test_milestone_media_dedicated_tool_scripts_and_fallbacks():
     lower_end = {"https://img.gryphline.example/ake-kv.png"}
     nte_images = {"https://img.perfectworld.example/nte-kv.png"}
 
+    feed = {"backgrounds": [{"backgroundFile": video_nte, "backgroundFileHash": NTE_REVIEWED_VIDEO_SHA256,
+                             "backgroundFileType": "video"}],
+            "backgroundFile": video_nte, "backgroundFileHash": NTE_REVIEWED_VIDEO_SHA256,
+            "backgroundFileType": "video"}
+
     class _Live:
+        async def get_json(self, _url, **_kwargs):
+            return feed
+
         async def verify_media(self, _url):
             return True
 
         async def verify_reviewed_nte_video(self, url):
             return url == NTE_REVIEWED_VIDEO
 
+        async def verify_nte_feed_video(self, _url, _digest):
+            return True
+
     class _Dead:
+        async def get_json(self, _url, **_kwargs):
+            return feed
+
         async def verify_media(self, url):
             return url not in (video_end, video_nte)
 
         async def verify_reviewed_nte_video(self, url):
             return url == NTE_REVIEWED_VIDEO and url not in (video_end, video_nte)
+
+        async def verify_nte_feed_video(self, url, _digest):
+            return url not in (video_end, video_nte)
 
     sent, edited = [], []
 
@@ -3762,8 +3779,8 @@ def test_milestone_media_dedicated_tool_scripts_and_fallbacks():
 
     # Scenario A: every tier-1 video verified; the Endfield maintenance card is
     # upgraded in place, and both Servers Live promotions carry the video.
-    asyncio.run(trial.run_endfield(boundary(trial.script_endfield(video_end, lower_end, True)),
-                                   _Live(), end_post, end_completion, video_end, lower_end, True))
+    asyncio.run(trial.run_endfield(boundary(trial.script_endfield("1.7", video_end, lower_end, True, True)),
+                                   _Live(), "1.7", end_post, end_completion, video_end, lower_end, True, True))
     asyncio.run(trial.run_nte(boundary(trial.script_nte(video_nte, nte_images, True)),
                               _Live(), nte_post, video_nte, nte_images, True,
                               evidence=[nte_completion]))
@@ -3778,20 +3795,21 @@ def test_milestone_media_dedicated_tool_scripts_and_fallbacks():
     # real lower-tier asset, and no card ever shows the dead video.
     sent.clear()
     edited.clear()
-    asyncio.run(trial.run_endfield(boundary(trial.script_endfield(video_end, lower_end, False)),
-                                   _Dead(), end_post, end_completion, video_end, lower_end, False))
+    # The 1.7 dead-video scenario mirrors publisher reality today: no completion
+    # notice exists, so the ladder ends at the silent scheduled-end card and no
+    # promotion is ever fabricated.
+    asyncio.run(trial.run_endfield(boundary(trial.script_endfield("1.7", video_end, lower_end, False, False)),
+                                   _Dead(), "1.7", end_post, None, video_end, lower_end, False, False))
     asyncio.run(trial.run_nte(boundary(trial.script_nte(video_nte, nte_images, False)),
                               _Dead(), nte_post, video_nte, nte_images, False,
                               evidence=[nte_completion]))
-    assert len(sent) == 5 and len(edited) == 2
+    assert len(sent) == 5 and len(edited) == 1
     assert [len(payload_media_urls(p)) for p in sent] == [1, 1, 0, 1, 0]
-    assert payload_media_urls(edited[0][1]) <= lower_end
-    assert payload_media_urls(edited[1][1]) <= nte_images
+    assert payload_media_urls(edited[0][1]) <= nte_images      # NTE promotion on the real article image
     for payload in sent + [p for _m, p in edited]:
         assert not (payload_media_urls(payload) & {video_end, video_nte})
     live = json.dumps(edited, ensure_ascii=False)
-    assert "[AKE - 1.7] Servers Live" in live and "[NTE - 1.5] Servers Live" in live
-    assert "official completion post" in live
+    assert "[NTE - 1.5] Servers Live" in live and "official completion post" in live
 
 
 def test_zzz_historical_schedule_primary_mirror_edits_and_replay():

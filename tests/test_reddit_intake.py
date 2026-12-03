@@ -753,7 +753,10 @@ def test_candidate_reddit_no_cross_target_quiet_assumption():
 
 
 
-def test_silver_candidate_scope_note_does_not_claim_relay_health_or_enable_game():
+def test_silver_probe_folds_into_intake_served_list_and_never_prints_prose():
+    from pathlib import Path as _Path
+
+    import gamexpress.runner as runner_module
     from gamexpress.runner import reddit_candidate_scope_probe, reddit_targets
 
     games = load_games()
@@ -764,11 +767,17 @@ def test_silver_candidate_scope_note_does_not_claim_relay_health_or_enable_game(
     class _FakeIntake:
         def __init__(self, status, records, listing=None):
             self._status, self._records, self._listing = status, records, listing
+            self.calls = []
+            self.served = []
 
         async def fetch(self):
+            self.calls.append("fetch")
             return {"status": self._status, "records": self._records}
 
         async def listing(self, kind, target, *, allow_quiet=True):
+            self.calls.append(("listing", kind, target))
+            if self._listing is not None:
+                self.served.append("r/" + target)
             return self._listing
 
     class _FakeReddit:
@@ -778,18 +787,36 @@ def test_silver_candidate_scope_note_does_not_claim_relay_health_or_enable_game(
     def probe(intake):
         return _run(reddit_candidate_scope_probe(settings, games, active, {"news"}, _FakeReddit(intake)))
 
-    # Gating: only the candidate-news scope prints a note at all.
-    assert not _run(reddit_candidate_scope_probe(settings, games, active + [games["silverpalace"]], {"news"}, _FakeReddit(_FakeIntake("ok", []))))
-    assert not _run(reddit_candidate_scope_probe(settings, games, active, {"schedule"}, _FakeReddit(_FakeIntake("ok", []))))
-    assert not _run(reddit_candidate_scope_probe(load_settings({"NEWS_CANDIDATES_BACKFILL": "0"}), games, active, {"news"}, _FakeReddit(_FakeIntake("ok", []))))
-    # Evidence replaces the canned disclaimer: the note reports what the relay answered.
-    assert "not readable this run (off)" in probe(_FakeIntake("off", []))
+    # Gating: only the candidate-news scope asks the relay at all, and it never prints prose.
+    gated = _FakeIntake("ok", [])
+    assert not _run(reddit_candidate_scope_probe(settings, games, active + [games["silverpalace"]], {"news"}, _FakeReddit(gated)))
+    assert gated.calls == []
+    gated = _FakeIntake("ok", [])
+    assert not _run(reddit_candidate_scope_probe(settings, games, active, {"schedule"}, _FakeReddit(gated)))
+    assert gated.calls == []
+    gated = _FakeIntake("ok", [])
+    assert not _run(reddit_candidate_scope_probe(load_settings({"NEWS_CANDIDATES_BACKFILL": "0"}), games, active, {"news"}, _FakeReddit(gated)))
+    assert gated.calls == []
+    off = _FakeIntake("off", [])
+    assert probe(off) == ""
+    assert off.calls == ["fetch"]
+    quiet = _FakeIntake("ok", [])
+    assert probe(quiet) == ""
+    assert quiet.calls == ["fetch", ("listing", "sub", "SilverPalaceOfficial")]
+    assert quiet.served == []
+    # Relay evidence folds into the served list; the probe itself returns nothing.
     relay_records = [{"subreddit": "SilverPalaceOfficial"}, {"subreddit": "SilverPalaceLeak"}]
-    note = probe(_FakeIntake("ok", relay_records, listing=relay_records))
-    assert "relay serves r/SilverPalaceOfficial (2 record(s) in window)" in note
-    assert "r/SilverPalaceLeak stays News-Express's scope (1 record(s))" in note
-    assert "relay coverage not established" not in note
-    assert "relay lists no r/SilverPalaceOfficial record" in probe(_FakeIntake("ok", []))
+    intake = _FakeIntake("ok", relay_records, listing=relay_records)
+    assert probe(intake) == ""
+    assert intake.calls == ["fetch", ("listing", "sub", "SilverPalaceOfficial")]
+    assert intake.served == ["r/SilverPalaceOfficial"]
+    # The runner orders the probe BEFORE the summary renders, so the served list
+    # carries r/SilverPalaceOfficial, and no separate SilverPalace line exists.
+    source = _Path(runner_module.__file__).read_text(encoding="utf-8")
+    assert source.index("await reddit_candidate_scope_probe(settings, games_all") \
+        < source.index("reddit.intake.summary_line()")
+    assert "ctx.report.append(scope_note)" not in source
+    assert "SILVERPALACE Reddit:" not in source
 
 def test_candidate_x_account_shapes_work_in_isolated_non_live_test():
     """Generic X client can use the named accounts; this does not enable any game."""

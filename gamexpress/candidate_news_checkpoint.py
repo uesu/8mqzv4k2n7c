@@ -163,6 +163,39 @@ class IsolatedGitLedger:
         result = self._git(root, "rev-parse", "--verify", "HEAD")
         return result.stdout.strip() if result.returncode == 0 else None
 
+    def _advance_to_remote(self):
+        """Fast-forward the detached worktree over foreign operator commits.
+
+        A checkpoint must never poison because the repository owner pushed their
+        own files (notes, uploaded evidence) mid-run: fetch, require
+        fast-forward ancestry, require every changed path to be operator-owned,
+        require the ledger blob to be unchanged, then move the worktree.
+        Runtime-owned changes are another writer and a changed ledger blob is a
+        concurrent writer; both still fail closed.
+        """
+        if self.worktree is None:
+            return False
+        head = self._head(self.worktree)
+        remote = self._remote()
+        if not head or not remote:
+            return False
+        if head == remote:
+            return True
+        if self._git(self.worktree, "fetch", "--no-tags", "origin", f"refs/heads/{self.branch}").returncode:
+            return False
+        fetched = self._git(self.worktree, "rev-parse", "--verify", "FETCH_HEAD")
+        if (fetched.returncode or fetched.stdout.strip() != remote or self._remote() != remote
+                or self._git(self.worktree, "merge-base", "--is-ancestor", head.decode(), remote.decode()).returncode):
+            return False
+        diff = self._git(self.worktree, "diff", "--no-renames", "--name-only", "-z", head.decode(), remote.decode())
+        paths = list(filter(None, diff.stdout.split(b"\0")))
+        if diff.returncode or any(path != self.LEDGER.encode() and _runtime_owned_path(path) for path in paths):
+            return False
+        if self._git(self.worktree, "checkout", "--detach", "--quiet", remote.decode()).returncode:
+            return False
+        blob = self._git(self.worktree, "show", f"{remote.decode()}:{self.LEDGER}")
+        return not blob.returncode and self._parse(blob.stdout) == self.data
+
     def _parse(self, content):
         return _parse_separate_state(content)
 
@@ -303,6 +336,8 @@ class IsolatedGitLedger:
                 return False
             _validate(snapshot, source, snapshot.get("route") if isinstance(snapshot, dict) else None,
                       max_ids=self.max_ids)
+            if not self._advance_to_remote():
+                return False
             head = self._head(self.worktree)
             if not head or self._remote() != head:
                 return False
@@ -386,6 +421,8 @@ class IsolatedGitLedger:
         """
         try:
             if self.poisoned or self.worktree is None or self.data is None or source not in SOURCES:
+                return False
+            if not self._advance_to_remote():
                 return False
             head = self._head(self.worktree)
             if not head or self._remote() != head:
@@ -900,18 +937,29 @@ def reconcile_shared_state(base_content, local_content, remote_content):
     return result
 
 
-def _nonruntime_evidence_path(path: bytes) -> bool:
-    """Allow only the known operator-uploaded diagnostic artifacts.
+_RUNTIME_OWNED_PREFIXES = (
+    b"gamexpress/", b"tools/", b"tests/", b"config/", b"state/", b".github/",
+    b"docs/", b"previews/", b"archive/",
+)
+_RUNTIME_OWNED_FILES = frozenset({
+    b"requirements.txt", b"requirements-full.txt", b"ruff.toml", b".gitignore",
+    b".gitmodules", b"pyproject.toml", b"setup.py", b"setup.cfg", b"MANIFEST.in",
+})
 
-    A general .txt exemption would include runtime requirements.txt. Changes
-    outside this explicit list, including future artifacts, still fail closed.
+
+def _runtime_owned_path(path: bytes) -> bool:
+    """Whether a remote change to `path` is another writer of the deployed runtime.
+
+    The monitor and the production sync own these paths, so a remote change to
+    any of them while a run is in flight fails closed. Everything else in the
+    production repository — operator notes, uploaded diagnostic folders, any
+    future top-level file or directory — is the operator's own content by
+    definition: the monitor never reads, writes, or stages it, and it must never
+    hold, poison, or delay a run. Callers exclude this class's own ledger path
+    (its remote change is the checkpoint CAS itself) rather than relying on the
+    prefix list.
     """
-    return path in {
-        b"error.txt", b"error again.txt", b"error 3.txt",
-        b"shared state held/base-head.txt", b"shared state held/base-ref.txt",
-        b"shared state held/program_announcements.json", b"shared state held/state.json",
-        b"shared state held/test.txt",
-    }
+    return path in _RUNTIME_OWNED_FILES or bool(path.startswith(_RUNTIME_OWNED_PREFIXES))
 
 
 class ExperimentalSharedGitLedger(IsolatedGitLedger):
@@ -970,7 +1018,7 @@ class ExperimentalSharedGitLedger(IsolatedGitLedger):
             return False
         diff = self._git(self.root, "diff", "--no-renames", "--name-only", "-z", head.decode(), remote.decode())
         paths = list(filter(None, diff.stdout.split(b"\0")))
-        if diff.returncode or not paths or not all(_nonruntime_evidence_path(path) for path in paths):
+        if diff.returncode or not paths or any(_runtime_owned_path(path) for path in paths):
             return False
         if self._git(self.root, "merge", "--ff-only", remote.decode()).returncode:
             return False
@@ -1237,6 +1285,10 @@ class ExperimentalSharedRunGuard(ExperimentalSharedGitLedger):
             if (self.poisoned or self.worktree is not None or not _valid_run_token(token)
                     or not isinstance(self.branch, str) or not self.branch):
                 return False
+            # The owner's own uploads between the checkout and this guard are not
+            # another writer: fast-forward over them instead of failing the run.
+            if not self._refresh_evidence_only():
+                return False
             current = self._git(self.root, "symbolic-ref", "--quiet", "--short", "HEAD")
             head = self._head(self.root)
             if (current.returncode or current.stdout.strip() != self.branch.encode()
@@ -1409,8 +1461,9 @@ class ExperimentalSharedPublisher(ExperimentalSharedGitLedger):
                 return False
             remote_changes = self._git(self.root, "diff", "--no-renames", "--name-only", "-z", base.decode(), remote_head.decode())
             changed_remote_paths = set(filter(None, remote_changes.stdout.split(b"\0")))
-            if (remote_changes.returncode or any(path != self.LEDGER.encode() and not _nonruntime_evidence_path(path)
-                                                for path in changed_remote_paths)):
+            if (remote_changes.returncode
+                    or any(path != self.LEDGER.encode() and _runtime_owned_path(path)
+                           for path in changed_remote_paths)):
                 return False
             for revision in (base.decode(), remote_head.decode()):
                 state_tree = self._git(self.root, "ls-tree", revision, "--", self.LEDGER)
