@@ -27665,7 +27665,11 @@ def test_maintenance_all_games_exact_boundaries_and_restart_dedup():
                   patch.object(kuro, "launcher_media", new=AsyncMock(return_value={}))):
                 asyncio.run(maintenance.run(ctx))
                 assert ctx.webhook.sends == [], key
-                for boundary, label in ((preload, "Pre-Load Started"), (start, "Maintenance Started")):
+                # NTE is maintenance-only: even an explicit operator override cannot
+                # produce a Pre-Load Started card for it.
+                boundaries = ([(preload, "Pre-Load Started")] if key != "nte" else []) + \
+                             [(start, "Maintenance Started")]
+                for boundary, label in boundaries:
                     ctx.now = boundary - 1
                     previous = len(ctx.webhook.sends)
                     asyncio.run(maintenance.run(ctx))
@@ -27683,7 +27687,11 @@ def test_maintenance_all_games_exact_boundaries_and_restart_dedup():
                     asyncio.run(maintenance.run(ctx))
                     assert len(ctx.webhook.sends) == previous, (key, label)
                 saved = State.load(path).maintenance_record(key)["versions"]["9.0"]
-                assert saved["preload"]["status"] == saved["maintenance"]["status"] == "posted"
+                assert saved["maintenance"]["status"] == "posted"
+                if key == "nte":
+                    assert "preload" not in saved
+                else:
+                    assert saved["preload"]["status"] == "posted"
 
 
 def test_an_edit_carries_the_mention_permission_the_card_was_posted_with():

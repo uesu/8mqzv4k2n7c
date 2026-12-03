@@ -380,6 +380,13 @@ def banners_block(game: Game, d: dict) -> str:
     if notes:
         lines += ["", *notes]
     if game.key == "endfield":
+        # Event rewards are not banner rate-ups or a Chartered phase roster.
+        rewards = d.get("endfield_event_rewards")
+        if isinstance(rewards, dict):
+            for rarity in ("5", "4"):
+                roster = rewards.get(rarity)
+                if isinstance(roster, list) and roster:
+                    lines += ["", f"※ {rarity}★ event reward operators: {names(roster, disp)}"]
         # Chartered and RE-Factor have distinct schedules; the numbered lines
         # describe only the Chartered notices, while RE-Factor is listed above.
         lines += ["", f"✦ First Chartered Headhunting: {names(b.get('phase1'), disp)}",
@@ -400,10 +407,19 @@ def maintenance_block(game: Game, d: dict) -> str:
             (game.key == "endfield" and bool(d.get("endfield_regional_hold_ts"))))
     if held:
         pre = start = end = None
-    show_pre = bool(pre) or game.key not in ("nte", "endfield")
+    # NTE has no per-version pre-install stage: the complete official listing scan
+    # (first version to latest) found pre-download notices only for the closed tests and
+    # the launch, never for a version patch. Operator-directed maintenance-only: render
+    # the line only from real data for other games, and never for NTE.
+    if pre and game.key != "nte":
+        pre_display = discord_ts(pre, 'F')
+    elif not held and game.key == "endfield" and d.get("preinstall_available"):
+        pre_display = "Availability announced; start time unconfirmed"
+    else:
+        pre_display = None
     if game.card.maintenance_style == "range":
-        if show_pre:
-            lines.append(f"✦ Pre-Install: {discord_ts(pre, 'F')}")
+        if pre_display:
+            lines.append(f"✦ Pre-Install: {pre_display}")
         if start and end:
             lines.append(f"✦ Maintenance: {discord_ts(start, 'f')} to {discord_ts(end, 't')}")
         elif start:
@@ -411,8 +427,8 @@ def maintenance_block(game: Game, d: dict) -> str:
         else:
             lines.append(f"✦ Maintenance: {TBA}")
     else:
-        if show_pre:
-            lines.append(f"✦ Pre-Install: {discord_ts(pre, 'F')}")
+        if pre_display:
+            lines.append(f"✦ Pre-Install: {pre_display}")
         lines += [f"✦ Start: {discord_ts(start, 'F')}", f"✦ End: {discord_ts(end, 'F')}"]
     if held:
         reason = "conflicting same-day official notices" if game.key == "nte" else "regional windows disagree or are incomplete"
@@ -729,6 +745,7 @@ def maintenance_payload(
     unversioned: bool = False,
     version_inferred: bool = False,
     media_version_level: bool = False,
+    event_phase: int | None = None,
 ) -> dict:
     """Build a Pre-Load Started, Maintenance Started or Servers Live Components V2 payload.
 
@@ -743,7 +760,7 @@ def maintenance_payload(
         establish a version/phase association or check media bytes.
       * Type 9 Citlali News section footer with `starwardyayy` link button accessory
     """
-    if kind not in ("preload", "maintenance", "live", "phase2", "background"):
+    if kind not in ("preload", "maintenance", "live", "phase2", "background", "scheduled_end"):
         raise ValueError(f"unsupported maintenance announcement kind: {kind!r}")
     ver = strip_invisible(_display_version(game, version)).strip()
     if not ver and not (unversioned and game.key == "nte"):
@@ -751,21 +768,25 @@ def maintenance_payload(
     # Servers Live is intentionally silent across every game. Keep this invariant at the
     # payload boundary so both initial posts and subsequent media/timing PATCHes cannot ping,
     # even though the runner passes the same configured maintenance Ping for each milestone.
-    ping_obj = Ping() if kind in ("live", "phase2", "background") else (ping or Ping())
+    ping_obj = Ping() if kind in ("live", "phase2", "background", "scheduled_end") else (ping or Ping())
     label = {"preload": "Pre-Load Started", "maintenance": "Maintenance Started",
-             "live": "Servers Live", "phase2": "Phase 2 Dynamic Background",
-             "background": "Phase 2 Dynamic Background"}[kind]
+             "live": "Servers Live", "scheduled_end": "Scheduled Maintenance End", "phase2": "Phase 2 Dynamic Background",
+             "background": "Dynamic Background Updated" if game.key == "endfield" else "Phase 2 Dynamic Background"}[kind]
     # The preferred card abbreviation must not change routing aliases derived from game.short.
     short = "AKE" if game.key == "endfield" else game.short
     identity = f"{short} - {ver}" if ver else short
+    if game.key == "nte" and ver and event_phase == 2 and kind in ("maintenance", "live", "scheduled_end"):
+        label = f"Phase 2: {label}"
     headline = f"## [{identity}] {label} {MAINT_HEADING_EMOJIS}"
     if ping_obj:
         headline += f"\n{ping_obj.text}"
     if kind in ("phase2", "background"):
         timing = f"※ **Observed:** <t:{int(start_ts)}:f> {MAINT_GEAR_EMOJI}"
         if kind == "background":
-            timing += "\n-# Phase 2 labels a newly observed launcher background; version associated from timing, not officially confirmed"
-    elif kind in ("preload", "live"):
+            timing += ("\n-# Launcher change observed; version associated from timing, phase not confirmed"
+                       if game.key == "endfield" else
+                       "\n-# Phase 2 labels a newly observed launcher background; version associated from timing, not officially confirmed")
+    elif kind in ("preload", "live", "scheduled_end"):
         timing = (
             f"※ **Date Time:** <t:{int(start_ts)}:f> "
             f"※ **Hour Time:** <t:{int(start_ts)}:R> {MAINT_GEAR_EMOJI}"
@@ -777,10 +798,10 @@ def maintenance_payload(
         )
     else:
         timing = f"※ **Date Time:** <t:{int(start_ts)}:f> {MAINT_GEAR_EMOJI}"
-    if scheduled_end and kind == "maintenance" and end_ts is not None:
+    if kind == "scheduled_end":
+        timing += "\n-# Scheduled time from the official notice; reopening not confirmed"
+    if scheduled_end and game.key != "nte" and kind == "maintenance" and end_ts is not None:
         timing += "\n-# Scheduled end; actual reopening may be earlier or later"
-    if version_inferred and game.key == "nte" and ver:
-        timing += "\n-# Version inferred from the latest official numbered update; not stated in this notice"
     if observed and kind == "live":
         if observed_source == "official completion post":
             timing += "\n-# Observed from the official completion post; exact reopening time is not established"
@@ -794,9 +815,6 @@ def maintenance_payload(
         timing += f"\n-# Estimated ({source_note}) — subject to official notice"
     if media_inferred and safe_url(media_url or ""):
         timing += "\n-# Launcher feed media matched by observation and timing; version unconfirmed"
-    if media_version_level and game.key == "nte" and safe_url(media_url or ""):
-        timing += "\n-# Reviewed version-level video; phase not confirmed"
-
     children: list[dict] = [
         text(headline),
         sep(),

@@ -60,6 +60,51 @@ def timing_notice_key(value) -> tuple[int, int]:
     return (rank, ts)
 
 
+FALLBACK_RANK = {"posted": 1, "ambiguous": 2, "confirmed": 3}
+LIVE_RANK = {"seeded": 1, "posted": 2, "ambiguous": 3}
+
+
+def _merge_scheduled_end_fallback(dst: dict, src_fb) -> bool:
+    """Adopt a peer's scheduled-end fallback card; a possible delivery is monotonic.
+
+    A standby that never saw the fallback must not post a second one, and a peer's
+    uncertain intent can only hold this card, never un-post it. A `confirmed` card
+    has already been promoted from official evidence.
+    """
+    if not isinstance(src_fb, dict) or src_fb.get("status") not in ("posted", "posting", "ambiguous", "confirmed"):
+        return False
+    fb = dict(src_fb)
+    if fb.get("status") == "posting":
+        fb["status"] = "ambiguous"
+    own_fb = dst.get("scheduled_end_fallback")
+    own_st = own_fb.get("status") if isinstance(own_fb, dict) else None
+    if own_st == "posting":
+        own_st = "ambiguous"
+    if not isinstance(own_fb, dict) or own_st not in FALLBACK_RANK or FALLBACK_RANK[fb["status"]] > FALLBACK_RANK[own_st]:
+        dst["scheduled_end_fallback"] = fb
+        return True
+    return False
+
+
+def _merge_live_entry(dst: dict, src_live) -> bool:
+    """Adopt a peer's posted live milestone so a fail-over standby never double-posts."""
+    if not isinstance(src_live, dict) or src_live.get("status") not in LIVE_RANK:
+        return False
+    own_live = dst.get("live")
+    own_st = own_live.get("status") if isinstance(own_live, dict) else None
+    if own_st == "posting":
+        own_st = "ambiguous"
+    if not isinstance(own_live, dict) or own_st not in LIVE_RANK or LIVE_RANK[src_live["status"]] > LIVE_RANK[own_st]:
+        dst["live"] = copy.deepcopy(src_live)
+        return True
+    if (src_live["status"] == own_st == "posted" and src_live.get("message_id")
+            and own_live.get("message_id") and src_live["message_id"] != own_live["message_id"]):
+        dst["live"] = {**copy.deepcopy(own_live), "status": "ambiguous"}
+        return True
+    return False
+
+
+
 class State:
     def __init__(self, path: Path, data: dict | None = None) -> None:
         self.path = path
@@ -350,6 +395,9 @@ class State:
                                     dst["status"] = "ambiguous"
                                 if dst.get("live_status") not in (None, "posted", "ambiguous"):
                                     dst["live_status"] = "ambiguous"
+                                if isinstance(dst.get("scheduled_end_fallback"), dict) and \
+                                        dst["scheduled_end_fallback"].get("status") == "posting":
+                                    dst["scheduled_end_fallback"]["status"] = "ambiguous"
                                 events[event_id] = dst
                                 imported += 1
                                 continue
@@ -377,7 +425,8 @@ class State:
                             if priority.get(source_status, 0) > priority.get(own_status if isinstance(own_status, str) else None, 0):
                                 dst["status"] = "ambiguous" if source_status == "posting" else source_status
                                 for field in ("posted_at", "message_id", "media_url", "version",
-                                              "display_version", "display_version_inferred"):
+                                              "display_version", "display_version_inferred", "event_phase",
+                                              "midversion_video_url"):
                                     if field in src:
                                         dst[field] = copy.deepcopy(src[field])
                             # Carry a successful label-only edit only for the same
@@ -390,6 +439,11 @@ class State:
                                 elif not dst.get("display_version"):
                                     dst["display_version"] = src["display_version"]
                                     dst["display_version_inferred"] = bool(src.get("display_version_inferred"))
+                            if (dst.get("status") == src.get("status") == "posted" and dst.get("message_id")
+                                    and dst.get("message_id") == src.get("message_id")
+                                    and dst.get("display_version") == src.get("display_version")
+                                    and src.get("event_phase") == 2):
+                                dst["event_phase"] = 2
                             if src.get("completion_hold"):
                                 dst["completion_hold"] = True
                             live_priority = {"posted": 1, "posting": 2, "ambiguous": 2}
@@ -406,6 +460,8 @@ class State:
                                 for field in ("live_message_id", "live_evidence_url", "live_observed_at"):
                                     if field in src:
                                         dst[field] = copy.deepcopy(src[field])
+                            if _merge_scheduled_end_fallback(dst, src.get("scheduled_end_fallback")):
+                                imported += 1
                             if dst != prev:
                                 imported += 1
                 versions = _as_dict_slot(mine, "versions")
@@ -414,6 +470,9 @@ class State:
                     if not isinstance(vrec, dict):
                         continue
                     dst = _as_dict_slot(versions, ver)
+                    if game == "nte" and vrec.get("nte_completion_hold") is True and not dst.get("nte_completion_hold"):
+                        dst["nte_completion_hold"] = True
+                        imported += 1
                     other_notice = vrec.get("timing_notice")
                     if timing_notice_key(other_notice) > timing_notice_key(dst.get("timing_notice")):
                         dst["timing_notice"] = copy.deepcopy(other_notice)
@@ -430,6 +489,10 @@ class State:
                     if (not dst.get("phase2") and isinstance(other_phase2, dict)
                             and other_phase2.get("status") in ("included", "posted", "ambiguous")):
                         dst["phase2"] = copy.deepcopy(other_phase2)
+                        imported += 1
+                    if _merge_scheduled_end_fallback(dst, vrec.get("scheduled_end_fallback")):
+                        imported += 1
+                    if _merge_live_entry(dst, vrec.get("live")):
                         imported += 1
                     for kind in ("preload", "maintenance"):
                         src_a = vrec.get(kind)

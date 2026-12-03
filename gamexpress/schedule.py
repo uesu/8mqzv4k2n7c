@@ -685,7 +685,10 @@ def extract_maintenance(item: Item) -> dict:
     # Endfield's "now available" establishes availability by publication, not
     # the exact opening time. Its official notice has no start clock; do not
     # turn the publication time into a falsely exact Pre-Load Started alert.
-    if item.game != "endfield" and "preinstall_ts" not in f and item.published_ts and \
+    # NTE has no per-version pre-install stage (verified across the complete official
+    # listing scan): its patches go straight from maintenance to live, and the operator
+    # directed that NTE be maintenance-only. Do not extract pre-install evidence for it.
+    if item.game not in ("endfield", "nte") and "preinstall_ts" not in f and item.published_ts and \
             PRE_WORDS.search(f"{item.title or ''}\n{text[:400]}") and \
             re.search(r"now\s+(?:available|open)|has\s+(?:begun|started)|is\s+now\s+live", text, re.I):
         f["preinstall_ts"] = int(item.published_ts)      # "Pre-installation is now available"
@@ -990,6 +993,49 @@ def _endfield_update_banners(item: Item) -> list[Extract]:
     return out
 
 
+def _endfield_event_operator_rewards(item: Item) -> list[Extract]:
+    """Extract explicit new event-claim operators, never a headhunting rate-up.
+
+    Only official named update notes and a bounded New Events section count. An
+    operator-pool listing, banner, weapon or speculative claim is not a reward.
+    """
+    title = _ENDFIELD_UPDATE_TITLE.search(item.title or "")
+    if (not item.official or item.game != "endfield" or item.source != "endfield" or not title
+            or type(item.published_ts) is not int or item.published_ts <= 0
+            or not re.fullmatch(r"[0-9]{1,32}", str(item.id or ""))):
+        return []
+    try:
+        url = urlparse(item.url or "")
+        if (url.scheme != "https" or url.hostname != "endfield.gryphline.com" or url.username or url.password
+                or url.port not in (None, 443) or url.query or url.fragment
+                or url.path != f"/en-us/news/{item.id}"):
+            return []
+    except ValueError:
+        return []
+    text = item.text or ""
+    section = re.search(r"■\s*New\s+Events\b", text, re.I)
+    if not section:
+        return []
+    body = text[section.end():]
+    end = re.search(r"▼//", body, re.I)
+    if end:
+        body = body[:end.start()]
+    rewards = {"5": [], "4": []}
+    pattern = re.compile(
+        r"\bEvent\s+Details\s*:[^\n]{0,300}?\b(?:to\s+claim|can\s+claim)\s+the\s+new\s+"
+        r"(?:max[- ]potential\s+)?([45])\s*[★⭐]\s+operator\s+\[([^\]\n]{1,60})\]", re.I)
+    for match in pattern.finditer(body):
+        if re.search(r"\b(?:not|never|cannot|can't|may|might|could)\b", match.group(0), re.I):
+            continue
+        name = _clean_name(match.group(2))
+        if plausible_name(name) and gachawiki.publishable_name(name) and name not in rewards[match.group(1)]:
+            rewards[match.group(1)].append(name)
+    if not any(rewards.values()):
+        return []
+    return [Extract(item=item, kind="event_operator_reward", version=None,
+                    fields={"version_name": title.group(1).strip(), "endfield_event_rewards": rewards})]
+
+
 def extract(game: Game, item: Item) -> Extract | None:
     if game.key == "silverpalace" and not item.official:
         return None
@@ -1106,7 +1152,7 @@ def extract_all(game: Game, item: Item) -> list[Extract]:
     primary = extract(game, item)
     out = [primary] if primary else []
     if game.key == "endfield":
-        return out + _endfield_update_banners(item)
+        return out + _endfield_update_banners(item) + _endfield_event_operator_rewards(item)
     if game.key == "nte" and (not primary or (primary.kind == "maintenance" and not primary.version)):
         # The standalone maintenance event remains separate from the version's
         # launch window. An unnumbered board may be joined only to a uniquely
@@ -1192,7 +1238,7 @@ def assign_endfield_identities(game: Game, extracts: list[Extract], records: dic
             names.setdefault(ver[5:].casefold(), set()).add(ver)
 
     def read_name(e):
-        if e.kind == "banner":
+        if e.kind in ("banner", "event_operator_reward"):
             return str(e.fields.get("version_name") or "").strip()
         text = e.item.full[:800] if e.kind == "program" else e.item.title or ""
         match = _ENDFIELD_NAME.search(text)
@@ -2833,6 +2879,13 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                 continue
             for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts", "compensation"):
                 put(k, f.get(k), src, ts)
+            if (game.key == "endfield" and src == "endfield" and e.item.official
+                    and 0 < e.item.published_ts <= now and f.get("preinstall_available")):
+                # Availability by publication is not an exact start time.
+                put("preinstall_available", True, src, ts)
+        elif e.kind == "event_operator_reward":
+            if game.key == "endfield" and src == "endfield" and e.item.official and 0 < ts <= now:
+                put("endfield_event_rewards", f.get("endfield_event_rewards"), src, ts)
         elif e.kind == "banner":
             banners = dict(data.get("banners") or {})
             previous_operator = f.get("nte_previous_operator")
@@ -3442,7 +3495,8 @@ async def _sync_mirror(ctx, game: Game, ver: str, record: dict, data: dict, now:
 # official one and a corrected key art all read identically. Order is the order they matter in.
 CARD_FIELDS = (("program_ts", "livestream time"), ("banners", "banners"),
                ("banners_display", "display names"),
-               ("preinstall_ts", "pre-install"), ("maint_start_ts", "maintenance start"),
+               ("preinstall_ts", "pre-install"), ("preinstall_available", "pre-install availability"),
+               ("maint_start_ts", "maintenance start"),
                ("maint_end_ts", "maintenance end"), ("compensation", "compensation"),
                ("images", "key art"), ("title_url", "link"), ("version_name", "version name"))
 

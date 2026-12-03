@@ -2147,8 +2147,9 @@ def test_endfield_observed_background_inference_and_ambiguous_replay_hold():
         asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], rec, plans, HOOK,
                                                          ephemeral=False, verified_cache={}))
         assert len(ctx.webhook.sends) == 1 and next(iter(rec["observed_background_posts"].values()))["status"] == "ambiguous"
-        assert "Phase 2 Dynamic Background" in _flat(ctx.webhook.sends[0])
-        assert "Phase 2 labels a newly observed launcher background" in _flat(ctx.webhook.sends[0])
+        assert "Dynamic Background Updated" in _flat(ctx.webhook.sends[0])
+        assert "version associated from timing, phase not confirmed" in _flat(ctx.webhook.sends[0])
+        assert "Phase 2 Dynamic Background" not in _flat(ctx.webhook.sends[0])
         assert _gallery_urls(ctx.webhook.sends[0]) == [video]
         assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
         ctx.state = type(ctx.state).load(Path(tmp) / "state.json")
@@ -2474,6 +2475,172 @@ def test_nte_still_full_hash_and_transport_rejection():
             assert not await fetcher.verify_nte_feed_image(url, digest)
         assert not await fetcher.verify_nte_feed_image(url.replace("peebify.net", "evil.test"), digest)
     asyncio.run(check())
+
+
+def test_endfield_mirror_parsing_hash_and_launch_association():
+    import copy
+    import hashlib
+
+    import gamexpress.http as http
+    from gamexpress.sources import endfield_launcher_mirror as mirror
+
+    raw = b"\x00\x00\x00\x18ftypisom" + b"z" * 80
+    digest = hashlib.sha256(raw).hexdigest()
+    base = "https://peebify.net/launcher/wallpaper/arknights-endfield/wallpaper_0.mp4?v="
+    url = base + digest[:8]
+    row = {"backgroundFile": url, "backgroundFileType": "video", "backgroundFileHash": digest}
+    feed = {**row, "backgrounds": [dict(row)]}
+    assert mirror.parse_feed(feed) == {"video": url, "sha256": digest}
+    for bad in ({}, {**feed, "backgrounds": []}, {**feed, "backgrounds": [row, row]},
+                {**feed, "backgroundFileHash": "0" * 64},
+                {**feed, "backgrounds": [{**row, "backgroundFile": url.replace("peebify.net", "evil.test")}]}):
+        assert mirror.parse_feed(bad) is None
+    class Response:
+        status = 200
+        headers = {"Content-Type": "video/mp4", "Content-Length": str(len(raw)), "Content-Encoding": "identity"}
+        content = None
+        def __init__(self):
+            self.content = self
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *_):
+            return False
+        async def iter_chunked(self, _):
+            yield raw
+    class Session:
+        def get(self, target, **kwargs):
+            assert target == url and not kwargs["allow_redirects"]
+            return Response()
+    async def verify():
+        fetcher = http.Fetcher(Session())
+        assert await fetcher.verify_endfield_feed_video(url, digest)
+        assert not await fetcher.verify_endfield_feed_video(url, "0" * 64)
+        assert await maintenance._verify_launch_video(fetcher, url, 1, expected_sha256=digest)
+        assert not await maintenance._verify_launch_video(fetcher, url, 1, expected_sha256="0" * 64)
+    asyncio.run(verify())
+    start, ver = 1800000000, "name:Test Update"
+    plan = {"maint_start_ts": start, "maint_provenance": "official", "override": {}}
+    art = {"Test Update": {"article_id": "1234", "artwork": "https://example.com/art.webp"}}
+    old = {"video": base + "a" * 8, "sha256": "a" * 64}
+    record = {}
+    assert maintenance._endfield_mirror_observation(record, old, start - 60)
+    assert not maintenance._endfield_mirror_owner(record, {ver: plan}, art, start - 60)
+    assert maintenance._endfield_mirror_observation(record, {"video": url, "sha256": digest}, start + 1)
+    for bad_plans, bad_art in (({ver: plan, "name:Other": plan}, art),
+                               ({ver: {**plan, "maint_provenance": "estimated"}}, art), ({ver: plan}, {})):
+        assert not maintenance._endfield_mirror_owner(copy.deepcopy(record), bad_plans, bad_art, start + 1)
+    assert maintenance._endfield_mirror_owner(record, {ver: plan}, art, start + 1)
+    assert record["endfield_mirror_background"]["owner"] == ver
+    async def selection():
+        class Fetcher:
+            async def verify_media(self, target):
+                return False
+            async def verify_endfield_feed_video(self, target, expected):
+                return target == url and expected == digest
+        ctx = type("Context", (), {"fetcher": Fetcher(), "now": start + 1, "versions": {"endfield": {}}})()
+        state = {}
+        tier, selected = await maintenance.resolve_launch_media(ctx, GAMES["endfield"], ver,
+            {**plan, "endfield_observed_background": record["endfield_mirror_background"]}, state,
+            basic_info={}, program_pins={}, versions_state={})
+        assert (tier, selected) == (1, url)
+        assert state["launch_media"]["video_meta"]["hash"] == digest
+        # A publisher candidate is ranked first, but a failed probe must allow
+        # a separately associated and hash-verified mirror candidate.
+        publisher = "https://gl-utils-public.hg-cdn.com/unavailable.mp4"
+        both = {**plan, "endfield_observed_background": {"owner": ver, "video": publisher},
+                "endfield_mirror_background": record["endfield_mirror_background"]}
+        state = {}
+        tier, selected = await maintenance.resolve_launch_media(ctx, GAMES["endfield"], ver, both, state,
+            basic_info={}, program_pins={}, versions_state={})
+        assert (tier, selected) == (1, url) and state["launch_media"]["video_meta"]["hash"] == digest
+    asyncio.run(selection())
+    assert maintenance._endfield_mirror_observation(record, old, start + 2)
+    assert record["endfield_mirror_background"]["reused"]
+    assert not maintenance._endfield_mirror_owner(record, {ver: plan}, art, start + 2)
+
+
+def test_endfield_mirror_midversion_change_uses_verified_baseline_and_no_replay():
+    start, now = 1800000000, 1800000000 + 20 * 86400
+    base = "https://peebify.net/launcher/wallpaper/arknights-endfield/wallpaper_0.mp4?v="
+    old, new = "a" * 64, "b" * 64
+    version = "name:Test Update"
+    plan = {"maint_start_ts": start, "maint_provenance": "official"}
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", now=now, ONLY="maintenance")
+        class Fetcher:
+            async def verify_endfield_feed_video(self, url, digest):
+                return url == base + new[:8] and digest == new
+        ctx.fetcher = Fetcher()
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, message_id="new-media")])
+        record = ctx.state.maintenance_record("endfield")
+        record.update(seeded_at=start - 60, versions={version: {
+            "maintenance": {"status": "posted", "media_url": base + old[:8], "media_tier": 1},
+            "launch_media": {"video": base + old[:8], "video_meta": {"hash": old}}}})
+        assert maintenance._endfield_mirror_observation(record, {"video": base + old[:8], "sha256": old}, now - 60)
+        assert maintenance._endfield_mirror_observation(record, {"video": base + new[:8], "sha256": new}, now)
+        plans = {version: plan}
+        assert maintenance._observed_background_version(GAMES["endfield"], record, plans, now, mirror=True)
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
+            ephemeral=False, verified_cache={}, mirror=True))
+        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+        assert "Dynamic Background Updated" in _flat(ctx.webhook.sends[0])
+        assert _gallery_urls(ctx.webhook.sends[0]) == [base + new[:8]]
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
+            ephemeral=False, verified_cache={}, mirror=True))
+        assert len(ctx.webhook.sends) == 1
+        record["versions"][version]["launch_media"]["video"] = "https://example.com/official.mp4"
+        assert not maintenance._observed_background_version(GAMES["endfield"], record, plans, now, mirror=True)
+
+
+def test_endfield_mirror_real_runner_outage_hash_failure_and_peer_replay():
+    start, now = 1800000000, 1800000000 + 20 * 86400
+    version, a, b = "name:Test Update", "a" * 64, "b" * 64
+    base = "https://peebify.net/launcher/wallpaper/arknights-endfield/wallpaper_0.mp4?v="
+    class Fetcher(_Fetcher):
+        digest, good = a, False
+        async def get_json(self, url, **kwargs):
+            if self.digest is None:
+                return None
+            row = {"backgroundFile": base + self.digest[:8], "backgroundFileType": "video",
+                   "backgroundFileHash": self.digest}
+            return {**row, "backgrounds": [dict(row)]}
+        async def verify_endfield_feed_video(self, url, digest):
+            return self.good and url == base + b[:8] and digest == b
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = make_ctx(path, now=now, ONLY="maintenance", MAINTENANCE_GAMES="endfield",
+                       DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD=HOOK)
+        ctx.games, ctx.items["endfield"], ctx.fetcher = [GAMES["endfield"]], [], Fetcher()
+        ctx.state.schedule_records("endfield")[version] = {
+            "status": "posted", "data": {"version": version, "maint_start_ts": start},
+            "prov": {"maint_start_ts": [50, 1]}}
+        rec = ctx.state.maintenance_record("endfield")
+        rec.update(seeded_at=start - 1000, versions={version: {
+            "maintenance": {"status": "posted", "posted_at": start, "ts": start,
+                            "message_id": "old", "media_url": base + a[:8], "media_tier": 1},
+            "launch_media": {"video": base + a[:8], "video_meta": {"hash": a}}}})
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "new")])
+        with patch.object(launcher_mod, "gryphline_main_background", new=AsyncMock(return_value=None)):
+            asyncio.run(maintenance.run(ctx))  # first sighting only
+            assert not ctx.webhook.sends
+            ctx.fetcher.digest, ctx.now = b, now + 60
+            asyncio.run(maintenance.run(ctx))  # bad digest verification
+            assert not ctx.webhook.sends
+            ctx.fetcher.digest, ctx.fetcher.good = None, True
+            asyncio.run(maintenance.run(ctx))  # no stale candidate on failed feed
+            assert not ctx.webhook.sends
+            ctx.fetcher.digest = b
+            asyncio.run(maintenance.run(ctx))
+            assert len(ctx.webhook.sends) == 1 and _gallery_urls(ctx.webhook.sends[0]) == [base + b[:8]]
+            assert "Phase 2" not in _flat(ctx.webhook.sends[0])
+            ctx.state = type(ctx.state).load(path)
+            asyncio.run(maintenance.run(ctx))
+            assert len(ctx.webhook.sends) == 1
+            peer = type(ctx.state).load(Path(tmp) / "peer.json")
+            peer.merge_peer(ctx.state.data, include_maintenance=True)
+            assert peer.maintenance_record("endfield")["observed_background_posts"] == \
+                   ctx.state.maintenance_record("endfield")["observed_background_posts"]
 
 
 if __name__ == "__main__":

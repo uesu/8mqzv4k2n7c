@@ -742,13 +742,29 @@ def test_candidate_reddit_no_cross_target_quiet_assumption():
                   title="Routine", body="body", created=int(NOW - 100), removed=None)
     fetcher = _Fetcher(_msgs([record], [40]))
     client = RedditClient(fetcher, _settings(INTAKE_QUIET_TARGETS="1"),
-                          targets={"sub": {"Genshin_Impact", "ArknightsEndfield"}})
+                          targets={"sub": {"Genshin_Impact", "ArknightsEndfield", "SilverPalaceOfficial"}})
     client.intake.now = NOW
     client._probe_batch = AsyncMock(return_value=[])
-    assert _run(client.subreddit("ArknightsEndfield")) is None
-    assert "r/ArknightsEndfield" not in client.intake.quiet
-    assert client._probe_batch.await_count > 0
+    for target in ("ArknightsEndfield", "SilverPalaceOfficial"):
+        before = client._probe_batch.await_count
+        assert _run(client.subreddit(target)) is None
+        assert f"r/{target}" not in client.intake.quiet
+        assert client._probe_batch.await_count > before
 
+
+
+def test_silver_candidate_scope_note_does_not_claim_relay_health_or_enable_game():
+    from gamexpress.runner import reddit_candidate_scope_note, reddit_targets
+
+    games = load_games()
+    settings = load_settings({"NEWS_CANDIDATES_BACKFILL": "1", "NEWS_GAMES": "silverpalace"})
+    active = [games["nte"], games["endfield"]]
+    assert "SilverPalaceOfficial" not in reddit_targets(active)["sub"]
+    note = reddit_candidate_scope_note(settings, games, active, {"news"})
+    assert "not requested" in note and "relay coverage not established" in note
+    assert not reddit_candidate_scope_note(settings, games, active + [games["silverpalace"]], {"news"})
+    assert not reddit_candidate_scope_note(settings, games, active, {"schedule"})
+    assert not reddit_candidate_scope_note(load_settings({"NEWS_CANDIDATES_BACKFILL": "0"}), games, active, {"news"})
 
 def test_candidate_x_account_shapes_work_in_isolated_non_live_test():
     """Generic X client can use the named accounts; this does not enable any game."""

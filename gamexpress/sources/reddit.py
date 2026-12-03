@@ -1140,7 +1140,8 @@ class RedditClient:
         # (0 redlib / reddit.com requests); anything else falls through unchanged.
         # New candidate targets may not be installed in the live relay's settings. An
         # unrelated covered subreddit is not proof of their coverage; fall back when absent.
-        unproven = kind == "sub" and target.lower() in {"nevernesstoeverness", "endfield", "arknightsendfield"}
+        unproven = kind == "sub" and target.lower() in {
+            "nevernesstoeverness", "endfield", "arknightsendfield", "silverpalaceofficial"}
         relay = await self.intake.listing(kind, target, allow_quiet=not unproven)
         if relay is not None:
             return relay

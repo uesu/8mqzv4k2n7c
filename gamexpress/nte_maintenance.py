@@ -170,17 +170,30 @@ def completion_identity(item, now):
         event_date = datetime(year, month, day, tzinfo=timezone.utc).strftime("%Y-%m-%d")
     except (TypeError, ValueError):
         return None
-    # Explicit uncertainty/denial in the same dated completion notice is a
-    # correction hold, not proof the servers are open. Regional statements
-    # are never promoted to a global completion or global correction.
-    if re.search(r"\b(?:asia|sea|europe|european|americas?|japan|regional|region|only|some)\b", lead, re.I):
+    status = global_reopening_status(item)
+    return (event_date, item.published_ts, status) if status else None
+
+
+def global_reopening_status(item):
+    """Classify explicit global reopening in a source-validated item, not its schedule."""
+    # Check the heading and relevant server/maintenance clauses, not ordinary
+    # support advice, event descriptions, or reward text elsewhere in the post.
+    # Dated corrections remain a sticky hold. Regional reopening is not global.
+    text = item.text or ""
+    clauses = re.split(r"(?<=[.!?])\s+|\n+", text[:4096])
+    relevant = [clause for clause in clauses if re.search(r"\b(?:servers?|maintenance|reopen(?:ing|ed)?)\b", clause, re.I)]
+    regional = re.compile(r"\b(?:asia|sea|europe|european|americas?|japan|regional|region|only|some)\b", re.I)
+    if any(regional.search(clause) for clause in relevant):
         return None
-    if re.search(r"\b(?:not|never|incorrect|mistake|erroneous|withdrawn|retracted|"
-                 r"postponed|delayed|extended|closed|offline|unavailable)\b", lead, re.I):
-        return event_date, item.published_ts, "hold"
-    if (not schedule.maintenance_completed(item)
-            or not re.search(r"\bservers?\s+(?:are|is|have|has)\s+(?:now\s+)?(?:back\s+)?"
-                             r"(?:online|open|live|reopened)\b", lead, re.I)
-            or re.search(r"\b(?:if|once|when|until|expected|scheduled|will|should|may|might)\b", lead, re.I)):
+    denial = re.compile(r"\b(?:not|never|incorrect|mistake|erroneous|withdrawn|retracted|"
+                        r"postponed|delayed|extended|closed|offline|unavailable)\b", re.I)
+    if any(denial.search(clause) for clause in relevant):
+        return "hold"
+    reopening = re.compile(r"\bservers?\s+(?:are|is|have|has)\s+(?:now\s+)?(?:back\s+)?"
+                           r"(?:online|open|live|reopened)\b", re.I)
+    conditional = re.compile(r"\b(?:if|once|when|until|expected|scheduled|will|should|may|might)\b", re.I)
+    reopening_clauses = [clause for clause in relevant if reopening.search(clause)]
+    if (not schedule.maintenance_completed(item) or not reopening_clauses
+            or any(conditional.search(clause) for clause in reopening_clauses)):
         return None
-    return event_date, item.published_ts, "complete"
+    return "complete"

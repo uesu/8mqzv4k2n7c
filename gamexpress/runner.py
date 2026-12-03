@@ -309,10 +309,17 @@ async def gather_nte_completion(ctx: Ctx) -> None:
         return
     record = ctx.state.data.get("maintenance", {}).get("nte", {})
     events = record.get("nte_events", {}) if isinstance(record, dict) else {}
-    if not isinstance(events, dict) or not any(
-            isinstance(e, dict) and e.get("status") == "posted" and type(e.get("start_ts")) is int
-            and e["start_ts"] <= ctx.now <= e["start_ts"] + maintenance.LIVE_WINDOW_S
-            for e in events.values()):
+    versions = record.get("versions", {}) if isinstance(record, dict) else {}
+    event_active = isinstance(events, dict) and any(
+        isinstance(e, dict) and e.get("status") == "posted" and type(e.get("start_ts")) is int
+        and e["start_ts"] <= ctx.now <= e["start_ts"] + maintenance.LIVE_WINDOW_S
+        for e in events.values())
+    launch_active = isinstance(versions, dict) and any(
+        isinstance(v, dict) and isinstance(v.get("maintenance"), dict)
+        and v["maintenance"].get("status") == "posted" and type(v["maintenance"].get("ts")) is int
+        and v["maintenance"]["ts"] <= ctx.now <= v["maintenance"]["ts"] + maintenance.LIVE_WINDOW_S
+        for v in versions.values())
+    if not (event_active or launch_active):
         return
     # Broader than the completion parser so dated denials/corrections can hold
     # a completion in the same batch. No such items join the schedule pipeline.
@@ -387,6 +394,19 @@ def reddit_targets(games: list[Game]) -> dict[str, set[str]]:
             if kind.strip().lower() in {"reddit", "reddit-case"} and arg.strip():
                 subs.add(arg.strip())
     return {"sub": subs, "user": users}
+
+
+def reddit_candidate_scope_note(settings: Settings, games_all: dict[str, Game], code_games: list[Game],
+                                features: set[str]) -> str:
+    """Explain a parked candidate's scope without asserting deployed relay health."""
+    if ("news" in features and settings.news_enabled and settings.reddit_enabled
+            and settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1"
+            and "silverpalace" in settings.news_games and "silverpalace" in games_all
+            and (not settings.games_filter or "silverpalace" in settings.games_filter)
+            and not any(game.key == "silverpalace" for game in code_games)):
+        return ("ℹ️ SILVERPALACE Reddit: not requested by this run's active schedule/code scope; "
+                "candidate official news is separate (relay coverage not established)")
+    return ""
 
 
 def active_code_games(games: list[Game], games_all: dict[str, Game], settings: Settings) -> list[Game]:
@@ -492,6 +512,9 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
             intake_line = reddit.intake.summary_line()
             if intake_line:
                 ctx.report.append(intake_line)
+            scope_note = reddit_candidate_scope_note(settings, games_all, code_games, features)
+            if scope_note:
+                ctx.report.append(scope_note)
         except Exception as exc:  # noqa: BLE001 — guarantee persistence & step summary on unexpected abort
             log.exception("unexpected failure during run_once orchestration")
             ctx.errors.append(f"orchestration failed: {_summary_text(exc)}")

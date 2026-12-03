@@ -229,6 +229,14 @@ class Fetcher:
             return False
         return await self._verify_nte_video_digest(url, digest, "nte-feed-media")
 
+    async def verify_endfield_feed_video(self, url: str, digest: str) -> bool:
+        """Hash the entire constrained third-party Endfield video, without asserting identity."""
+        from .sources.endfield_launcher_mirror import valid_video
+
+        if not valid_video(url, digest):
+            return False
+        return await self._verify_nte_video_digest(url, digest, "endfield-feed-media")
+
     async def verify_nte_feed_image(self, url: str, expected: str) -> bool:
         """Hash a bounded Peebify still in full; the feed supplies no version identity."""
         from .sources.nte_launcher import valid_image

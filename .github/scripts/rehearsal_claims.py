@@ -308,6 +308,7 @@ def rehearse(root=None):
 DELIVERY_PROFILES = {
     "new-games-polish-dedicated": "new_games_polish_dedicated.py",
     "new-games-refresh-dedicated": "new_games_refresh_dedicated.py",
+    "new-games-refined-dedicated": "new_games_refined_dedicated.py",
     "feature3-post": "feature3_webhook_test.py",
     "feature3-expanded-post": "feature3_expanded_test.py",
     "nte-thumbnail-post": "nte_thumbnail_test.py",
