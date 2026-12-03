@@ -122,6 +122,30 @@ def test_endfield_future_reveal_announcement_is_not_a_numeric_version():
     assert e.fields["program_ts"] == ts("2026-11-21T11:30:00")
 
 
+def test_endfield_greeting_opened_preview_program_announcement():
+    # The real 1.5 announcement (posted Aug 18, aired Aug 21 19:30 UTC+8) opens
+    # with the publisher's greeting. A bare "thank you" veto must not hide a
+    # real announcement — only recap phrasing (thanks for watching/tuning) may.
+    g = GAMES["endfield"]
+    text = ("Dear Endministrator, \n\nThank you for your continued interest and support of "
+            "Arknights: Endfield. Here is the latest intel about the upcoming content.\n\n"
+            "We will release the Arknights: Endfield [Dreamscape of Wind and Snow] version "
+            "preview program on August 21 at 19:30 (UTC+8). The program will showcase the new "
+            "content coming in the upcoming version, along with the latest development updates."
+            "\n\nThank you for your continued support.")
+    post = item("endfield", "", text, published="2026-08-18T03:00:01")
+    assert schedule.wants(g)(text)
+    assert schedule.is_program_announcement(g, text)
+    e = schedule.extract(g, post)
+    assert e and e.fields["program_ts"] == ts("2026-08-21T11:30:00")
+    schedule.assign_endfield_identities(g, [e], {})
+    assert e.version == "name:Dreamscape of Wind and Snow"
+    assert e.fields["version_name"] == "Dreamscape of Wind and Snow"
+    # A recap phrasing still vetoes, both at the headline and in the body.
+    assert not schedule.is_program_announcement(g, text + " Thanks for watching!")
+    assert not schedule.is_program_announcement(g, text, title="Version Preview Program — Thanks for watching!")
+
+
 def test_nte_patch_board_extraction_and_merge():
     g = GAMES["nte"]
     text = ("NTE will undergo maintenance on Nov 11, 06:00 – 11:00 (UTC+8).\n"

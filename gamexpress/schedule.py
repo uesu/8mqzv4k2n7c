@@ -119,7 +119,8 @@ NOT_PROGRAM_TITLE = re.compile(
     r"time-?limited|lucky|anniversary|redeem(?:ption)?)\s+events?|event\s+prizes?|participate|"
     r"winners?|giveaway|redemption\s+cod(?:e|es)|update\s+(?:details|and\s+maintenance)|"
     r"maintenance\s+notice|version\s+update|hotfix|bug\s+fix(?:es)?|compensation\s+"
-    r"(?:notice|details)|merchandise|recap|replay|vod|survey|questionnaire|thank\s+you|"
+    r"(?:notice|details)|merchandise|recap|replay|vod|survey|questionnaire|"
+    r"thank(?:s| you) for (?:watching|tuning)|"
     r"collaboration|insider\s+channel|combat\s+intro|character\s+demo)\b", re.I)
 DEFAULT_BANNER_RE = (r"event\s+wish|event\s+warp|signal\s+search|exclusive\s+channel|featured\s+resonator|"
                      r"resonator\s+convene|character\s+event|limited[-\s]time\s+(?:character|agent|channels?)")
