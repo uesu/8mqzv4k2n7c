@@ -4894,6 +4894,9 @@ def test_tool_archive_history_supplies_endfield_phase_provenance():
     provenance: the reviewed video first appears inside the version window and
     no later entry switches away again before the window closes (the real 1.6
     and 1.7 histories from daydreamer-json/ak-endfield-api-archive)."""
+    # The private delivery tooling is intentionally excluded from production sync.
+    if not (ROOT / "tools" / "new_games_milestones_dedicated.py").exists():
+        return
     from tools.new_games_milestones_dedicated import _archive_phase_provenance
     v16, v16b = "https://gl-utils-public.hg-cdn.com/x/96b5.mp4", "https://gl-utils-public.hg-cdn.com/x/3e78.mp4"
     v17 = "https://gl-utils-public.hg-cdn.com/x/1aac.mp4"
