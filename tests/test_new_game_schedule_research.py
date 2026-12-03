@@ -138,6 +138,9 @@ def test_endfield_greeting_opened_preview_program_announcement():
     assert schedule.is_program_announcement(g, text)
     e = schedule.extract(g, post)
     assert e and e.fields["program_ts"] == ts("2026-08-21T11:30:00")
+    # The publisher named the stream "version preview program"; the verb
+    # "showcase" in the body must not hijack the card's noun.
+    assert e.fields["program_name"] == "Preview Program"
     schedule.assign_endfield_identities(g, [e], {})
     assert e.version == "name:Dreamscape of Wind and Snow"
     assert e.fields["version_name"] == "Dreamscape of Wind and Snow"

@@ -458,7 +458,17 @@ def extract_program(game: Game, item: Item) -> dict:
     f: dict = {}
     if ts:
         f["program_ts"] = ts
-    m = re.search(r"special\s+broadcast|special\s+program|livestream|showcase", text, re.I)
+    m = None
+    # The noun that names the livestream, in priority order: an explicit
+    # program phrase always wins over the bare word "showcase", which real
+    # announcements also use as a VERB ("will showcase the new content") —
+    # the Endfield 1.5 announcement (August 2026) named its stream "version
+    # preview program" and used "showcase" only as the verb.
+    for noun_pat in (r"special\s+broadcast", r"special\s+program", r"preview\s+program",
+                     r"livestream", r"showcase"):
+        m = re.search(noun_pat, text, re.I)
+        if m:
+            break
     if m:
         f["program_name"] = " ".join(w.capitalize() for w in m.group(0).split())
     yt = youtube_video_url(item.links, text)
