@@ -754,17 +754,42 @@ def test_candidate_reddit_no_cross_target_quiet_assumption():
 
 
 def test_silver_candidate_scope_note_does_not_claim_relay_health_or_enable_game():
-    from gamexpress.runner import reddit_candidate_scope_note, reddit_targets
+    from gamexpress.runner import reddit_candidate_scope_probe, reddit_targets
 
     games = load_games()
     settings = load_settings({"NEWS_CANDIDATES_BACKFILL": "1", "NEWS_GAMES": "silverpalace"})
     active = [games["nte"], games["endfield"]]
     assert "SilverPalaceOfficial" not in reddit_targets(active)["sub"]
-    note = reddit_candidate_scope_note(settings, games, active, {"news"})
-    assert "not requested" in note and "relay coverage not established" in note
-    assert not reddit_candidate_scope_note(settings, games, active + [games["silverpalace"]], {"news"})
-    assert not reddit_candidate_scope_note(settings, games, active, {"schedule"})
-    assert not reddit_candidate_scope_note(load_settings({"NEWS_CANDIDATES_BACKFILL": "0"}), games, active, {"news"})
+
+    class _FakeIntake:
+        def __init__(self, status, records, listing=None):
+            self._status, self._records, self._listing = status, records, listing
+
+        async def fetch(self):
+            return {"status": self._status, "records": self._records}
+
+        async def listing(self, kind, target, *, allow_quiet=True):
+            return self._listing
+
+    class _FakeReddit:
+        def __init__(self, intake):
+            self.intake = intake
+
+    def probe(intake):
+        return _run(reddit_candidate_scope_probe(settings, games, active, {"news"}, _FakeReddit(intake)))
+
+    # Gating: only the candidate-news scope prints a note at all.
+    assert not _run(reddit_candidate_scope_probe(settings, games, active + [games["silverpalace"]], {"news"}, _FakeReddit(_FakeIntake("ok", []))))
+    assert not _run(reddit_candidate_scope_probe(settings, games, active, {"schedule"}, _FakeReddit(_FakeIntake("ok", []))))
+    assert not _run(reddit_candidate_scope_probe(load_settings({"NEWS_CANDIDATES_BACKFILL": "0"}), games, active, {"news"}, _FakeReddit(_FakeIntake("ok", []))))
+    # Evidence replaces the canned disclaimer: the note reports what the relay answered.
+    assert "not readable this run (off)" in probe(_FakeIntake("off", []))
+    relay_records = [{"subreddit": "SilverPalaceOfficial"}, {"subreddit": "SilverPalaceLeak"}]
+    note = probe(_FakeIntake("ok", relay_records, listing=relay_records))
+    assert "relay serves r/SilverPalaceOfficial (2 record(s) in window)" in note
+    assert "r/SilverPalaceLeak stays News-Express's scope (1 record(s))" in note
+    assert "relay coverage not established" not in note
+    assert "relay lists no r/SilverPalaceOfficial record" in probe(_FakeIntake("ok", []))
 
 def test_candidate_x_account_shapes_work_in_isolated_non_live_test():
     """Generic X client can use the named accounts; this does not enable any game."""

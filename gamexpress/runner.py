@@ -396,17 +396,41 @@ def reddit_targets(games: list[Game]) -> dict[str, set[str]]:
     return {"sub": subs, "user": users}
 
 
-def reddit_candidate_scope_note(settings: Settings, games_all: dict[str, Game], code_games: list[Game],
-                                features: set[str]) -> str:
-    """Explain a parked candidate's scope without asserting deployed relay health."""
-    if ("news" in features and settings.news_enabled and settings.reddit_enabled
-            and settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1"
-            and "silverpalace" in settings.news_games and "silverpalace" in games_all
-            and (not settings.games_filter or "silverpalace" in settings.games_filter)
-            and not any(game.key == "silverpalace" for game in code_games)):
-        return ("ℹ️ SILVERPALACE Reddit: not requested by this run's active schedule/code scope; "
-                "candidate official news is separate (relay coverage not established)")
-    return ""
+async def reddit_candidate_scope_probe(settings: Settings, games_all: dict[str, Game], code_games: list[Game],
+                                       features: set[str], reddit) -> str:
+    """Explain a parked candidate's relay coverage with evidence, not a canned disclaimer.
+
+    The shared Devvit relay demonstrably lists Silver Palace subreddits for News-Express
+    (including `r/SilverPalaceLeak`, whose records are News-Express's scope by design and
+    never Game-Express targets). When this engine's candidate-official-news opt-in is active
+    but the game sits outside the schedule/code scope, actually ask the relay for the
+    configured official subreddit through the normal intake listing — the answer (served
+    count / quiet / not listed) becomes the note, so the summary can never claim relay
+    coverage that was not observed, nor deny coverage that exists.
+    """
+    if (not ("news" in features and settings.news_enabled and settings.reddit_enabled
+             and settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1"
+             and "silverpalace" in settings.news_games and "silverpalace" in games_all
+             and (not settings.games_filter or "silverpalace" in settings.games_filter)
+             and not any(game.key == "silverpalace" for game in code_games))):
+        return ""
+    intake = getattr(reddit, "intake", None)
+    if intake is None:
+        return ""
+    prefix = ("ℹ️ SILVERPALACE Reddit: outside this run's schedule/code scope; "
+              "candidate official news is publisher-API only")
+    res = await intake.fetch()
+    if res.get("status") != "ok":
+        return f"{prefix}; shared relay not readable this run ({res.get('status') or 'unknown'})"
+    official = await intake.listing("sub", "SilverPalaceOfficial", allow_quiet=False)
+    if official is None:
+        return f"{prefix}; relay lists no r/SilverPalaceOfficial record in this window"
+    leak = sum(1 for e in (res.get("records") or [])
+               if str(e.get("subreddit") or "").lower() == "silverpalaceleak")
+    note = f"{prefix}; relay serves r/SilverPalaceOfficial ({len(official)} record(s) in window)"
+    if leak:
+        note += f"; r/SilverPalaceLeak stays News-Express's scope ({leak} record(s))"
+    return note
 
 
 def active_code_games(games: list[Game], games_all: dict[str, Game], settings: Settings) -> list[Game]:
@@ -512,7 +536,7 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
             intake_line = reddit.intake.summary_line()
             if intake_line:
                 ctx.report.append(intake_line)
-            scope_note = reddit_candidate_scope_note(settings, games_all, code_games, features)
+            scope_note = await reddit_candidate_scope_probe(settings, games_all, code_games, features, reddit)
             if scope_note:
                 ctx.report.append(scope_note)
         except Exception as exc:  # noqa: BLE001 — guarantee persistence & step summary on unexpected abort

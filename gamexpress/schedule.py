@@ -2518,6 +2518,21 @@ def apply_program_media(data: dict, prov: dict, media: dict | None, now: int) ->
     return changed + ["title_url", "source_url"]
 
 
+def _standalone_nte_notice(item: Item, now: int) -> bool:
+    """True for an official unnumbered NTE server-maintenance notice.
+
+    These notices are owned end-to-end by the separate standalone event ledger
+    (`nte_maintenance.observe`): a mid-version event is never a numbered version,
+    so the version-schedule path can never resolve them and its "waiting for
+    another source" log line would only ever be noise about items it will not
+    handle. The mid-version board join uses the same notice separately.
+    """
+    if item.game != "nte" or not item.official:
+        return False
+    from . import nte_maintenance
+    return bool(nte_maintenance._TITLE.search(item.title or "")) and nte_maintenance._official(item, now)
+
+
 def version_extracts(ctx, game: Game, log_missing: bool = False) -> dict[str, list[Extract]]:
     """Group this run's official extracts by version. The monitor and program lookup share this
     grouping so they can never disagree about which versions are current."""
@@ -2541,7 +2556,7 @@ def version_extracts(ctx, game: Game, log_missing: bool = False) -> dict[str, li
             # not enough to bind a maintenance or banner notice to this card.
             continue
         if not e.version:
-            if log_missing:
+            if log_missing and not _standalone_nte_notice(e.item, ctx.now):
                 log.info("[%s] %s item %s has no version yet — waiting for another source",
                          game.key, e.kind, e.item.url)
             continue

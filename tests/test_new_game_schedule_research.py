@@ -7,6 +7,7 @@ import copy
 import json
 import sys
 import tempfile
+import types
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,7 +19,12 @@ sys.path.insert(0, str(ROOT))
 from gamexpress import cards, maintenance, schedule  # noqa: E402
 from gamexpress.config import Ping, load_games  # noqa: E402
 from gamexpress.models import Item  # noqa: E402
-from gamexpress.sources import endfield, new_schedule, nte_candidate  # noqa: E402
+from gamexpress.sources import (  # noqa: E402
+    endfield,
+    new_schedule,
+    nte_candidate,
+    nte_launcher,  # noqa: E402
+)
 
 GAMES = load_games()
 
@@ -1608,8 +1614,13 @@ def test_new_games_show_preload_unknown_and_official_availability_without_invent
     assert "Pre-Install" not in cards.maintenance_block(GAMES["nte"], {})
     assert "Pre-Install" not in cards.maintenance_block(
         GAMES["nte"], {"preinstall_ts": ts("2026-11-23T00:00:00")})
+    # Nothing is known beyond pre-install: one honest placeholder line, never
+    # the dead `Start: TBA` + `End: TBA` pair.
+    unknown = cards.maintenance_block(GAMES["endfield"], {"preinstall_ts": ts("2026-11-23T00:00:00")})
+    assert "Start:" not in unknown and "Maintenance: TBA" in unknown
+    assert "End: TBA" not in cards.maintenance_block(GAMES["endfield"], {})
     assert "Start:" in cards.maintenance_block(
-        GAMES["nte"], {"preinstall_ts": ts("2026-11-23T00:00:00")})
+        GAMES["endfield"], {"preinstall_ts": ts("2026-11-23T00:00:00"), "maint_start_ts": ts("2026-11-25T06:00:00")})
     assert f"<t:{ts('2026-11-23T00:00:00')}:F>" in cards.maintenance_block(
         GAMES["endfield"], {"preinstall_ts": ts("2026-11-23T00:00:00")})
     block = cards.maintenance_block(GAMES["endfield"], {"preinstall_available": True})
@@ -3660,8 +3671,12 @@ def test_new_games_history_dedicated_replay_and_ambiguous_hold():
         accepted.append((game, payload))
         return SendResult(True, 200, message_id=str(len(accepted)))
     asyncio.run(trial.exercise(posts, nte, x, fetcher, trial.Boundary(send)))
-    assert [game for game, _ in accepted] == ["endfield"] * 6 + ["nte"] * 2
+    # Endfield 1.5-1.7 now each add the silent scheduled-end card (3×3), NTE adds
+    # its September standalone Maintenance Started + Servers Live pair.
+    assert [game for game, _ in accepted] == ["endfield"] * 9 + ["nte"] * 2
     assert all(payload["allowed_mentions"] == {"parse": []} for _, payload in accepted)
+    assert sum("Scheduled Maintenance End" in json.dumps(p) for _, p in accepted) == 3
+    assert sum("Servers Live" in json.dumps(p) for _, p in accepted) == 1
     async def uncertain(*_args): return SendResult(False, 0, ambiguous=True)
     boundary = trial.Boundary(uncertain)
     try:
@@ -3671,6 +3686,112 @@ def test_new_games_history_dedicated_replay_and_ambiguous_hold():
     else:
         raise AssertionError("unconfirmed send must stop the rehearsal")
     assert boundary.held and boundary.attempts == 1
+
+
+def test_milestone_media_dedicated_tool_scripts_and_fallbacks():
+    """Offline run of the current-version milestone media rehearsal: both games'
+    milestone scripts complete with the reviewed videos live, and with the videos
+    deliberately dead every milestone still carries a real lower-tier asset —
+    never a media-less card."""
+    if not (ROOT / "tools/new_games_milestones_dedicated.py").exists():
+        return  # Rehearsal tools are deliberately excluded from production sync.
+    from gamexpress.config import load_overrides
+    from gamexpress.discord import SendResult, payload_media_urls
+    from gamexpress.http import NTE_REVIEWED_VIDEO
+    from tools import new_games_milestones_dedicated as trial
+
+    name = trial.END_NAME
+    start = ts("2026-11-24T22:00:00")
+    end = start + 6 * 3600
+    day = datetime.fromtimestamp(start + 8 * 3600, tz=timezone.utc)
+    end_post = Item("endfield", "endfield", trial.END_NOTICE_ID,
+                    f"https://endfield.gryphline.com/en-us/news/{trial.END_NOTICE_ID}",
+                    f"[{name}] Version Pre-Download & Update Notice",
+                    f"Pre-download for the [{name}] version is now available.\n"
+                    f"Maintenance Time: {day:%b. %d, %Y} at 06:00 – {day:%b. %d, %Y} at 12:00 (UTC+8).",
+                    start - 2 * 86400, images=["https://img.gryphline.example/ake-kv.png"])
+    end_completion = Item("endfield", "endfield", "3836",
+                          "https://endfield.gryphline.com/en-us/news/3836",
+                          f"[{name}] Version Update Completion Notice",
+                          "Update maintenance has been completed and the servers are "
+                          "back online. Thank you for your patience.",
+                          end + 1200)
+    nte_start = ts("2026-12-01T22:00:00")
+    nte_end = nte_start + 5 * 3600
+    nte_post = Item("nte", "nte", trial.NTE_NOTICE_ID,
+                    "https://nte.perfectworld.com/en/article/news/gamenews/20261201/264948.html",
+                    "Version 1.5 Patch Notes",
+                    "NTE will undergo maintenance.\n"
+                    "Maintenance Period: Dec 2, 2026, 06:00 – 11:00 (UTC+8).",
+                    nte_start - 2 * 86400,
+                    images=["https://img.perfectworld.example/nte-kv.png"])
+    nte_completion = _nte_completion(url_id="2144582914850005346", published=nte_end + 1200, text=(
+        "Server Maintenance Complete: Dec 2, 2026\n"
+        "Maintenance is complete and the servers are back online."))
+    video_end = load_overrides()["endfield"]["_reviewed_launch_media"][name]["launch_video"]
+    video_nte = NTE_REVIEWED_VIDEO
+    lower_end = {"https://img.gryphline.example/ake-kv.png"}
+    nte_images = {"https://img.perfectworld.example/nte-kv.png"}
+
+    class _Live:
+        async def verify_media(self, _url):
+            return True
+
+        async def verify_reviewed_nte_video(self, url):
+            return url == NTE_REVIEWED_VIDEO
+
+    class _Dead:
+        async def verify_media(self, url):
+            return url not in (video_end, video_nte)
+
+        async def verify_reviewed_nte_video(self, url):
+            return url == NTE_REVIEWED_VIDEO and url not in (video_end, video_nte)
+
+    sent, edited = [], []
+
+    async def send(_game, payload):
+        sent.append(payload)
+        return SendResult(True, 200, message_id=str(len(sent)))
+
+    async def edit(_game, message_id, payload):
+        edited.append((message_id, payload))
+        return SendResult(True, 204, message_id=message_id)
+
+    def boundary(script):
+        return trial.Boundary(send, edit, script)
+
+    # Scenario A: every tier-1 video verified; the Endfield maintenance card is
+    # upgraded in place, and both Servers Live promotions carry the video.
+    asyncio.run(trial.run_endfield(boundary(trial.script_endfield(video_end, lower_end, True)),
+                                   _Live(), end_post, end_completion, video_end, lower_end, True))
+    asyncio.run(trial.run_nte(boundary(trial.script_nte(video_nte, nte_images, True)),
+                              _Live(), nte_post, video_nte, nte_images, True,
+                              evidence=[nte_completion]))
+    assert len(sent) == 5 and len(edited) == 3
+    assert [len(payload_media_urls(p)) for p in sent] == [1, 1, 0, 1, 0]
+    assert payload_media_urls(edited[0][1]) == {video_end}    # late-media maintenance upgrade
+    assert payload_media_urls(edited[1][1]) == {video_end}    # Endfield Servers Live promotion
+    assert payload_media_urls(edited[2][1]) == {video_nte}    # NTE Servers Live promotion
+    assert all(p["allowed_mentions"] == {"parse": []} for p in sent)
+
+    # Scenario B: both reviewed videos dead — every milestone still carries the
+    # real lower-tier asset, and no card ever shows the dead video.
+    sent.clear()
+    edited.clear()
+    asyncio.run(trial.run_endfield(boundary(trial.script_endfield(video_end, lower_end, False)),
+                                   _Dead(), end_post, end_completion, video_end, lower_end, False))
+    asyncio.run(trial.run_nte(boundary(trial.script_nte(video_nte, nte_images, False)),
+                              _Dead(), nte_post, video_nte, nte_images, False,
+                              evidence=[nte_completion]))
+    assert len(sent) == 5 and len(edited) == 2
+    assert [len(payload_media_urls(p)) for p in sent] == [1, 1, 0, 1, 0]
+    assert payload_media_urls(edited[0][1]) <= lower_end
+    assert payload_media_urls(edited[1][1]) <= nte_images
+    for payload in sent + [p for _m, p in edited]:
+        assert not (payload_media_urls(payload) & {video_end, video_nte})
+    live = json.dumps(edited, ensure_ascii=False)
+    assert "[AKE - 1.7] Servers Live" in live and "[NTE - 1.5] Servers Live" in live
+    assert "official completion post" in live
 
 
 def test_zzz_historical_schedule_primary_mirror_edits_and_replay():
@@ -3732,9 +3853,12 @@ def test_early_new_games_dedicated_planner_is_idempotent_and_holds_unknown():
         return SendResult(True, 200, message_id=str(len(calls)))
     boundary = trial.Boundary(send)
     asyncio.run(trial.exercise(ends, ntes, boundary))
-    assert [g for g, _ in calls] == ["endfield"] * 4 + ["nte"] * 10
+    # Endfield now also posts exactly one scheduled-end card per version after the
+    # official window closes (2 versions × 3 stages), NTE keeps its two per version.
+    assert [g for g, _ in calls] == ["endfield"] * 6 + ["nte"] * 10
     assert all(p["allowed_mentions"] == {"parse": []} for _, p in calls)
-    assert sum("Scheduled Maintenance End" in json.dumps(p) for _, p in calls) == 5
+    assert sum("Scheduled Maintenance End" in json.dumps(p) for _, p in calls) == 7
+    assert sum("Servers Live" in json.dumps(p) for _, p in calls) == 0
     async def uncertain(*_args): return SendResult(False, 0, ambiguous=True)
     boundary = trial.Boundary(uncertain)
     try:
@@ -4328,6 +4452,108 @@ def test_nte_numbered_launch_verified_completion_replay_and_corrections():
         assert ctx.nte_completion_items == [completion]
 
 
+def test_endfield_scheduled_end_fallback_promotes_on_completion_and_no_version_wait_noise():
+    """Endfield mirrors NTE's honest end handling, and standalone NTE notices never
+    log `has no version yet` from the version-schedule path they can never satisfy."""
+    from test_smoke import HOOK, ScriptedWebhook, make_ctx
+
+    from gamexpress.discord import SendResult
+
+    game = GAMES["endfield"]
+    start = ts("2026-10-14T22:00:00")
+    end = start + 6 * 3600
+    post = Item("endfield", "endfield", "0744",
+                "https://endfield.gryphline.com/en-us/news/0744",
+                "[Sanctuary of Ink] Version Pre-Download & Update Notice",
+                "Pre-download for the [Sanctuary of Ink] version is now available.\n"
+                "Maintenance Time: Oct. 15, 2026 at 06:00 – Oct. 15, 2026 at 12:00 (UTC+8).",
+                start - 2 * 86400)
+    completion = Item("endfield", "endfield", "0745",
+                      "https://endfield.gryphline.com/en-us/news/0745",
+                      "[Sanctuary of Ink] Version Update Completion Notice",
+                      "Update maintenance has been completed and the servers are "
+                      "back online. Thank you for your patience.",
+                      end + 1200)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+
+        def make(now, items=(), hook_sends=(), hook_edits=()):
+            ctx = make_ctx(path, items={"endfield": list(items)}, now=now, ONLY="maintenance",
+                           MAINTENANCE_ENABLED="1", MAINTENANCE_GAMES="endfield",
+                           DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD=HOOK)
+            ctx.games = [game]
+            ctx.webhook = ScriptedWebhook(list(hook_edits), list(hook_sends))
+            return ctx
+
+        ctx = make(start - 3600, [post])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and not ctx.webhook.sends
+        ctx.state.save()
+        ctx = make(start + 60, [post], hook_sends=[SendResult(True, 200, message_id="maint")])
+        asyncio.run(maintenance.run(ctx))
+        assert len(ctx.webhook.sends) == 1 and "[AKE - 1.6] Maintenance Started" in json.dumps(ctx.webhook.sends[0])
+        entry = ctx.state.maintenance_record("endfield")["versions"]["name:Sanctuary of Ink"]
+        assert entry["maintenance"]["status"] == "posted" and entry["maintenance"]["ts"] == start
+        ctx.state.save()
+        # The official window closes with no completion evidence: exactly one
+        # silent scheduled-end card, never a reopening claim, no replay after.
+        ctx = make(end + 60, [post], hook_sends=[SendResult(True, 200, message_id="end")])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and len(ctx.webhook.sends) == 1
+        rendered = json.dumps(ctx.webhook.sends[0])
+        assert "[AKE - 1.6] Scheduled Maintenance End" in rendered and "Servers Live" not in rendered
+        assert "Scheduled time from the official notice; reopening not confirmed" in rendered
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        entry = ctx.state.maintenance_record("endfield")["versions"]["name:Sanctuary of Ink"]
+        assert entry["scheduled_end_fallback"]["status"] == "posted" and not entry.get("live")
+        ctx.state.save()
+        ctx = make(end + 120, [post])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        # Official completion evidence promotes the same card in place, never a second post.
+        ctx = make(end + 1260, [post, completion], hook_edits=[SendResult(True, 200)])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        assert ctx.webhook.edits[0][0] == "end"
+        promoted = json.dumps(ctx.webhook.edits[0][1])
+        assert "[AKE - 1.6] Servers Live" in promoted and "official completion post" in promoted
+        entry = ctx.state.maintenance_record("endfield")["versions"]["name:Sanctuary of Ink"]
+        assert entry["scheduled_end_fallback"]["status"] == "confirmed"
+        assert entry["live"]["status"] == "posted" and entry["live"]["message_id"] == "end"
+
+    # The monitor's version grouping must stay silent about NTE standalone
+    # notices: those are owned by the separate event ledger and can never be
+    # version-scheduled, so "waiting for another source" would be pure noise.
+    import logging
+
+    from gamexpress.state import State as _State
+
+    notice = _standalone_nte_notice()
+    duplicate = replace(notice, id="265321",
+                        url="https://nte.perfectworld.com/en/article/news/gamenews/20261201/265321.html",
+                        reference_ts=ts("2026-12-01T00:00:00"))
+    versioned = item("nte", "Version 1.5 Patch Notes",
+                     "NTE will undergo maintenance.\nMaintenance Period: Nov 11, 2026, 06:00 – 11:00 (UTC+8).",
+                     source="nte", published="2026-11-09T00:00:00")
+    logged: list[str] = []
+
+    class _List(logging.Handler):
+        def emit(self, record):
+            logged.append(record.getMessage())
+
+    handler = _List()
+    schedule.log.addHandler(handler)
+    try:
+        ctx = types.SimpleNamespace(
+            versions={"nte": {}}, overrides={},
+            state=_State(Path("/tmp/nonexistent-nte-scope-state.json")),
+            items={"nte": [notice, duplicate, versioned]}, now=ts("2026-12-02T10:00:00"))
+        schedule.version_extracts(ctx, GAMES["nte"], log_missing=True)
+    finally:
+        schedule.log.removeHandler(handler)
+    assert not any("has no version yet" in m for m in logged), logged
+
+
 def test_nte_numbered_scheduled_end_fallback_promotes_on_completion():
     from test_smoke import HOOK, ScriptedWebhook, make_ctx
 
@@ -4406,6 +4632,94 @@ def test_nte_numbered_scheduled_end_fallback_promotes_on_completion():
         merged = other.maintenance_record("nte")["versions"]["1.6"]
         assert merged["scheduled_end_fallback"]["status"] == "ambiguous"
         assert not other.maintenance_record("nte")["versions"]["1.6"].get("live")
+
+
+def test_scheduled_end_promotion_carries_observed_launch_media():
+    """A promoted Servers Live card must never be media-less while a real verified
+    source has content: the observed launcher feed video rides the maintenance card
+    and the in-place promotion edit (tier 1), and the silent scheduled-end card in
+    between stays deliberately media-free."""
+    from test_smoke import HOOK, ScriptedWebhook, make_ctx
+
+    from gamexpress.discord import SendResult, payload_media_urls
+
+    class _FeedFetcher:
+        async def verify_nte_feed_video(self, _url, _digest):
+            return True
+
+        async def verify_nte_feed_image(self, _url, _digest):
+            return True
+
+    game = GAMES["nte"]
+    start = ts("2026-12-01T22:00:00")
+    end = start + 5 * 3600
+    post = item("nte", "Version 1.6 Patch Notes",
+                "NTE will undergo maintenance.\nMaintenance Period: Dec 2, 2026, 06:00 – 11:00 (UTC+8).",
+                source="nte", published="2026-11-29T00:00:00")
+    completion = _nte_completion(url_id="2144582914850005346", published=end + 1200, text=(
+        "Server Maintenance Complete: Dec 2, 2026\n"
+        "Maintenance is complete and the servers are back online."))
+    old_video = "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-old.mp4?v=11111111"
+    new_video = "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=22222222"
+    old_digest, new_digest = "1" * 64, "2" * 64
+    assert nte_launcher.valid_video(old_video, old_digest) and nte_launcher.valid_video(new_video, new_digest)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+
+        def make(now, evidence=(), sends=(), edits=()):
+            ctx = make_ctx(path, items={"nte": [post]}, now=now, ONLY="maintenance",
+                           MAINTENANCE_ENABLED="1", MAINTENANCE_GAMES="nte", DISCORD_WEBHOOK_MAINTENANCE_NTE=HOOK)
+            ctx.games = [game]
+            ctx.fetcher = _FeedFetcher()
+            ctx.nte_completion_items = list(evidence)
+            ctx.webhook = ScriptedWebhook(list(edits), list(sends))
+            return ctx
+
+        # A launcher feed change lands inside the launch window: the fresh
+        # wallpaper is observed after an older one (both full-file digests).
+        ctx = make(start - 7200)
+        record = ctx.state.maintenance_record("nte")
+        assert maintenance._nte_background_observation(record, {"video": old_video, "sha256": old_digest}, start - 7200)
+        ctx.state.save()
+        ctx = make(start - 3600, evidence=[completion])
+        record = ctx.state.maintenance_record("nte")
+        assert maintenance._nte_background_observation(record, {"video": new_video, "sha256": new_digest}, start - 3600)
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and not ctx.warnings
+        assert ctx.state.maintenance_record("nte")["nte_background"]["owner"] == "1.6"
+        ctx.state.save()
+        # The Maintenance Started card carries the tier-1 observed feed video.
+        ctx = make(start + 60, sends=[SendResult(True, 200, message_id="maint")])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and not ctx.warnings and len(ctx.webhook.sends) == 1
+        assert "[NTE - 1.6] Maintenance Started" in json.dumps(ctx.webhook.sends[0])
+        assert new_video in payload_media_urls(ctx.webhook.sends[0])
+        entry = ctx.state.maintenance_record("nte")["versions"]["1.6"]
+        assert entry["maintenance"]["media_tier"] == 1 and entry["maintenance"]["media_url"] == new_video
+        ctx.state.save()
+        # The official window closes with no completion evidence: the silent
+        # scheduled-end card stays deliberately media-free.
+        ctx = make(end + 60, sends=[SendResult(True, 200, message_id="end")])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and len(ctx.webhook.sends) == 1
+        fallback = json.dumps(ctx.webhook.sends[0])
+        assert "[NTE - 1.6] Scheduled Maintenance End" in fallback and "Servers Live" not in fallback
+        assert not payload_media_urls(ctx.webhook.sends[0])
+        ctx.state.save()
+        # Official completion evidence promotes the same card in place with the
+        # same verified launch video — never a media-less Servers Live card.
+        ctx = make(end + 1200, evidence=[completion], edits=[SendResult(True, 200)])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        assert ctx.webhook.edits[0][0] == "end"
+        promoted = json.dumps(ctx.webhook.edits[0][1])
+        assert "[NTE - 1.6] Servers Live" in promoted and "official completion post" in promoted
+        assert new_video in payload_media_urls(ctx.webhook.edits[0][1])
+        entry = ctx.state.maintenance_record("nte")["versions"]["1.6"]
+        assert entry["scheduled_end_fallback"]["status"] == "confirmed"
+        assert entry["live"]["status"] == "posted" and entry["live"]["message_id"] == "end"
+        assert entry["live"]["media_tier"] == 1 and entry["live"]["media_url"] == new_video
+        assert entry["launch_media"]["video"] == new_video
 
 
 def test_nte_numbered_completion_requires_unique_official_posted_launch():

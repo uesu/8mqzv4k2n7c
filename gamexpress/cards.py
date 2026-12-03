@@ -429,7 +429,13 @@ def maintenance_block(game: Game, d: dict) -> str:
     else:
         if pre_display:
             lines.append(f"✦ Pre-Install: {pre_display}")
-        lines += [f"✦ Start: {discord_ts(start, 'F')}", f"✦ End: {discord_ts(end, 'F')}"]
+        if start:
+            # End may legitimately still be unknown; keep the honest single TBA.
+            lines += [f"✦ Start: {discord_ts(start, 'F')}", f"✦ End: {discord_ts(end, 'F')}"]
+        else:
+            # Nothing is known yet: one honest placeholder, never two dead rows
+            # (`Start: TBA` + `End: TBA`) on a card waiting for its notice.
+            lines.append(f"✦ Maintenance: {TBA}")
     if held:
         reason = "conflicting same-day official notices" if game.key == "nte" else "regional windows disagree or are incomplete"
         lines.append(f"-# Timing held: {reason}")

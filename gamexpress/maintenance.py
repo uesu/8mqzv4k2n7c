@@ -2435,8 +2435,8 @@ async def _nte_midversion_video(ctx, version: str, start: int, cache: dict) -> s
     return url if await _verify_launch_video(ctx.fetcher, url, ctx.now, cache=cache, expected_sha256=digest) else ""
 
 
-async def _nte_scheduled_end_fallback(ctx, game, hook, owner: dict, version: str, end: int,
-                                      *, phase: int | None = None, ephemeral: bool) -> None:
+async def _scheduled_end_fallback(ctx, game, hook, owner: dict, version: str, end: int,
+                                  *, phase: int | None = None, ephemeral: bool) -> None:
     """Post a silent scheduled-time card, never a claim that the servers reopened."""
     if owner.get("scheduled_end_fallback") or not 0 <= ctx.now - end <= ACTIVE_WINDOW_S:
         return
@@ -2448,20 +2448,26 @@ async def _nte_scheduled_end_fallback(ctx, game, hook, owner: dict, version: str
     result = await ctx.webhook.send(hook, payload, stop_on_ambiguous=True)
     if result.ambiguous or (result.ok and not result.message_id):
         owner["scheduled_end_fallback"]["status"] = "ambiguous"
-        ctx.warnings.append("NTE scheduled maintenance end: uncertain delivery; held")
+        ctx.warnings.append(f"{game.short} scheduled maintenance end: uncertain delivery; held")
     elif result.ok:
         owner["scheduled_end_fallback"].update(status="posted", message_id=result.message_id)
-        ctx.report.append("🕒 NTE scheduled maintenance end: posted silently; reopening unconfirmed")
+        ctx.report.append(f"🕒 {game.short} scheduled maintenance end: posted silently; reopening unconfirmed")
     else:
         owner.pop("scheduled_end_fallback", None)
-        ctx.warnings.append(f"NTE scheduled maintenance end: delivery failed ({result.status})")
+        ctx.warnings.append(f"{game.short} scheduled maintenance end: delivery failed ({result.status})")
     if not ephemeral:
         ctx.state.save()
 
 
-async def _nte_promote_scheduled_end(ctx, game, hook, owner: dict, version: str, observed_at: int,
-                                     *, phase: int | None = None, ephemeral: bool) -> str:
-    """Edit an existing fallback in place; uncertainty blocks a second post."""
+async def _promote_scheduled_end(ctx, game, hook, owner: dict, version: str, observed_at: int,
+                                 *, phase: int | None = None, ephemeral: bool,
+                                 media: tuple[int, str | None] | None = None) -> str:
+    """Edit an existing fallback in place; uncertainty blocks a second post.
+
+    `media` is the caller-resolved `(tier, url)` from `resolve_launch_media` (or the
+    official notice art for standalone events): a Servers Live card must never be
+    media-less while a real verified source still has content.
+    """
     fallback = owner.get("scheduled_end_fallback")
     if not isinstance(fallback, dict):
         return "absent"
@@ -2473,17 +2479,19 @@ async def _nte_promote_scheduled_end(ctx, game, hook, owner: dict, version: str,
         return "confirmed"
     if fallback.get("status") != "posted" or not fallback.get("message_id"):
         return "held"
+    media_tier, media_url = media if (isinstance(media, tuple) and len(media) == 2) else (5, None)
     payload = maintenance_payload(game, version, "live", start_ts=observed_at, observed=True,
                                   observed_source="official completion post", unversioned=not bool(version),
-                                  event_phase=phase)
+                                  event_phase=phase, media_url=media_url,
+                                  media_inferred=_media_inferred(owner, media_url))
     result = await ctx.webhook.edit(hook, fallback["message_id"], payload)
     if not result.ok:
-        ctx.warnings.append(f"NTE scheduled end: confirmation edit failed ({result.status}); no duplicate post")
+        ctx.warnings.append(f"{game.short} scheduled end: confirmation edit failed ({result.status}); no duplicate post")
         return "held"
     fallback.update(status="confirmed", observed_at=observed_at)
     if not ephemeral:
         ctx.state.save()
-    ctx.report.append("✏️ NTE scheduled end: updated silently from official completion evidence")
+    ctx.report.append(f"✏️ {game.short} scheduled end: updated silently from official completion evidence")
     return "confirmed"
 
 
@@ -2636,8 +2644,9 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                         and 0 <= ctx.now - t <= ACTIVE_WINDOW_S]
             if eligible:
                 observed_at, source_url = min(eligible)
-                promotion = await _nte_promote_scheduled_end(ctx, game, hook, event, display_version, observed_at,
-                                                            phase=event.get("event_phase"), ephemeral=ephemeral)
+                promotion = await _promote_scheduled_end(ctx, game, hook, event, display_version, observed_at,
+                                                         phase=event.get("event_phase"), ephemeral=ephemeral,
+                                                         media=(4, event.get("media_url") or None))
                 if promotion == "confirmed":
                     event.update(live_status="posted", live_message_id=event["scheduled_end_fallback"].get("message_id"),
                                  live_evidence_url=source_url, live_observed_at=observed_at)
@@ -2646,7 +2655,8 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                     payload = maintenance_payload(game, display_version, "live", start_ts=observed_at,
                                                   observed=True, observed_source="official completion post",
                                                   unversioned=not bool(display_version), version_inferred=bool(display_version),
-                                                  event_phase=event.get("event_phase"))
+                                                  event_phase=event.get("event_phase"),
+                                                  media_url=event.get("media_url") or None)
                     event.update(live_status="posting", live_evidence_url=source_url, live_observed_at=observed_at)
                     if not ephemeral:
                         ctx.state.save()
@@ -2665,8 +2675,8 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                     ctx.state.save()
             elif (event.get("status") == "posted" and not evidence and event.get("urls")
                   and not event.get("completion_hold") and end <= ctx.now <= start + LIVE_WINDOW_S):
-                await _nte_scheduled_end_fallback(ctx, game, hook, event, display_version, end,
-                                                  phase=event.get("event_phase"), ephemeral=ephemeral)
+                await _scheduled_end_fallback(ctx, game, hook, event, display_version, end,
+                                              phase=event.get("event_phase"), ephemeral=ephemeral)
         if status in ("posted", "ambiguous", "seeded", "versioned"):
             continue
         if start <= seeded_at:
@@ -2938,7 +2948,7 @@ async def _run_game_maintenance(
             live_ts, live_obs, live_prov, live_src = await _resolve_live_signal(
                 ctx, game, ver, plan, vstate, record, ephemeral=ephemeral,
             )
-            hold_nte_live = False
+            hold_live_for_fallback = False
             if game.key == "nte" and not plan.get("nte_event_suppressed"):
                 fallback = vstate.get("scheduled_end_fallback")
                 live_entry = vstate.get("live") or {}
@@ -2951,17 +2961,82 @@ async def _run_game_maintenance(
                             and 0 < end - start <= LIVE_WINDOW_S and maint_entry.get("status") == "posted"
                             and maint_entry.get("ts") == start and not vstate.get("nte_completion_hold"))
                 if live_ts and isinstance(fallback, dict) and not live_entry:
-                    promotion = await _nte_promote_scheduled_end(ctx, game, hook, vstate, ver, int(live_ts),
-                                                                 ephemeral=ephemeral)
-                    hold_nte_live = promotion != "absent"
+                    staged_vstate = copy.deepcopy(vstate)
+                    staged_all = copy.deepcopy(versions_state)
+                    media_tier, media_url = await resolve_launch_media(
+                        ctx, game, ver, plan, staged_vstate,
+                        basic_info=await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {},
+                        program_pins=program_pins,
+                        kuro_media=await kuro_media_tagged() if is_kuro else {},
+                        versions_state=staged_all,
+                        verified_cache=verified_cache,
+                        get_kuro_slides=get_kuro_slides if is_kuro else None,
+                        get_endfield_art=get_endfield_art if game.key == "endfield" else None,
+                    )
+                    for s_ver, s_state in staged_all.items():
+                        if isinstance(s_state, dict) and s_state.get("seen_media"):
+                            dst = versions_state.setdefault(s_ver, {})
+                            if dst.get("seen_media") != s_state["seen_media"]:
+                                dst["seen_media"] = s_state["seen_media"]
+                    promotion = await _promote_scheduled_end(ctx, game, hook, vstate, ver, int(live_ts),
+                                                             ephemeral=ephemeral, media=(media_tier, media_url))
+                    hold_live_for_fallback = promotion != "absent"
                     if promotion == "confirmed":
+                        vstate["launch_media"] = staged_vstate.get("launch_media", {})
                         vstate["live"] = {"status": "posted", "ts": int(live_ts), "provenance": live_prov,
                                           "observed_source": live_src, "posted_at": ctx.now,
-                                          "message_id": fallback.get("message_id"), "media_tier": 5, "media_url": ""}
+                                          "message_id": fallback.get("message_id"),
+                                          "media_tier": media_tier, "media_url": media_url or ""}
                         if not ephemeral:
                             ctx.state.save()
                 elif (eligible and not live_ts and not live_entry and end <= ctx.now <= start + LIVE_WINDOW_S):
-                    await _nte_scheduled_end_fallback(ctx, game, hook, vstate, ver, end, ephemeral=ephemeral)
+                    await _scheduled_end_fallback(ctx, game, hook, vstate, ver, end, ephemeral=ephemeral)
+            elif game.key == "endfield":
+                # Same honest scheduled-end handling as NTE: when the official window
+                # closes with no completion evidence, post the silent Scheduled
+                # Maintenance End card; official completion evidence later promotes
+                # that same card in place. A scheduled end is never a reopening claim.
+                fallback = vstate.get("scheduled_end_fallback")
+                live_entry = vstate.get("live") or {}
+                maint_entry = vstate.get("maintenance") or {}
+                notice = plan.get("timing_notice") or {}
+                start, end = plan.get("maint_start_ts"), plan.get("maint_end_ts")
+                eligible = (isinstance(notice, dict) and notice.get("rank") == schedule.PRIORITY["endfield"]
+                            and plan.get("maint_provenance") == "official" and type(start) is int and type(end) is int
+                            and notice.get("start_ts") == start and notice.get("end_ts") == end
+                            and 0 < end - start <= LIVE_WINDOW_S and maint_entry.get("status") == "posted"
+                            and maint_entry.get("ts") == start)
+                if live_ts and isinstance(fallback, dict) and not live_entry:
+                    staged_vstate = copy.deepcopy(vstate)
+                    staged_all = copy.deepcopy(versions_state)
+                    media_tier, media_url = await resolve_launch_media(
+                        ctx, game, ver, plan, staged_vstate,
+                        basic_info=await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {},
+                        program_pins=program_pins,
+                        kuro_media=await kuro_media_tagged() if is_kuro else {},
+                        versions_state=staged_all,
+                        verified_cache=verified_cache,
+                        get_kuro_slides=get_kuro_slides if is_kuro else None,
+                        get_endfield_art=get_endfield_art if game.key == "endfield" else None,
+                    )
+                    for s_ver, s_state in staged_all.items():
+                        if isinstance(s_state, dict) and s_state.get("seen_media"):
+                            dst = versions_state.setdefault(s_ver, {})
+                            if dst.get("seen_media") != s_state["seen_media"]:
+                                dst["seen_media"] = s_state["seen_media"]
+                    promotion = await _promote_scheduled_end(ctx, game, hook, vstate, ver, int(live_ts),
+                                                             ephemeral=ephemeral, media=(media_tier, media_url))
+                    hold_live_for_fallback = promotion != "absent"
+                    if promotion == "confirmed":
+                        vstate["launch_media"] = staged_vstate.get("launch_media", {})
+                        vstate["live"] = {"status": "posted", "ts": int(live_ts), "provenance": live_prov,
+                                          "observed_source": live_src, "posted_at": ctx.now,
+                                          "message_id": fallback.get("message_id"),
+                                          "media_tier": media_tier, "media_url": media_url or ""}
+                        if not ephemeral:
+                            ctx.state.save()
+                elif (eligible and not live_ts and not live_entry and end <= ctx.now <= start + LIVE_WINDOW_S):
+                    await _scheduled_end_fallback(ctx, game, hook, vstate, ver, end, ephemeral=ephemeral)
             milestones = (
                 (
                     "preload",
@@ -2990,7 +3065,7 @@ async def _run_game_maintenance(
                 # operator REPOST target cannot, so no surprise pre-load card is possible.
                 if kind == "preload" and game.key == "nte":
                     continue
-                if kind == "live" and hold_nte_live:
+                if kind == "live" and hold_live_for_fallback:
                     continue
                 if plan.get("nte_event_suppressed") and kind in ("maintenance", "live"):
                     continue
