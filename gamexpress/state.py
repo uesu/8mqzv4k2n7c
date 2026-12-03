@@ -60,30 +60,7 @@ def timing_notice_key(value) -> tuple[int, int]:
     return (rank, ts)
 
 
-FALLBACK_RANK = {"posted": 1, "ambiguous": 2, "confirmed": 3}
 LIVE_RANK = {"seeded": 1, "posted": 2, "ambiguous": 3}
-
-
-def _merge_scheduled_end_fallback(dst: dict, src_fb) -> bool:
-    """Adopt a peer's scheduled-end fallback card; a possible delivery is monotonic.
-
-    A standby that never saw the fallback must not post a second one, and a peer's
-    uncertain intent can only hold this card, never un-post it. A `confirmed` card
-    has already been promoted from official evidence.
-    """
-    if not isinstance(src_fb, dict) or src_fb.get("status") not in ("posted", "posting", "ambiguous", "confirmed"):
-        return False
-    fb = dict(src_fb)
-    if fb.get("status") == "posting":
-        fb["status"] = "ambiguous"
-    own_fb = dst.get("scheduled_end_fallback")
-    own_st = own_fb.get("status") if isinstance(own_fb, dict) else None
-    if own_st == "posting":
-        own_st = "ambiguous"
-    if not isinstance(own_fb, dict) or own_st not in FALLBACK_RANK or FALLBACK_RANK[fb["status"]] > FALLBACK_RANK[own_st]:
-        dst["scheduled_end_fallback"] = fb
-        return True
-    return False
 
 
 def _merge_live_entry(dst: dict, src_live) -> bool:
@@ -395,9 +372,6 @@ class State:
                                     dst["status"] = "ambiguous"
                                 if dst.get("live_status") not in (None, "posted", "ambiguous"):
                                     dst["live_status"] = "ambiguous"
-                                if isinstance(dst.get("scheduled_end_fallback"), dict) and \
-                                        dst["scheduled_end_fallback"].get("status") == "posting":
-                                    dst["scheduled_end_fallback"]["status"] = "ambiguous"
                                 events[event_id] = dst
                                 imported += 1
                                 continue
@@ -460,8 +434,6 @@ class State:
                                 for field in ("live_message_id", "live_evidence_url", "live_observed_at"):
                                     if field in src:
                                         dst[field] = copy.deepcopy(src[field])
-                            if _merge_scheduled_end_fallback(dst, src.get("scheduled_end_fallback")):
-                                imported += 1
                             if dst != prev:
                                 imported += 1
                 versions = _as_dict_slot(mine, "versions")
@@ -489,8 +461,6 @@ class State:
                     if (not dst.get("phase2") and isinstance(other_phase2, dict)
                             and other_phase2.get("status") in ("included", "posted", "ambiguous")):
                         dst["phase2"] = copy.deepcopy(other_phase2)
-                        imported += 1
-                    if _merge_scheduled_end_fallback(dst, vrec.get("scheduled_end_fallback")):
                         imported += 1
                     if _merge_live_entry(dst, vrec.get("live")):
                         imported += 1

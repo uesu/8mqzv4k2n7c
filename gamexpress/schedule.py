@@ -2939,8 +2939,11 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                 put(k, f.get(k), src, ts)
             if (game.key == "endfield" and src == "endfield" and e.item.official
                     and 0 < e.item.published_ts <= now and f.get("preinstall_available")):
-                # Availability by publication is not an exact start time.
+                # Availability by publication is not an exact start time. The
+                # announcement's own instant is exact and real, so it is kept
+                # and rendered as the announcement time — never the opening.
                 put("preinstall_available", True, src, ts)
+                put("preinstall_announced_ts", e.item.published_ts, src, e.item.published_ts)
         elif e.kind == "event_operator_reward":
             if game.key == "endfield" and src == "endfield" and e.item.official and 0 < ts <= now:
                 put("endfield_event_rewards", f.get("endfield_event_rewards"), src, ts)

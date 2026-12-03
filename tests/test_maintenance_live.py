@@ -2256,7 +2256,7 @@ def test_nte_midversion_display_uses_unambiguous_official_version_without_changi
     assert maintenance._nte_event_version({"1.1": plans["1.1"], "1.2": plans["1.1"]}, start) == ""
     assert maintenance._nte_event_version({"1.1": {**plans["1.1"], "maint_provenance": "estimated"}}, start) == ""
     assert maintenance._nte_event_version({"1.1": {**plans["1.1"], "maint_start_ts": start - 61 * 86400}}, start) == ""
-    assert "[NTE - 1.1] Maintenance Started" in _flat(maintenance_payload(GAMES["nte"], "1.1", "maintenance", start_ts=start))
+    assert "[NTE - 1.1] Phase 1: Maintenance Started" in _flat(maintenance_payload(GAMES["nte"], "1.1", "maintenance", start_ts=start))
     assert "[NTE] Maintenance Started" in _flat(maintenance_payload(GAMES["nte"], "", "maintenance", start_ts=start,
                                                                    unversioned=True))
 
