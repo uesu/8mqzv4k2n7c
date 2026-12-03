@@ -28,6 +28,7 @@ TOTAL_SOURCE_LIMIT = 256 * 1024 * 1024
 TOTAL_UPLOAD_LIMIT = 96 * 1024 * 1024
 TRUSTED_SUFFIXES = ("hoyolab.com", "hoyoverse.com", "hoyocdn.com", "mihoyo.com", "mihoyocdn.com",
                     "kurogame.com", "kurogames.com", "aki-game.net", "aki-game.com", "easebar.com",
+                    "nami-game.com", "nami-game.net",
                     "anantagame.com", "netease.com", "163.com", "ytimg.com")
 TRUSTED_EXACT = ("web-static.hg-cdn.com", "ntevmg.perfectworld.com", "s.elementagames.com")
 NAME_RE = re.compile(r"animation-([a-f0-9]{64})\.gif\Z")

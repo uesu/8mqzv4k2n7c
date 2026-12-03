@@ -239,7 +239,36 @@
       },
       "note": "Schedule, maintenance and guarded codes enabled; first observations seed silently."
     },
-    "silverpalace": {
+    "burnnorblaze": {
+    "name": "Burn Nor Blaze",
+    "short": "BNB",
+    "enabled": false,
+    "released": false,
+    "x_accounts": [
+      "BurnNorBlaze_EN"
+    ],
+    "reddit": {
+      "subreddits": [],
+      "official": []
+    },
+    "program_label": "Special Program",
+    "program_patterns": [
+      "special program",
+      "version preview program"
+    ],
+    "youtube": "",
+    "card": {
+      "show_banners": false
+    },
+    "codes": {
+      "enabled": false,
+      "ready": false,
+      "sources": []
+    },
+    "news_url": "https://burnnorblaze.kurogames.com/en/news",
+    "note": "Disabled prelaunch draft (announced 2026-12-03, site has no articles yet). Site data discovered in the shipped bundle: nami JSON family official.nami-game.com/prod/web/nami/json/G291/{lang}/ArticleMenu.json|MainMenu.json|article/{id}.json, oversea lang en, reader gamexpress.sources.burnnorblaze (404 = no articles published yet). X already covered by the sibling News-Express monitor (uesu/News-Express PR 170). Activation needs: the first real article re-validated in CI, a DISCORD_WEBHOOK_NEWS_BURNNORBLAZE secret, NEWS_GAMES appended, and the attended candidate transition."
+  },
+  "silverpalace": {
       "name": "Silver Palace",
       "short": "SILVERPALACE",
       "enabled": false,

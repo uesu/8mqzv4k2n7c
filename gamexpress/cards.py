@@ -387,6 +387,17 @@ def banners_block(game: Game, d: dict) -> str:
                 roster = rewards.get(rarity)
                 if isinstance(roster, list) and roster:
                     lines += ["", f"※ {rarity}★ event reward operators: {names(roster, disp)}"]
+        # The version's debut operators, straight from the publisher's
+        # `■ New Operators` section (1.7: "6★ operator [Kay], 5★ operator
+        # [Mimino]"). The 6★ rate-up already renders in the Chartered phase
+        # line; a debut 5★ is Endfield's four-equivalent and has no phase line,
+        # so it renders here — only from the publisher's explicit list.
+        debuts = d.get("endfield_new_operators")
+        if isinstance(debuts, dict):
+            parts = [f"{rarity}★ {names(debuts[rarity], disp)}" for rarity in ("6", "5")
+                     if isinstance(debuts.get(rarity), list) and debuts.get(rarity)]
+            if parts:
+                lines += ["", f"※ New Operators: {' · '.join(parts)}"]
         # Chartered and RE-Factor have distinct schedules; the numbered lines
         # describe only the Chartered notices, while RE-Factor is listed above.
         lines += ["", f"✦ First Chartered Headhunting: {names(b.get('phase1'), disp)}",

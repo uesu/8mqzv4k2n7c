@@ -322,6 +322,7 @@ DELIVERY_PROFILES = {
     "new-games-early-dedicated": "new_games_early_dedicated.py",
     "new-games-media-history-dedicated": "new_games_media_history_dedicated.py",
     "new-games-milestones-dedicated": "new_games_milestones_dedicated.py",
+    "new-games-program-dedicated": "new_games_program_dedicated.py",
     "candidate-private-post": "candidate_private_pipeline_test.py",
     "silver-dedup-private": "silver_dedup_test.py",
 }

@@ -327,7 +327,7 @@ class Fetcher:
 
         hosts = ("hoyolab.com", "hoyoverse.com", "hoyocdn.com", "mihoyo.com",
                  "mihoyocdn.com", "kurogame.com", "kurogames.com", "aki-game.net",
-                 "aki-game.com", "easebar.com", "anantagame.com", "netease.com",
+                 "aki-game.com", "easebar.com", "anantagame.com", "netease.com", "nami-game.com", "nami-game.net",
                  "163.com", "ytimg.com", "twimg.com", "redd.it", "redditmedia.com",
                  "vxreddit.com", "embedez.com", "deltandy.me",
                  # feature 5 (beta): the community databases that publish beta revisions

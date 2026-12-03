@@ -4832,6 +4832,95 @@ def test_endfield_event_reward_phase_binding_remains_independent():
     assert not (data.get("banners") or {}).get("phase1_4")
 
 
+def test_endfield_update_notes_debut_operators_reach_the_card():
+    """The publisher's `■ New Operators` section is the debut ground truth.
+
+    1.7's update notes list the debuts as `6★ operator [Kay], 5★ operator
+    [Mimino]`; the 5★ debut has no Chartered phase line and must reach the
+    card on its own line. Pool lists and the weapon roster never count.
+    """
+    game = GAMES["endfield"]
+    name = "Meeting You in the World o'Shrooms"
+    post = item("endfield", f"[{name}] Version Update Notes", (
+        "▼// New Version Content\n■ New Operators\n"
+        "6★ operator [Kay], 5★ operator [Mimino]\n\n"
+        "■ New Weapons\n6★ Weapon [Sweet Deal (Polearm)], "
+        "5★ Weapon [Star of Tomorrow (Handcannon)]\n\n"
+        "■ New Headhunting Events and Issues\n"
+        "1. [Anvil, Backpack, Plus A Pot o'Honey] Chartered Headhunting\n"
+        "· Availability: After [Meeting You in the World o'Shrooms] version update – "
+        "Dec. 23, 2026 at 11:59 (server time)\n"
+        "Headhunting Details: [Anvil, Backpack, Plus A Pot o'Honey] Chartered Headhunting "
+        "features the Rate-UP 6★ operator [Kay]. 6★ operators that may appear in this "
+        "Chartered Headhunting include: Kay / Argent Flow / Si.\n"),
+        source="endfield", published="2026-11-18T00:00:00")
+    post = replace(post, id="0740", url="https://endfield.gryphline.com/en-us/news/0740")
+    extracts = schedule.extract_all(game, post)
+    schedule.assign_endfield_identities(game, extracts, {})
+    debuts = [e for e in extracts if "endfield_new_operators" in e.fields]
+    assert len(debuts) == 1
+    assert debuts[0].fields["endfield_new_operators"] == {"6": ["Kay"], "5": ["Mimino"]}
+    record = {}
+    data = schedule.merge(game, "name:" + name, extracts, record, {}, {}, post.published_ts + 1, [])
+    assert data["endfield_new_operators"] == {"6": ["Kay"], "5": ["Mimino"]}
+    rendered = cards.banners_block(game, data)
+    assert "※ New Operators: 6★ Kay · 5★ Mimino" in rendered
+    # The rate-up pool, the weapon roster, and the reward wording are not debuts.
+    assert "Argent Flow" not in rendered and "Sweet Deal" not in rendered
+    # A replay keeps the same debut state; non-official, foreign-host, unnumbered,
+    # section-less, and weapon-worded variants extract nothing.
+    saved = {"data": data, "prov": record.get("prov", {})}
+    replay = schedule.merge(game, "name:" + name, extracts, saved, {}, {}, post.published_ts + 2, [])
+    assert replay["endfield_new_operators"] == data["endfield_new_operators"]
+    for changed in (
+        replace(post, official=False),
+        replace(post, url="https://example.com/news/0740"),
+        replace(post, title="Unrelated Notice"),
+        replace(post, text=post.text.replace("■ New Operators", "■ New Outfits")),
+        replace(post, text=post.text.replace("6★ operator [Kay], 5★ operator [Mimino]",
+                                             "Debuting this version: 6★ Kay and 5★ Mimino")),
+    ):
+        assert not schedule._endfield_new_operators(changed)
+    # A weapon-worded debut never counts; the genuine 6★ line still does.
+    weaponed = schedule._endfield_new_operators(
+        replace(post, text=post.text.replace("5★ operator [Mimino]", "5★ weapon [Mimino]")))
+    assert weaponed and weaponed[0].fields["endfield_new_operators"] == {"6": ["Kay"], "5": []}
+    future = schedule.merge(game, "name:" + name, extracts, {}, {}, {}, post.published_ts - 1, [])
+    assert "endfield_new_operators" not in future
+
+
+def test_tool_archive_history_supplies_endfield_phase_provenance():
+    """The launcher-background archive's updatedAt history is the phase-1
+    provenance: the reviewed video first appears inside the version window and
+    no later entry switches away again before the window closes (the real 1.6
+    and 1.7 histories from daydreamer-json/ak-endfield-api-archive)."""
+    from tools.new_games_milestones_dedicated import _archive_phase_provenance
+    v16, v16b = "https://gl-utils-public.hg-cdn.com/x/96b5.mp4", "https://gl-utils-public.hg-cdn.com/x/3e78.mp4"
+    v17 = "https://gl-utils-public.hg-cdn.com/x/1aac.mp4"
+    rows = [
+        {"updatedAt": "2026-08-09T04:21:44.455+00:00",
+         "rsp": {"main_bg_image": {"video_url": "https://gl-utils-public.hg-cdn.com/x/aaf5.mp4"}}},
+        {"updatedAt": "2026-10-14T22:06:50.957+00:00", "rsp": {"main_bg_image": {"video_url": v16}}},
+        {"updatedAt": "2026-11-05T04:02:36.423+00:00", "rsp": {"main_bg_image": {"video_url": v16b}}},
+        {"updatedAt": "2026-11-24T22:13:50.659+09:00", "rsp": {"main_bg_image": {"video_url": v17}}},
+    ]
+    start_16, start_17 = ts("2026-10-14T14:00:00"), ts("2026-11-24T14:00:00")
+    assert _archive_phase_provenance(rows, v16, start_16 - 21 * 86400, start_16 + 3 * 86400)
+    assert _archive_phase_provenance(rows, v17, start_17 - 21 * 86400, start_17 + 3 * 86400)
+    # The phase-2 swap is not phase 1, and a video first appearing before the
+    # window belongs to the previous version.
+    assert not _archive_phase_provenance(rows, v16b, start_16 - 21 * 86400, start_16 + 3 * 86400)
+    assert not _archive_phase_provenance(rows, rows[0]["rsp"]["main_bg_image"]["video_url"],
+                                         start_17 - 21 * 86400, start_17 + 3 * 86400)
+    # A switch away and back inside the window is not clean provenance.
+    flapping = rows + [{"updatedAt": "2026-11-25T00:00:00+00:00",
+                        "rsp": {"main_bg_image": {"video_url": "https://gl-utils-public.hg-cdn.com/x/other.mp4"}}}]
+    assert not _archive_phase_provenance(flapping, v17, start_17 - 21 * 86400, start_17 + 3 * 86400)
+    assert not _archive_phase_provenance([], v17, 0, 1)
+    assert not _archive_phase_provenance([{"updatedAt": "nonsense", "rsp": {}}], v17, 0, 1)
+    assert not _archive_phase_provenance([{"rsp": {"main_bg_image": {"video_url": v17}}}], v17, 0, 1)
+
+
 def test_endfield_event_reward_silently_updates_existing_primary_and_mirror():
     from test_smoke import HOOK, ScriptedWebhook, make_ctx
 

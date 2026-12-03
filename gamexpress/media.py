@@ -117,6 +117,8 @@ def _score(url: str) -> int:
             "miyoushe.com",
             "kurogame.com",
             "kurogames.com",
+            "nami-game.com",
+            "nami-game.net",
             "aki-game.net",
             "aki-game.com",
         )

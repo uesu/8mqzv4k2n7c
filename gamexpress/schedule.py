@@ -1036,6 +1036,48 @@ def _endfield_event_operator_rewards(item: Item) -> list[Extract]:
                     fields={"version_name": title.group(1).strip(), "endfield_event_rewards": rewards})]
 
 
+def _endfield_new_operators(item: Item) -> list[Extract]:
+    """Read the version's debut operators from the publisher's own section.
+
+    The numbered update notes carry an explicit `■ New Operators` section whose
+    line names every debut with its rarity ("6★ operator [Kay], 5★ operator
+    [Mimino]" — 1.7). Endfield's top rarity is 6★ (the Chartered rate-up slot,
+    rendered by the banner phases), so a debut 5★ is the four-equivalent and
+    must reach the card on its own line; nothing is inferred from pool lists,
+    weapons, or the program tweet.
+    """
+    title = _ENDFIELD_UPDATE_TITLE.search(item.title or "")
+    if (not item.official or item.game != "endfield" or item.source != "endfield" or not title
+            or type(item.published_ts) is not int or item.published_ts <= 0
+            or not re.fullmatch(r"[0-9]{1,32}", str(item.id or ""))):
+        return []
+    try:
+        url = urlparse(item.url or "")
+        if (url.scheme != "https" or url.hostname != "endfield.gryphline.com" or url.username or url.password
+                or url.port not in (None, 443) or url.query or url.fragment
+                or url.path != f"/en-us/news/{item.id}"):
+            return []
+    except ValueError:
+        return []
+    text = item.text or ""
+    section = re.search(r"■\s*New\s+Operators\b", text, re.I)
+    if not section:
+        return []
+    body = text[section.end():]
+    end = re.search(r"■|▼//", body, re.I)
+    if end:
+        body = body[:end.start()]
+    debuts: dict[str, list[str]] = {"6": [], "5": []}
+    for rarity, name in re.findall(r"([56])\s*[★⭐]\s*operator\s+\[([^\]\n]{1,60})\]", body, re.I):
+        clean = _clean_name(name)
+        if plausible_name(clean) and gachawiki.publishable_name(clean) and clean not in debuts[rarity]:
+            debuts[rarity].append(clean)
+    if not any(debuts.values()):
+        return []
+    return [Extract(item=item, kind="event_operator_reward", version=None,
+                    fields={"version_name": title.group(1).strip(), "endfield_new_operators": debuts})]
+
+
 def extract(game: Game, item: Item) -> Extract | None:
     if game.key == "silverpalace" and not item.official:
         return None
@@ -1152,7 +1194,8 @@ def extract_all(game: Game, item: Item) -> list[Extract]:
     primary = extract(game, item)
     out = [primary] if primary else []
     if game.key == "endfield":
-        return out + _endfield_update_banners(item) + _endfield_event_operator_rewards(item)
+        return out + _endfield_update_banners(item) + _endfield_event_operator_rewards(item) \
+            + _endfield_new_operators(item)
     if game.key == "nte" and (not primary or (primary.kind == "maintenance" and not primary.version)):
         # The standalone maintenance event remains separate from the version's
         # launch window. An unnumbered board may be joined only to a uniquely
@@ -2901,6 +2944,7 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
         elif e.kind == "event_operator_reward":
             if game.key == "endfield" and src == "endfield" and e.item.official and 0 < ts <= now:
                 put("endfield_event_rewards", f.get("endfield_event_rewards"), src, ts)
+                put("endfield_new_operators", f.get("endfield_new_operators"), src, ts)
         elif e.kind == "banner":
             banners = dict(data.get("banners") or {})
             previous_operator = f.get("nte_previous_operator")
