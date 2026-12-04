@@ -1,0 +1,588 @@
+this was the past already posted on discord on their respective game channel:
+
+{
+  "attachments": [],
+  "webhook_id": "1548224352686968922",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "## [GI - 7.2] Pre-Load Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>\n<@&1296268365593186426>"
+        },
+        {
+          "id": 3,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 4,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1793589005:f> ※ **Hour Time:** <t:1793589005:R> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 5,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HVHuNNXXQAAlYwT.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/nxeJKYiC4mRH7tM6eNzxC_LYMCz2W4QY9ihkwezvaG8/%3Fname%3Dorig/https/pbs.twimg.com/media/HVHuNNXXQAAlYwT.jpg",
+                "width": 1200,
+                "height": 675,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": 9,
+          "components": [
+            {
+              "id": 7,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1548224352686968922",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "## [GI - 7.2] Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>\n<@&1296268365593186426>"
+        },
+        {
+          "id": 3,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 4,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1793743200:f> ※ **End Time:** <t:1793761200:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 5,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/10/30/23bb82e77d271193e9e9da25aa9e026f_7756217358019526142.webm",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/Kli_W6WuE11_lYthYKauPpQyiHVJSUsGGlZcrxGGHEU/https/launcher-webstatic.hoyoverse.com/launcher-public/2026/10/30/23bb82e77d271193e9e9da25aa9e026f_7756217358019526142.webm",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/webm"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": 9,
+          "components": [
+            {
+              "id": 7,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+you can check also the records because it got edited silently for these games because of it's current structure or code behavior
+
+{
+  "attachments": [],
+  "webhook_id": "1547613015258439793",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "## [HSR - 4.7] Pre-Load Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>\n<@&1296268365593186426>"
+        },
+        {
+          "id": 3,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 4,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794204000:f> ※ **Hour Time:** <t:1794204000:R> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 5,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/xp4pMoxIu1y29Pdk2aEkShbN-a4Qi3hc2VaYNprfntE/https/fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/webm"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": 9,
+          "components": [
+            {
+              "id": 7,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1547613015258439793",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "## [HSR - 4.7] Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>\n<@&1296268365593186426>"
+        },
+        {
+          "id": 3,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 4,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794348000:f> ※ **End Time:** <t:1794363021:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 5,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/xp4pMoxIu1y29Pdk2aEkShbN-a4Qi3hc2VaYNprfntE/https/fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/webm"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": 9,
+          "components": [
+            {
+              "id": 7,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1546810772506673172",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "## [ZZZ - 3.4] Pre-Load Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>\n<@&1296268365593186426>"
+        },
+        {
+          "id": 3,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 4,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1796011200:f> ※ **Hour Time:** <t:1796011200:R> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 5,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/qX2G3Y4xLAT-dlEptIrqDDxExyPEdK_miXb78adHYQA/%3Fname%3Dorig/https/pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": 9,
+          "components": [
+            {
+              "id": 7,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1546810772506673172",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "## [ZZZ - 3.4] Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>\n<@&1296268365593186426>"
+        },
+        {
+          "id": 3,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 4,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1796162400:f> ※ **End Time:** <t:1796176843:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 5,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/5ec745ea3d0e834498370b88a8ee767c_7681296575276399853.webm",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/k9N1MRq9NU17X0DMNQoQETWLjSvQ0Y7sUSlgTtFKWQM/https/fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/5ec745ea3d0e834498370b88a8ee767c_7681296575276399853.webm",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/webm"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f94e3f6a9a4aaddc97e1b963a95c1ed4_7011465053234754089.webm",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/EHbiOp_cMWNXvnFPhN2X2BHrTKkLn97i01I24dKTu6o/https/fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f94e3f6a9a4aaddc97e1b963a95c1ed4_7011465053234754089.webm",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/webm"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 9,
+          "components": [
+            {
+              "id": 8,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1546770415186092032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "## [WW - 3.8] Pre-Load Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>\n<@&1296268365593186426>"
+        },
+        {
+          "id": 3,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 4,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794276000:f> ※ **Hour Time:** <t:1794276000:R> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 5,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HVyzmyFasAEAQsu.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/RPbudMoV7h_FyaBTbAy9NarFgB-KAldjhiNgAYcQKRY/%3Fname%3Dorig/https/pbs.twimg.com/media/HVyzmyFasAEAQsu.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": 9,
+          "components": [
+            {
+              "id": 7,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1546770415186092032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "## [WW - 3.8] Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>\n<@&1296268365593186426>"
+        },
+        {
+          "id": 3,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 4,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794427200:f> ※ **End Time:** <t:1794445200:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 5,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50019/G153/steam/assets/background/20261106/ff0934ed0155490ebee95201b758e07a.mp4",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/boxPzzyS_DB5eROloHe8_ePr4C46V-OlVNKG8hhLjdQ/https/hw-pcdownload-qcloud.aki-game.net/launcher/game/50019/G153/steam/assets/background/20261106/ff0934ed0155490ebee95201b758e07a.mp4",
+                "width": 2048,
+                "height": 1216,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": 9,
+          "components": [
+            {
+              "id": 7,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
