@@ -5997,7 +5997,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47334852461:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6224,6 +6223,20 @@
           "ogc"
         ],
         "status": "seeded"
+      },
+      "CRYOARCHONAFS": {
+        "first_seen": 1796387437,
+        "gate": "only ennead, ogc",
+        "last_seen": 1796387437,
+        "rewards": [
+          "Primogem ×100",
+          "Hero's Wit ×5"
+        ],
+        "sources": [
+          "ennead",
+          "ogc"
+        ],
+        "status": "pending"
       },
       "DATG5HG1PL89": {
         "first_seen": 1790323430,
@@ -7004,6 +7017,29 @@
           "ogc"
         ],
         "status": "seeded"
+      },
+      "THEWORLDSHELOVES": {
+        "first_seen": 1796387437,
+        "gate": "redeem-validated",
+        "last_seen": 1796387437,
+        "message_id": "1578388119885971640",
+        "msg_codes": [
+          "THEWORLDSHELOVES"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796387437,
+        "rewards": "Primogem*100;Mystic Enhancement Ore*10",
+        "sources": [
+          "ennead",
+          "ogc",
+          "reddit",
+          "seria"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
       },
       "UIVIBUQM6Q8A": {
         "first_seen": 1790323430,
@@ -9661,8 +9697,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1796378863,
-        "47660807"
+        1796387406,
+        "47663312"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -9686,6 +9722,16 @@
           1796379099,
           2,
           "30ca861181fbe1b8"
+        ],
+        "47662629": [
+          1796387437,
+          0,
+          "d7b6900a1feb1718"
+        ],
+        "47663312": [
+          1796387437,
+          0,
+          "46f5b975338598ac"
         ]
       },
       "records": {
@@ -9923,6 +9969,20 @@
           ],
           "status": "posted",
           "ts": 1796378863
+        },
+        "47662629": {
+          "messages": [
+            "1578388136726241430"
+          ],
+          "status": "posted",
+          "ts": 1796385305
+        },
+        "47663312": {
+          "messages": [
+            "1578388141969113099"
+          ],
+          "status": "posted",
+          "ts": 1796387406
         }
       },
       "route": "a0f2147590c35140"
@@ -11758,15 +11818,15 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1796375429
+          "ts": 1796387437
         },
         "data": {
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796184000,
-          "banners_checked_ts": 1796375429,
-          "banners_search_ts": 1796375429,
-          "calendar_ts": 1796375429,
+          "banners_checked_ts": 1796387437,
+          "banners_search_ts": 1796387437,
+          "calendar_ts": 1796387437,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12582,8 +12642,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1796376034,
-          "banners_search_ts": 1796376034,
+          "banners_checked_ts": 1796387437,
+          "banners_search_ts": 1796387437,
           "estimate_sources": [
             "version cadence"
           ],
