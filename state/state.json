@@ -5997,7 +5997,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47257134099:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9474,7 +9473,8 @@
             "ts": 1793947671
           }
         },
-        "3.9": {}
+        "3.9": {},
+        "4.0": {}
       }
     },
     "zzz": {
@@ -12571,6 +12571,77 @@
         },
         "status": "posted",
         "updated_at": 1796181038,
+        "webhook_fp": "19991534cf6d"
+      },
+      "4.0": {
+        "data": {
+          "announcement_locked": true,
+          "announcement_source": "x",
+          "announcement_ts": 1796353259,
+          "banners_checked_ts": 1796353832,
+          "estimate_sources": [
+            "version cadence"
+          ],
+          "estimated": [
+            "preinstall_ts",
+            "maint_start_ts",
+            "maint_end_ts"
+          ],
+          "images": [
+            "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
+          ],
+          "maint_end_ts": 1797994800,
+          "maint_start_ts": 1797969600,
+          "preinstall_ts": 1797818400,
+          "program_name": "Special Broadcast",
+          "program_seen": true,
+          "program_ts": 1796986800,
+          "source_label": "X Post",
+          "source_links": [
+            [
+              "X Post",
+              "https://x.com/Wuthering_Waves/status/2128685973097886168"
+            ]
+          ],
+          "source_url": "https://x.com/Wuthering_Waves/status/2128685973097886168",
+          "title_url": "https://x.com/Wuthering_Waves/status/2128685973097886168",
+          "version": "4.0"
+        },
+        "estimated_reported": [
+          "preinstall_ts",
+          "maint_start_ts",
+          "maint_end_ts"
+        ],
+        "first_seen": 1796353832,
+        "message_id": "1578247133868593313",
+        "mirror_hash": "848e2827ca48c9a3",
+        "mirror_message_id": "1578247138742112340",
+        "mirror_webhook_fp": "a85deaa1f0fb",
+        "payload_hash": "291529ac671d6b27",
+        "posted_at": 1796353832,
+        "prov": {
+          "maint_end_ts": [
+            9,
+            1796353832
+          ],
+          "maint_start_ts": [
+            9,
+            1796353832
+          ],
+          "preinstall_ts": [
+            9,
+            1796353832
+          ],
+          "program_name": [
+            40,
+            1796353259
+          ],
+          "program_ts": [
+            40,
+            1796353259
+          ]
+        },
+        "status": "posted",
         "webhook_fp": "19991534cf6d"
       }
     },
