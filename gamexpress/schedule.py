@@ -959,10 +959,12 @@ def _extract_endfield_banner(item: Item) -> dict:
         return {}
     bts = next(
         (t.ts for t in find_datetimes(availability.group(1), ref_ts=item.published_ts or None,
-                                      default_offset=8.0)
+                                      default_offset=8.0, require_tz=False)
          if not item.published_ts or item.published_ts - 7 * 86400 <= t.ts <= item.published_ts + 45 * 86400),
         0,
     )
+    # This server-local date is an internal phase/window association anchor,
+    # never a globally asserted start or a rendered maintenance timestamp.
     out = {"banner_five": list(matches), "banner_four": [], "banner_four_unsure": False,
            "banner_phase": None}
     if TS_MIN <= bts <= TS_MAX:
@@ -1188,7 +1190,8 @@ def _nte_midversion_board(item: Item) -> list[Extract]:
         item.text or "", re.I)
     if not previous:
         return []
-    start = extract_maintenance(item).get("maint_start_ts")
+    window = extract_maintenance(item)
+    start, end = window.get("maint_start_ts"), window.get("maint_end_ts")
     prior_times = find_datetimes(previous.group(2), item.published_ts or item.reference_ts or None)
     if not start or len(prior_times) != 1 or not (0 <= start - prior_times[0].ts <= 2 * 3600):
         return []
@@ -1217,7 +1220,7 @@ def _nte_midversion_board(item: Item) -> list[Extract]:
     return [Extract(item=item, kind="banner", version=version.group(1) if version else None,
                     fields={"banner_five": leads, "banner_four": fours, "banner_phase": 2,
                             "banner_four_unsure": False, "nte_previous_operator": previous.group(1).strip(),
-                            "nte_transition_start": start})]
+                            "nte_transition_start": start, "nte_transition_end": end})]
 
 
 def extract_all(game: Game, item: Item) -> list[Extract]:
@@ -3012,6 +3015,15 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
             if previous_operator and (not _official_owned(prov, "phase1") or not any(
                     _same_person(previous_operator, name) for name in (banners.get("phase1") or []))):
                 continue  # a mid-version notice needs the locked preceding board as its anchor
+            if previous_operator and game.key == "nte" and src == "nte" and e.item.official:
+                start, end = f.get("nte_transition_start"), f.get("nte_transition_end")
+                launch = data.get("maint_start_ts")
+                if (type(start) is int and type(end) is int and type(launch) is int
+                        and 0 < start - launch <= 60 * 86400 and 0 < end - start <= 24 * 3600
+                        and "maint_start_ts" not in (data.get("estimated") or [])
+                        and prov.get("maint_start_ts", [0])[0] == PRIORITY["nte"]):
+                    put("maint_phase2_start_ts", start, src, ts)
+                    put("maint_phase2_end_ts", end, src, ts)
             label = f.get("banner_special")
             if label:
                 # The Reverb Convene / Chronicled Wish notice: its own `※` line, never a phase.

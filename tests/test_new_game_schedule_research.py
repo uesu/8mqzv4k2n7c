@@ -4115,6 +4115,81 @@ def test_nte_two_window_cycle_offline_full_machinery():
     for marked in sent:
         assert marked["allowed_mentions"] == {"parse": []}
 
+    # Exercise the live-shaped branch too: the real code must consume explicitly
+    # verified Phase 2 detail rather than discard it for the Phase 1 timeline.
+    sent.clear()
+    edited.clear()
+    p2_notice, _fixture_completion = trial._nte_phase2_fixtures()
+    first = trial.Item("x", "nte", trial.NTE_COMPLETION_ID,
+                       f"https://x.com/NTE_GL/status/{trial.NTE_COMPLETION_ID}", "",
+                       "Server Maintenance Complete: Nov 11, 2026 🎉\n"
+                       "Maintenance is complete and the servers are back online.",
+                       trial.ts("2026-11-10T22:00:00") + 9660)
+    second = trial.Item("x", "nte", trial.NTE_COMPLETION_ID_2,
+                        f"https://x.com/NTE_GL/status/{trial.NTE_COMPLETION_ID_2}", "",
+                        "Server Maintenance Complete: Dec 2, 2026 🎉\n"
+                        "Maintenance is complete and the servers are back online.", 1796171726)
+    social = types.SimpleNamespace(official_code_items=AsyncMock(return_value=[first]))
+    data = {"nte_post": launch, "x": social, "phase2_notice": p2_notice,
+            "phase2_completion": second, "video_nte": NTE_REVIEWED_VIDEO,
+            "nte_images": [], "video_nte_live": True, "kv_nte": kv}
+    with patch.object(new_schedule, "fetch_nte_launch_history", new=AsyncMock(return_value=[launch])):
+        asyncio.run(trial.run_nte_two_windows(
+            lambda script, tolerate=None: trial.Boundary(send, edit, script, tolerate), _Live(), data, live=True))
+    assert len(sent) == 4 and not edited
+    assert "[NTE - 1.5] Phase 2: Servers Live" in json.dumps(sent[-1], ensure_ascii=False)
+    social.official_code_items.assert_awaited_once()  # Phase 1 only; Phase 2 uses verified supplied detail
+
+
+def test_endfield_server_local_banner_date_is_association_only():
+    g = GAMES["endfield"]
+    post = item("endfield", "[The Hearth Fire Beckons the Starry Flow] Chartered Headhunting",
+                "During [The Hearth Fire Beckons the Starry Flow] Chartered Headhunting, "
+                "the 6★ operator [Argent Flow] is Rate-UP!\n"
+                "· Availability: Nov. 5, 2026 at 12:00 (server time) – Before version update and maintenance",
+                source="endfield", published="2026-11-04T10:00:00")
+    extract = schedule.extract(g, post)
+    assert extract.kind == "banner" and extract.version is None
+    assert extract.fields["banner_start_ts"] == ts("2026-11-05T04:00:00")
+    records = {"name:Sanctuary of Ink": {
+        "data": {"maint_start_ts": ts("2026-10-14T22:00:00")},
+        "prov": {"maint_start_ts": [schedule.PRIORITY["endfield"], post.published_ts]}}}
+    schedule.assign_endfield_identities(g, [extract], records)
+    assert extract.version == "name:Sanctuary of Ink"
+    data = schedule.merge(g, extract.version, [extract], records[extract.version], {}, {}, post.published_ts, [])
+    assert data["banners"]["phase2"] == ["Argent Flow"]
+    assert data["maint_start_ts"] == records[extract.version]["data"]["maint_start_ts"]
+    assert "banner_start_ts" not in data  # never display a fabricated global time
+    assert schedule.extract(g, replace(post, text=post.text.replace("Before version update and maintenance", "Other"))) is None
+
+
+def test_known_official_post_requires_detail_id_author_and_time_without_timeline():
+    from gamexpress.config import load_settings
+    from gamexpress.sources.twitter import XClient
+
+    post_id = "2127924566454661130"
+    record = {"id": post_id, "author": {"screen_name": "NTE_GL"}, "created_timestamp": 1796171726,
+              "text": "Server Maintenance Complete: Dec 2, 2026 🎉\n"
+                      "Maintenance is complete and the servers are back online."}
+
+    async def check():
+        fetcher = types.SimpleNamespace(get_json=AsyncMock(return_value={"tweet": record}))
+        x = XClient(fetcher, load_settings({}))
+        x.timeline = AsyncMock(side_effect=AssertionError("known detail must not require timeline discovery"))
+        result = await x.official_post(GAMES["nte"], "NTE_GL", post_id)
+        assert result.id == post_id and result.published_ts == 1796171726
+        assert result.url == f"https://x.com/NTE_GL/status/{post_id}"
+        for patch_data in ({"id": "2120313364949995882"}, {"author": {"screen_name": "not_official"}},
+                           {"created_timestamp": 0}, {"text": "RT @other: maintenance complete"}):
+            fetcher.get_json = AsyncMock(return_value={"tweet": {**record, **patch_data}})
+            assert await x.official_post(GAMES["nte"], "NTE_GL", post_id) is None
+        fetcher.get_json = AsyncMock(return_value={"tweet": record})
+        assert await x.official_post(GAMES["nte"], "Other", post_id) is None
+        assert fetcher.get_json.await_count == 0
+        assert await x.official_post(GAMES["nte"], "NTE_GL", post_id, 1796171727) is None
+        x.timeline.assert_not_awaited()
+    asyncio.run(check())
+
 
 def test_zzz_historical_schedule_primary_mirror_edits_and_replay():
     if not (ROOT / "tools/zzz_schedule_history_dedicated.py").exists():
@@ -4416,6 +4491,9 @@ def test_nte_unnumbered_official_midversion_board_requires_unique_official_launc
     assert merged["banners"]["phase2"] == ["Exe", "Chaos"]
     assert merged["banners"]["phase2_4"] == ["Haniel", "Aurelia", "Skia"]
     assert merged["maint_start_ts"] == launch
+    assert merged["maint_phase2_start_ts"] == ts("2026-12-01T22:00:00")
+    assert merged["maint_phase2_end_ts"] == ts("2026-12-02T03:00:00")
+    assert "Maintenance Phase 2: TBA" not in cards.maintenance_block(g, merged)
 
     for bad in ({},
                 {"1.5": {**records["1.5"], "prov": {"maint_start_ts": [schedule.PRIORITY["nte"], launch]}}},
