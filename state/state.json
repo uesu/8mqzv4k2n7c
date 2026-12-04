@@ -5997,7 +5997,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47344414066:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6525,6 +6524,19 @@
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
+      },
+      "KHTQ9H12ZRJO": {
+        "first_seen": 1796391040,
+        "gate": "only ennead",
+        "last_seen": 1796391040,
+        "rewards": [
+          "Primogem ×60",
+          "Adventurer's Experience ×5"
+        ],
+        "sources": [
+          "ennead"
+        ],
+        "status": "pending"
       },
       "LEGEDILJKSGM": {
         "first_seen": 1790323430,
@@ -7361,9 +7373,13 @@
           1
         ],
         "posted_at": 1796212233,
-        "rewards": null,
+        "rewards": [
+          "Stellar Jade ×50",
+          "Credit ×10000"
+        ],
         "sources": [
           "codehub",
+          "ennead",
           "reddit",
           "seria"
         ],
@@ -9751,8 +9767,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1796388907,
-        "47663960"
+        1796391003,
+        "47665080"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -9794,8 +9810,18 @@
         ],
         "47663960": [
           1796389244,
-          1,
+          2,
           "32d386af7bae247e"
+        ],
+        "47665078": [
+          1796391040,
+          0,
+          "13a60b2058493ee5"
+        ],
+        "47665080": [
+          1796391040,
+          0,
+          "1dea313fdc40856f"
         ]
       },
       "records": {
@@ -10061,6 +10087,20 @@
           ],
           "status": "posted",
           "ts": 1796388907
+        },
+        "47665078": {
+          "messages": [
+            "1578403232810795139"
+          ],
+          "status": "posted",
+          "ts": 1796391001
+        },
+        "47665080": {
+          "messages": [
+            "1578403237575262371"
+          ],
+          "status": "posted",
+          "ts": 1796391003
         }
       },
       "route": "a0f2147590c35140"
