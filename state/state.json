@@ -4110,20 +4110,8 @@
   },
   "candidate_news": {
     "endfield": {
-      "partial": {
-        "id": "4485",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "028d52ca1a4896ecf7faa708c3c63e74145bc323089c315941dcf99f0eaa2645"
-      },
-      "pending": [
-        {
-          "id": "4485",
-          "title": "Updates to Map Tools, Game Data, and More",
-          "ts": 1796353200
-        }
-      ],
+      "partial": null,
+      "pending": [],
       "posted": {
         "0740": {
           "messages": [
@@ -4540,6 +4528,12 @@
             "1576250530370420900"
           ],
           "signature": "9db113569a55d72cc67067ba4c08923a528a50cacfa45010f07e79022b5f66fc"
+        },
+        "4485": {
+          "messages": [
+            "1578244922618814639"
+          ],
+          "signature": "028d52ca1a4896ecf7faa708c3c63e74145bc323089c315941dcf99f0eaa2645"
         },
         "4488": {
           "messages": [
