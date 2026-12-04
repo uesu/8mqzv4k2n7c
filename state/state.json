@@ -4111,7 +4111,18 @@
   "candidate_news": {
     "endfield": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "id": "6176",
+          "title": "Apple Pay Maintenance Notice",
+          "ts": 1796349600
+        },
+        {
+          "id": "4485",
+          "title": "Updates to Map Tools, Game Data, and More",
+          "ts": 1796353200
+        }
+      ],
       "posted": {
         "0740": {
           "messages": [
