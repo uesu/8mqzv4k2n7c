@@ -5997,7 +5997,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47339542269:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6246,7 +6245,8 @@
         "sources": [
           "ennead",
           "ogc",
-          "seria"
+          "seria",
+          "x"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
@@ -7051,7 +7051,9 @@
         ],
         "sources": [
           "ennead",
-          "seria"
+          "ogc",
+          "seria",
+          "x"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
@@ -7074,7 +7076,8 @@
           "ennead",
           "ogc",
           "reddit",
-          "seria"
+          "seria",
+          "x"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
@@ -9735,8 +9738,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1796388606,
-        "47663783"
+        1796388907,
+        "47663960"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -9763,18 +9766,23 @@
         ],
         "47662629": [
           1796387437,
-          1,
+          2,
           "d7b6900a1feb1718"
         ],
         "47663312": [
           1796387437,
-          1,
+          2,
           "46f5b975338598ac"
         ],
         "47663783": [
           1796388630,
-          0,
+          1,
           "775909abbfdb4b3d"
+        ],
+        "47663960": [
+          1796389244,
+          0,
+          "32d386af7bae247e"
         ]
       },
       "records": {
@@ -10033,6 +10041,13 @@
           ],
           "status": "posted",
           "ts": 1796388606
+        },
+        "47663960": {
+          "messages": [
+            "1578395702034178049"
+          ],
+          "status": "posted",
+          "ts": 1796388907
         }
       },
       "route": "a0f2147590c35140"
