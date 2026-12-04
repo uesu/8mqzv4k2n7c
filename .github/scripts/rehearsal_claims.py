@@ -332,8 +332,13 @@ DELIVERY_PROFILES = {
     # notice), the reviewed Phase 2: Dynamic Background card for 1.6, and the
     # operator-reviewed Servers Live authorization.
     "new-games-milestones-dedicated-2": "new_games_milestones_dedicated.py",
+    # The -4 claim was burned on 2026-12-04 by the nte-feed-kv-live hold (the
+    # preflight dropped the feed sha256 from the KV artwork verification, so
+    # the check could never pass; holds block for ever by design). -5 carries
+    # the fixed KV-pair verification.
     "new-games-milestones-dedicated-3": "new_games_milestones_dedicated.py",
     "new-games-milestones-dedicated-4": "new_games_milestones_dedicated.py",
+    "new-games-milestones-dedicated-5": "new_games_milestones_dedicated.py",
     "new-games-program-dedicated": "new_games_program_dedicated.py",
     "candidate-private-post": "candidate_private_pipeline_test.py",
     "silver-dedup-private": "silver_dedup_test.py",

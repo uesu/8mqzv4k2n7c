@@ -3861,6 +3861,37 @@ def test_milestone_media_dedicated_tool_scripts_and_fallbacks():
     assert "Scheduled Maintenance End" not in live
 
 
+def test_milestone_preflight_carries_the_feed_sha_into_the_kv_artwork_verification():
+    """Regression (claim -4 hold, 2026-12-04): the preflight verified the live
+    feed KV through the peebify artwork branch without carrying the feed's
+    sha256 — that branch requires the digest, so `nte-feed-kv-live` could never
+    pass even on perfectly healthy live media and the delivery held before any
+    post. The verification call must carry the pair's sha256."""
+    if not (ROOT / "tools/new_games_milestones_dedicated.py").exists():
+        return  # Rehearsal tools are deliberately excluded from production sync.
+    source = (ROOT / "tools/new_games_milestones_dedicated.py").read_text(encoding="utf-8")
+    assert "nte-feed-kv-live" in source
+    assert 'expected_sha256=str(feed.get("image_sha256") or "")' in source
+    # And the healthy live pair really does verify end to end through the
+    # production verifier with that digest carried (offline fake bytes check).
+    from gamexpress import maintenance
+
+    image = "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=d624c57e"
+    sha = "d624c57ec4db0a4327799c9cb0afdbb5b2999565afd5e6441642889648897cfb"
+    assert nte_launcher.valid_image(image, sha)
+
+    class Fetcher:
+        async def verify_nte_feed_image(self, url, digest):
+            return url == image and digest == sha
+
+    ctx = type("Ctx", (), {"now": 1794276000, "versions": {}, "fetcher": Fetcher()})()
+    # The sha is mandatory for peebify stills: a sha-less call is rejected even
+    # for a healthy pair (the exact shape that held claim -4).
+    assert not asyncio.run(maintenance._verify_launch_artwork(ctx.fetcher, image, ctx.now))
+    assert asyncio.run(maintenance._verify_launch_artwork(ctx.fetcher, image, ctx.now,
+                                                          expected_sha256=sha))
+
+
 def test_program_phase_schedule_fanout_boundary_and_history_titles():
     """The program phase delivers on the schedule fan-out exactly as
     schedule.run issues it — primary send then mirror send, mirror edit then
