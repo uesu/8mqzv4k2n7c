@@ -344,6 +344,8 @@ DELIVERY_PROFILES = {
     "new-games-milestones-dedicated-5": "new_games_milestones_dedicated.py",
     "new-games-milestones-dedicated-6": "new_games_milestones_dedicated.py",
     "new-games-milestones-dedicated-7": "new_games_milestones_dedicated.py",
+    # -7 completed and remains single-use; -8 verifies the feed KV-static pairing fix.
+    "new-games-milestones-dedicated-8": "new_games_milestones_dedicated.py",
     "new-games-program-dedicated": "new_games_program_dedicated.py",
     "candidate-private-post": "candidate_private_pipeline_test.py",
     "silver-dedup-private": "silver_dedup_test.py",
