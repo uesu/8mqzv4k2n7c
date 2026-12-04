@@ -5997,7 +5997,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47267044220:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9072,6 +9071,7 @@
     "last_success": 1796353248
   },
   "icons": {
+    "endfield": "https://pbs.twimg.com/profile_images/1984222870227369984/wGsp81Ji_200x200.jpg",
     "genshin": "https://pbs.twimg.com/profile_images/2117809147018371072/kvJNhHo2_200x200.jpg",
     "hna": "https://pbs.twimg.com/profile_images/2068894455588098048/Q__sajpM_200x200.jpg",
     "nte": "https://pbs.twimg.com/profile_images/1813026692761546754/KZqruaq9_200x200.jpg",
@@ -9632,12 +9632,12 @@
         ],
         "47654970": [
           1796356843,
-          1,
+          2,
           "1272587f5a67a92e"
         ],
         "47654973": [
           1796356843,
-          1,
+          2,
           "34ae50f2ce5be471"
         ]
       },
@@ -10618,17 +10618,12 @@
     },
     "zzz": {
       "cursor": [
-        1796356804,
-        "47654971"
+        1796358604,
+        "47655485"
       ],
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47629830": [
-          1796185835,
-          2,
-          "17de282aea6e8d21"
-        ],
         "47630002": [
           1796187030,
           2,
@@ -10666,18 +10661,16 @@
         ],
         "47654971": [
           1796356843,
-          1,
+          2,
           "e04991ca3458cd81"
+        ],
+        "47655485": [
+          1796358635,
+          0,
+          "0ddffed3df24a81d"
         ]
       },
       "records": {
-        "47309557": {
-          "messages": [
-            "1567398151231381508"
-          ],
-          "status": "posted",
-          "ts": 1793766609
-        },
         "47327352": {
           "messages": [
             "1567750526114734101"
@@ -11373,6 +11366,13 @@
           ],
           "status": "posted",
           "ts": 1796356804
+        },
+        "47655485": {
+          "messages": [
+            "1578267338296401941"
+          ],
+          "status": "posted",
+          "ts": 1796358604
         }
       },
       "route": "5f931f917050e29a"
@@ -12608,7 +12608,8 @@
           ],
           "source_url": "https://x.com/Wuthering_Waves/status/2128685973097886168",
           "title_url": "https://x.com/Wuthering_Waves/status/2128685973097886168",
-          "version": "4.0"
+          "version": "4.0",
+          "youtube_video": "https://www.youtube.com/watch?v=Kb8wSnPD7FE"
         },
         "estimated_reported": [
           "preinstall_ts",
@@ -12617,10 +12618,10 @@
         ],
         "first_seen": 1796353832,
         "message_id": "1578247133868593313",
-        "mirror_hash": "848e2827ca48c9a3",
+        "mirror_hash": "3367474138d4049a",
         "mirror_message_id": "1578247138742112340",
         "mirror_webhook_fp": "a85deaa1f0fb",
-        "payload_hash": "291529ac671d6b27",
+        "payload_hash": "ffcb6a2476cc8cee",
         "posted_at": 1796353832,
         "prov": {
           "maint_end_ts": [
@@ -12642,9 +12643,14 @@
           "program_ts": [
             40,
             1796353259
+          ],
+          "youtube_video": [
+            40,
+            1796353259
           ]
         },
         "status": "posted",
+        "updated_at": 1796358635,
         "webhook_fp": "19991534cf6d"
       }
     },
