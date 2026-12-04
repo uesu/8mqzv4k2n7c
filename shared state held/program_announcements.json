@@ -81,6 +81,58 @@
       "image": "https://pbs.twimg.com/media/HVyzmyFasAEAQsu.jpg?name=orig",
       "posted_ts": 1793329202,
       "url": "https://x.com/Wuthering_Waves/status/2116002155723444733"
+    },
+    "4.0": {
+      "account": "Wuthering_Waves",
+      "found_at": 1796353832,
+      "id": "2128685973097886168",
+      "image": "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig",
+      "posted_ts": 1796353259,
+      "url": "https://x.com/Wuthering_Waves/status/2128685973097886168"
+    }
+  },
+  "endfield": {
+    "1.5": {
+      "id": "2089547840687427988",
+      "account": "AKEndfield",
+      "url": "https://x.com/AKEndfield/status/2089547840687427988",
+      "posted_ts": 1787022001,
+      "image": "https://pbs.twimg.com/media/HP-JSY1boAAkH_-.jpg?name=orig",
+      "found_at": 1764168000
+    },
+    "1.6": {
+      "id": "2105508003554189727",
+      "account": "AKEndfield",
+      "url": "https://x.com/AKEndfield/status/2105508003554189727",
+      "posted_ts": 1790827201,
+      "image": "https://pbs.twimg.com/media/HTg1mhwaoAAl3yH.jpg?name=orig",
+      "found_at": 1764168000
+    },
+    "1.7": {
+      "id": "2122162758519025850",
+      "account": "AKEndfield",
+      "url": "https://x.com/AKEndfield/status/2122162758519025850",
+      "posted_ts": 1794798004,
+      "image": "https://pbs.twimg.com/media/HXNqNpJaoAAVdYF.png?name=orig",
+      "found_at": 1764168000
+    }
+  },
+  "nte": {
+    "1.5": {
+      "id": "2113193643674681498",
+      "account": "NTE_GL",
+      "url": "https://x.com/NTE_GL/status/2113193643674681498",
+      "posted_ts": 1792659600,
+      "image": "https://pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg?name=orig",
+      "found_at": 1764168000
+    },
+    "1.6": {
+      "account": "NTE_GL",
+      "found_at": 1796296800,
+      "id": "2128413942691369127",
+      "image": "https://pbs.twimg.com/media/HYhw2UJaQAAHoZ5.jpg?name=orig",
+      "posted_ts": 1796288402,
+      "url": "https://x.com/NTE_GL/status/2128413942691369127"
     }
   }
 }
