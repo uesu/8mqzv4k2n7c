@@ -334,11 +334,13 @@ DELIVERY_PROFILES = {
     "new-games-milestones-dedicated-2": "new_games_milestones_dedicated.py",
     # The -4 claim was burned on 2026-12-04 by the nte-feed-kv-live hold (the
     # preflight dropped the feed sha256 from the KV artwork verification, so
-    # the check could never pass; holds block for ever by design). -5 carries
-    # the fixed KV-pair verification.
+    # the check could never pass; holds block for ever by design). -5 was burned
+    # the same day by the history-program variable shadowing (the card's
+    # announcement post became a Chartered notice or None); -6 carries both fixes.
     "new-games-milestones-dedicated-3": "new_games_milestones_dedicated.py",
     "new-games-milestones-dedicated-4": "new_games_milestones_dedicated.py",
     "new-games-milestones-dedicated-5": "new_games_milestones_dedicated.py",
+    "new-games-milestones-dedicated-6": "new_games_milestones_dedicated.py",
     "new-games-program-dedicated": "new_games_program_dedicated.py",
     "candidate-private-post": "candidate_private_pipeline_test.py",
     "silver-dedup-private": "silver_dedup_test.py",

@@ -3892,6 +3892,20 @@ def test_milestone_preflight_carries_the_feed_sha_into_the_kv_artwork_verificati
                                                           expected_sha256=sha))
 
 
+def test_milestone_history_program_posts_the_program_tweet_not_a_notice():
+    """Regression (claim -5 hold, 2026-12-04): the history-program stage's
+    notices loop reused the `post` variable that held the program tweet, so the
+    card's announcement post became the last Chartered notice — or None when
+    the live listing carries no second Chartered post (Endfield 1.1), raising
+    AttributeError inside schedule.extract and holding the delivery."""
+    if not (ROOT / "tools/new_games_milestones_dedicated.py").exists():
+        return  # Rehearsal tools are deliberately excluded from production sync.
+    source = (ROOT / "tools/new_games_milestones_dedicated.py").read_text(encoding="utf-8")
+    assert '"post": program_post' in source
+    assert 'for notice in (launch["pre_post"], launch["notes_post"],' in source
+    assert 'for post in (launch["pre_post"], launch["notes_post"],' not in source
+
+
 def test_program_phase_schedule_fanout_boundary_and_history_titles():
     """The program phase delivers on the schedule fan-out exactly as
     schedule.run issues it — primary send then mirror send, mirror edit then
