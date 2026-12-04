@@ -3906,6 +3906,28 @@ def test_milestone_history_program_posts_the_program_tweet_not_a_notice():
     assert 'for post in (launch["pre_post"], launch["notes_post"],' not in source
 
 
+def test_delivery_profiles_are_whitelisted_in_the_tool():
+    """Regression (claim -6 hold, 2026-12-04): minting a delivery profile
+    extended the ledger's DELIVERY_PROFILES and the workflow job but not the
+    tool's own CLAIM_PROFILES whitelist, so the real dispatch held "unlabelled"
+    at init after the preview had already verified every live source and both
+    media scenarios. Every milestone profile the ledger can dispatch must be
+    accepted by the tool's init require."""
+    if not (ROOT / "tools/new_games_milestones_dedicated.py").exists():
+        return  # Rehearsal tools are deliberately excluded from production sync.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "rehearsal_claims_whitelist", ROOT / ".github" / "scripts" / "rehearsal_claims.py")
+    rc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rc)
+    from tools import new_games_milestones_dedicated as trial
+    for profile, target in rc.DELIVERY_PROFILES.items():
+        if target == "new_games_milestones_dedicated.py":
+            assert profile in trial.CLAIM_PROFILES, (
+                f"delivery profile {profile!r} is dispatchable by the ledger but missing "
+                "from tools/new_games_milestones_dedicated.py CLAIM_PROFILES")
+
+
 def test_program_phase_schedule_fanout_boundary_and_history_titles():
     """The program phase delivers on the schedule fan-out exactly as
     schedule.run issues it — primary send then mirror send, mirror edit then
