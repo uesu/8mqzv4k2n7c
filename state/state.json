@@ -4110,7 +4110,13 @@
   },
   "candidate_news": {
     "endfield": {
-      "partial": null,
+      "partial": {
+        "id": "6176",
+        "inflight": false,
+        "messages": [],
+        "pages": 1,
+        "signature": "d3b50ea0b0b14e975bf92abd9694b5a295284c5210981320d8eea40f54245b14"
+      },
       "pending": [
         {
           "id": "6176",
