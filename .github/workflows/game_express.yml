@@ -373,7 +373,7 @@ jobs:
           exit 1
 
       - name: Preserve held shared-state evidence
-        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && steps.persist_state.outcome == 'failure'
+        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && (steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held')
         run: |
           set -euo pipefail
           evidence="$RUNNER_TEMP/shared-state-held"
@@ -391,7 +391,7 @@ jobs:
           echo "Held evidence may be stale: inspect remote and Discord before any replay or restoration."
 
       - name: Upload held shared-state evidence
-        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && steps.persist_state.outcome == 'failure'
+        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && (steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shared-state-held-${{ github.run_id }}-${{ github.run_attempt }}
@@ -415,6 +415,7 @@ jobs:
             case "${PERSIST_OUTCOME}:${PERSIST_RESULT}" in
               success:unchanged) result="no staged changes observed" ;;
               success:pushed) result="committed and pushed" ;;
+              success:held) result="state persistence confirmed; monitor hold retained — reconcile delivery evidence before resuming" ;;
               failure:pushed_seed_staging_failed) result="state pushed; program announcement staging failed — inspect before retry" ;;
               failure:*) result="failed — inspect the state persistence step" ;;
               cancelled:*) result="cancelled — repository persistence not confirmed" ;;

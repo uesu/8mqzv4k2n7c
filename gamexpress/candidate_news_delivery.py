@@ -19,6 +19,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from .cards import validate_payload
 from .discord import webhook_fingerprint
+from .models import SourceUnavailable
 from .sources import endfield, nte_candidate, silverpalace
 from .state import stable_hash
 
@@ -174,6 +175,16 @@ def _validate(state, source, route, *, max_ids=None):
     return copy.deepcopy(state)
 
 
+def _snapshot_rows(source, snapshot, *, max_ids=MAX_SHARED_IDS):
+    """Check external discovery data without reading or modifying the ledger."""
+    if not isinstance(snapshot, list) or not snapshot or len(snapshot) > max_ids:
+        raise DeliveryHold("complete snapshot required")
+    rows = [_row(source, value) for value in snapshot]
+    if len({row["id"] for row in rows}) != len(rows):
+        raise DeliveryHold("duplicate snapshot IDs")
+    return rows
+
+
 def ingest(source, route, current, snapshot, *, max_ids=None):
     """Queue a verified complete snapshot; preserve all posted IDs and incomplete pages."""
     if max_ids is None:
@@ -182,12 +193,7 @@ def ingest(source, route, current, snapshot, *, max_ids=None):
         raise DeliveryHold("invalid ledger capacity")
     if source not in SOURCES or not isinstance(route, str) or not _HASH.fullmatch(route):
         raise DeliveryHold("invalid route")
-    if not isinstance(snapshot, list) or not snapshot or len(snapshot) > max_ids:
-        raise DeliveryHold("complete snapshot required")
-    rows = [_row(source, value) for value in snapshot]
-    ids = [row["id"] for row in rows]
-    if len(ids) != len(set(ids)):
-        raise DeliveryHold("duplicate snapshot IDs")
+    rows = _snapshot_rows(source, snapshot, max_ids=max_ids)
     if current is None:
         if len(rows) > max_ids:
             raise DeliveryHold("ID capacity exceeded")
@@ -353,8 +359,10 @@ async def render_candidate(fetcher, settings, source, row):
     game = candidate_game(source)
     spec = CANDIDATE_SOURCES[source]
     item = await spec.module.news_article(fetcher, game, row)
-    if item is None or item.source != source or item.game != source or item.id != row["id"]:
-        raise DeliveryHold("official article unavailable or mismatched")
+    if item is None:
+        raise SourceUnavailable("official article unavailable; no POST")
+    if item.source != source or item.game != source or item.id != row["id"]:
+        raise DeliveryHold("official article mismatched")
     if spec.remove_duplicate_cover:
         item = await spec.module.without_duplicate_leading_cover(fetcher, item)
     item = await with_verified_fallback(fetcher, item)
@@ -370,9 +378,10 @@ async def render_candidate(fetcher, settings, source, row):
            for page in pages for card in page.get("components", [])
            for child in card.get("components", [])):
         raise DeliveryHold("full article exceeds rendering safety limits")
-    if (not pages or len(pages) > 120 or any(validate_payload(page) for page in pages)
-            or not await news_media_available(fetcher, pages, max_urls=settings.news_expand_max_media)):
-        raise DeliveryHold("article media preflight or payload validation failed")
+    if not pages or len(pages) > 120 or any(validate_payload(page) for page in pages):
+        raise DeliveryHold("article payload validation failed")
+    if not await news_media_available(fetcher, pages, max_urls=settings.news_expand_max_media):
+        raise SourceUnavailable("article media preflight unavailable; no POST")
     pages = await group_news_media(fetcher, pages, enabled=settings.news_group_long_strips,
                                    max_urls=settings.news_expand_max_media)
     if any(validate_payload(page) for page in pages):

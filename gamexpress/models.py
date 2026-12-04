@@ -5,6 +5,19 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 
+class SourceUnavailable(ValueError):
+    """A read-only article/media fetch cannot safely supply content yet; no POST."""
+
+
+class RetryableWarning(str):
+    """Audited source unavailability or bounded deferral, safe for a later tick.
+
+    Mark only paths that cannot hide an uncertain delivery or state write. Other
+    warnings retain the shared monitor hold. A str subclass preserves existing
+    warning consumers and Actions annotations without matching warning prose.
+    """
+
+
 @dataclass
 class Item:
     """One official post (HoYoLAB article, tweet, Kuro news article)."""

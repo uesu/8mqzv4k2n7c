@@ -1679,7 +1679,11 @@ async def begin_monitor_run(root, settings):
 
 
 async def publish_monitor_state(root, settings, *, run_succeeded):
-    """Publish ordinary state and clear this run's hold only after success."""
+    """Publish ordinary state; report a confirmed save separately from hold release.
+
+    `held` means persistence was verified but the failed/cancelled live run still
+    requires reconciliation. It never authorizes another monitor or releases a hold.
+    """
     from .candidate_news_runner import authoritative_branch
 
     if type(run_succeeded) is not bool or checkout_storage_mode(root) != "shared" or settings.state_path.resolve() != Path(root).resolve() / "state/state.json":
@@ -1691,7 +1695,7 @@ async def publish_monitor_state(root, settings, *, run_succeeded):
     if not await publisher.publish() or publisher.result not in ("pushed", "unchanged"):
         raise ValueError("shared state publication not confirmed")
     if not run_succeeded:
-        raise ValueError("failed monitor run remains held for reconciliation")
+        return "held"
     return publisher.result
 
 

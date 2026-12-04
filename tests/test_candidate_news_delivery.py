@@ -50,7 +50,7 @@ from gamexpress.candidate_news_checkpoint import (  # noqa: E402
 )
 from gamexpress.cards import news_payloads  # noqa: E402
 from gamexpress.config import Game, load_settings  # noqa: E402
-from gamexpress.models import Item  # noqa: E402
+from gamexpress.models import Item, RetryableWarning, SourceUnavailable  # noqa: E402
 from gamexpress.state import State  # noqa: E402
 
 ROUTE = "a" * 16
@@ -3143,7 +3143,7 @@ async def main():
           patch.object(delivery, "send_candidate_once", send), patch.object(runner.asyncio, "sleep", no_sleep)):
         await runner.run_candidate_news(ctx)
     if mode == "restart":
-        assert any("held (DeliveryHold)" in warning for warning in ctx.warnings), ctx.warnings
+        assert ctx.warnings == ["Candidate news: unresolved in-flight page requires reconciliation; no posts"], ctx.warnings
     elif mode == "finish":
         assert not ctx.warnings, ctx.warnings
     else:
@@ -4569,6 +4569,259 @@ def check_heading_moves_with_following_paragraph_without_losing_text():
 
 
 class SharedRunGuardTests(unittest.TestCase):
+    def test_candidate_render_defers_missing_content_media_but_holds_wrong_identity(self):
+        for source in sorted(delivery.SOURCES):
+            candidate = {"id": "1", "title": "Official", "ts": NOW - 1} if source == "endfield" else row("1")
+            if source == "nte":
+                candidate["url"] = "https://nte.perfectworld.com/en/article/news/gamenews/20261127/1.html"
+            module = delivery.CANDIDATE_SOURCES[source].module
+            article = Item(source, source, "1", "https://example.invalid/article/1", "Official", "", NOW - 1,
+                           article_blocks=[{"kind": "text", "text": "Original wording"}])
+            with (self.subTest(source=source, failure="missing"),
+                  patch.object(module, "news_article", new_callable=AsyncMock, return_value=None),
+                  self.assertRaises(SourceUnavailable)):
+                asyncio.run(delivery.render_candidate(None, load_settings({}), source, candidate))
+            with (self.subTest(source=source, failure="media"),
+                  patch.object(module, "news_article", new_callable=AsyncMock, return_value=article),
+                  patch("gamexpress.media.news_media_available", new_callable=AsyncMock, return_value=False),
+                  self.assertRaises(SourceUnavailable)):
+                asyncio.run(delivery.render_candidate(None, load_settings({}), source, candidate))
+            article.id = "2"
+            with (self.subTest(source=source, failure="wrong-id"),
+                  patch.object(module, "news_article", new_callable=AsyncMock, return_value=article),
+                  self.assertRaises(delivery.DeliveryHold)):
+                asyncio.run(delivery.render_candidate(None, load_settings({}), source, candidate))
+
+    def test_every_candidate_source_outage_and_safe_deferral_retries_but_uncertainty_holds(self):
+        from gamexpress import runner as monitor
+
+        safe_modes = {"none", "empty", "malformed", "duplicate", "timeout", "detail", "budget"}
+        def exercise(source, mode):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "state.json"
+                settings = load_settings({"STATE_PATH": str(path), "ENABLED_FEATURES": "news",
+                                          "NEWS_GAMES": source, "NEWS_CANDIDATES_BACKFILL": "1",
+                                          f"DISCORD_WEBHOOK_NEWS_{source.upper()}": HOOK})
+                route = delivery.destination(settings, source)[1]
+                def listing(cid):
+                    value = {"id": cid, "title": "Official " + cid}
+                    if source == "endfield":
+                        value["ts"] = NOW - 1
+                    else:
+                        value["date"] = "2026-11-27"
+                    if source == "nte":
+                        value["url"] = f"https://nte.perfectworld.com/en/article/news/gamenews/20261127/{cid}.html"
+                    return value
+                record = empty_record(source, route)
+                if mode == "inflight":
+                    record["pending"] = [listing("1")]
+                    record["partial"] = {"id": "1", "signature": "a" * 64, "pages": 1,
+                                         "messages": [], "inflight": True}
+                original = copy.deepcopy(record)
+                stored = prepare_shared_state('{"schema":1,"codes":{}}',
+                                              json.dumps(initialized_ledger(INITIAL_ROUTES)), INITIAL_ROUTES)
+                path.write_text(json.dumps(stored))
+                class Ledger:
+                    def __init__(self):
+                        self.data = {"candidate_news": {source: record}}
+                        self.poisoned = False
+                        self.writes = 0
+                    async def open(self): return True
+                    async def close(self): pass
+                    async def checkpoint(self, key, snapshot):
+                        self.writes += 1
+                        if mode == "bad-checkpoint":
+                            self.poisoned = True
+                            return False
+                        self.data["candidate_news"][key] = copy.deepcopy(snapshot)
+                        return True
+                    async def reserve_ack(self, *args): return True
+                ledger, sends = Ledger(), []
+                first_tick = True
+                async def ordinary(ctx):
+                    if first_tick and mode == "budget":
+                        ctx.candidate_deadline = 0
+                async def discover(*args):
+                    if not first_tick:
+                        return [listing("1")]
+                    if mode == "none":
+                            return None
+                    if mode == "empty":
+                            return []
+                    if mode == "malformed":
+                            return [{"id": "1"}]
+                    if mode == "duplicate":
+                            return [listing("1"), listing("1")]
+                    if mode == "timeout":
+                            raise TimeoutError("source timed out")
+                    if mode == "unknown":
+                            raise RuntimeError("unexpected defect")
+                    if mode == "capacity":
+                            return [listing("1"), listing("2")]
+                    return [listing("1")]
+                async def render(*args):
+                    if first_tick and mode == "detail":
+                        raise SourceUnavailable("detail unavailable")
+                    return [payload("1")], {}
+                async def send(session, config, key, page):
+                    assert key == source and page == payload("1")
+                    assert ledger.data["candidate_news"][key]["partial"]["inflight"]
+                    sends.append(page)
+                    return SimpleNamespace(ok=True, ambiguous=False, message_id="101")
+                async def no_sleep(*args): pass
+                with (patch("gamexpress.candidate_news_checkpoint.verify_monitor_run"),
+                      patch.object(monitor, "run_news", ordinary), patch.object(runner, "ROOT", Path(tmp)),
+                      patch.object(runner, "authoritative_branch", return_value="test"),
+                      patch.object(runner, "ledger_for_checkout", return_value=ledger),
+                      patch.object(delivery, "discover", side_effect=discover) as discovery,
+                      patch.object(delivery, "render_candidate_animated", side_effect=render),
+                      patch.object(delivery, "send_candidate_once", side_effect=send),
+                      patch.object(delivery, "MAX_IDS", 1 if mode == "capacity" else 10000),
+                      patch.object(runner.asyncio, "sleep", no_sleep),
+                      patch.object(monitor.time, "time", return_value=NOW),
+                      contextlib.redirect_stdout(io.StringIO())):
+                    ctx = asyncio.run(monitor.run_once(settings, games_all={}, overrides={}, session=object()))
+                    assert bool(ctx.errors) == (mode not in safe_modes)
+                    assert len(ctx.warnings) == 1 and not sends
+                    assert isinstance(ctx.warnings[0], RetryableWarning) == (mode in safe_modes)
+                    assert discovery.call_count == (0 if mode in {"budget", "inflight"} else 1)
+                    if mode not in {"detail", "bad-checkpoint"}:
+                        assert ledger.writes == 0 and ledger.data["candidate_news"][source] == original
+                    if mode in safe_modes:
+                        first_tick = False
+                        again = asyncio.run(monitor.run_once(settings, games_all={}, overrides={}, session=object()))
+                        assert not again.errors and not again.warnings
+                        assert len(sends) == 1
+                        completed = ledger.data["candidate_news"][source]
+                        assert completed["posted"]["1"]["messages"] == ["101"]
+                        assert completed["partial"] is None and completed["pending"] == []
+                        replay = asyncio.run(monitor.run_once(settings, games_all={}, overrides={}, session=object()))
+                        assert not replay.errors and len(sends) == 1
+
+        for source in sorted(delivery.SOURCES):
+            for mode in sorted(safe_modes | {"inflight", "capacity", "unknown", "bad-checkpoint"}):
+                with self.subTest(source=source, mode=mode):
+                    exercise(source, mode)
+
+    def test_read_only_discovery_outage_publishes_healthy_delivery_and_retries(self):
+        """Actual news + run guard/publisher against a local bare Git remote."""
+        from gamexpress import runner as monitor
+        from gamexpress.config import load_games
+
+        games = {k: v for k, v in load_games().items() if k in {"genshin", "zzz", "starrail", "wuwa", "hna"}}
+        for mode in ("unavailable", "invalid", "mixed", "exception"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                base = Path(tmp)
+                root, remote = base / "root", base / "remote.git"
+                root.mkdir()
+                def git(where, *args):
+                    return subprocess.run(["git", *args], cwd=where, check=True, capture_output=True).stdout
+                git(base, "init", "--bare", str(remote))
+                git(root, "init", "-b", "test")
+                git(root, "config", "user.name", "Test")
+                git(root, "config", "user.email", "test@example.invalid")
+                (root / "state").mkdir()
+                original = prepare_shared_state('{"schema":1,"codes":{}}',
+                                                json.dumps(initialized_ledger(INITIAL_ROUTES)), INITIAL_ROUTES)
+                # GI has a baseline; ZZZ has never successfully bootstrapped.
+                original["news"] = {k: {"floor": NOW - 3600, "records": {}}
+                                    for k in ("genshin", "starrail")}
+                (root / "state/state.json").write_text(json.dumps(original), encoding="utf-8")
+                git(root, "add", "state")
+                git(root, "commit", "-m", "initial")
+                git(root, "remote", "add", "origin", str(remote))
+                git(root, "push", "origin", "HEAD:refs/heads/test")
+                def settings_for(checkout):
+                    return load_settings({"STATE_PATH": str(checkout / "state/state.json"),
+                                          "ENABLED_FEATURES": "news", "NEWS_GAMES": ",".join(games),
+                                          **{f"DISCORD_WEBHOOK_NEWS_{k.upper()}": HOOK for k in games}})
+                settings = settings_for(root)
+                class Response:
+                    status = 200
+                    async def __aenter__(self): return self
+                    async def __aexit__(self, *args): return None
+                    async def text(self): return '{"id":"123456789"}'
+                class Session:
+                    def __init__(self): self.requests = []
+                    def request(self, method, url, **kwargs):
+                        assert method == "POST"  # no unmocked discovery/media requests
+                        self.requests.append((url, kwargs["json"]))
+                        return Response()
+                session = Session()
+                article = Item("hoyolab", "starrail", "100", "https://www.hoyolab.com/article/100",
+                               "Healthy source article", "", NOW - 10,
+                               article_blocks=[{"kind": "text", "text": "Original source wording."}])
+                async def discover(fetcher, game, since, *, _mode=mode):
+                    if game.key == "starrail":
+                        return [{"id": "100", "ts": NOW - 10}]
+                    if _mode == "invalid":
+                        raise ValueError("malformed upstream listing")
+                    return None
+                real_news = monitor.run_news
+                async def news(ctx, *, _news=real_news, _mode=mode):
+                    await _news(ctx)
+                    if _mode == "mixed":
+                        # Identical prose is not permission to dismiss an untyped warning.
+                        ctx.warnings.append(str(ctx.warnings[0]))
+                    if _mode == "exception":
+                        raise RuntimeError("unexpected feature failure")
+                summary = io.StringIO()
+                with (patch.object(runner, "authoritative_branch", return_value="test"),
+                      patch.dict(os.environ, {"GITHUB_RUN_ID": "888", "GITHUB_RUN_ATTEMPT": "1"}),
+                      patch("gamexpress.config.ROOT", root), patch.object(monitor.time, "time", return_value=NOW),
+                      patch.object(monitor.hoyolab, "discover_news", side_effect=discover) as discovery,
+                      patch.object(monitor.kuro, "discover_news", side_effect=discover) as kuro_discovery,
+                      patch.object(monitor.hoyolab, "news_article", new_callable=AsyncMock, return_value=article),
+                      patch.object(monitor, "run_news", news), contextlib.redirect_stdout(summary)):
+                    asyncio.run(checkpoint_module.begin_monitor_run(root, settings))
+                    context = asyncio.run(monitor.run_once(settings, games_all=games, overrides={}, session=session))
+                    assert discovery.call_count == 4 and kuro_discovery.call_count == 1
+                    safe = mode in ("unavailable", "invalid")
+                    assert bool(context.errors) is not safe
+                    assert not context.webhook.unconfirmed_post
+                    assert len(context.warnings) == (5 if mode == "mixed" else 4)
+                    assert all(isinstance(w, monitor.RetryableWarning) for w in context.warnings[:4])
+                    assert asyncio.run(publish_monitor_state(root, settings, run_succeeded=safe)) == ("pushed" if safe else "held")
+                assert "::warning::GI news:" in summary.getvalue()
+                assert "::warning::ZZZ news:" in summary.getvalue()
+                assert len(session.requests) == 1
+                url, sent = session.requests[0]
+                assert url.startswith(HOOK) and "wait=true" in url
+                content = json.dumps(sent)
+                assert "Original source wording." in content and article.url in content
+                saved = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
+                assert saved["news"]["genshin"] == original["news"]["genshin"]
+                assert "zzz" not in saved["news"]
+                assert saved["news"]["starrail"]["records"]["100"]["messages"] == ["123456789"]
+                assert saved["news"]["starrail"]["records"]["100"]["status"] == "posted"
+                assert saved["candidate_news"] == original["candidate_news"]
+                assert ("candidate_news_monitor_hold" not in saved) is safe
+                fresh = base / "next-run"
+                git(base, "clone", "-b", "test", str(remote), str(fresh))
+                fresh_settings = settings_for(fresh)
+                async def recovered(fetcher, game, since):
+                    return [{"id": "100", "ts": NOW - 10}] if game.key == "starrail" else []
+                with (patch.object(runner, "authoritative_branch", return_value="test"),
+                      patch.dict(os.environ, {"GITHUB_RUN_ID": "889", "GITHUB_RUN_ATTEMPT": "1"}),
+                      patch("gamexpress.config.ROOT", fresh), patch.object(monitor.time, "time", return_value=NOW + 60),
+                      patch.object(monitor.hoyolab, "discover_news", side_effect=recovered),
+                      patch.object(monitor.kuro, "discover_news", side_effect=recovered),
+                      contextlib.redirect_stdout(io.StringIO())):
+                    if safe:
+                        asyncio.run(checkpoint_module.begin_monitor_run(fresh, fresh_settings))
+                        again = asyncio.run(monitor.run_once(fresh_settings, games_all=games, overrides={}, session=session))
+                        assert not again.errors and not again.warnings
+                        assert asyncio.run(publish_monitor_state(fresh, fresh_settings, run_succeeded=True)) == "pushed"
+                        latest = json.loads(git(fresh, "--git-dir", str(remote), "show", "test:state/state.json"))
+                        assert latest["news"]["genshin"]["floor"] == NOW - 3600
+                        assert latest["news"]["zzz"]["floor"] == NOW + 60  # first healthy scan silently seeds
+                        assert latest["news"]["starrail"]["records"]["100"]["messages"] == ["123456789"]
+                        assert "candidate_news_monitor_hold" not in latest
+                    else:
+                        with self.assertRaises(ValueError):
+                            monitor_preflight(fresh, fresh_settings)
+                assert len(session.requests) == 1  # healthy article never reposted
+
     def test_unrelated_diagnostic_uploads_do_not_break_shared_monitor(self):
         """Operator-owned changes ride along; runtime changes still hold."""
         runtime_owned = checkpoint_module._runtime_owned_path
@@ -4838,8 +5091,7 @@ class SharedRunGuardTests(unittest.TestCase):
                 with unittest.TestCase().assertRaises(ValueError):
                     monitor_preflight(root, settings)  # restart cannot blindly send
                 checkpoint_module.verify_monitor_run(root, settings)
-                with unittest.TestCase().assertRaises(ValueError):
-                    asyncio.run(publish_monitor_state(root, settings, run_succeeded=False))
+                assert asyncio.run(publish_monitor_state(root, settings, run_succeeded=False)) == "held"
             held = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
             assert held["candidate_news_monitor_hold"] == "123:1"
             with patch.object(runner, "authoritative_branch", return_value="test"), patch.dict(os.environ, {
@@ -5163,8 +5415,7 @@ class SharedRunGuardTests(unittest.TestCase):
                 assert context.errors and context.webhook.unconfirmed_post
                 assert session.calls == 1
                 candidate.assert_not_awaited()
-                with self.assertRaises(ValueError):
-                    asyncio.run(publish_monitor_state(root, settings, run_succeeded=False))
+                assert asyncio.run(publish_monitor_state(root, settings, run_succeeded=False)) == "held"
             saved = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
             assert saved["candidate_news_monitor_hold"] == "789:1"
 

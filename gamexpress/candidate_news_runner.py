@@ -17,9 +17,12 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import aiohttp
+
 from . import candidate_news_delivery as delivery
 from .candidate_news_checkpoint import IsolatedGitLedger, _actions_run_token, ledger_for_checkout
 from .config import ROOT
+from .models import RetryableWarning, SourceUnavailable
 
 # Release switch: ordinary use still requires explicit backfill opt-in, primary
 # authority, dedicated routes, and an attended route-bound ledger initialization.
@@ -242,6 +245,14 @@ async def run_candidate_news(ctx):
                         "completed": 0, "pending": None, "recorded": None,
                         "status": "not-checked"} for source in selected}
     try:
+        # Source outages and normal deadlines must never hide a prior POST intent,
+        # even if that source is not selected for discovery in this run.
+        if any(record.get("partial") and record["partial"]["inflight"]
+               for record in ledger.data["candidate_news"].values()):
+            ctx.warnings.append("Candidate news: unresolved in-flight page requires reconciliation; no posts")
+            for stat in metrics.values():
+                stat["status"] = "held"
+            return
         deadline = getattr(ctx, "candidate_deadline", None)
 
         def has_time():
@@ -266,7 +277,7 @@ async def run_candidate_news(ctx):
                     break
                 if not has_time():
                     metrics[source]["status"] = "time-budget"
-                    ctx.warnings.append("Candidate news: time budget reached; remaining sources continue on a later run")
+                    ctx.warnings.append(RetryableWarning("Candidate news: time budget reached; remaining sources continue on a later run"))
                     stop = True
                     break
                 target = delivery.destination(settings, source)
@@ -294,7 +305,17 @@ async def run_candidate_news(ctx):
                         destination.append(advisory)
                         capacity_warned.add(source)
                     if source not in snapshots:
-                        snapshots[source] = await delivery.discover(ctx.fetcher, source)
+                        try:
+                            snapshot = await delivery.discover(ctx.fetcher, source)
+                            # Validate only external input here. Ledger/route/capacity
+                            # checks remain outside this retryable read-only boundary.
+                            snapshots[source] = delivery._snapshot_rows(source, snapshot)
+                        except (aiohttp.ClientError, OSError, TimeoutError, ValueError,
+                                TypeError, KeyError, AttributeError):
+                            metrics[source]["status"] = "source-unavailable"
+                            ctx.warnings.append(RetryableWarning(
+                                f"{source} news: discovery unavailable or invalid; no checkpoint or posts"))
+                            continue
                     state = delivery.ingest(source, fingerprint, prior, snapshots[source], max_ids=capacity)
                     stat = metrics[source]
                     if stat["discovered"] is None:
@@ -344,7 +365,7 @@ async def run_candidate_news(ctx):
                     stat["status"] = "pending" if state["pending"] else "up-to-date"
                     if not has_time():
                         stat["status"] = "time-budget" if state["pending"] else "up-to-date"
-                        ctx.warnings.append("Candidate news: time budget reached; remaining sources continue on a later run")
+                        ctx.warnings.append(RetryableWarning("Candidate news: time budget reached; remaining sources continue on a later run"))
                         stop = True
                         break
                     if state["pending"]:
@@ -353,6 +374,10 @@ async def run_candidate_news(ctx):
                             ctx.warnings.append(f"{source} news: no delivery progress; source held for inspection")
                         else:
                             pending_again.append(source)
+                except SourceUnavailable:
+                    metrics[source]["status"] = "source-unavailable"
+                    ctx.warnings.append(RetryableWarning(
+                        f"{source} news: article or media unavailable; queued evidence retained, no POST"))
                 except Exception as exc:  # noqa: BLE001 — hold this source without affecting unrelated news
                     metrics[source]["status"] = "held"
                     # Never interpolate exceptions: HTTP clients can include secret URLs.

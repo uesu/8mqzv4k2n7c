@@ -7541,6 +7541,113 @@ def test_news_unsafe_media_defers_and_long_tokens_use_labelled_excerpt():
     assert "Excerpt" in json.dumps(payload)
 
 
+def test_shared_unavailable_announcement_scans_warn_without_global_hold():
+    from unittest.mock import AsyncMock, patch
+
+    from gamexpress import runner as monitor
+
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "state.json"
+        path.write_text('{"schema":1,"candidate_news_storage":"shared-v1"}')
+        config = settings(STATE_PATH=str(path), ENABLED_FEATURES="schedule", REDDIT_ENABLED="0")
+        x = types.SimpleNamespace(items=AsyncMock(return_value=[]), reachable=set(), avatars={})
+        with (patch("gamexpress.candidate_news_checkpoint.verify_monitor_run"),
+              patch.object(monitor, "XClient", return_value=x),
+              patch.object(monitor, "gather_versions", new_callable=AsyncMock),
+              patch.object(monitor, "gather_program_media", new_callable=AsyncMock),
+              patch.object(monitor, "gather_estimates", new_callable=AsyncMock),
+              patch.object(monitor, "gather_banners", new_callable=AsyncMock),
+              patch.object(hoyolab, "fetch_items", new_callable=AsyncMock, return_value=[]),
+              patch.object(monitor.kuro, "fetch_items", new_callable=AsyncMock, return_value=[]),
+              patch.object(monitor.new_schedule, "fetch_items", new_callable=AsyncMock, return_value=None),
+              patch.object(schedule, "run", new_callable=AsyncMock) as post,
+              contextlib.redirect_stdout(io.StringIO()) as summary):
+            ctx = asyncio.run(monitor.run_once(config, games_all={"nte": GAMES["nte"]},
+                                              overrides={}, session=object()))
+        assert not ctx.errors and not ctx.reachable["nte"]
+        assert len(ctx.warnings) == 2
+        assert all(isinstance(w, monitor.RetryableWarning) for w in ctx.warnings)
+        assert "official article scan incomplete or unavailable" in ctx.warnings[0]
+        assert "no announcement source answered" in ctx.warnings[1]
+        assert summary.getvalue().count("::warning::") == 2
+        post.assert_awaited_once_with(ctx)  # healthy feature decisions still run
+        assert State.load(path).data["schedule"] == {}  # no false source baseline
+
+
+def test_all_official_news_article_outages_retry_but_ambiguous_records_stay_held():
+    from unittest.mock import AsyncMock, patch
+
+    from gamexpress import runner as monitor
+    from gamexpress.models import RetryableWarning
+
+    for key in ("genshin", "starrail", "zzz", "wuwa", "hna"):
+        source = monitor.kuro if key == "wuwa" else monitor.hoyolab
+        for failure in ("detail", "media", "ambiguous"):
+            with tempfile.TemporaryDirectory() as directory:
+                ctx = make_ctx(Path(directory) / "state.json", NEWS_ENABLED="1", NEWS_GAMES=key,
+                               **{f"DISCORD_WEBHOOK_NEWS_{key.upper()}": HOOK})
+                ctx.games = [GAMES[key]]
+                record = ctx.state.news_record(key)
+                record.update(floor=ctx.now - 100, records={})
+                article = replace(news_item(), game=key, published_ts=ctx.now - 10)
+                rows = [{"id": "100", "ts": ctx.now - 10}]
+                if failure == "ambiguous":
+                    record["records"]["100"] = {"status": "partial", "ts": ctx.now - 10, "row": rows[0],
+                                                 "messages": ["101"], "signature": "a" * 64, "ambiguous": True}
+                with (patch.object(source, "discover_news", new_callable=AsyncMock, return_value=rows),
+                      patch.object(source, "news_article", new_callable=AsyncMock,
+                                   return_value=None if failure == "detail" else article) as read,
+                      patch("gamexpress.media.news_media_available", new_callable=AsyncMock, return_value=False)):
+                    asyncio.run(monitor.run_news(ctx))
+                assert not ctx.webhook.sent and len(ctx.warnings) == 1, (key, failure)
+                assert isinstance(ctx.warnings[0], RetryableWarning) == (failure != "ambiguous")
+                assert read.await_count == {"detail": 1, "media": 2, "ambiguous": 0}[failure]
+                assert record["floor"] == ctx.now - 100
+                if failure == "ambiguous":
+                    assert record["records"]["100"]["messages"] == ["101"]
+                    continue
+                assert not record["records"]
+                ctx.warnings.clear()
+                with (patch.object(source, "discover_news", new_callable=AsyncMock, return_value=rows),
+                      patch.object(source, "news_article", new_callable=AsyncMock, return_value=article)):
+                    asyncio.run(monitor.run_news(ctx))
+                    asyncio.run(monitor.run_news(ctx))
+                assert not ctx.warnings and len(ctx.webhook.sent) == 1, key
+                assert record["records"]["100"]["status"] == "posted"
+                assert "Article body" in json.dumps(ctx.webhook.sent[0]["payload"])
+
+
+def test_maintenance_collection_and_beta_availability_use_explicit_retryable_warnings():
+    from unittest.mock import AsyncMock, patch
+
+    from gamexpress import beta, maintenance
+    from gamexpress.models import RetryableWarning
+
+    with tempfile.TemporaryDirectory() as directory:
+        ctx = make_ctx(Path(directory) / "state.json", REDDIT_ENABLED="0")
+        ctx.x = types.SimpleNamespace(items=AsyncMock(return_value=[]), reachable=set())
+        with (patch.object(maintenance.launcher, "hoyoplay_versions", new_callable=AsyncMock, return_value={}),
+              patch.object(maintenance.kuro, "launcher_versions", new_callable=AsyncMock, return_value={}),
+              patch.object(maintenance.hoyolab, "fetch_items", new_callable=AsyncMock, return_value=[]),
+              patch.object(maintenance.kuro, "fetch_items", new_callable=AsyncMock, return_value=[]),
+              patch.object(maintenance.new_schedule, "fetch_items", new_callable=AsyncMock, return_value=None)):
+            asyncio.run(maintenance._ensure_inputs_for_games(ctx, [GAMES["nte"], GAMES["endfield"]]))
+        assert len(ctx.warnings) == 2 and all(isinstance(w, RetryableWarning) for w in ctx.warnings)
+        assert not ctx.webhook.sent and ctx.items == {"nte": [], "endfield": []}
+
+        ctx = _beta_ctx(Path(directory) / "beta.json", _RecordingFetcher({}), BETA_ENABLED="1", games=["zzz"])
+        before = json.loads(json.dumps(ctx.state.data))
+        with patch.object(beta, "fetch_manifest", new_callable=AsyncMock, return_value=None):
+            asyncio.run(beta.run(ctx))
+        assert ctx.warnings == ["beta: manifest unavailable; no beta cards this run"]
+        assert isinstance(ctx.warnings[0], RetryableWarning)
+        assert ctx.state.data == before and not ctx.webhook.sent
+        ctx.warnings.clear()
+        assert asyncio.run(beta._gachabase_kit(ctx, "zzz", "1601")) == {}
+        assert len(ctx.warnings) == 1 and isinstance(ctx.warnings[0], RetryableWarning)
+        assert ctx.state.data == before and not ctx.webhook.sent
+
+
 def test_news_failed_discovery_does_not_bootstrap_then_silent_baseline_and_new_only():
     from unittest.mock import patch
 
@@ -25400,7 +25507,9 @@ def test_live_persistence_summary_reports_observed_outcomes():
         sleep.chmod(0o755)
         python = bindir / 'python'
         python.write_text('#!/bin/sh\nprintf "python %s\\n" "$*" >> "$RUN_LOG"\n'
-                          '[ "$MODE" != shared_failure ] || exit 1\nprintf "result=pushed\\n"\n')
+                          '[ "$MODE" != shared_failure ] || exit 1\n'
+                          '[ "$MODE" != shared_held ] || { printf "result=held\\n"; exit 0; }\n'
+                          'printf "result=pushed\\n"\n')
         python.chmod(0o755)
         output, report, run_log = root / 'output', root / 'summary', root / 'run-log'
         env = {**os.environ, 'PATH': str(bindir) + ':' + os.environ['PATH'],
@@ -25423,14 +25532,23 @@ def test_live_persistence_summary_reports_observed_outcomes():
             env.update(PERSIST_OUTCOME='success' if exit_code == 0 else 'failure', PERSIST_RESULT=observed)
             subprocess.run(['bash', '-e', '-c', summary], env=env, check=True)
             assert expected_text in report.read_text()
-        for mode, exit_code in (('shared_success', 0), ('shared_failure', 1)):
+        for mode, exit_code in (('shared_success', 0), ('shared_failure', 1), ('shared_held', 0)):
             output.write_text('')
             run_log.write_text('')
             env.update(MODE=mode, SHARED_STORAGE_MODE='shared')
             result = subprocess.run(['bash', '-e', '-c', persist], env=env, capture_output=True, check=False)
             assert result.returncode == exit_code
             assert run_log.read_text() == 'python -m gamexpress.candidate_news_checkpoint publish\n'
-            assert output.read_text().strip() == ('result=pushed' if exit_code == 0 else '')
+            observed = output.read_text().strip().removeprefix('result=')
+            assert observed == ('held' if mode == 'shared_held' else 'pushed' if exit_code == 0 else '')
+            report.write_text('')
+            env.update(LIVE_OUTCOME='failure' if mode == 'shared_held' else 'success',
+                       PERSIST_OUTCOME='success' if exit_code == 0 else 'failure', PERSIST_RESULT=observed)
+            subprocess.run(['bash', '-e', '-c', summary], env=env, check=True)
+            if mode == 'shared_held':
+                assert 'state persistence confirmed; monitor hold retained' in report.read_text()
+                assert 'not confirmed' not in report.read_text()
+                assert 'failed —' not in report.read_text()
         output.write_text('')
         run_log.write_text('')
         env.update(MODE='unknown', SHARED_STORAGE_MODE='')
@@ -25463,7 +25581,7 @@ def test_shared_state_failure_evidence_is_bounded_and_never_blindly_restored():
     upload = next(s for s in steps if s.get('name') == 'Upload held shared-state evidence')
     for step in (capture, upload):
         assert "steps.state_mode.outputs.mode == 'shared'" in step['if']
-        assert "steps.persist_state.outcome == 'failure'" in step['if']
+        assert "(steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held')" in step['if']
         assert "inputs.mode == 'live'" in step['if']
     assert upload['uses'].startswith('actions/upload-artifact@')
     assert upload['with']['retention-days'] == '7'

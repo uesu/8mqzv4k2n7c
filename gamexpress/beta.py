@@ -68,7 +68,7 @@ from .cards import beta_payloads_with_map
 from .config import Game
 from .discord import webhook_fingerprint
 from .gachabase_kit import kit_built, kit_complete, parse_agent_page, portrait_url
-from .models import BetaCharacter, BetaEquipment, BetaPatch, BetaSectionEntry
+from .models import BetaCharacter, BetaEquipment, BetaPatch, BetaSectionEntry, RetryableWarning
 from .state import BETA_FORMAT_EPOCH, stable_hash
 from .textutil import html_to_text
 
@@ -1988,8 +1988,8 @@ async def _gachabase_kit(ctx, ns: str, item_id: str) -> dict:
                                       retries=0)
     if not page:
         ctx.gachabase_down = True
-        ctx.warnings.append("Gachabase gave no answer this run (403 or empty); "
-                            "nanoka supplies the cards and Gachabase is not read again this run")
+        ctx.warnings.append(RetryableWarning("Gachabase gave no answer this run (403 or empty); "
+                                             "nanoka supplies the cards and Gachabase is not read again this run"))
         return {}
     kit = parse_agent_page(page)
     kit["portrait"] = portrait_url(page, kit.get("name") or "")
@@ -6186,7 +6186,8 @@ async def build_patch(ctx, game: Game, manifest: dict, budget: dict) -> BetaPatc
             ctx, game, budget, 2, primed=(watch_text,))
     else:
         if _changelog_url(game) and not _take_shared_request(budget):
-            ctx.warnings.append(f"{game.short} beta: run-wide request budget reached before changelog; deferred")
+            ctx.warnings.append(RetryableWarning(
+                f"{game.short} beta: run-wide request budget reached before changelog; deferred"))
             return None
         revisions, extra_ch_reqs = await _fetch_changelog_revisions(ctx, game, budget, 2)
     changelog_missing = bool(_changelog_url(game)) and not revisions
@@ -6406,7 +6407,7 @@ async def build_patch(ctx, game: Game, manifest: dict, budget: dict) -> BetaPatc
                 encore_revision = before
                 return normalized
         if deferred_reason:
-            ctx.warnings.append(f"{game.short} beta: Encore build changed {deferred_reason}; deferred")
+            ctx.warnings.append(RetryableWarning(f"{game.short} beta: Encore build changed {deferred_reason}; deferred"))
         return None
 
     async def encore_beta_pair() -> tuple[str, str]:
@@ -6488,22 +6489,22 @@ async def build_patch(ctx, game: Game, manifest: dict, budget: dict) -> BetaPatc
             built = gb_kit["built"]
             data = {"_gachabase": True, "id": item_id, "name": gb_kit.get("name") or "",
                     "rarity": built.get("rarity") or 5}
-            ctx.warnings.append(f"{game.short} beta: id {item_id} built from Gachabase (nanoka silent)")
+            ctx.warnings.append(RetryableWarning(f"{game.short} beta: id {item_id} built from Gachabase (nanoka silent)"))
         elif choice.source == SOURCE_GACHABASE:
             # An incomplete Gachabase kit is never posted: no partial card, the item waits.
             data, built = None, None
-            ctx.warnings.append(f"{game.short} beta: Gachabase kit for id {item_id} is incomplete "
-                                "and nanoka is silent; not posted")
+            ctx.warnings.append(RetryableWarning(f"{game.short} beta: Gachabase kit for id {item_id} is incomplete "
+                                                 "and nanoka is silent; not posted"))
         elif choice.source == SOURCE_ENCORE:
             data = enc_data
             built = enc_built
 
         if not data:
-            ctx.warnings.append(f"{game.short} beta: no kit data for id {item_id}; deferred")
+            ctx.warnings.append(RetryableWarning(f"{game.short} beta: no kit data for id {item_id}; deferred"))
             patch.more = True
             continue
         if not built or not built.get("sections"):
-            ctx.warnings.append(f"{game.short} beta: kit data for id {item_id} is not readable yet; deferred")
+            ctx.warnings.append(RetryableWarning(f"{game.short} beta: kit data for id {item_id} is not readable yet; deferred"))
             patch.more = True
             continue
 
@@ -6896,7 +6897,7 @@ async def build_patch(ctx, game: Game, manifest: dict, budget: dict) -> BetaPatc
         if not data:
             data = await encore_fallback(detail_kind, item_id)
         if not data:
-            ctx.warnings.append(f"{game.short} beta: no {role} data for id {item_id}; deferred")
+            ctx.warnings.append(RetryableWarning(f"{game.short} beta: no {role} data for id {item_id}; deferred"))
             patch.more = True
             continue
         fields = _equip_from_detail(ns, detail_kind, data,
@@ -6910,7 +6911,7 @@ async def build_patch(ctx, game: Game, manifest: dict, budget: dict) -> BetaPatc
             if not fields.get("lines") and not fields.get("stats_line"):
                 if ns == "ww" and role == "weapon":
                     patch.more = True
-                    ctx.warnings.append(f"{game.short} beta: unreadable {role} id {item_id}; deferred")
+                    ctx.warnings.append(RetryableWarning(f"{game.short} beta: unreadable {role} id {item_id}; deferred"))
                 else:
                     # Recorded so the batch can settle, but never silently: an item this run could
                     # not read must still be named in the summary, or the change it carried is
@@ -7253,7 +7254,7 @@ async def run(ctx) -> None:
     shared_budget["_shared_requests_left"] = max(0, budget["max_requests"] - 1)
     manifest = await fetch_manifest(ctx.fetcher)
     if not manifest:
-        ctx.warnings.append("beta: manifest unavailable; no beta cards this run")
+        ctx.warnings.append(RetryableWarning("beta: manifest unavailable; no beta cards this run"))
         return
 
     ephemeral = ctx.settings.dry_run or ctx.settings.test_mode

@@ -3,7 +3,9 @@
 These are excerpts, not a claim that source intake or version association is complete.
 """
 import asyncio
+import contextlib
 import copy
+import io
 import json
 import sys
 import tempfile
@@ -3992,12 +3994,19 @@ def test_program_phase_schedule_fanout_boundary_and_history_titles():
         # The fake ids keep counting from the shared list, so each block starts
         # from a cleared slate and its own fresh boundary.
         held = trial.ProgramBoundary(send, edit, history_script)
-        assert not (await held.send(trial.SCHEDULE_ROUTES["nte"], card)).ok and held.held
+        with contextlib.redirect_stderr(io.StringIO()) as diagnostics:
+            rejected = await held.send(trial.SCHEDULE_ROUTES["nte"], card)
+        assert not rejected.ok and rejected.ambiguous and held.held
+        assert diagnostics.getvalue() == "::error::milestones-program-unexpected 0 why=route=s/20/nte want=primary head=\n"
         posts.clear()
         held = trial.ProgramBoundary(send, edit, history_script)
         assert (await held.send(trial.SCHEDULE_ROUTES["primary"], card)).ok
         assert (await held.send(trial.SCHEDULE_ROUTES["endfield"], card)).ok
-        assert not (await held.edit(trial.SCHEDULE_ROUTES["endfield"], "999", merged)).ok and held.held
+        with contextlib.redirect_stderr(io.StringIO()) as diagnostics:
+            rejected = await held.edit(trial.SCHEDULE_ROUTES["endfield"], "999", merged)
+        assert not rejected.ok and rejected.ambiguous and held.held
+        assert diagnostics.getvalue() == (
+            "::error::milestones-program-unexpected 2 why=edit-route=endfield want=endfield target=Special Program head=\n")
         # (the mirror holds message id 2; 999 is nobody's)
         posts.clear()
         held = trial.ProgramBoundary(send, edit, history_script)
@@ -4005,7 +4014,10 @@ def test_program_phase_schedule_fanout_boundary_and_history_titles():
         assert (await held.send(trial.SCHEDULE_ROUTES["endfield"], card)).ok
         assert (await held.edit(trial.SCHEDULE_ROUTES["endfield"], "2", merged)).ok
         assert (await held.edit(trial.SCHEDULE_ROUTES["primary"], "1", merged)).ok
-        assert not (await held.send(trial.SCHEDULE_ROUTES["primary"], card)).ok and held.held
+        with contextlib.redirect_stderr(io.StringIO()) as diagnostics:
+            rejected = await held.send(trial.SCHEDULE_ROUTES["primary"], card)
+        assert not rejected.ok and rejected.ambiguous and held.held
+        assert diagnostics.getvalue() == "::error::milestones-program-unexpected 4 why=exhausted head=\n"
 
     asyncio.run(check())
 

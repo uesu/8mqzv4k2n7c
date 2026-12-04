@@ -17,7 +17,7 @@ from . import beta, build_id, codeposter, maintenance, schedule
 from .config import Game, Ping, Settings, active_games, load_games, load_overrides
 from .discord import WebhookClient, payload_media_urls, unresolved_media_urls, webhook_fingerprint
 from .http import BOT_UA, Fetcher, Probe
-from .models import Item
+from .models import Item, RetryableWarning, SourceUnavailable
 from .sources import bannerfeed, countdown, hoyolab, kuro, launcher, new_schedule, newspage
 from .sources.codes import CodeSources
 from .sources.reddit import RedditClient
@@ -98,7 +98,7 @@ async def _gather_game(ctx: Ctx, g: Game, since: int) -> None:
     has_primary_api = bool(g.hoyolab_gid or g.kuro_news or new_source)
     primary_ok = (articles is not None if new_source else (not has_primary_api or probe.ok > 0))
     if new_source and articles is None:
-        ctx.warnings.append(f"{g.short}: official article scan incomplete or unavailable")
+        ctx.warnings.append(RetryableWarning(f"{g.short}: official article scan incomplete or unavailable"))
     # True failover backup: when primary APIs + X both answered, skip `/user/<official>` requests
     # (`0` extra schedule HTTP requests on healthy runs); fail over automatically in the same run
     # whenever X or a primary official feed could not be reached.
@@ -489,8 +489,9 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                 )
                 for g in ctx.games:
                     if not ctx.reachable.get(g.key, True):
-                        ctx.warnings.append(f"{g.short}: no announcement source answered this run — the next run "
-                                            f"re-reads the last {settings.lookback_hours}h, so nothing is missed")
+                        ctx.warnings.append(RetryableWarning(
+                            f"{g.short}: no announcement source answered this run — the next run "
+                            f"re-reads the last {settings.lookback_hours}h, so nothing is missed"))
                 if "schedule" in features:
                     await _safe_step(ctx, "schedule", schedule.run(ctx))
             if "codes" in features and ctx.code_games:
@@ -540,9 +541,11 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
             log.exception("unexpected failure during run_once orchestration")
             ctx.errors.append(f"orchestration failed: {_summary_text(exc)}")
         finally:
-            # A shared run's durable hold must survive any warning, including
-            # ambiguous ordinary-feature outcomes; a success exit releases it.
-            if shared_live and (ctx.warnings or ctx.webhook.unconfirmed_post):
+            # Read-only discovery outages leave the affected baseline untouched
+            # and retry on the next tick. Unknown warnings and delivery failures
+            # remain fail-closed, even if a retryable warning occurred as well.
+            if shared_live and (any(not isinstance(w, RetryableWarning) for w in ctx.warnings)
+                                or ctx.webhook.unconfirmed_post):
                 ctx.errors.append("Shared monitor run held: inspect warnings and delivery evidence before resuming")
             if ctx.active and features and not ctx.errors and not ephemeral:
                 state.heartbeat(settings.instance_name, settings.heartbeat_min, ctx.now)
@@ -641,7 +644,7 @@ async def run_news(ctx: Ctx) -> None:
     async def _render_article(src, gm: Game, cand: dict) -> tuple[Item, list[dict], str, int, dict]:
         art = await src.news_article(ctx.fetcher, gm, cand)
         if art is None:
-            raise ValueError("full article unavailable/mismatched")
+            raise SourceUnavailable("full article unavailable/mismatched; deferred before delivery")
         from .sources.candidate_thumbnail import with_verified_fallback
 
         art = await with_verified_fallback(ctx.fetcher, art)
@@ -665,7 +668,7 @@ async def run_news(ctx: Ctx) -> None:
             # One fresh official full response can supply a corrected/renewed URL.
             fresh = await src.news_article(ctx.fetcher, gm, cand)
             if fresh is None or fresh.title != art.title:
-                raise ValueError("media unavailable; fresh official article mismatched")
+                raise SourceUnavailable("media unavailable; fresh official article mismatched")
             art = await with_verified_fallback(ctx.fetcher, fresh)
             pls = news_payloads(
                 gm,
@@ -677,7 +680,7 @@ async def run_news(ctx: Ctx) -> None:
                 max_media=ctx.settings.news_expand_max_media,
             )
             if not await news_media_available(ctx.fetcher, pls, max_urls=media_cap):
-                raise ValueError("media unavailable after official refresh; held for retry, not posted")
+                raise SourceUnavailable("media unavailable after official refresh; held for retry, not posted")
         pls = await group_news_media(
             ctx.fetcher,
             pls,
@@ -817,11 +820,12 @@ async def run_news(ctx: Ctx) -> None:
         since = max(ctx.now - 48 * 3600, record.get("floor", 0) + 1)
         try:
             rows = await source.discover_news(ctx.fetcher, game, since)
-        except (TypeError, ValueError, KeyError, AttributeError) as exc:
-            ctx.warnings.append(f"{game.short} news: invalid discovery ({type(exc).__name__}); retry")
+        except (aiohttp.ClientError, OSError, TypeError, ValueError, KeyError, AttributeError) as exc:
+            ctx.warnings.append(RetryableWarning(
+                f"{game.short} news: invalid discovery ({type(exc).__name__}); retry"))
             continue
         if rows is None:
-            ctx.warnings.append(f"{game.short} news: discovery unavailable; no baseline advanced")
+            ctx.warnings.append(RetryableWarning(f"{game.short} news: discovery unavailable; no baseline advanced"))
             continue
         record = ctx.state.news_record(game.key)
         # The opt-in reveal ping is one global switch for every game that takes it; a game can
@@ -1025,6 +1029,9 @@ async def run_news(ctx: Ctx) -> None:
                         record.setdefault("rechecks", {})[row["id"]] = [deliv_at, next_stage or 2, rc_sig]
                     if not ephemeral:
                         ctx.state.save()
+                except SourceUnavailable as exc:
+                    failures += 1
+                    ctx.warnings.append(RetryableWarning(f"{game.short} news {row['id']} edit: {exc}"))
                 except Exception as exc:  # noqa: BLE001 — hold single edit retry without aborting remaining news
                     failures += 1
                     ctx.warnings.append(f"{game.short} news {row['id']} edit: {type(exc).__name__}: {exc}")
@@ -1041,7 +1048,6 @@ async def run_news(ctx: Ctx) -> None:
                 # article. Previously persisted legacy entries carrying {"status": "posted",
                 # "excluded": "schedule"} stay marked "posted" above so historical articles are
                 # never mass-reposted on rollout without separate operator authorization.
-                item, payloads, signature, eff_mod, animation_assets = await _render_article(source, game, row)
                 if rec is not None:
                     if rec.get("ambiguous"):
                         raise ValueError(
@@ -1055,8 +1061,9 @@ async def run_news(ctx: Ctx) -> None:
                         or not rec.get("signature")
                     ):
                         raise ValueError("incomplete partial delivery state; manual review required")
-                    if rec.get("signature") != signature:
-                        raise ValueError("partially delivered article changed; manual review required")
+                item, payloads, signature, eff_mod, animation_assets = await _render_article(source, game, row)
+                if rec is not None and rec.get("signature") != signature:
+                    raise ValueError("partially delivered article changed; manual review required")
                 if rec is None:
                     rec = {"status": "partial", "ts": row["ts"], "row": row,
                            "signature": signature, "messages": []}
@@ -1146,6 +1153,9 @@ async def run_news(ctx: Ctx) -> None:
                 )
                 ctx.report.append(f"📰 {game.short} news: delivered {item.id} ({len(payloads)} message(s), "
                                   f"{sum(len(p['components']) for p in payloads)} container(s)){reveal_note}")
+            except SourceUnavailable as exc:
+                failures += 1
+                ctx.warnings.append(RetryableWarning(f"{game.short} news {row['id']}: {exc}"))
             except Exception as exc:  # noqa: BLE001 — hold single article without aborting remaining news
                 failures += 1
                 ctx.warnings.append(f"{game.short} news {row['id']}: {type(exc).__name__}: {exc}")

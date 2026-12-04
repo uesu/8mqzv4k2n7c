@@ -57,6 +57,7 @@ from .config import CONFIG_DIR, Game
 from .discord import webhook_fingerprint
 from .http import NTE_REVIEWED_VIDEO, NTE_REVIEWED_VIDEO_SHA256, Probe
 from .media import twimg_orig, upgrade
+from .models import RetryableWarning
 from .sources import endfield_launcher_mirror, hoyolab, kuro, launcher, new_schedule, nte_launcher
 from .state import stable_hash, timing_notice_key
 from .textutil import find_version, version_key
@@ -1855,13 +1856,15 @@ async def _ensure_inputs_for_games(ctx, target_games: list[Game]) -> None:
                 has_primary_api = bool(g.hoyolab_gid or g.kuro_news or new_source)
                 primary_ok = (articles is not None if new_source else (not has_primary_api or probe.ok > 0))
                 if new_source and articles is None:
-                    ctx.warnings.append(f"{g.short} maintenance: official article scan incomplete or unavailable")
+                    ctx.warnings.append(RetryableWarning(
+                        f"{g.short} maintenance: official article scan incomplete or unavailable"))
                 if getattr(ctx, "reddit", None) is not None and ctx.settings.reddit_enabled and (not x_ok or not primary_ok):
                     items.extend(await ctx.reddit.items(g, want, since))
                 ctx.items[g.key] = items
             except Exception as exc:  # noqa: BLE001 — isolate standalone collection per game
                 log.exception("maintenance input collection failed for %s", g.key)
-                ctx.warnings.append(f"{g.short} maintenance: input collection failed ({type(exc).__name__})")
+                message = f"{g.short} maintenance: input collection failed ({type(exc).__name__})"
+                ctx.warnings.append(RetryableWarning(message) if isinstance(exc, (OSError, TimeoutError)) else message)
                 ctx.items.setdefault(g.key, [])
 
         await asyncio.gather(*(_collect_one(g) for g in missing_item_games))
