@@ -65,11 +65,17 @@
         }
       },
       "Meeting You in the World o'Shrooms": {
-        "reviewed": true,
-        "launch_video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
-        "observed_at": "2026-11-24T22:13:51Z",
-        "_why": "Operator visually identified this archived global launcher clip as 1.7 phase one; the archive first recorded it 2026-11-24 22:13 UTC, after maintenance started. This does not establish preload availability."
-      }
+ "reviewed": true,
+ "launch_video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+ "observed_at": "2026-11-24T22:13:51Z",
+ "_why": "Operator visually identified this archived global launcher clip as 1.7 phase one; the archive first recorded it 2026-11-24 22:13 UTC, after maintenance started. This does not establish preload availability.",
+ "servers_live": {
+  "reviewed": true,
+  "reopening_ts": 1795579200,
+  "source_url": "https://endfield.gryphline.com/en-us/news/0740",
+  "_why": "Operator-confirmed reopening of the 1.7 servers. The publisher published no [Meeting You in the World o'Shrooms] Version Update Completion Notice: the notice family is hard-deleted publisher-side (verified across the live bulletin listing, the launcher bulletin archive and the web archives on 2026-11-27), so the scheduled maintenance end (Nov 25, 2026 12:00 UTC+8) stands in as the reviewed reopening instant, never during downtime."
+ }
+}
     }
   },
 

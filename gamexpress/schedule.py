@@ -939,10 +939,35 @@ def _extract_endfield_banner(item: Item) -> dict:
     if len(matches) != 1 or not all(plausible_name(n) for n in matches):
         return {}
     association = _ENDFIELD_BANNER_VERSION.search(item.full)
-    if not association:
-        return {}  # a server-time date alone does not prove which version or phase
-    return {"banner_five": list(matches), "banner_four": [], "banner_four_unsure": False,
-            "banner_phase": 1, "version_name": association.group(1).strip()}
+    if association:
+        return {"banner_five": list(matches), "banner_four": [], "banner_four_unsure": False,
+                "banner_phase": 1, "version_name": association.group(1).strip()}
+    # A mid-version Chartered notice anchors to the calendar instead of the
+    # version ("Availability: Nov. 5, 2026 at 12:00 (server time) – Before
+    # version update and maintenance" — 1.6's second banner). Its own words
+    # prove it is not a launch banner; the merge phases it by timing against
+    # the official window it lands in (1.7's gold-standard card kept the same
+    # rule for its RE-Factor rows). A bare server-time date without that
+    # closing phrase still proves nothing and is dropped.
+    availability = re.search(r"\bAvailability\s*:\s*([^·\n]{1,250})", item.full, re.I)
+    if (not availability
+            or not re.search(r"\bbefore\s+(?:the\s+)?(?:next\s+)?version\s+update\s+and\s+maintenance\b",
+                             availability.group(1), re.I)
+            or _ENDFIELD_BANNER_VERSION.search("Availability: " + availability.group(1))):
+        return {}
+    if not re.fullmatch(r"\[[^\]\n]{2,80}\]\s+Chartered\s+Headhunting", str(item.title or "").strip(), re.I):
+        return {}
+    bts = next(
+        (t.ts for t in find_datetimes(availability.group(1), ref_ts=item.published_ts or None,
+                                      default_offset=8.0)
+         if not item.published_ts or item.published_ts - 7 * 86400 <= t.ts <= item.published_ts + 45 * 86400),
+        0,
+    )
+    out = {"banner_five": list(matches), "banner_four": [], "banner_four_unsure": False,
+           "banner_phase": None}
+    if TS_MIN <= bts <= TS_MAX:
+        out["banner_start_ts"] = bts
+    return out
 
 
 _ENDFIELD_UPDATE_TITLE = re.compile(r"^\s*\[([^\]\n]{2,80})\]\s+version\s+update\s+notes\b", re.I)
@@ -1410,6 +1435,28 @@ def assign_endfield_identities(game: Game, extracts: list[Extract], records: dic
             e.version = "name:" + name
         elif len(candidates) > 1:
             e.version = None
+    for e in extracts:
+        # A mid-version Chartered notice carries no version name anywhere in its
+        # text: its own availability window (the date-anchored extract) binds it
+        # to the ONE official launch whose window contains that date — never by
+        # title similarity or recency alone, and never to an estimated window.
+        if (e.item.game != "endfield" or e.kind != "banner" or e.version
+                or str(e.fields.get("version_name") or "").strip()):
+            continue
+        start = e.fields.get("banner_start_ts")
+        if type(start) is not int:
+            continue
+        matches = set()
+        for ver, record in known.items():
+            data = record.get("data") if isinstance(record, dict) else None
+            prov = record.get("prov") if isinstance(record, dict) else None
+            launch = data.get("maint_start_ts") if isinstance(data, dict) else None
+            rank = prov.get("maint_start_ts") if isinstance(prov, dict) else None
+            if (type(launch) is int and isinstance(rank, (list, tuple)) and rank
+                    and rank[0] >= PRIORITY["endfield"] and -40 * 86400 <= start - launch <= 45 * 86400):
+                matches.add(ver)
+        if len(matches) == 1:
+            e.version = next(iter(matches))
     for e in extracts:
         values = bindings.get(e.version, set())
         if len({v.casefold() for v in values}) == 1:

@@ -326,9 +326,14 @@ DELIVERY_PROFILES = {
     # of the pre-correction 4-card model; the corrected 3-card model delivers
     # under its own fresh one-shot claim key. The -2 claim was burned the same
     # day by the dateless-phase2-notice hold (holds block for ever by design);
-    # -3 carries the fixed model.
+    # -3 carried the fixed model (run 47223194940 SUCCESS, 2026-11-27). -4
+    # carries the feature-4 re-delivery: the AKE 1.5/1.6 historical ladders
+    # re-keyed by patch name (the publisher hard-deleted every completion
+    # notice), the reviewed Phase 2: Dynamic Background card for 1.6, and the
+    # operator-reviewed Servers Live authorization.
     "new-games-milestones-dedicated-2": "new_games_milestones_dedicated.py",
     "new-games-milestones-dedicated-3": "new_games_milestones_dedicated.py",
+    "new-games-milestones-dedicated-4": "new_games_milestones_dedicated.py",
     "new-games-program-dedicated": "new_games_program_dedicated.py",
     "candidate-private-post": "candidate_private_pipeline_test.py",
     "silver-dedup-private": "silver_dedup_test.py",

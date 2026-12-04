@@ -410,6 +410,192 @@ def test_kuro_completion_notice_posts_servers_live_for_wuthering_waves():
         assert ctx.webhook.sends == [] and ctx.webhook.edits == []
 
 
+# ------------------------------------------------------------------ WuWa KV milestone gallery (the feature-4 scenario ladder)
+# The real 3.8 launcher KV, captured from the live chain on the CI runners
+# (source_research_probe.yml scope=kuro-kv-probe, run 47297115155) and matched by
+# the operator against their own delivered 3.8 record: the KV slot is the video
+# plus its full-resolution KV artwork (firstFrameImage), never the slogan overlay.
+_WUWA_38_BG_CODE = "d5f20901184c427d97817dfa289b4cbd"
+_WUWA_38_VIDEO = ("https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50019/G153/steam/"
+                  "assets/background/20261106/ff0934ed0155490ebee95201b758e07a.mp4")
+_WUWA_38_KV = ("https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50019/G153/steam/"
+               "assets/background/20261106/bbaf7234687942a09b65cd69a2667ce6.webp")
+_WUWA_38_SLOGAN = ("https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50019/G153/steam/"
+                   "assets/background/20261106/4f890473a4ac45c39b4f07a0596dc622.png")
+_WUWA_38_BG_JSON = {"functionSwitch": 1, "backgroundFileType": 2, "backgroundFile": _WUWA_38_VIDEO,
+                    "firstFrameImage": _WUWA_38_KV, "slogan": _WUWA_38_SLOGAN}
+# The scenario's real 3.8 Special Program art and official notice article cover.
+_WUWA_38_PROGRAM = "https://pbs.twimg.com/media/HVyzmyFasAEAQsu.jpg"
+_WUWA_38_ARTICLE = ("https://hw-media-cdn-mingchao.kurogame.com/object/1793894400000/"
+                    "1mjwfjptqlu5av4z22-1793947386371.png")
+
+
+class _KuroFetcher(_Fetcher):
+    """`_Fetcher` with the Kuro launcher chain routed by URL (real captured shapes)."""
+
+    def __init__(self, *, maint=None, available=(), json_map=None):
+        super().__init__(maint=maint, available=available)
+        self._json_map = dict(json_map or {})
+
+    async def get_json(self, url, *, source, headers=None, params=None, retries=2, timeout=None,
+                       allow_redirects=True):
+        if url in self._json_map:
+            return self._json_map[url]
+        return await super().get_json(url, source=source, headers=headers, params=params,
+                                      retries=retries, timeout=timeout, allow_redirects=allow_redirects)
+
+
+def _wuwa_ctx(path, now, items, *, json_map=None, available=()):
+    """The real 3.8 cycle: pre-download opens 2026-11-10, maintenance 2026-11-12 (UTC+8)."""
+    ww_pre, ww_start = 1794276000, 1794427200
+    c = make_ctx(path, now=now, MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES="wuwa",
+                 DISCORD_WEBHOOK_MAINTENANCE_WUWA=HOOK, PING_MAINTENANCE_WUWA=PING)
+    pre_open, live_now = now >= ww_pre, now >= ww_start
+    # The Kuro launcher version dict carries the background function code, exactly
+    # as `kuro.launcher_versions` returns it (`{"live", "pre", "bg_code"}`).
+    c.versions["wuwa"] = {"live": "3.8" if live_now else "3.7",
+                          "pre": None if (live_now or not pre_open) else "3.8",
+                          "bg_code": _WUWA_38_BG_CODE}
+    c.items["wuwa"] = list(items)
+    c.fetcher = _KuroFetcher(json_map=json_map, available=available)
+    return c
+
+
+def _wuwa_notice():
+    ww_pre = 1794276000
+    return Item("kuro", "wuwa", "5890", "https://wutheringwaves.kurogames.com/en/main/news/detail/5890",
+                "Version 3.8 Update Maintenance Notice",
+                "Version 3.8 pre-download will begin at 2026/11/10 10:00 (UTC+8).\n"
+                "Maintenance Time: 2026/11/12 04:00 - 11:00 (UTC+8)\nCompensation: Astrite ×300",
+                ww_pre - 2 * 86400)
+
+
+def test_wuwa_milestone_cards_carry_the_launcher_kv_video_and_its_full_resolution_kv():
+    """KV detected -> every milestone card galleries [KV video, KV artwork]; slogan never media."""
+    from gamexpress.sources import kuro
+
+    ww_start, ww_pre, ww_end = 1794427200, 1794276000, 1794452400
+    notice = _wuwa_notice()
+    json_map = {kuro.LAUNCHER_V2_BACKGROUND.format(_WUWA_38_BG_CODE): _WUWA_38_BG_JSON}
+    available = {_WUWA_38_VIDEO, _WUWA_38_KV}
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "state.json"
+        ctx = _wuwa_ctx(path, ww_pre - 3 * 86400, [])
+        _run(ctx)                                                          # silent baseline
+        ctx.state.save()
+        ctx = _wuwa_ctx(path, ww_pre + 120, [notice], json_map=json_map, available=available)
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww-pre")])
+        _run(ctx)
+        assert not ctx.errors and len(ctx.webhook.sends) == 1
+        # The scenario payload order: the KV video first, the full-res KV artwork second.
+        assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_VIDEO, _WUWA_38_KV]
+        flat = _flat(ctx.webhook.sends[0])
+        assert "Pre-Load Started" in flat and _WUWA_38_SLOGAN not in flat and not validate_payload(
+            ctx.webhook.sends[0])
+        preload = _vstate(ctx, "wuwa", "3.8")["preload"]
+        assert preload["media_tier"] == 1 and preload["media_url"] == _WUWA_38_VIDEO
+        assert preload["additional_media_url"] == _WUWA_38_KV
+        ctx.state.save()
+        ctx = _wuwa_ctx(path, ww_start + 120, [notice], json_map=json_map, available=available)
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww-maint")])
+        _run(ctx)
+        assert len(ctx.webhook.sends) == 1
+        assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_VIDEO, _WUWA_38_KV]
+        ctx.state.save()
+        # Servers Live carries the same pair, and a replay reposts nothing.
+        done = ww_end - 300
+        ctx = _wuwa_ctx(path, done + 240, [notice, _kuro_notice(done)],
+                        json_map=json_map, available=available)
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [SendResult(True, 200, "ww-live")])
+        _run(ctx)
+        assert len(ctx.webhook.sends) == 1
+        assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_VIDEO, _WUWA_38_KV]
+        live = _vstate(ctx, "wuwa", "3.8")["live"]
+        assert live["status"] == "posted" and live["additional_media_url"] == _WUWA_38_KV
+        ctx.state.save()
+        ctx = _wuwa_ctx(path, done + 900, [notice, _kuro_notice(done)],
+                        json_map=json_map, available=available)
+        ctx.webhook = ScriptedWebhook([], [])
+        _run(ctx)
+        assert ctx.webhook.sends == [] and ctx.webhook.edits == []
+
+
+def test_wuwa_without_a_kv_video_pairs_program_art_with_the_notice_article_cover():
+    """No KV video -> Special Program art (full-res twimg orig) + the official article cover."""
+    plan = {"version": "3.8", "preinstall_ts": 1794276000, "maint_start_ts": 1794427200,
+            "schedule_images": [_WUWA_38_ARTICLE], "override": {}}
+    pins = {"wuwa": {"3.8": {"image": _WUWA_38_PROGRAM}}}
+    ctx = type("Context", (), {"now": 1794276000, "versions": {"wuwa": {}},
+                               "fetcher": _Fetcher(available={_WUWA_38_PROGRAM + "?name=orig",
+                                                              _WUWA_38_ARTICLE})})()
+    tier, url = asyncio.run(maintenance.resolve_launch_media(
+        ctx, GAMES["wuwa"], "3.8", plan, {}, basic_info={}, program_pins=pins, kuro_media={}))
+    assert tier == 4 and url == _WUWA_38_PROGRAM + "?name=orig"            # never a small variant
+    additional = asyncio.run(maintenance._milestone_additional_media(
+        ctx, GAMES["wuwa"], plan, url, {}, kuro_media={}))
+    assert additional == _WUWA_38_ARTICLE
+    # A KV slot owned by the version must not hijack a program-art card either:
+    # without the KV video as the primary the ladder stays program art + article cover.
+    tagged = {"video": _WUWA_38_VIDEO, "artwork": _WUWA_38_KV, "version": "3.8"}
+    additional = asyncio.run(maintenance._milestone_additional_media(
+        ctx, GAMES["wuwa"], plan, url, {}, kuro_media=tagged))
+    assert additional == _WUWA_38_ARTICLE
+
+
+def test_wuwa_kv_pair_requires_the_owned_slot_and_never_self_pairs():
+    """Unowned/other-version slots and non-KV primaries pair nothing; the KV never self-pairs."""
+    fetcher = _Fetcher(available={_WUWA_38_KV})
+    ctx = type("Context", (), {"now": 1794276000, "versions": {"wuwa": {}}, "fetcher": fetcher})()
+    plan = {"version": "3.8", "schedule_images": [], "override": {}}
+    unowned = {"video": _WUWA_38_VIDEO, "artwork": _WUWA_38_KV, "version": ""}
+    other = {"video": _WUWA_38_VIDEO, "artwork": _WUWA_38_KV, "version": "3.9"}
+    for tagged in (unowned, other, None):
+        assert asyncio.run(maintenance._milestone_additional_media(
+            ctx, GAMES["wuwa"], plan, _WUWA_38_VIDEO, {}, kuro_media=tagged)) is None
+    owned = {"video": _WUWA_38_VIDEO, "artwork": _WUWA_38_KV, "version": "3.8"}
+    # An image-only card (the KV artwork itself as the primary) never self-pairs...
+    assert asyncio.run(maintenance._milestone_additional_media(
+        ctx, GAMES["wuwa"], plan, _WUWA_38_KV, {}, kuro_media=owned)) is None
+    # ...and a primary video that is not this slot's clip pairs nothing either.
+    assert asyncio.run(maintenance._milestone_additional_media(
+        ctx, GAMES["wuwa"], plan, "https://hw-pcdownload-qcloud.aki-game.net/launcher/other/clip.mp4",
+        {}, kuro_media=owned)) is None
+    # The owned KV video pairs exactly its slot's full-resolution artwork.
+    assert asyncio.run(maintenance._milestone_additional_media(
+        ctx, GAMES["wuwa"], plan, _WUWA_38_VIDEO, {}, kuro_media=owned)) == _WUWA_38_KV
+
+
+def test_wuwa_without_any_media_detection_still_posts_milestones_without_a_gallery():
+    """No KV, no program art, no article cover -> the cards carry on without a gallery."""
+    ww_start, ww_pre, ww_end = 1794427200, 1794276000, 1794452400
+    notice = _wuwa_notice()
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "state.json"
+        ctx = _wuwa_ctx(path, ww_pre - 3 * 86400, [])
+        _run(ctx)                                                          # silent baseline
+        ctx.state.save()
+        ctx = _wuwa_ctx(path, ww_pre + 120, [notice])
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww-pre")])
+        _run(ctx)
+        assert not ctx.errors and len(ctx.webhook.sends) == 1
+        assert _gallery_urls(ctx.webhook.sends[0]) == []
+        assert "Pre-Load Started" in _flat(ctx.webhook.sends[0])
+        ctx.state.save()
+        ctx = _wuwa_ctx(path, ww_start + 120, [notice])
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww-maint")])
+        _run(ctx)
+        assert len(ctx.webhook.sends) == 1 and _gallery_urls(ctx.webhook.sends[0]) == []
+        ctx.state.save()
+        done = ww_end - 300
+        ctx = _wuwa_ctx(path, done + 240, [notice, _kuro_notice(done)])
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [SendResult(True, 200, "ww-live")])
+        _run(ctx)
+        assert len(ctx.webhook.sends) == 1 and _gallery_urls(ctx.webhook.sends[0]) == []
+        assert "[WW - 3.8] Servers Live" in _flat(ctx.webhook.sends[0])
+        assert _vstate(ctx, "wuwa", "3.8")["live"]["status"] == "posted"
+
+
+
 def test_completion_notice_before_start_or_after_24h_is_ignored():
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "state.json"
@@ -1147,7 +1333,10 @@ def test_media_window_24_hours_is_independent_of_timing_window_and_keeps_posted_
                     assert f"<t:{GI_PRE - 300}:f>" in _flat(payload)
                     assert entry["edit_count"] == 1 and not entry.get("timing_edit_count")
             else:
-                assert not ctx.webhook.edits and basic.await_count == 0
+                assert not ctx.webhook.edits and basic.await_count == 1
+                # Past the late-media window no media edit runs, but the launcher
+                # feed observation (the ZZZ contract, now shared) still reads the
+                # one memoized feed per run.
                 assert entry["media_tier"] == 4 and entry["media_url"] == program
 
     # A media-only update after 12 hours must not silently apply a newly changed
@@ -1189,7 +1378,10 @@ def test_media_window_after_twelve_hours_still_respects_failure_and_edit_caps():
             ctx.webhook = ScriptedWebhook([], [])
             with patch.object(launcher_mod, "hoyoplay_basic_info", new=AsyncMock(return_value=binfo)) as basic:
                 asyncio.run(maintenance.run(ctx))
-            assert not ctx.webhook.sends and not ctx.webhook.edits and basic.await_count == 0
+            assert not ctx.webhook.sends and not ctx.webhook.edits and basic.await_count == 1
+            # Caps exhausted: no media check, but the launcher feed observation
+            # (ZZZ contract, now shared with Genshin/Star Rail) still makes its
+            # single memoized feed read per run.
             assert entry["edit_attempts"] == attempts and entry["edit_count"] == edits
 
     # A failed edit must not lock in the candidate or change the displayed
@@ -1351,7 +1543,7 @@ def test_endfield_catalogue_later_phase2_is_silent_and_never_historical_backfill
                                                     seeded_at=observed - 3600, ephemeral=True, verified_cache={})
             assert len(ctx.webhook.sends) == 1
             payload = ctx.webhook.sends[0]
-            assert "AKE - 1.6" in _flat(payload) and "Phase 2 Dynamic Background" in _flat(payload)
+            assert "AKE - 1.6" in _flat(payload) and "Phase 2: Dynamic Background" in _flat(payload)
             assert payload["allowed_mentions"] == {"parse": []}
             assert _gallery_urls(payload) == [second_video] and not validate_payload(payload)
             assert record["phase2"]["status"] == "posted"
@@ -1592,15 +1784,24 @@ def test_endfield_launcher_art_silently_upgrades_the_same_card_after_publication
             self.queries += 1
             assert url == launcher_mod.GRYPHLINE_WEB_PROXY
             return self.response
-    with tempfile.TemporaryDirectory() as tmp:
+    # The run loop reads the real program pins; stub this launch's pin so the
+    # tier-4 fixture art is the pin (the banner art then upgrades it in place).
+    with patch.object(maintenance, "_program_pins",
+                      return_value={"endfield": {"Meeting You in the World o'Shrooms":
+                                                 {"image": fallback}}}), \
+            tempfile.TemporaryDirectory() as tmp:
         ctx = make_ctx(Path(tmp) / "state.json", now=start - 3600, ONLY="maintenance",
                        MAINTENANCE_GAMES="endfield", DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD=HOOK)
         ctx.games = [GAMES["endfield"]]
         ctx.items["endfield"] = []
         ctx.fetcher = Fetcher()
+        # No notice images on the plan: the card posts from the tier-4 program
+        # pin, so the later launcher banner art can upgrade it in place (the
+        # notice's own cover outranking the banner is covered by the ladder
+        # tests that carry notice images).
         ctx.state.schedule_records("endfield")[version] = {
             "status": "posted", "data": {"version": version, "maint_start_ts": start,
-                                          "maint_end_ts": start + 3600, "images": [fallback]},
+                                          "maint_end_ts": start + 3600},
             "prov": {"maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
         asyncio.run(maintenance.run(ctx))
         ctx.now = start + 1
@@ -1801,7 +2002,7 @@ def test_nte_feed_change_silently_upgrades_card_and_rechecks_digest_after_restar
         rec = ctx.state.maintenance_record("nte")["versions"]["1.6"]
         assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
         mid, payload = ctx.webhook.edits[0]
-        assert mid == "maint" and _gallery_urls(payload) == [base + b[:8]]
+        assert mid == "maint" and _gallery_urls(payload) == [base + b[:8], fallback]
         assert payload["allowed_mentions"] == {"parse": []}
         assert "version unconfirmed" in _flat(payload) and rec["maintenance"]["media_inferred"]
         assert rec["launch_media"]["video_meta"]["hash"] == b and ctx.fetcher.verified == [(base + b[:8], b)]
@@ -2034,6 +2235,105 @@ def test_zzz_mid_update_launcher_changes_post_new_card_without_editing_first():
         assert record["versions"]["3.3"]["maintenance"]["media_url"] == old
         ctx.state = type(ctx.state).load(path)
         _run(ctx, {gid: [{"video": new, "background": new_image}]})
+        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+
+
+def test_genshin_and_starrail_observed_background_mirror_zzz_gates():
+    """GI/HSR launcher slots observe exactly like ZZZ: the 7.1/4.4 evidence shipped
+    two videos + two key-art slots per patch (launcher-webstatic for GI, fastcdn for
+    HSR); a newly appearing slot becomes the candidate, host-allowlisted."""
+    first = 1800000000
+    base = "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/09/20/"
+    entries = [{"video": base + "d9720c4e6c087c30e910f7122bc934a0_8476657960338814131.webm",
+                "background": base + "2b1df603ee285d77752e4da3ba649214_7621714787194604729.webp"},
+               {"video": base + "af043b4c660f9c590032512bf174decb_6323283114542041769.webm",
+                "background": base + "adfa7be24adc3fee7e914c9555435109_1438880597295581751.webp"}]
+    record = {}
+    assert maintenance._hoyoplay_background_observation(record, entries, first, key="genshin")  # seed
+    record.update(versions={"7.1": {"maintenance": {
+        "status": "posted", "media_url": entries[0]["video"]}}})
+    assert not maintenance._hoyoplay_background_observation(record, entries, first + 60, key="genshin")
+    # A slot on a non-allowlisted host is invisible to the observation.
+    off = "https://act.hoyoverse.com/launcher-public/2026/11/23/off.webp"
+    assert not maintenance._hoyoplay_background_observation(
+        record, entries + [{"background": off}], first + 120, key="genshin")
+    assert record["genshin_background"]["seen"]
+    assert all("act.hoyoverse.com" not in item for item in record["genshin_background"]["seen"])
+    # A newly appearing launcher slot inside the window is the candidate.
+    mid = base + "midpatch.webp"
+    assert maintenance._hoyoplay_background_observation(
+        record, entries + [{"background": mid}], first + 180, key="genshin")
+    assert record["genshin_background"]["image"] == mid
+    assert record["genshin_background"]["previous_seen"] == first  # 6h refresh: unchanged polls keep the baseline
+    # fastcdn slots are equally valid for Genshin, and ZZZ's alias is untouched.
+    fast = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/23/midpatch.webm"
+    assert maintenance._hoyoplay_background_observation(
+        record, entries + [{"video": fast}], first + 240, key="genshin")
+    assert record["genshin_background"]["video"] == fast
+
+    plans = {"7.1": {"maint_start_ts": first, "maint_provenance": "official"}}
+    game = GAMES["genshin"]
+    assert maintenance._observed_background_version(game, record, plans, first + 240)[0] == "7.1"
+    # The ZZZ window and baseline gates are inherited unchanged.
+    assert maintenance._observed_background_version(game, record, plans, first + 240 + 13 * 3600) is None
+    assert maintenance._observed_background_version(
+        game, record, {**plans, "7.2": {"maint_start_ts": first + 86400, "maint_provenance": "official"}},
+        first + 240) is None
+    # Other games keep their isolation.
+    assert maintenance._observed_background_version(GAMES["zzz"], record, plans, first + 240) is None
+    assert maintenance._observed_background_version(GAMES["wuwa"], record, plans, first + 240) is None
+    assert maintenance._observed_background_version(game, {}, plans, first + 240) is None
+
+    # Star Rail's 4.4 pairs live on fastcdn; a new video is the candidate.
+    hsr = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/07/09/"
+    hsr_entries = [{"video": hsr + "704e2292d5d8e4b98dd9a5657c312af5_7867424687874029320.webm",
+                    "background": hsr + "01f2fa1d69ff36d88b890ddc80f921c9_3858427891423058198.webp"},
+                   {"video": hsr + "afba5bfdb3678ac02b6cd2705e44e8db_635706159057290737.webm",
+                    "background": hsr + "be766a06353b4076220b684a6b544da4_6406923187242513741.webp"}]
+    hsr_record = {}
+    assert maintenance._hoyoplay_background_observation(hsr_record, hsr_entries, first, key="starrail")
+    hsr_record.update(versions={"4.4": {"maintenance": {
+        "status": "posted", "media_url": hsr_entries[0]["video"]}}})
+    hsr_new = hsr + "phase2.webm"
+    assert maintenance._hoyoplay_background_observation(
+        hsr_record, hsr_entries + [{"video": hsr_new}], first + 60, key="starrail")
+    assert hsr_record["starrail_background"]["video"] == hsr_new
+    hsr_plans = {"4.4": {"maint_start_ts": first, "maint_provenance": "official"}}
+    assert maintenance._observed_background_version(GAMES["starrail"], hsr_record, hsr_plans, first + 60)[0] == "4.4"
+    # A launcher-webstatic slot is also a legal Star Rail candidate (both hosts allowed).
+    hsr_web = "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/07/09/phase2.webm"
+    assert maintenance._hoyoplay_background_observation(
+        hsr_record, hsr_entries + [{"video": hsr_new}, {"video": hsr_web}], first + 120, key="starrail")
+    assert maintenance._observed_background_version(GAMES["starrail"], hsr_record, hsr_plans, first + 120)
+
+
+def test_genshin_mid_update_launcher_change_posts_silent_background_card():
+    """Full-runner wiring for Genshin: a mid-patch launcher slot posts the silent
+    `Phase 2 Dynamic Background` card without touching the delivered maintenance card."""
+    start, first = GI_START, GI_START + 20 * 86400
+    old = GI_VIDEO
+    new = "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/11/23/midpatch.webm"
+    gid = GAMES["genshin"].launcher["game_id"]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = _gi_ctx(path, now=first)
+        record = ctx.state.maintenance_record("genshin")
+        record.update(seeded_at=start - 1000, versions={"7.2": {"maintenance": {
+            "status": "posted", "posted_at": start, "ts": start, "message_id": "old", "media_url": old,
+            "media_tier": 1}}})
+        ctx.fetcher = _Fetcher(available={old, new})
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-two")])
+        _run(ctx, {gid: [{"video": old}]})     # baseline seeds; nothing posts
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        ctx.now += 60
+        _run(ctx, {gid: [{"video": new}]})
+        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+        assert _gallery_urls(ctx.webhook.sends[0]) == [new]
+        assert "Phase 2 Dynamic Background" in _flat(ctx.webhook.sends[0])
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        assert record["versions"]["7.2"]["maintenance"]["media_url"] == old
+        ctx.state = type(ctx.state).load(path)
+        _run(ctx, {gid: [{"video": new}]})
         assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
 
 
@@ -2583,9 +2883,12 @@ def test_endfield_mirror_midversion_change_uses_verified_baseline_and_no_replay(
         asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
             ephemeral=False, verified_cache={}, mirror=True))
         assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
-        assert "Dynamic Background Updated" in _flat(ctx.webhook.sends[0])
+        # The mid-version change inside the owning window with a locked phase-1
+        # video is the version's second phase: the numbered Phase 2 card.
+        assert "Phase 2: Dynamic Background" in _flat(ctx.webhook.sends[0])
         assert _gallery_urls(ctx.webhook.sends[0]) == [base + new[:8]]
         assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        assert record["versions"][version]["phase2"]["status"] == "posted"
         asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
             ephemeral=False, verified_cache={}, mirror=True))
         assert len(ctx.webhook.sends) == 1
@@ -2633,7 +2936,7 @@ def test_endfield_mirror_real_runner_outage_hash_failure_and_peer_replay():
             ctx.fetcher.digest = b
             asyncio.run(maintenance.run(ctx))
             assert len(ctx.webhook.sends) == 1 and _gallery_urls(ctx.webhook.sends[0]) == [base + b[:8]]
-            assert "Phase 2" not in _flat(ctx.webhook.sends[0])
+            assert "Phase 2" in _flat(ctx.webhook.sends[0])
             ctx.state = type(ctx.state).load(path)
             asyncio.run(maintenance.run(ctx))
             assert len(ctx.webhook.sends) == 1

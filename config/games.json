@@ -185,7 +185,9 @@
       "short": "ENDFIELD",
       "enabled": true,
       "reveal_ping": false,
+      "_reviewed_versions_note": "Official global version titles (Gryphline notices; cross-checked across the publisher's own 1.1-1.7 update-notes notices and the live bulletin listing on 2026-11-27/2026-12-04). The name is the patch's identity: an official notice carrying the bracketed name binds to its number here instead of being guessed from timing. 1.0 is the January 22, 2026 global launch: the publisher's own launch notices carry no bracketed version title (the pre-download notice cid 9574 is plain-titled 'Arknights: Endfield Pre-Download Now Available' and the launch banner is '[Scars of the Forge] Chartered Headhunting' - a banner name, not a version name), so 1.0 binds through its launch window and carries the same 'Global Launch' label as NTE's registry.",
       "reviewed_display_versions": {
+        "Global Launch": "1.0",
         "Old Deep Water Dies, by Rising Tide It is Denied": "1.1",
         "At the Wake of Spring": "1.2",
         "Sketches of Lost Heirlooms": "1.3",
@@ -216,6 +218,15 @@
     "nte": {
       "name": "Neverness to Everness",
       "short": "NTE",
+      "_reviewed_versions_note": "Official global version titles (Hotta Studio / Perfect World notices; cross-checked across the publisher's own 1.1-1.5 patch notes and preview program posts on 2026-11-27). The name is the patch's identity: an official notice carrying the bracketed name binds to its number here instead of being guessed from timing. 1.0 had no titled name (global launch); later titles follow the publisher's English releases.",
+      "reviewed_display_versions": {
+        "Global Launch": "1.0",
+        "Dreamwalk Corridor": "1.1",
+        "999 Nights": "1.2",
+        "Rising from the Moonlit Fog": "1.3",
+        "For Whom the Verses Mourn": "1.4",
+        "Once Upon a Glitched Call": "1.5"
+      },
       "enabled": true,
       "reveal_ping": false,
       "program_patterns": ["preview special program", "special preview program"],

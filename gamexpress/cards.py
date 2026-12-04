@@ -803,17 +803,22 @@ def maintenance_payload(
     # even though the runner passes the same configured maintenance Ping for each milestone.
     ping_obj = Ping() if kind in ("live", "phase2", "background") else (ping or Ping())
     label = {"preload": "Pre-Load Started", "maintenance": "Maintenance Started",
-             "live": "Servers Live", "phase2": "Phase 2 Dynamic Background",
+             "live": "Servers Live",
+             "phase2": ("Phase 2: Dynamic Background" if game.key != "zzz"
+                        else "Phase 2 Dynamic Background"),
              "background": "Dynamic Background Updated" if game.key == "endfield" else "Phase 2 Dynamic Background"}[kind]
     # The preferred card abbreviation must not change routing aliases derived from game.short.
     short = "AKE" if game.key == "endfield" else game.short
     identity = f"{short} - {ver}" if ver else short
     if game.key == "nte" and ver and event_phase == 2 and kind in ("maintenance", "live"):
         label = f"Phase 2: {label}"
-    elif game.key == "nte" and ver and kind == "maintenance":
+    elif game.key == "nte" and ver and kind in ("maintenance", "live"):
         # NTE runs a documented two-window cycle per version: the launch
         # maintenance and the mid-patch maintenance three weeks later. The
-        # launch card names its phase; the mid-patch event keeps "Phase 2:".
+        # launch cards name their phase — both the Maintenance Started card
+        # and its Servers Live promotion (operator-directed: the Servers Live
+        # title must carry the phase label matching its Maintenance Started
+        # card); the mid-patch event keeps "Phase 2:".
         label = f"Phase 1: {label}"
     headline = f"## [{identity}] {label} {MAINT_HEADING_EMOJIS}"
     if ping_obj:
@@ -841,6 +846,8 @@ def maintenance_payload(
     if observed and kind == "live":
         if observed_source == "official completion post":
             timing += "\n-# Observed from the official completion post; exact reopening time is not established"
+        elif observed_source == "reviewed operator authorization":
+            timing += ("\n-# Reviewed reopening confirmed by the operator; the publisher published no completion notice")
         else:
             timing += "\n-# Detected from the game's maintenance status — official completion notice not yet published"
     elif observed:

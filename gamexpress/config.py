@@ -1082,9 +1082,11 @@ def load_games(path: Path | None = None) -> dict[str, Game]:
         rd = g.get("reddit") or {}
         raw_display = g.get("reviewed_display_versions")
         # Explicit reviewed exact name→number labels only; never infer a future number.
-        # Malformed or excessive config fails closed to the publisher's name.
+        # Malformed or excessive config fails closed to the publisher's name. Endfield
+        # keys its launch identities by patch name; NTE's registry is the same memory
+        # for its titled versions (the name is the patch's identity, 1.0→current).
         display = {}
-        if key == "endfield" and isinstance(raw_display, dict) and len(raw_display) <= 32:
+        if key in ("endfield", "nte") and isinstance(raw_display, dict) and len(raw_display) <= 32:
             display = {name: number for name, number in raw_display.items()
                        if isinstance(name, str) and 2 <= len(name) <= 80 and name == name.strip()
                        and not any(ch in name for ch in "\r\n[]") and isinstance(number, str)

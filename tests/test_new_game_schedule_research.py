@@ -1451,7 +1451,10 @@ def test_full_runner_two_games_offline_from_sources_to_durable_alerts():
             assert f"https://pbs.twimg.com/media/{key}.jpg?name=orig" in json.dumps(sent)
             if key == "endfield":
                 assert "[AKE - 1.6] Maintenance Started" in json.dumps(sent)
-            assert began.state.maintenance_record(key)["versions"][ver]["maintenance"]["media_tier"] == 4
+                # Endfield's notice article cover outranks the program pin.
+                assert began.state.maintenance_record(key)["versions"][ver]["maintenance"]["media_tier"] == 2
+            else:
+                assert began.state.maintenance_record(key)["versions"][ver]["maintenance"]["media_tier"] == 4
         reopened = asyncio.run(step(4, done + 60))
         assert len(reopened.webhook.sends) == 2 and all("Servers Live" in json.dumps(p) for _, p in reopened.webhook.sends)
         assert all(p["allowed_mentions"] == {"parse": []} for _, p in reopened.webhook.sends)
@@ -1838,7 +1841,8 @@ def test_endfield_time_collision_does_not_join_conflicting_names():
 def test_endfield_reviewed_numeric_labels_are_display_only_and_exact():
     game = GAMES["endfield"]
     assert game.short == "ENDFIELD" and game.enabled and game.codes["ready"]
-    for name, number in (("Old Deep Water Dies, by Rising Tide It is Denied", "1.1"),
+    for name, number in (("Global Launch", "1.0"),
+                         ("Old Deep Water Dies, by Rising Tide It is Denied", "1.1"),
                          ("At the Wake of Spring", "1.2"), ("Sketches of Lost Heirlooms", "1.3"),
                          ("Homecoming", "1.4"), ("Dreamscape of Wind and Snow", "1.5"),
                          ("Sanctuary of Ink", "1.6"), ("Meeting You in the World o'Shrooms", "1.7")):
@@ -1868,7 +1872,7 @@ def test_endfield_display_mapping_rejects_invalid_and_non_endfield_config():
         path.write_text(json.dumps(original))
         games = load_games(path)
         assert games["endfield"].reviewed_display_versions == {"Good": "1.6"}
-        assert games["nte"].reviewed_display_versions == {}
+        assert games["nte"].reviewed_display_versions == {"Good": "9.9"}
         original["games"]["endfield"]["reviewed_display_versions"] = {f"Name {i}": "1.6" for i in range(33)}
         path.write_text(json.dumps(original))
         assert load_games(path)["endfield"].reviewed_display_versions == {}
@@ -2529,7 +2533,7 @@ def test_reviewed_endfield_catalog_selects_video_and_falls_back_without_network(
         available.remove(video)
         tier, selected = await maintenance.resolve_launch_media(ctx, game, version, plan, {},
                            basic_info={}, program_pins={})
-        assert (tier, selected) == (4, fallback)
+        assert (tier, selected) == (2, fallback)
         for bad in (False, None, "not-a-date"):
             altered = {"_reviewed_launch_media": {"Sanctuary of Ink": {
                 "reviewed": True, "launch_video": video, "observed_at": bad}}}
@@ -3758,8 +3762,11 @@ def test_milestone_media_dedicated_tool_scripts_and_fallbacks():
         "Maintenance is complete and the servers are back online."))
     video_end = load_overrides()["endfield"]["_reviewed_launch_media"][name]["launch_video"]
     video_nte = NTE_REVIEWED_VIDEO
+    # The run loop reads the real program pins: the fallback card's primary.
+    from gamexpress import maintenance as _mx
+    program_art = str((((_mx._program_pins().get("nte") or {}).get("1.5") or {}).get("image")) or "")
     lower_end = {"https://img.gryphline.example/ake-kv.png"}
-    nte_images = {"https://img.perfectworld.example/nte-kv.png"}
+    nte_images = {"https://img.perfectworld.example/nte-kv.png", program_art}
 
     feed = {"backgrounds": [{"backgroundFile": video_nte, "backgroundFileHash": NTE_REVIEWED_VIDEO_SHA256,
                              "backgroundFileType": "video"}],
@@ -3806,16 +3813,22 @@ def test_milestone_media_dedicated_tool_scripts_and_fallbacks():
         return trial.Boundary(send, edit, script)
 
     # Scenario A: every tier-1 video verified; the Endfield maintenance card is
-    # upgraded in place, and both Servers Live cards post as their own messages
-    # (no Scheduled Maintenance End filler card exists anymore).
+    # upgraded in place (with its recomputed second gallery), and both Servers
+    # Live cards post as their own messages (no Scheduled Maintenance End filler
+    # card exists anymore).
     asyncio.run(trial.run_endfield(boundary(trial.script_endfield("1.7", video_end, lower_end, True, True)),
-                                   _Live(), "1.7", end_post, end_completion, video_end, lower_end, True, True))
-    asyncio.run(trial.run_nte(boundary(trial.script_nte(video_nte, nte_images, True)),
+                                   _Live(), "1.7", end_post, end_completion, video_end, lower_end, True, True,
+                                   notes_post=None))
+    asyncio.run(trial.run_nte(boundary(trial.script_nte(video_nte, nte_images, True,
+                                                        program_art=program_art)),
                               _Live(), nte_post, video_nte, nte_images, True,
-                              evidence=[nte_completion]))
+                              evidence=[nte_completion], program_art=program_art))
     assert len(sent) == 5 and len(edited) == 2
-    assert [len(payload_media_urls(p)) for p in sent] == [1, 1, 1, 1, 1]
-    assert payload_media_urls(edited[0][1]) == {video_end}    # late-media maintenance upgrade
+    # The first two cards post before the reviewed clip's observation instant
+    # (tier-2 notice cover); every later card pairs the verified video with its
+    # recomputed second gallery (the notice's article cover).
+    assert [len(payload_media_urls(p)) for p in sent] == [1, 1, 2, 2, 2]
+    assert payload_media_urls(edited[0][1]) == {video_end, *lower_end}    # late-media maintenance upgrade
     assert "Maintenance Started" in json.dumps(edited[1][1])  # End Time corrected in place
     flat_sent = [json.dumps(p, ensure_ascii=False) for p in sent]
     assert sum("Servers Live" in f for f in flat_sent) == 2
@@ -3827,19 +3840,24 @@ def test_milestone_media_dedicated_tool_scripts_and_fallbacks():
     sent.clear()
     edited.clear()
     # The 1.7 dead-video scenario mirrors publisher reality today: no completion
-    # notice exists, so the ladder ends at the silent scheduled-end card and no
-    # promotion is ever fabricated.
-    asyncio.run(trial.run_endfield(boundary(trial.script_endfield("1.7", video_end, lower_end, False, False)),
-                                   _Dead(), "1.7", end_post, None, video_end, lower_end, False, False))
-    asyncio.run(trial.run_nte(boundary(trial.script_nte(video_nte, nte_images, False)),
+    # notice exists (the family is hard-deleted publisher-side), so Servers Live
+    # delivers from the operator-reviewed reopening authorization in the
+    # catalog — still never a fabricated or media-less claim, and the reviewed
+    # reopening equals the scheduled end so the End-Time correction is skipped.
+    asyncio.run(trial.run_endfield(boundary(trial.script_endfield("1.7", video_end, lower_end, False, True,
+                                                                 correct_end=False)),
+                                   _Dead(), "1.7", end_post, None, video_end, lower_end, False, True,
+                                   notes_post=None, correct_end=False))
+    asyncio.run(trial.run_nte(boundary(trial.script_nte(video_nte, nte_images, False,
+                                                        program_art=program_art)),
                               _Dead(), nte_post, video_nte, nte_images, False,
-                              evidence=[nte_completion]))
-    assert len(sent) == 4 and not edited
-    assert [len(payload_media_urls(p)) for p in sent] == [1, 1, 1, 1]
+                              evidence=[nte_completion], program_art=program_art))
+    assert len(sent) == 5 and not edited
+    assert [len(payload_media_urls(p)) for p in sent] == [1, 1, 1, 2, 2]
     for payload in sent:
         assert not (payload_media_urls(payload) & {video_end, video_nte})
     live = json.dumps(sent, ensure_ascii=False)
-    assert "[NTE - 1.5] Servers Live" in live and "official completion post" in live
+    assert "[NTE - 1.5] Phase 1: Servers Live" in live and "official completion post" in live
     assert "Scheduled Maintenance End" not in live
 
 
@@ -4641,7 +4659,7 @@ def test_nte_numbered_launch_verified_completion_replay_and_corrections():
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and len(ctx.webhook.sends) == 1
         rendered = json.dumps(ctx.webhook.sends[0])
-        assert "[NTE - 1.5] Servers Live" in rendered and "official completion post" in rendered
+        assert "[NTE - 1.5] Phase 1: Servers Live" in rendered and "official completion post" in rendered
         assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
         assert not ctx.webhook.edits  # observation is not an exact reopening time
         entry = ctx.state.maintenance_record("nte")["versions"]["1.5"]
@@ -4831,7 +4849,7 @@ def test_nte_numbered_scheduled_end_fallback_promotes_on_completion():
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and not ctx.webhook.edits and len(ctx.webhook.sends) == 1
         rendered = json.dumps(ctx.webhook.sends[0])
-        assert "[NTE - 1.6] Servers Live" in rendered and "official completion post" in rendered
+        assert "[NTE - 1.6] Phase 1: Servers Live" in rendered and "official completion post" in rendered
         assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
         entry = ctx.state.maintenance_record("nte")["versions"]["1.6"]
         assert entry["live"]["status"] == "posted" and entry["live"]["message_id"] == "live"
@@ -4917,7 +4935,7 @@ def test_live_card_carries_observed_launch_media():
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and not ctx.webhook.edits and len(ctx.webhook.sends) == 1
         promoted = json.dumps(ctx.webhook.sends[0])
-        assert "[NTE - 1.6] Servers Live" in promoted and "official completion post" in promoted
+        assert "[NTE - 1.6] Phase 1: Servers Live" in promoted and "official completion post" in promoted
         assert new_video in payload_media_urls(ctx.webhook.sends[0])
         entry = ctx.state.maintenance_record("nte")["versions"]["1.6"]
         assert entry["live"]["status"] == "posted" and entry["live"]["message_id"] == "live"
@@ -5153,6 +5171,109 @@ def test_endfield_event_reward_silently_updates_existing_primary_and_mirror():
         ctx = ctx_at(ts("2026-11-23T00:02:00"), [reward])
         asyncio.run(schedule.run(ctx))
         assert not ctx.webhook.sends and not ctx.webhook.edits
+
+def test_reviewed_servers_live_authorization_and_honest_live_note():
+    """The operator-reviewed Servers Live authorization is accepted only with an
+    explicit reviewed instant, a publisher news source URL and outside downtime,
+    never ahead of an official completion claim — and its card carries the
+    honest operator-authorization note instead of an official-completion one."""
+    from test_smoke import HOOK, ScriptedWebhook, make_ctx
+
+    from gamexpress.discord import SendResult
+
+    game = GAMES["endfield"]
+    name = "Meeting You in the World o'Shrooms"
+    start = ts("2026-11-24T22:00:00")
+    end = start + 6 * 3600
+    day = datetime.fromtimestamp(start + 8 * 3600, tz=timezone.utc)
+    post = Item("endfield", "endfield", "3835",
+                "https://endfield.gryphline.com/en-us/news/3835",
+                f"[{name}] Version Pre-Download & Update Notice",
+                f"Pre-download for the [{name}] version is now available.\n"
+                f"Maintenance Time: {day:%b. %d, %Y} at 06:00 – {day:%b. %d, %Y} at 12:00 (UTC+8).",
+                start - 2 * 86400)
+    override = {"endfield": {"_reviewed_launch_media": {name: {
+        "reviewed": True,
+        "launch_video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/"
+                        "YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+        "observed_at": "2026-11-24T22:13:51Z",
+        "servers_live": {"reviewed": True, "reopening_ts": end,
+                         "source_url": "https://endfield.gryphline.com/en-us/news/0740"}}}}}
+
+    def plan_with(review_patch=None, now=None):
+        catalog = json.loads(json.dumps(override))
+        if review_patch is not None:
+            catalog["endfield"]["_reviewed_launch_media"][name]["servers_live"] = review_patch
+        probe = maintenance.resolve_version_plans(game, {}, [post], {}, catalog.get("endfield", {}),
+                                                  now if now is not None else end + 1260)
+        return probe.get(f"name:{name}") or {}
+
+    plan = plan_with()
+    assert plan.get("live_ts") == end and plan.get("live_provenance") == "override"
+    assert plan.get("live_source") == "reviewed operator authorization"
+    # Never during downtime, never in the future, never without the reviewed
+    # instant, never with a non-publisher source.
+    assert plan_with({"reviewed": True, "reopening_ts": start + 60,
+                      "source_url": "https://endfield.gryphline.com/en-us/news/0740"},
+                     now=end + 1260).get("live_ts") is None
+    assert plan_with({"reviewed": True, "reopening_ts": end + 9 * 3600,
+                      "source_url": "https://endfield.gryphline.com/en-us/news/0740"},
+                     now=end + 1260).get("live_ts") is None
+    assert plan_with({"reviewed": True, "reopening_ts": end,
+                      "source_url": "https://example.com/en-us/news/0740"},
+                     now=end + 1260).get("live_ts") is None
+    assert plan_with(None, now=end - 60).get("live_ts") is None
+    # An official completion claim always outranks the override.
+    completion = Item("endfield", "endfield", "3836",
+                      "https://endfield.gryphline.com/en-us/news/3836",
+                      f"[{name}] Version Update Completion Notice",
+                      "Update maintenance has been completed and the servers are back online.",
+                      ts("2026-11-25T04:20:00"))
+    probe = maintenance.resolve_version_plans(game, {}, [post, completion], {},
+                                              override.get("endfield", {}), end + 1260)
+    official = probe.get(f"name:{name}") or {}
+    assert official.get("live_provenance") == "official" and int(official.get("live_ts") or 0) == ts("2026-11-25T04:20:00")
+
+    # The override-driven live card carries the operator-authorization note,
+    # stays silent, and its state entry keeps the override provenance.
+    with tempfile.TemporaryDirectory() as tmp:
+        def make(now, items):
+            ctx = make_ctx(Path(tmp) / "state.json", items={"endfield": list(items)}, now=now,
+                           ONLY="maintenance", MAINTENANCE_ENABLED="1", MAINTENANCE_GAMES="endfield",
+                           DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD=HOOK)
+            ctx.games = [game]
+            ctx.overrides["endfield"] = override["endfield"]
+            return ctx
+        ctx = make(start - 3600, [post])
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, message_id="pre")])
+        ctx.state.schedule_records("endfield")[f"name:{name}"] = {
+            "status": "posted", "data": {"version": f"name:{name}", "maint_start_ts": start,
+                                         "maint_end_ts": end, "images": []},
+            "prov": {"maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
+        asyncio.run(maintenance.run(ctx))
+        ctx.state.save()
+        ctx = make(start + 60, [post])
+        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, message_id="maint")])
+        asyncio.run(maintenance.run(ctx))
+        ctx.state.save()
+        ctx = make(end + 1260, [post])
+        # The reviewed clip's observation instant is now inside the late-media
+        # window: the media-less maintenance card first upgrades to it in place,
+        # then Servers Live posts as its own message on the authorization.
+        ctx.webhook = ScriptedWebhook([SendResult(True, 204)],
+                                      [SendResult(True, 200, message_id="live")])
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.errors and not ctx.warnings and len(ctx.webhook.sends) == 1
+        rendered = json.dumps(ctx.webhook.sends[0], ensure_ascii=False)
+        assert "Servers Live" in rendered and "Reviewed reopening confirmed by the operator" in rendered
+        assert "official completion post" not in rendered
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        # The reviewed reopening IS the scheduled end: no End-Time correction.
+        assert len(ctx.webhook.edits) == 1 and ctx.webhook.edits[0][1]["components"] is not None
+        entry = ctx.state.maintenance_record("endfield")["versions"][f"name:{name}"]["live"]
+        assert entry["status"] == "posted" and entry.get("provenance") == "override"
+        assert entry.get("observed_source") == "reviewed operator authorization"
+
 
 
 if __name__ == "__main__":
