@@ -1,0 +1,2797 @@
+here's what got posted on #schedule discord channel:
+
+{
+  "attachments": [],
+  "webhook_id": "1552947103658025040",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Arknights: Endfield Version 1.5 Preview Program](https://x.com/AKEndfield/status/2089547840687427988) <:ananta1:1558340472525693018>\n<t:1787311800:F> or <t:1787311800:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.5 Banners (STC)**\n\n※ RE-Factor — Resplendent Spectrum: Yvonne\n\n※ New Operators: 6★ Typhoeus · 5★ Purrchena\n\n✦ First Chartered Headhunting: Typhoeus\n✦ Second Chartered Headhunting: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Pre-Install: <t:1788148800:F> (announced)\n✦ Start: <t:1788300000:F>\n✦ End: <t:1788321600:F>\n✦ Compensation: Oroberyl ×900"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HP-JSY1boAAkH_-.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/SxzSdksg-P_x9KSFxGmkSs97z2BmdXxg04IoSS_b99c/%3Fname%3Dorig/https/pbs.twimg.com/media/HP-JSY1boAAkH_-.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@arknightsendfieldEN"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# Updated <t:1788314400:R>"
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1552947103658025040",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Arknights: Endfield Version 1.6 Special Program](https://x.com/AKEndfield/status/2105508003554189727) <:ananta1:1558340472525693018>\n<t:1791286200:F> or <t:1791286200:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.6 Banners (STC)**\n\n※ RE-Factor — Ancestral Spring Flows Anew: Tangtang\n\n✦ First Chartered Headhunting: Si\n✦ Second Chartered Headhunting: Argent Flow"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Pre-Install: <t:1791864000:F> (announced)\n✦ Start: <t:1792015200:F>\n✦ End: <t:1792036800:F>\n✦ Compensation: Oroberyl ×900"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HTg1mhwaoAAl3yH.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/O5lSB7Fn3T7b8X3D5Yvd2hld2OFy9IPqa6AaBWbdgkU/%3Fname%3Dorig/https/pbs.twimg.com/media/HTg1mhwaoAAl3yH.jpg",
+                "width": 3840,
+                "height": 2160,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@arknightsendfieldEN"
+            },
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Watch",
+              "emoji": {
+                "id": "1564242587987087420",
+                "name": "starwardcat",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/watch?v=IVLaaTT4yrw"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 14,
+          "type": 10,
+          "content": "-# Updated <t:1793790000:R>"
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1552947103658025040",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Arknights: Endfield Version 1.7 Special Program](https://x.com/AKEndfield/status/2122162758519025850) <:ananta1:1558340472525693018>\n<t:1795260600:F> or <t:1795260600:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.7 Banners (STC)**\n\n※ RE-Factor — To Every Wish Adrift: Gilberta\n※ RE-Factor — Precious Scarlet: Rossi\n\n※ 5★ event reward operators: Mimino\n\n※ New Operators: 6★ Kay · 5★ Mimino\n\n✦ First Chartered Headhunting: Kay\n✦ Second Chartered Headhunting: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Pre-Install: <t:1795406400:F> (announced)\n✦ Start: <t:1795557600:F>\n✦ End: <t:1795579200:F>\n✦ Compensation: Oroberyl ×900"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HXNqNpJaoAAVdYF.png?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/IPhXYApy4sGzIgno_DstpRjVwp0P20JLXHYJuMKgqG0/%3Fname%3Dorig/https/pbs.twimg.com/media/HXNqNpJaoAAVdYF.png",
+                "width": 3840,
+                "height": 2160,
+                "content_type": "image/png"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@arknightsendfieldEN"
+            },
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Watch",
+              "emoji": {
+                "id": "1564242587987087420",
+                "name": "starwardcat",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/watch?v=7YZ4VIUwn5c"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 14,
+          "type": 10,
+          "content": "-# Updated <t:1795572000:R>"
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1552947103658025040",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Neverness to Everness Version 1.5 Special Program](https://x.com/NTE_GL/status/2113193643674681498) <:ananta1:1558340472525693018>\n<t:1793187000:F> or <t:1793187000:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.5 Banners (STC)**\n\n✦ First Half/Phase: Elyms, Shinku\n- A-Class Characters: Mint, Edgar, Adler\n\n✦ Second Half/Phase: TBA\n- A-Class Characters: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Maintenance Phase 1: <t:1794348000:f> to <t:1794366000:t>\n✦ Maintenance Phase 2: TBA\n✦ Compensation: Annulith x300"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/jjBjWRnw7WQKRCf0g8tKmtE0E2mBemfGkxyZfszeb1g/%3Fname%3Dorig/https/pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@NTE_Official"
+            },
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Twitch",
+              "emoji": {
+                "id": "1508647148902813776",
+                "name": "hsrbbsevanescia",
+                "animated": true
+              },
+              "url": "https://www.twitch.tv/nte_global"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 14,
+          "type": 10,
+          "content": "-# Updated <t:1794186000:R>"
+        }
+      ]
+    }
+  ]
+}
+
+here's what got posted on #neverness-news discord channel
+
+mirror on schedule:
+
+{
+  "attachments": [],
+  "webhook_id": "1552947103658025040",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Neverness to Everness Version 1.5 Special Program](https://x.com/NTE_GL/status/2113193643674681498) <:ananta1:1558340472525693018>\n<t:1793187000:F> or <t:1793187000:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.5 Banners (STC)**\n\n✦ First Half/Phase: Elyms, Shinku\n- A-Class Characters: Mint, Edgar, Adler\n\n✦ Second Half/Phase: TBA\n- A-Class Characters: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Maintenance Phase 1: <t:1794348000:f> to <t:1794366000:t>\n✦ Maintenance Phase 2: TBA\n✦ Compensation: Annulith x300"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/jjBjWRnw7WQKRCf0g8tKmtE0E2mBemfGkxyZfszeb1g/%3Fname%3Dorig/https/pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@NTE_Official"
+            },
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Twitch",
+              "emoji": {
+                "id": "1508647148902813776",
+                "name": "hsrbbsevanescia",
+                "animated": true
+              },
+              "url": "https://www.twitch.tv/nte_global"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 14,
+          "type": 10,
+          "content": "-# Updated <t:1794186000:R>"
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794348000:f> ※ **End Time:** <t:1794366000:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mbVLbc193oTSejbBo3XAZZ2jgVhfYfMWsrvoUb0myl0/%3Fv%3Deb075979/https/peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=d624c57e",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/BeGIQTBgcqsC8x0fYGGxkzeZCZpSA5o2309vfT0yYVU/%3Fv%3Dd624c57e/https/peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/webp"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Servers Live <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794357074:f> ※ **Hour Time:** <t:1794357074:R> <a:gearfinal:1483076702551805983>\n-# Observed from the official completion post; exact reopening time is not established"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mbVLbc193oTSejbBo3XAZZ2jgVhfYfMWsrvoUb0myl0/%3Fv%3Deb075979/https/peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=d624c57e",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/BeGIQTBgcqsC8x0fYGGxkzeZCZpSA5o2309vfT0yYVU/%3Fv%3Dd624c57e/https/peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/webp"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794348000:f> ※ **End Time:** <t:1794366000:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/jjBjWRnw7WQKRCf0g8tKmtE0E2mBemfGkxyZfszeb1g/%3Fname%3Dorig/https/pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mkc9FeAFXM7XbCFocVYBVzlaCHrqJrySajCjXOwF3BQ/https/ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "width": 1920,
+                "height": 600,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Servers Live <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794357074:f> ※ **Hour Time:** <t:1794357074:R> <a:gearfinal:1483076702551805983>\n-# Observed from the official completion post; exact reopening time is not established"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/jjBjWRnw7WQKRCf0g8tKmtE0E2mBemfGkxyZfszeb1g/%3Fname%3Dorig/https/pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mkc9FeAFXM7XbCFocVYBVzlaCHrqJrySajCjXOwF3BQ/https/ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "width": 1920,
+                "height": 600,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794348000:f> ※ **End Time:** <t:1794366000:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/jjBjWRnw7WQKRCf0g8tKmtE0E2mBemfGkxyZfszeb1g/%3Fname%3Dorig/https/pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mkc9FeAFXM7XbCFocVYBVzlaCHrqJrySajCjXOwF3BQ/https/ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "width": 1920,
+                "height": 600,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Servers Live <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794357074:f> ※ **Hour Time:** <t:1794357074:R> <a:gearfinal:1483076702551805983>\n-# Observed from the official completion post; exact reopening time is not established"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/jjBjWRnw7WQKRCf0g8tKmtE0E2mBemfGkxyZfszeb1g/%3Fname%3Dorig/https/pbs.twimg.com/media/HVN6KLvaIAAT9J7.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mkc9FeAFXM7XbCFocVYBVzlaCHrqJrySajCjXOwF3BQ/https/ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "width": 1920,
+                "height": 600,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794348000:f> ※ **End Time:** <t:1794366000:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mbVLbc193oTSejbBo3XAZZ2jgVhfYfMWsrvoUb0myl0/%3Fv%3Deb075979/https/peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mkc9FeAFXM7XbCFocVYBVzlaCHrqJrySajCjXOwF3BQ/https/ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "width": 1920,
+                "height": 600,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Servers Live <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794357074:f> ※ **Hour Time:** <t:1794357074:R> <a:gearfinal:1483076702551805983>\n-# Observed from the official completion post; exact reopening time is not established"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mbVLbc193oTSejbBo3XAZZ2jgVhfYfMWsrvoUb0myl0/%3Fv%3Deb075979/https/peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mkc9FeAFXM7XbCFocVYBVzlaCHrqJrySajCjXOwF3BQ/https/ntevmg.perfectworld.com/webops/nte/104en.jpg",
+                "width": 1920,
+                "height": 600,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794348000:f> ※ **End Time:** <t:1794366000:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mbVLbc193oTSejbBo3XAZZ2jgVhfYfMWsrvoUb0myl0/%3Fv%3Deb075979/https/peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=d624c57e",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/BeGIQTBgcqsC8x0fYGGxkzeZCZpSA5o2309vfT0yYVU/%3Fv%3Dd624c57e/https/peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/webp"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 1: Servers Live <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1794357074:f> ※ **Hour Time:** <t:1794357074:R> <a:gearfinal:1483076702551805983>\n-# Observed from the official completion post; exact reopening time is not established"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mbVLbc193oTSejbBo3XAZZ2jgVhfYfMWsrvoUb0myl0/%3Fv%3Deb075979/https/peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=d624c57e",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/BeGIQTBgcqsC8x0fYGGxkzeZCZpSA5o2309vfT0yYVU/%3Fv%3Dd624c57e/https/peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/webp"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030132861141032",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [NTE - 1.5] Phase 2: Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1796162400:f> ※ **End Time:** <t:1796180400:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/mbVLbc193oTSejbBo3XAZZ2jgVhfYfMWsrvoUb0myl0/%3Fv%3Deb075979/https/peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://ntevmg.perfectworld.com/webops/nte/121en.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/ziWkV44BcPkbuT1AK__3P4CP4jJoblgsb3KpTJgAklQ/https/ntevmg.perfectworld.com/webops/nte/121en.jpg",
+                "width": 1920,
+                "height": 600,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+here's what got posted on #endfield-news:
+
+the mirror:
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Arknights: Endfield Version 1.5 Preview Program](https://x.com/AKEndfield/status/2089547840687427988) <:ananta1:1558340472525693018>\n<t:1787311800:F> or <t:1787311800:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.5 Banners (STC)**\n\n※ RE-Factor — Resplendent Spectrum: Yvonne\n\n※ New Operators: 6★ Typhoeus · 5★ Purrchena\n\n✦ First Chartered Headhunting: Typhoeus\n✦ Second Chartered Headhunting: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Pre-Install: <t:1788148800:F> (announced)\n✦ Start: <t:1788300000:F>\n✦ End: <t:1788321600:F>\n✦ Compensation: Oroberyl ×900"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HP-JSY1boAAkH_-.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/SxzSdksg-P_x9KSFxGmkSs97z2BmdXxg04IoSS_b99c/%3Fname%3Dorig/https/pbs.twimg.com/media/HP-JSY1boAAkH_-.jpg",
+                "width": 1920,
+                "height": 1080,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@arknightsendfieldEN"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# Updated <t:1788314400:R>"
+        }
+      ]
+    }
+  ]
+}
+
+the mirror on #schedule (same on what i said "mirror"):
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Arknights: Endfield Version 1.6 Special Program](https://x.com/AKEndfield/status/2105508003554189727) <:ananta1:1558340472525693018>\n<t:1791286200:F> or <t:1791286200:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.6 Banners (STC)**\n\n※ RE-Factor — Ancestral Spring Flows Anew: Tangtang\n\n✦ First Chartered Headhunting: Si\n✦ Second Chartered Headhunting: Argent Flow"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Pre-Install: <t:1791864000:F> (announced)\n✦ Start: <t:1792015200:F>\n✦ End: <t:1792036800:F>\n✦ Compensation: Oroberyl ×900"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HTg1mhwaoAAl3yH.jpg?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/O5lSB7Fn3T7b8X3D5Yvd2hld2OFy9IPqa6AaBWbdgkU/%3Fname%3Dorig/https/pbs.twimg.com/media/HTg1mhwaoAAl3yH.jpg",
+                "width": 3840,
+                "height": 2160,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@arknightsendfieldEN"
+            },
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Watch",
+              "emoji": {
+                "id": "1564242587987087420",
+                "name": "starwardcat",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/watch?v=IVLaaTT4yrw"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 14,
+          "type": 10,
+          "content": "-# Updated <t:1793790000:R>"
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": 14922399,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [Arknights: Endfield Version 1.7 Special Program](https://x.com/AKEndfield/status/2122162758519025850) <:ananta1:1558340472525693018>\n<t:1795260600:F> or <t:1795260600:R>\n\n※ In the event that the maintenance is extended, the dev team will issue a follow-up notice and adjust the compensation accordingly."
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "**Version 1.7 Banners (STC)**\n\n※ RE-Factor — To Every Wish Adrift: Gilberta\n※ RE-Factor — Precious Scarlet: Rossi\n\n※ 5★ event reward operators: Mimino\n\n※ New Operators: 6★ Kay · 5★ Mimino\n\n✦ First Chartered Headhunting: Kay\n✦ Second Chartered Headhunting: TBA"
+        },
+        {
+          "id": 6,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 7,
+          "type": 10,
+          "content": "**Maintenance Details**\n\n✦ Pre-Install: <t:1795406400:F> (announced)\n✦ Start: <t:1795557600:F>\n✦ End: <t:1795579200:F>\n✦ Compensation: Oroberyl ×900"
+        },
+        {
+          "id": 8,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://pbs.twimg.com/media/HXNqNpJaoAAVdYF.png?name=orig",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/IPhXYApy4sGzIgno_DstpRjVwp0P20JLXHYJuMKgqG0/%3Fname%3Dorig/https/pbs.twimg.com/media/HXNqNpJaoAAVdYF.png",
+                "width": 3840,
+                "height": 2160,
+                "content_type": "image/png"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "type": 1,
+          "components": [
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Youtube",
+              "emoji": {
+                "id": "1508619925940473966",
+                "name": "kurobbseventcalendar",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/@arknightsendfieldEN"
+            },
+            {
+              "type": 2,
+              "style": 5,
+              "label": "Watch",
+              "emoji": {
+                "id": "1564242587987087420",
+                "name": "starwardcat",
+                "animated": true
+              },
+              "url": "https://www.youtube.com/watch?v=7YZ4VIUwn5c"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": 10,
+          "content": "-# STC — Subject to Change • TBA — To be Announced"
+        },
+        {
+          "id": 14,
+          "type": 10,
+          "content": "-# Updated <t:1795572000:R>"
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.7] Pre-Load Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1795428000:f> ※ **Hour Time:** <t:1795428000:R> <a:gearfinal:1483076702551805983>\n-# Observed available in official notice — official start time not published"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/wleNStsSD4DEScTqgiAFqYKS4iDbeVGB21HTnVunN8w/https/web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 9,
+          "components": [
+            {
+              "id": 8,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.7] Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1795557600:f> ※ **End Time:** <t:1795579200:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/XAkPdAYEPsx7fTkPw_yfzk1B0RdKgK-EyIoaiamK_0A/https/gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+                "width": 2324,
+                "height": 1392,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/wleNStsSD4DEScTqgiAFqYKS4iDbeVGB21HTnVunN8w/https/web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.7] Servers Live <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1795579200:f> ※ **Hour Time:** <t:1795579200:R> <a:gearfinal:1483076702551805983>\n-# Reviewed reopening confirmed by the operator; the publisher published no completion notice"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/XAkPdAYEPsx7fTkPw_yfzk1B0RdKgK-EyIoaiamK_0A/https/gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+                "width": 2324,
+                "height": 1392,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/wleNStsSD4DEScTqgiAFqYKS4iDbeVGB21HTnVunN8w/https/web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.7] Pre-Load Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1795428000:f> ※ **Hour Time:** <t:1795428000:R> <a:gearfinal:1483076702551805983>\n-# Observed available in official notice — official start time not published"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/wleNStsSD4DEScTqgiAFqYKS4iDbeVGB21HTnVunN8w/https/web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 9,
+          "components": [
+            {
+              "id": 8,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.7] Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1795557600:f> ※ **End Time:** <t:1795579200:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/wleNStsSD4DEScTqgiAFqYKS4iDbeVGB21HTnVunN8w/https/web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 9,
+          "components": [
+            {
+              "id": 8,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.7] Servers Live <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1795579200:f> ※ **Hour Time:** <t:1795579200:R> <a:gearfinal:1483076702551805983>\n-# Reviewed reopening confirmed by the operator; the publisher published no completion notice"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/wleNStsSD4DEScTqgiAFqYKS4iDbeVGB21HTnVunN8w/https/web-static.hg-cdn.com/upload/image/20261120/14d132dda3bf9fa0c85127be70b7d316.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20261124/a3a96dba4a3e82dbcedce572ff553b12.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/MHUUIoqRrQ0b6knEQZOpEDXw2vkrKoUVboL89mQ7gtI/https/web-static.hg-cdn.com/upload/image/20261124/a3a96dba4a3e82dbcedce572ff553b12.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.6] Pre-Load Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1791885600:f> ※ **Hour Time:** <t:1791885600:R> <a:gearfinal:1483076702551805983>\n-# Observed available in official notice — official start time not published"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20261012/6522503e31c3e8aa7cecc1fc9c19f2e8.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/ZlHtxnTVhjUzLrkTqyjjU51qmfti2dK5PDnUQIJ2vk4/https/web-static.hg-cdn.com/upload/image/20261012/6522503e31c3e8aa7cecc1fc9c19f2e8.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 9,
+          "components": [
+            {
+              "id": 8,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.6] Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1792015200:f> ※ **End Time:** <t:1792036800:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/96/b5/96b543cae04aaf6fe69e795c86602536.mp4",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/WZnQussJkPo6UcqwqJy1AdaJ0EFw7azZY-1zjbEtoPE/https/gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/96/b5/96b543cae04aaf6fe69e795c86602536.mp4",
+                "width": 2324,
+                "height": 1392,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20261012/6522503e31c3e8aa7cecc1fc9c19f2e8.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/ZlHtxnTVhjUzLrkTqyjjU51qmfti2dK5PDnUQIJ2vk4/https/web-static.hg-cdn.com/upload/image/20261012/6522503e31c3e8aa7cecc1fc9c19f2e8.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.6] Phase 2: Dynamic Background <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Observed:** <t:1793851357:f> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/3e/78/3e785e7fd09b13750d20b4c2e2f1fda0.mp4",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/F9XhoVZ_I0Yu80XfTr8VwftdBowAce9ZJgau-spRKus/https/gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/3e/78/3e785e7fd09b13750d20b4c2e2f1fda0.mp4",
+                "width": 2324,
+                "height": 1392,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 9,
+          "components": [
+            {
+              "id": 8,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.5] Maintenance Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1788300000:f> ※ **End Time:** <t:1788321600:t> <a:gearfinal:1483076702551805983>"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/36/07/3607ba2c86410df64d7eee11eb1d90e3.mp4",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/UyDDuv-9Q8wJTkc6_qzSS119kl7QFo2LLDJiyH0tqx0/https/gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/36/07/3607ba2c86410df64d7eee11eb1d90e3.mp4",
+                "width": 2324,
+                "height": 1392,
+                "content_type": "video/mp4"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20260828/e83698dd203d70377ff6ec97ea359c06.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/Sr78o2JuEXzmBguljnCKXN6RnoNwknykY4DZDc1NbVg/https/web-static.hg-cdn.com/upload/image/20260828/e83698dd203d70377ff6ec97ea359c06.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": 9,
+          "components": [
+            {
+              "id": 9,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+{
+  "attachments": [],
+  "webhook_id": "1576030450365894747",
+  "flags": 32768,
+  "components": [
+    {
+      "id": 1,
+      "type": 17,
+      "accent_color": null,
+      "spoiler": false,
+      "components": [
+        {
+          "id": 2,
+          "type": 10,
+          "content": "-# 🧪 MILESTONE MEDIA TEST — real publisher/launcher media verified this run; simulated observation/clock and isolated state"
+        },
+        {
+          "id": 3,
+          "type": 10,
+          "content": "## [AKE - 1.5] Pre-Load Started <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>"
+        },
+        {
+          "id": 4,
+          "type": 14,
+          "divider": true,
+          "spacing": 1
+        },
+        {
+          "id": 5,
+          "type": 10,
+          "content": "※ **Date Time:** <t:1788170400:f> ※ **Hour Time:** <t:1788170400:R> <a:gearfinal:1483076702551805983>\n-# Observed available in official notice — official start time not published"
+        },
+        {
+          "id": 6,
+          "type": 12,
+          "items": [
+            {
+              "media": {
+                "url": "https://web-static.hg-cdn.com/upload/image/20260828/e83698dd203d70377ff6ec97ea359c06.jpg",
+                "proxy_url": "https://images-ext-1.discordapp.net/external/Sr78o2JuEXzmBguljnCKXN6RnoNwknykY4DZDc1NbVg/https/web-static.hg-cdn.com/upload/image/20260828/e83698dd203d70377ff6ec97ea359c06.jpg",
+                "width": 1600,
+                "height": 900,
+                "content_type": "image/jpeg"
+              },
+              "description": null,
+              "spoiler": false
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": 9,
+          "components": [
+            {
+              "id": 8,
+              "type": 10,
+              "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+            }
+          ],
+          "accessory": {
+            "type": 2,
+            "style": 5,
+            "label": "Citlali News",
+            "emoji": {
+              "id": "1483074533073223843",
+              "name": "starwardyayy",
+              "animated": true
+            },
+            "url": "https://discord.gg/HyrVP9wRXu"
+          }
+        }
+      ]
+    }
+  ]
+}
