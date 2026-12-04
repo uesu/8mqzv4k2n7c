@@ -5997,7 +5997,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47274342157:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8780,6 +8779,26 @@
           "fandom",
           "ogc",
           "reddit",
+          "seria"
+        ],
+        "status": "posted",
+        "webhook_fp": "db5f4f8a75a5"
+      },
+      "RETURN2ZZZ": {
+        "first_seen": 1796362239,
+        "gate": "redeem-validated",
+        "last_seen": 1796362239,
+        "message_id": "1578282418174038017",
+        "msg_codes": [
+          "RETURN2ZZZ"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796362239,
+        "rewards": null,
+        "sources": [
           "seria"
         ],
         "status": "posted",
