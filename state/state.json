@@ -4110,19 +4110,8 @@
   },
   "candidate_news": {
     "endfield": {
-      "partial": {
-        "id": "6176",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "d3b50ea0b0b14e975bf92abd9694b5a295284c5210981320d8eea40f54245b14"
-      },
+      "partial": null,
       "pending": [
-        {
-          "id": "6176",
-          "title": "Apple Pay Maintenance Notice",
-          "ts": 1796349600
-        },
         {
           "id": "4485",
           "title": "Updates to Map Tools, Game Data, and More",
@@ -4745,6 +4734,12 @@
             "1576250093013696614"
           ],
           "signature": "3122686cafbaa419fed2979ac85ede45e44597a84dfebc1e41be15de03431fc0"
+        },
+        "6176": {
+          "messages": [
+            "1578244818222718977"
+          ],
+          "signature": "d3b50ea0b0b14e975bf92abd9694b5a295284c5210981320d8eea40f54245b14"
         },
         "6177": {
           "messages": [
