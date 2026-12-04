@@ -5997,7 +5997,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47313535793:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9128,12 +9127,23 @@
         "sha256": "33373894b3a243e8247b98b3939c24cb7df20ec5088ba244fbc95f80bfc15aa0",
         "video": "https://peebify.net/launcher/wallpaper/arknights-endfield/wallpaper_0.mp4?v=33373894"
       },
+      "observed_background_posts": {},
       "paused": false,
       "route": "b065a5413b2dc845",
       "seeded_at": 1796127630,
       "versions": {}
     },
     "genshin": {
+      "genshin_background": {
+        "image_tracking": true,
+        "last_seen": 1796379099,
+        "seen": [
+          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/11/23/b84ebf1d8aee4cab929395c3379af262_4973967156223102248.webp",
+          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/10/29/139e495b8869b33e0aa9a7a5ad0ae850_2710396922579135344.webp",
+          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/10/29/e3f623ddbd6226de369eba6de87f0f83_6151087147364704095.webp",
+          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/10/29/08bc34c062dfdba0712ab0536d4f4069_5155132054213709867.webp"
+        ]
+      },
       "maint_api": {},
       "paused": false,
       "route": "a0f2147590c35140",
@@ -9282,6 +9292,15 @@
       "paused": false,
       "route": "d6cfe8654063c7ee",
       "seeded_at": 1794362701,
+      "starrail_background": {
+        "image_tracking": true,
+        "last_seen": 1796379099,
+        "seen": [
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/710a2f8876cd135cb631c8ea52b1341a_6140674871532348054.webp",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/f383fc632a50870add2ac3a95b7a6dc9_481814734637372119.webp"
+        ]
+      },
       "versions": {
         "4.6": {
           "live": {
@@ -9641,8 +9660,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1796356806,
-        "47654973"
+        1796378863,
+        "47660807"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -9661,23 +9680,14 @@
           1796356843,
           2,
           "34ae50f2ce5be471"
+        ],
+        "47660807": [
+          1796379099,
+          0,
+          "30ca861181fbe1b8"
         ]
       },
       "records": {
-        "47314815": {
-          "messages": [
-            "1567478760729747467"
-          ],
-          "status": "posted",
-          "ts": 1793786403
-        },
-        "47314817": {
-          "messages": [
-            "1567478766735859773"
-          ],
-          "status": "posted",
-          "ts": 1793786405
-        },
         "47339559": {
           "messages": [
             "1568112892660944988"
@@ -9905,6 +9915,13 @@
           ],
           "status": "posted",
           "ts": 1796356806
+        },
+        "47660807": {
+          "messages": [
+            "1578353138228928546"
+          ],
+          "status": "posted",
+          "ts": 1796378863
         }
       },
       "route": "a0f2147590c35140"
@@ -10458,13 +10475,6 @@
       ],
       "floor": 1794362701,
       "paused": false,
-      "rechecks": {
-        "5813": [
-          1796205647,
-          2,
-          "33e096ca68d734d8"
-        ]
-      },
       "records": {
         "5689": {
           "messages": [
@@ -10625,11 +10635,6 @@
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47633104": [
-          1796203849,
-          2,
-          "432ed7fc3550fdf1"
-        ],
         "47643023": [
           1796270443,
           0,
