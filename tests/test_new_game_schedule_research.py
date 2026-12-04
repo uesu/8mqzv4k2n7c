@@ -4052,6 +4052,8 @@ def test_nte_two_window_cycle_offline_full_machinery():
                         "along with A-class characters Mint, Edgar, and Adler.",
                         ts("2026-11-09T00:00:00"))
 
+    kv = "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=d624c57e"
+    kv_sha = "d624c57ec4db0a4327799c9cb0afdbb5b2999565afd5e6441642889648897cfb"
     feed = {"backgrounds": [{"backgroundFile": NTE_REVIEWED_VIDEO,
                              "backgroundFileHash": NTE_REVIEWED_VIDEO_SHA256,
                              "backgroundFileType": "video"}],
@@ -4071,6 +4073,9 @@ def test_nte_two_window_cycle_offline_full_machinery():
         async def verify_nte_feed_video(self, _url, _digest):
             return True
 
+        async def verify_nte_feed_image(self, url, digest):
+            return url == kv and digest == kv_sha
+
     sent, edited = [], []
 
     async def send(_game, marked):
@@ -4085,6 +4090,18 @@ def test_nte_two_window_cycle_offline_full_machinery():
         asyncio.run(trial.run_nte_two_windows(
             lambda script, tolerate=None: trial.Boundary(send, edit, script, tolerate),
             _Live(), {}, live=False))
+        baseline = list(sent)
+        sent.clear()
+        edited.clear()
+        pair = {"staticFile": kv, "staticFileHash": kv_sha, "staticFileType": "image"}
+        feed.update(pair)
+        feed["backgrounds"][0].update(pair)
+        asyncio.run(trial.run_nte_two_windows(
+            lambda script, tolerate=None: trial.Boundary(send, edit, script, tolerate),
+            _Live(), {"kv_nte": kv}, live=False))
+        assert len(baseline) == 4
+        for payload in sent[:2]:
+            assert trial._media_urls(payload) == {NTE_REVIEWED_VIDEO, kv}
 
     # Four cards, no filler: the Phase 1 card, Phase 1 Servers Live (its own
     # message on the publisher's completion post), the Phase 2 card (numbered
