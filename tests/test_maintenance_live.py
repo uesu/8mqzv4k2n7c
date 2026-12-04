@@ -565,6 +565,43 @@ def test_wuwa_kv_pair_requires_the_owned_slot_and_never_self_pairs():
         ctx, GAMES["wuwa"], plan, _WUWA_38_VIDEO, {}, kuro_media=owned)) == _WUWA_38_KV
 
 
+_NTE_FEED_VIDEO = "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979"
+_NTE_FEED_KV = "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=d624c57e"
+_NTE_FEED_KV_SHA = "d624c57e" + "0" * 56
+_NTE_ARTICLE = "https://ntevmg.perfectworld.com/webops/nte/104en.jpg"
+
+
+def test_nte_feed_video_card_pairs_the_feeds_own_static_kv_image():
+    """A tier-1 feed-video card pairs the feed's own sha-validated static KV
+    image — the poster pair the launcher itself renders next to that clip. The
+    2026-12-04 delivery review found every feed-changed card carrying the
+    notice article cover instead: the news-image URL policy lacked the launcher
+    host, so this KV branch silently failed at selection time and fell through."""
+    plan = {"version": "1.5", "schedule_images": [_NTE_ARTICLE], "override": {},
+            "nte_observed_background": {"video": _NTE_FEED_VIDEO, "sha256": "eb075979" + "0" * 56,
+                                        "image": _NTE_FEED_KV, "image_sha256": _NTE_FEED_KV_SHA}}
+    ctx = type("Context", (), {"now": 1794348000,
+                               "fetcher": _Fetcher(available={_NTE_FEED_KV})})()
+    assert asyncio.run(maintenance._milestone_additional_media(
+        ctx, GAMES["nte"], plan, _NTE_FEED_VIDEO, {})) == _NTE_FEED_KV
+    # The pair is re-verified at selection time: a KV the preflight cannot
+    # verify (bytes, policy, or sha) falls back to the notice's article cover
+    # and the card never carries an unverifiable gallery.
+    ctx = type("Context", (), {"now": 1794348000,
+                               "fetcher": _Fetcher(available={_NTE_ARTICLE})})()
+    assert asyncio.run(maintenance._milestone_additional_media(
+        ctx, GAMES["nte"], plan, _NTE_FEED_VIDEO, {})) == _NTE_ARTICLE
+
+
+def test_news_image_policy_admits_the_nte_launcher_feed_host():
+    """Guard the exact host the KV-pair branch depends on: without it the
+    selection-time re-verification rejects the launcher's own static KV and
+    the gallery silently degrades to the notice cover again."""
+    source = (ROOT / "gamexpress" / "http.py").read_text(encoding="utf-8")
+    idx = source.find("exact_hosts = (")
+    assert idx != -1 and '"peebify.net"' in source[idx:idx + 600]
+
+
 def test_wuwa_without_any_media_detection_still_posts_milestones_without_a_gallery():
     """No KV, no program art, no article cover -> the cards carry on without a gallery."""
     ww_start, ww_pre, ww_end = 1794427200, 1794276000, 1794452400

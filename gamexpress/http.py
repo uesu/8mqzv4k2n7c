@@ -335,7 +335,11 @@ class Fetcher:
         # Only the observed official candidate image hosts, not their entire
         # parent namespaces. Every redirect still passes this same policy.
         exact_hosts = ("web-static.hg-cdn.com", "gl-utils-public.hg-cdn.com",
-                       "ntevmg.perfectworld.com", "s.elementagames.com")
+                       "ntevmg.perfectworld.com", "s.elementagames.com",
+                       # the NTE launcher feed host: the feed's own sha-validated
+                       # static KV image is the tier-1 clip's poster pair and a
+                       # candidate card gallery (2026-12-04 delivery review)
+                       "peebify.net")
         asked = url
         try:
             for _ in range(4):
