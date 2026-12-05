@@ -2664,6 +2664,39 @@ async def _nte_midversion_video(ctx, version: str, start: int, cache: dict) -> s
     return url if await _verify_launch_video(ctx.fetcher, url, ctx.now, cache=cache, expected_sha256=digest) else ""
 
 
+async def _nte_event_media(ctx, game, version: str, event: dict, video: str, cache: dict) -> tuple[int, str | None, str | None]:
+    """Select both galleries for one event, not a launch's borrowed phase-one media.
+
+    A reviewed mid-version video wins; otherwise use matching-version program art
+    and this event's notice cover. Call again for reopening to reverify mutable
+    assets. A stored notice URL is not the complete selected media ladder.
+    """
+    images = list(dict.fromkeys([event.get("media_url"), *(event.get("images") or [])]))
+    notice = None
+    for u in images:
+        if (isinstance(u, str) and not _is_video_url(u) and safe_url(u) == u
+                and await _verify_url(ctx.fetcher, u, ctx.now, cache=cache)):
+            notice = u
+            break
+    if video:
+        return 1, video, notice
+    candidates = []
+    if version:
+        override = ((ctx.overrides or {}).get(game.key) or {}).get(version) or {}
+        pin = (_program_pins().get(game.key) or {}).get(version) or {}
+        candidates = [override.get("image"), pin.get("image")]
+        record = ctx.state.data.get("schedule", {}).get(game.key, {}).get(version) or {}
+        data = record.get("data") or {}
+        if data.get("program_ts"):
+            candidates.extend(data.get("images") or [])
+    for image in candidates:
+        u = twimg_orig(image) if isinstance(image, str) else ""
+        if (u and not _is_video_url(u) and safe_url(u) == u
+                and await _verify_url(ctx.fetcher, u, ctx.now, cache=cache)):
+            return 4, u, notice if notice != u else None
+    return (4, notice, None) if notice else (5, None, None)
+
+
 def _record_phase2_window(ctx, game, version: str, start: int, end: int) -> None:
     """Mirror a confirmed NTE mid-patch window into the version's schedule record.
 
@@ -2789,7 +2822,7 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
             ctx.warnings.append(f"{game.short} maintenance event {key}: conflicting or postponed notice; held")
             continue
         video = ""
-        if (display_version and status in (None, "posted") and not event.get("hold")
+        if (display_version and status in (None, "posted") and not event.get("hold") and not live_status
                 and not event.get("midversion_video_url") and 0 <= ctx.now - start <= ACTIVE_WINDOW_S):
             video = await _nte_midversion_video(ctx, display_version, start, verified_cache)
         needs_label = bool(status == "posted" and not event.get("display_version") and display_version)
@@ -2799,15 +2832,20 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
             # Correct the existing message in place, never repost or re-ping.
             # Retain the official notice art alongside the explicitly version-level
             # video; neither the version nor the clip is presented as phase proof.
+            # A label-only edit must not drop a video selected by an earlier run.
+            selected_video = video
+            if not selected_video and event.get("midversion_video_url"):
+                selected_video = await _nte_midversion_video(ctx, display_version, start, verified_cache)
+            tier, primary, additional = await _nte_event_media(ctx, game, display_version, event, selected_video, verified_cache)
             payload = maintenance_payload(game, display_version, "maintenance", start_ts=start, end_ts=end,
                                           ping=ctx.settings.ping("maintenance", game.key),
-                                          media_url=video or event.get("media_url") or None,
-                                          additional_media_url=event.get("media_url") if video else None,
-                                          scheduled_end=True, version_inferred=True, media_version_level=bool(video),
+                                          media_url=primary, additional_media_url=additional,
+                                          scheduled_end=True, version_inferred=True, media_version_level=bool(selected_video),
                                           event_phase=phase)
             payload["allowed_mentions"] = {"parse": []}
             result = await ctx.webhook.edit(hook, event["message_id"], payload)
             if result.ok:
+                event.update(milestone_media_url=primary or "", additional_media_url=additional or "", media_tier=tier)
                 if needs_label:
                     event["display_version"] = display_version
                     event["display_version_inferred"] = True
@@ -2835,11 +2873,14 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                 # filler card exists anymore — the Maintenance Started card already
                 # carries the scheduled end time). Never a clock-derived claim.
                 observed_at, source_url = min(eligible)
+                selected_video = video or await _nte_midversion_video(ctx, display_version, start, verified_cache)
+                tier, primary, additional = await _nte_event_media(ctx, game, display_version, event, selected_video, verified_cache)
                 payload = maintenance_payload(game, display_version, "live", start_ts=observed_at,
                                               observed=True, observed_source="official completion post",
                                               unversioned=not bool(display_version), version_inferred=bool(display_version),
                                               event_phase=event.get("event_phase"),
-                                              media_url=event.get("media_url") or None)
+                                              media_url=primary, additional_media_url=additional,
+                                              media_version_level=bool(selected_video))
                 event.update(live_status="posting", live_evidence_url=source_url, live_observed_at=observed_at)
                 if not ephemeral:
                     ctx.state.save()
@@ -2848,7 +2889,8 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                     event["live_status"] = "ambiguous"
                     ctx.warnings.append(f"{game.short} maintenance event {key}: ambiguous live delivery; held")
                 elif result.ok:
-                    event.update(live_status="posted", live_message_id=result.message_id)
+                    event.update(live_status="posted", live_message_id=result.message_id,
+                                 live_media_url=primary or "", live_additional_media_url=additional or "", live_media_tier=tier)
                     ctx.report.append(f"🚀 {game.short} maintenance event {key}: servers live ({result.message_id})")
                 else:
                     event.pop("live_status", None)
@@ -2862,14 +2904,12 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
             continue
         if not seeded_at < start <= ctx.now or ctx.now - start > ACTIVE_WINDOW_S:
             continue
-        media = None
-        for url in event.get("images") or []:
-            if isinstance(url, str) and not _is_video_url(url) and await _verify_url(ctx.fetcher, url, ctx.now, cache=verified_cache):
-                media = url
-                break
+        tier, primary, additional = await _nte_event_media(ctx, game, display_version, event, video, verified_cache)
+        # media_url remains the event notice, separate from selected primary art.
+        media = additional or (primary if primary in (event.get("images") or []) else None)
         payload = maintenance_payload(game, display_version, "maintenance", start_ts=start, end_ts=end,
-                                      ping=ctx.settings.ping("maintenance", game.key), media_url=video or media,
-                                      additional_media_url=media if video else None,
+                                      ping=ctx.settings.ping("maintenance", game.key), media_url=primary,
+                                      additional_media_url=additional,
                                       scheduled_end=True, unversioned=not bool(display_version),
                                       version_inferred=bool(display_version), media_version_level=bool(video),
                                       event_phase=phase)
@@ -2883,7 +2923,8 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
             ctx.warnings.append(f"{game.short} maintenance event {key}: ambiguous delivery; held")
         elif result.ok:
             event.update(status="posted", posted_at=ctx.now, message_id=result.message_id, media_url=media or "",
-                         display_version=display_version, display_version_inferred=bool(display_version))
+                         display_version=display_version, display_version_inferred=bool(display_version),
+                         milestone_media_url=primary or "", additional_media_url=additional or "", media_tier=tier)
             if video:
                 event["midversion_video_url"] = video
             if phase == 2:

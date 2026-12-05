@@ -385,8 +385,11 @@ def banners_block(game: Game, d: dict) -> str:
         if isinstance(rewards, dict):
             for rarity in ("5", "4"):
                 roster = rewards.get(rarity)
-                if isinstance(roster, list) and roster:
-                    lines += ["", f"※ {rarity}★ event reward operators: {names(roster, disp)}"]
+                debuts = (d.get("endfield_new_operators") or {}).get(rarity) or []
+                if isinstance(roster, list):
+                    roster = [n for n in roster if n not in debuts]
+                    if roster:
+                        lines += ["", f"※ {rarity}★ event reward operators: {names(roster, disp)}"]
         # The version's debut operators, straight from the publisher's
         # `■ New Operators` section (1.7: "6★ operator [Kay], 5★ operator
         # [Mimino]"). The 6★ rate-up already renders in the Chartered phase
@@ -394,14 +397,22 @@ def banners_block(game: Game, d: dict) -> str:
         # so it renders here — only from the publisher's explicit list.
         debuts = d.get("endfield_new_operators")
         if isinstance(debuts, dict):
-            parts = [f"{rarity}★ {names(debuts[rarity], disp)}" for rarity in ("6", "5")
-                     if isinstance(debuts.get(rarity), list) and debuts.get(rarity)]
+            parts = []
+            for rarity in ("6", "5"):
+                roster = debuts.get(rarity)
+                if isinstance(roster, list) and roster:
+                    rewarded = rewards.get(rarity, []) if isinstance(rewards, dict) else []
+                    shown = [names([n], disp) + (" (Event Reward)" if n in rewarded else "") for n in roster]
+                    parts.append(f"{rarity}★ {', '.join(shown)}")
             if parts:
                 lines += ["", f"※ New Operators: {' · '.join(parts)}"]
         # Chartered and RE-Factor have distinct schedules; the numbered lines
         # describe only the Chartered notices, while RE-Factor is listed above.
-        lines += ["", f"✦ First Chartered Headhunting: {names(b.get('phase1'), disp)}",
-                  f"✦ Second Chartered Headhunting: {names(b.get('phase2'), disp)}"]
+        if d.get("endfield_chartered_count") == 1 and b.get("phase1") and not b.get("phase2"):
+            lines += ["", f"✦ Chartered Headhunting: {names(b.get('phase1'), disp)}"]
+        else:
+            lines += ["", f"✦ First Chartered Headhunting: {names(b.get('phase1'), disp)}",
+                      f"✦ Second Chartered Headhunting: {names(b.get('phase2'), disp)}"]
     else:
         four = game.card.four_star_label
         lines += ["", f"✦ First Half/Phase: {names(b.get('phase1'), disp)}",

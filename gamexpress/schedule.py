@@ -1023,6 +1023,11 @@ def _endfield_update_banners(item: Item) -> list[Extract]:
             out.append(Extract(item=item, kind="banner", version=None,
                                fields={"banner_five": [row[2]], "banner_four": [], "banner_phase": phase,
                                        "banner_four_unsure": False, "version_name": version_name}))
+    declared = [m for m in _ENDFIELD_SECTION.finditer(text) if m.group(2).lower().startswith("chartered")]
+    if end and len(chartered) in (1, 2) and len(declared) == len(chartered) and out:
+        # This is the published inventory, not proof a later notice cannot add
+        # another banner. Keep discovery open; don't fabricate an empty slot.
+        out[0].fields["endfield_chartered_count"] = len(chartered)
     for banner_name, family, operator, _, _ in found:
         if family.startswith("re-factor"):
             out.append(Extract(item=item, kind="banner", version=None,
@@ -1060,7 +1065,7 @@ def _endfield_event_operator_rewards(item: Item) -> list[Extract]:
         body = body[:end.start()]
     rewards = {"5": [], "4": []}
     pattern = re.compile(
-        r"\bEvent\s+Details\s*:[^\n]{0,300}?\b(?:to\s+claim|can\s+claim)\s+the\s+new\s+"
+        r"\bEvent\s+Details\s*:[^\n]{0,300}?\b(?:to\s+claim|can\s+claim)\s+(?:the\s+)?new\s+"
         r"(?:max[- ]potential\s+)?([45])\s*[★⭐]\s+operator\s+\[([^\]\n]{1,60})\]", re.I)
     for match in pattern.finditer(body):
         if re.search(r"\b(?:not|never|cannot|can't|may|might|could)\b", match.group(0), re.I):
@@ -3053,6 +3058,10 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                     prov["b_special"] = [PRIORITY.get(src, 10), ts]
                     data["banners"] = banners
                 continue
+            if game.key == "endfield" and src == "endfield" and e.item.official and 0 < ts <= now:
+                count = f.get("endfield_chartered_count")
+                if type(count) is int and count in (1, 2):
+                    put("endfield_chartered_count", count, src, ts)
             phase = f.get("banner_phase")
             if phase is None and data.get("maint_start_ts"):
                 ref_ts = int(f.get("banner_start_ts") or ts)
@@ -3626,7 +3635,7 @@ async def _sync_mirror(ctx, game: Game, ver: str, record: dict, data: dict, now:
 # is deliberately silent: a banner filling in, a guessed maintenance time being replaced by the
 # official one and a corrected key art all read identically. Order is the order they matter in.
 CARD_FIELDS = (("program_ts", "livestream time"), ("banners", "banners"),
-               ("banners_display", "display names"),
+               ("banners_display", "display names"), ("endfield_chartered_count", "Chartered inventory"),
                ("preinstall_ts", "pre-install"), ("preinstall_available", "pre-install availability"),
                ("maint_start_ts", "maintenance start"),
                ("maint_end_ts", "maintenance end"), ("compensation", "compensation"),

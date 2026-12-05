@@ -348,6 +348,8 @@ DELIVERY_PROFILES = {
     "new-games-milestones-dedicated-8": "new_games_milestones_dedicated.py",
     # -8 completed; -9 verifies phase-2 completion and late schedule enrichment.
     "new-games-milestones-dedicated-9": "new_games_milestones_dedicated.py",
+    # -9 is terminal sent; -10 polishes single-Chartered/reward rendering and Phase 2 media.
+    "new-games-milestones-dedicated-10": "new_games_milestones_dedicated.py",
     "new-games-program-dedicated": "new_games_program_dedicated.py",
     "candidate-private-post": "candidate_private_pipeline_test.py",
     "silver-dedup-private": "silver_dedup_test.py",

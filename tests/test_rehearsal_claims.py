@@ -726,6 +726,31 @@ class WorkflowTests(unittest.TestCase):
 
     @unittest.skipUnless((ROOT / ".github/workflows/private_delivery.yml").exists(),
                          "delivery workflow is development-only")
+    def test_milestone_claim10_preflights_before_permanent_claim(self):
+        workflow = self.load("private_delivery.yml")
+        scope = "new-games-milestones-dedicated-10"
+        self.assertIn(scope, workflow[True]["workflow_dispatch"]["inputs"]["scope"]["options"])
+        job = workflow["jobs"][scope]
+        self.assertIn("github.repository == 'uesu/Game-Express'", job["if"])
+        self.assertIn("github.ref == 'refs/heads/main'", job["if"])
+        self.assertIn("github.run_attempt == 1", job["if"])
+        self.assertIn(f"inputs.scope == '{scope}'", job["if"])
+        steps = job["steps"]
+        self.assertEqual(len(steps), 7)
+        runs = [step.get("run", "") for step in steps]
+        preview = runs.index("python tools/new_games_milestones_dedicated.py --preview")
+        route = runs.index("python tools/new_games_milestones_dedicated.py --check-route")
+        claim = next(i for i, cmd in enumerate(runs) if f"rehearsal_claims.py execute {scope} " in cmd)
+        self.assertLess(preview, route)
+        self.assertLess(route, claim)
+        self.assertIn("set -o pipefail", runs[claim])
+        self.assertNotIn("secrets.", json.dumps(steps[preview]))
+        self.assertEqual(job["permissions"], {"contents": "write"})
+        self.assertNotIn("continue-on-error", json.dumps(job))
+        self.assertEqual(claims.DELIVERY_PROFILES[scope], "new_games_milestones_dedicated.py")
+
+    @unittest.skipUnless((ROOT / ".github/workflows/private_delivery.yml").exists(),
+                         "delivery workflow is development-only")
     def test_new_games_media_history_preflights_before_permanent_claim(self):
         workflow = self.load("private_delivery.yml")
         job = workflow["jobs"]["new-games-media-history-dedicated"]

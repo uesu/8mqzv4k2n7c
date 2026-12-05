@@ -4163,6 +4163,124 @@ def test_endfield_server_local_banner_date_is_association_only():
     assert schedule.extract(g, replace(post, text=post.text.replace("Before version update and maintenance", "Other"))) is None
 
 
+def test_endfield_published_single_chartered_inventory_and_reward_not_phantom_phase():
+    g = GAMES["endfield"]
+    post = Item("endfield", "endfield", "5208", "https://endfield.gryphline.com/en-us/news/5208",
+                "[Dreamscape of Wind and Snow] Version Update Notes",
+                "■ New Operators\n6★ operator [Typhoeus], 5★ operator [Purrchena]\n"
+                "■ New Headhunting Events and Issues\n"
+                "1. [Winter Hunt] Chartered Headhunting\n"
+                "· Availability: After [Dreamscape of Wind and Snow] version update – Sept. 30, 2026 at 11:59 (server time)\n"
+                "· Headhunting Details: [Winter Hunt] Chartered Headhunting features the Rate-UP 6★ operator [Typhoeus].\n"
+                "6★ operators that may appear include: Typhoeus / Liino / Arcane.\n"
+                "2. [Resplendent Spectrum] RE-Factor Headhunting #1\n"
+                "· Availability: Sept. 24, 2026 at 12:00 (server time) – Before version update and maintenance\n"
+                "· Headhunting Details: [Resplendent Spectrum] RE-Factor #1 Headhunting features the Rate-UP 6★ operator [Yvonne].\n"
+                "■ New Events\n6. [Purry Big Feline! RAWR!] Giveaway Event\n"
+                "· Event Details: During the event, log into the game and participate in various game modes to claim new "
+                "5★ operator [Purrchena], [Purrchena's Token]×5, and new 5★ weapon [Dessert Moment (Sword)]×6.\n"
+                "▼// Other Content", ts("2026-09-01T00:00:00"))
+    now = post.published_ts + 3600
+    def merged(p, previous=None):
+        extracts = schedule.extract_all(g, p)
+        schedule.assign_endfield_identities(g, extracts, {})
+        return schedule.merge(g, "name:Dreamscape of Wind and Snow", extracts, previous or {}, {}, {}, now, [])
+    data = merged(post)
+    rendered = cards.banners_block(g, data)
+    assert data["endfield_chartered_count"] == 1
+    assert "✦ Chartered Headhunting: Typhoeus" in rendered
+    assert "Second Chartered" not in rendered and "First Chartered" not in rendered and "TBA" not in rendered
+    assert "RE-Factor — Resplendent Spectrum: Yvonne" in rendered and "Liino" not in rendered
+    assert "5★ Purrchena (Event Reward)" in rendered and rendered.count("Purrchena") == 1
+    assert "Dessert Moment" not in rendered
+    # No negative conclusion about all future banners: missing/truncated notes
+    # cannot create this inventory and later phase-two evidence still displays.
+    for bad in (replace(post, official=False), replace(post, source="x"),
+                replace(post, text=post.text.split("■ New Events")[0]),
+                replace(post, text=post.text.replace("[Winter Hunt] Chartered Headhunting features", "[Other] Chartered Headhunting features"))):
+        assert "endfield_chartered_count" not in merged(bad)
+    assert "Second Chartered Headhunting: TBA" in cards.banners_block(g, {"version": "1.7"})
+    corrected = {**data, "banners": {**data["banners"], "phase2": ["Later Operator"]}}
+    assert "Second Chartered Headhunting: Later Operator" in cards.banners_block(g, corrected)
+    for words in ("claim the new", "claim new"):
+        assert merged(replace(post, text=post.text.replace("claim new", words)))["endfield_event_rewards"] == {"5": ["Purrchena"], "4": []}
+    for words in ("might claim new", "claim new 5★ weapon", "not to claim new"):
+        bad = replace(post, text=post.text.replace("to claim new 5★ operator", words))
+        assert "endfield_event_rewards" not in merged(bad)
+
+
+def test_nte_phase2_reopening_keeps_verified_media_ladder_and_persisted_evidence():
+    from test_smoke import HOOK, ScriptedWebhook, make_ctx
+
+    from gamexpress.config import load_overrides
+    from gamexpress.discord import SendResult, payload_media_urls, webhook_fingerprint
+    from gamexpress.http import NTE_REVIEWED_VIDEO
+    from gamexpress.state import State
+
+    start = ts("2026-12-01T22:00:00")
+    image = "https://ntevmg.perfectworld.com/webops/nte/121en.jpg"
+    art = "https://pbs.twimg.com/media/program15.jpg?name=orig"
+    completion = _nte_completion(text="Server Maintenance Complete: Dec 2, 2026\n"
+                                  "Maintenance is complete and the servers are back online.", published=1796171726)
+    class Fetch:
+        def __init__(self, usable):
+            self.usable, self.calls = usable, []
+        async def verify_media(self, url):
+            self.calls.append(url)
+            return url in self.usable
+        async def verify_reviewed_nte_video(self, url):
+            self.calls.append(url)
+            return url in self.usable
+
+    # Both new cards use the same source-selection rules, not the raw notice
+    # alone. Reopening revalidates sources; a missing video falls back safely.
+    for available, expected, tier, bound, expires in (
+        ({NTE_REVIEWED_VIDEO, art, image}, {NTE_REVIEWED_VIDEO, image}, 1, True, False),
+        ({NTE_REVIEWED_VIDEO, art, image}, {NTE_REVIEWED_VIDEO, image}, 1, True, True),
+        ({art, image}, {art, image}, 4, True, False),
+        ({image}, {image}, 4, True, False),
+        (set(), set(), 5, True, False),
+        ({art, image}, {image}, 4, False, False),
+    ):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(maintenance, "_program_pins", return_value={"nte": {"1.5": {"image": art}}}):
+            path = Path(tmp) / "state.json"
+            ctx = make_ctx(path, items={"nte": []}, now=start + 60, ONLY="maintenance", MAINTENANCE_GAMES="nte",
+                           DISCORD_WEBHOOK_MAINTENANCE_NTE=HOOK, overrides=load_overrides())
+            ctx.games = [GAMES["nte"]]
+            ctx.fetcher = Fetch(available)
+            record = ctx.state.maintenance_record("nte")
+            event = {"start_ts": start, "end_ts": start + 18000, "urls": [], "images": [image]}
+            if bound:
+                event.update(display_version="1.5", event_phase=2)
+            record.update(seeded_at=start - 3600, nte_events={"2026-12-02": event})
+            ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, message_id="maint")])
+            async def run(ctx=ctx, record=record):
+                await maintenance._run_nte_standalone(ctx, GAMES["nte"], HOOK, webhook_fingerprint(HOOK), record, {},
+                                                       ephemeral=False, verified_cache={})
+            asyncio.run(run())
+            assert payload_media_urls(ctx.webhook.sends[0]) == expected
+            assert event["media_tier"] == tier and event["status"] == "posted"
+            if expires:
+                ctx.fetcher.usable = {art, image}
+                expected, tier = {art, image}, 4
+            ctx.now = completion.published_ts + 60
+            ctx.nte_completion_items = [completion]
+            ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, message_id="live")])
+            asyncio.run(run())
+            assert not ctx.webhook.edits and len(ctx.webhook.sends) == 1
+            payload = ctx.webhook.sends[0]
+            assert payload_media_urls(payload) == expected and payload["allowed_mentions"] == {"parse": []}
+            assert "official completion post" in json.dumps(payload) and event["live_media_tier"] == tier
+            saved = State.load(path).maintenance_record("nte")["nte_events"]["2026-12-02"]
+            assert saved["live_status"] == "posted" and saved["live_message_id"] == "live"
+            assert {u for u in (saved["live_media_url"], saved["live_additional_media_url"]) if u} == expected
+            before = len(ctx.fetcher.calls)
+            ctx.webhook = ScriptedWebhook([])
+            asyncio.run(run())
+            assert not ctx.webhook.sends and not ctx.webhook.edits
+            assert len(ctx.fetcher.calls) == before
+
+
 def test_known_official_post_requires_detail_id_author_and_time_without_timeline():
     from gamexpress.config import load_settings
     from gamexpress.sources.twitter import XClient
