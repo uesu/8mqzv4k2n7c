@@ -4104,9 +4104,20 @@
     "schedule:genshin": 1790323164,
     "schedule:hna": 1790992408,
     "schedule:nte": 1796127636,
+    "schedule:silverpalace": 1796524246,
     "schedule:starrail": 1790323164,
     "schedule:wuwa": 1790323164,
-    "schedule:zzz": 1790323164
+    "schedule:zzz": 1790323164,
+    "youtube:ananta": 1796524272,
+    "youtube:burnnorblaze": 1796524272,
+    "youtube:endfield": 1796524271,
+    "youtube:genshin": 1796524271,
+    "youtube:hna": 1796524271,
+    "youtube:nte": 1796524270,
+    "youtube:silverpalace": 1796524270,
+    "youtube:starrail": 1796524271,
+    "youtube:wuwa": 1796524271,
+    "youtube:zzz": 1796524271
   },
   "candidate_news": {
     "endfield": {
@@ -6003,7 +6014,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47598559547:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6222,7 +6232,7 @@
       "BDDXLL2RKD9S": {
         "first_seen": 1796392847,
         "gate": "redeem-validated",
-        "last_seen": 1796480434,
+        "last_seen": 1796524240,
         "message_id": "1578410794830397561",
         "msg_codes": [
           "BDDXLL2RKD9S"
@@ -12127,6 +12137,45 @@
         "webhook_fp": "19991534cf6d"
       }
     },
+    "silverpalace": {
+      "launch:official-preview": {
+        "data": {
+          "announcement_locked": true,
+          "announcement_source": "x",
+          "announcement_ts": 1796464802,
+          "images": [
+            "https://pbs.twimg.com/card_img/2129006182400458752/bVmOoBvt?format=jpg&name=800x320_1",
+            "https://pbs.twimg.com/media/HYIWYw3bwAA9oEf.jpg?name=orig"
+          ],
+          "program_name": "Official Launch Special Preview",
+          "program_seen": true,
+          "program_ts": 1796468400,
+          "source_label": "X Post",
+          "source_links": [
+            [
+              "X Post",
+              "https://x.com/SilverPalace_EN/status/2129153819414061408"
+            ]
+          ],
+          "source_url": "https://x.com/SilverPalace_EN/status/2129153819414061408",
+          "title_url": "https://x.com/SilverPalace_EN/status/2129153819414061408",
+          "version": "launch:official-preview",
+          "version_name": "Burned to Cinders"
+        },
+        "first_seen": 1796524240,
+        "prov": {
+          "program_name": [
+            40,
+            1796464802
+          ],
+          "program_ts": [
+            40,
+            1796464802
+          ]
+        },
+        "status": "seeded"
+      }
+    },
     "starrail": {
       "4.6": {
         "calendar": {
@@ -13244,5 +13293,597 @@
       }
     }
   },
-  "schema": 1
+  "schema": 1,
+  "youtube": {
+    "ananta": {
+      "baseline": true,
+      "channel_id": "UCseZPfAfZtmZwQfqwcklMXA",
+      "route": "0859d990b71e",
+      "videos": {
+        "BrKlgI5eTYM": {
+          "published_ts": 1732831206,
+          "status": "seeded"
+        },
+        "MM60juTPkSM": {
+          "published_ts": 1787682088,
+          "status": "seeded"
+        },
+        "XkN1jy9FGVg": {
+          "published_ts": 1758758448,
+          "status": "seeded"
+        },
+        "mDJzNsiE-CA": {
+          "published_ts": 1733450434,
+          "status": "seeded"
+        },
+        "n26InrperQE": {
+          "published_ts": 1733364002,
+          "status": "seeded"
+        },
+        "r_Ze7iJtYb0": {
+          "published_ts": 1732845625,
+          "status": "seeded"
+        },
+        "uYejjuRrLzw": {
+          "published_ts": 1758592857,
+          "status": "seeded"
+        },
+        "z9py8e7ma7U": {
+          "published_ts": 1732834854,
+          "status": "seeded"
+        }
+      }
+    },
+    "burnnorblaze": {
+      "baseline": true,
+      "channel_id": "UC-Z26etQzZ4aZ1ieTeQNEbg",
+      "route": "9145fc22ee79",
+      "videos": {
+        "WrzEepzATZ0": {
+          "published_ts": 1796263235,
+          "status": "seeded"
+        },
+        "x-2q1OLyciM": {
+          "published_ts": 1796263238,
+          "status": "seeded"
+        }
+      }
+    },
+    "endfield": {
+      "baseline": true,
+      "channel_id": "UCowPaVRBzg8CE6K4CB6LJfw",
+      "route": "b56238839c17",
+      "videos": {
+        "1QoNO-svRKE": {
+          "published_ts": 1795581030,
+          "status": "seeded"
+        },
+        "25P3oGFFztc": {
+          "published_ts": 1795687212,
+          "status": "seeded"
+        },
+        "5ELeCyXLyrk": {
+          "published_ts": 1795928414,
+          "status": "seeded"
+        },
+        "CdVeE8xh1A8": {
+          "published_ts": 1796184033,
+          "status": "seeded"
+        },
+        "F-imyrGX1wY": {
+          "published_ts": 1795658410,
+          "status": "seeded"
+        },
+        "G1-Bva_eSLA": {
+          "published_ts": 1796007619,
+          "status": "seeded"
+        },
+        "HUgaXO5pAAk": {
+          "published_ts": 1795600809,
+          "status": "seeded"
+        },
+        "MTfkyeYFpWs": {
+          "published_ts": 1795752028,
+          "status": "seeded"
+        },
+        "PIywRrae344": {
+          "published_ts": 1796011215,
+          "status": "seeded"
+        },
+        "P_BrLefXo8I": {
+          "published_ts": 1795748415,
+          "status": "seeded"
+        },
+        "YPTUSYrbW_k": {
+          "published_ts": 1795860020,
+          "status": "seeded"
+        },
+        "YtCtTj3eEgI": {
+          "published_ts": 1795946435,
+          "status": "seeded"
+        },
+        "brd57lSgFyc": {
+          "published_ts": 1795773628,
+          "status": "seeded"
+        },
+        "jxWmD1x8QPU": {
+          "published_ts": 1796124635,
+          "status": "seeded"
+        },
+        "tuma4edkjpI": {
+          "published_ts": 1796292003,
+          "status": "seeded"
+        }
+      }
+    },
+    "genshin": {
+      "baseline": true,
+      "channel_id": "UCiS882YPwZt1NfaM0gR0D9Q",
+      "route": "ee502f83bdf4",
+      "videos": {
+        "-mhF3UKV0UU": {
+          "published_ts": 1796388873,
+          "status": "seeded"
+        },
+        "BiRyA5HAvFY": {
+          "published_ts": 1796389215,
+          "status": "seeded"
+        },
+        "FzdB38oDVQQ": {
+          "published_ts": 1796464807,
+          "status": "seeded"
+        },
+        "MNsGwiT_lKc": {
+          "published_ts": 1796388746,
+          "status": "seeded"
+        },
+        "OCC5F4cqTdc": {
+          "published_ts": 1796388913,
+          "status": "seeded"
+        },
+        "P2qFGpIZqq4": {
+          "published_ts": 1796356834,
+          "status": "seeded"
+        },
+        "PcAwOrq7Wuc": {
+          "published_ts": 1796472032,
+          "status": "seeded"
+        },
+        "URicUVOo4l4": {
+          "published_ts": 1796388996,
+          "status": "seeded"
+        },
+        "UZexGgfhZLs": {
+          "published_ts": 1796388678,
+          "status": "seeded"
+        },
+        "Zi0amxcAoqs": {
+          "published_ts": 1796385609,
+          "status": "seeded"
+        },
+        "c9zVy-KK4o0": {
+          "published_ts": 1796392811,
+          "status": "seeded"
+        },
+        "iLq-k3dM2qg": {
+          "published_ts": 1796356812,
+          "status": "seeded"
+        },
+        "oPsT3sXOxOg": {
+          "published_ts": 1796388914,
+          "status": "seeded"
+        },
+        "q4u2fRgZo48": {
+          "published_ts": 1796388810,
+          "status": "seeded"
+        },
+        "v-8PXQzDsRg": {
+          "published_ts": 1796388617,
+          "status": "seeded"
+        }
+      }
+    },
+    "hna": {
+      "baseline": true,
+      "channel_id": "UCkkHvF8VV0YxTnDA-5dhIHg",
+      "route": "587eaac905e3",
+      "videos": {
+        "8e8oP6qy0rk": {
+          "published_ts": 1794110420,
+          "status": "seeded"
+        },
+        "CorvncMsuzI": {
+          "published_ts": 1794888005,
+          "status": "seeded"
+        },
+        "D-myOjoIQOU": {
+          "published_ts": 1793959213,
+          "status": "seeded"
+        },
+        "Dj3dCEyTgCs": {
+          "published_ts": 1795752035,
+          "status": "seeded"
+        },
+        "JSTwU6FuFaM": {
+          "published_ts": 1796443230,
+          "status": "seeded"
+        },
+        "NC0TwXLH9iA": {
+          "published_ts": 1794196832,
+          "status": "seeded"
+        },
+        "OSEBNJWe6HI": {
+          "published_ts": 1795579224,
+          "status": "seeded"
+        },
+        "TrPmpV5-5Do": {
+          "published_ts": 1795838420,
+          "status": "seeded"
+        },
+        "W8GsRuuxEXA": {
+          "published_ts": 1795233612,
+          "status": "seeded"
+        },
+        "X_9vvYBCV0A": {
+          "published_ts": 1795600814,
+          "status": "seeded"
+        },
+        "b8a7G1MoKiU": {
+          "published_ts": 1794628838,
+          "status": "seeded"
+        },
+        "cvzormt6Tfk": {
+          "published_ts": 1796356821,
+          "status": "seeded"
+        },
+        "hZ8nPtCAJuo": {
+          "published_ts": 1794456013,
+          "status": "seeded"
+        },
+        "vtB9nIB63sY": {
+          "published_ts": 1795924814,
+          "status": "seeded"
+        },
+        "y6eWNvmB0XE": {
+          "published_ts": 1795777206,
+          "status": "seeded"
+        }
+      }
+    },
+    "nte": {
+      "baseline": true,
+      "channel_id": "UCIc-uir_VVR8D2RlUyP29Aw",
+      "route": "d650e0524658",
+      "videos": {
+        "64YkemYEjqM": {
+          "published_ts": 1795140017,
+          "status": "seeded"
+        },
+        "Em7NjfrfaXE": {
+          "published_ts": 1795658423,
+          "status": "seeded"
+        },
+        "MpL3yVu7FNk": {
+          "published_ts": 1795752033,
+          "status": "seeded"
+        },
+        "NEEC4OQ4gwo": {
+          "published_ts": 1796436013,
+          "status": "seeded"
+        },
+        "OeY64-Y5v2s": {
+          "published_ts": 1795759217,
+          "status": "seeded"
+        },
+        "Xnh49KTNP3Q": {
+          "published_ts": 1795492814,
+          "status": "seeded"
+        },
+        "YMDgvuaw2Lk": {
+          "published_ts": 1796032817,
+          "status": "seeded"
+        },
+        "axMVoFMsSx0": {
+          "published_ts": 1795939528,
+          "status": "seeded"
+        },
+        "du3hYjOWkCI": {
+          "published_ts": 1796180427,
+          "status": "seeded"
+        },
+        "dxa9d3P4rcs": {
+          "published_ts": 1795939807,
+          "status": "seeded"
+        },
+        "m1wrFGnIL4c": {
+          "published_ts": 1795053610,
+          "status": "seeded"
+        },
+        "mU_ASU2sp3U": {
+          "published_ts": 1794967201,
+          "status": "seeded"
+        },
+        "pcYrsHTVFsc": {
+          "published_ts": 1795939226,
+          "status": "seeded"
+        },
+        "sw01QwHMsaw": {
+          "published_ts": 1795921214,
+          "status": "seeded"
+        },
+        "x7MA-vyFR2k": {
+          "published_ts": 1796270430,
+          "status": "seeded"
+        }
+      }
+    },
+    "silverpalace": {
+      "baseline": true,
+      "channel_id": "UC53zdVfeiX0CSqm-pwol-3A",
+      "route": "e69c99a40ff3",
+      "videos": {
+        "0f81JRlfDEg": {
+          "published_ts": 1795748417,
+          "status": "seeded"
+        },
+        "Ef-XmdduWok": {
+          "published_ts": 1795491014,
+          "status": "seeded"
+        },
+        "HzGn6Ywz0Sk": {
+          "published_ts": 1796472778,
+          "status": "seeded"
+        },
+        "Io-wGafft84": {
+          "published_ts": 1796470233,
+          "status": "seeded"
+        },
+        "LCe_aloqHbM": {
+          "published_ts": 1796095816,
+          "status": "seeded"
+        },
+        "R9ujlQyw9hg": {
+          "published_ts": 1796522439,
+          "status": "seeded"
+        },
+        "RkB5i6PvwJ4": {
+          "published_ts": 1795318218,
+          "status": "seeded"
+        },
+        "ZcDBkBs7J6g": {
+          "published_ts": 1794452420,
+          "status": "seeded"
+        },
+        "d9UavBwEqYw": {
+          "published_ts": 1794195032,
+          "status": "seeded"
+        },
+        "dq6IOKZw6nE": {
+          "published_ts": 1795663836,
+          "status": "seeded"
+        },
+        "m3u_pNMr9-I": {
+          "published_ts": 1795923009,
+          "status": "seeded"
+        },
+        "ooik-NFEYRY": {
+          "published_ts": 1794367833,
+          "status": "seeded"
+        },
+        "r7Ek-isivuk": {
+          "published_ts": 1796009422,
+          "status": "seeded"
+        },
+        "w66RUZvAPgM": {
+          "published_ts": 1796355006,
+          "status": "seeded"
+        },
+        "w_ozRoQ4tDQ": {
+          "published_ts": 1794281405,
+          "status": "seeded"
+        }
+      }
+    },
+    "starrail": {
+      "baseline": true,
+      "channel_id": "UC2PeMPA8PAOp-bynLoCeMLA",
+      "route": "6f8f20d42db3",
+      "videos": {
+        "8aoq4Y2uQDE": {
+          "published_ts": 1794276019,
+          "status": "seeded"
+        },
+        "9zcwsJkUaz8": {
+          "published_ts": 1794366039,
+          "status": "seeded"
+        },
+        "C8DuPjxUaAk": {
+          "published_ts": 1794456003,
+          "status": "seeded"
+        },
+        "EaQqWl_B8cA": {
+          "published_ts": 1794112216,
+          "status": "seeded"
+        },
+        "UgpJS9DKo84": {
+          "published_ts": 1794283200,
+          "status": "seeded"
+        },
+        "YXBQ77UGOV8": {
+          "published_ts": 1794189628,
+          "status": "seeded"
+        },
+        "aO9ScbBlito": {
+          "published_ts": 1794715217,
+          "status": "seeded"
+        },
+        "f52dGzydnFc": {
+          "published_ts": 1794553232,
+          "status": "seeded"
+        },
+        "ft25LCaghCw": {
+          "published_ts": 1794103229,
+          "status": "seeded"
+        },
+        "gqo0QqR8Cpw": {
+          "published_ts": 1794448824,
+          "status": "seeded"
+        },
+        "i2NcADoqM5U": {
+          "published_ts": 1794369617,
+          "status": "seeded"
+        },
+        "kqZnxDT_95k": {
+          "published_ts": 1794391224,
+          "status": "seeded"
+        },
+        "lXQv4ttLetg": {
+          "published_ts": 1794111331,
+          "status": "seeded"
+        },
+        "mFcuRubbJWM": {
+          "published_ts": 1794312024,
+          "status": "seeded"
+        },
+        "rMcFUTECbMQ": {
+          "published_ts": 1794110411,
+          "status": "seeded"
+        }
+      }
+    },
+    "wuwa": {
+      "baseline": true,
+      "channel_id": "UC0Bi5KMcECRVYis5Gb_ZYZQ",
+      "route": "a85deaa1f0fb",
+      "videos": {
+        "5RUjZTM4pFU": {
+          "published_ts": 1794971700,
+          "status": "seeded"
+        },
+        "6OJo9gwBpc8": {
+          "published_ts": 1794972632,
+          "status": "seeded"
+        },
+        "9H7MSbUuLPI": {
+          "published_ts": 1795057538,
+          "status": "seeded"
+        },
+        "9aS5yX_1xuk": {
+          "published_ts": 1795143910,
+          "status": "seeded"
+        },
+        "Kb8wSnPD7FE": {
+          "published_ts": 1796294095,
+          "status": "seeded"
+        },
+        "LUDw39yzymI": {
+          "published_ts": 1795345235,
+          "status": "seeded"
+        },
+        "QEjVEl_xInY": {
+          "published_ts": 1794972331,
+          "status": "seeded"
+        },
+        "T-4jKi3UmMs": {
+          "published_ts": 1794972918,
+          "status": "seeded"
+        },
+        "b3n6VvCsGxg": {
+          "published_ts": 1796353516,
+          "status": "seeded"
+        },
+        "jzNzkqPpWXE": {
+          "published_ts": 1795595543,
+          "status": "seeded"
+        },
+        "kc1NfQSQ6V0": {
+          "published_ts": 1795662011,
+          "status": "seeded"
+        },
+        "mdHnehahPsE": {
+          "published_ts": 1795230333,
+          "status": "seeded"
+        },
+        "n0ueQ8jAwQc": {
+          "published_ts": 1794972012,
+          "status": "seeded"
+        },
+        "oKy-7S77nLQ": {
+          "published_ts": 1795748403,
+          "status": "seeded"
+        },
+        "pm_SW-Gk2PM": {
+          "published_ts": 1795233907,
+          "status": "seeded"
+        }
+      }
+    },
+    "zzz": {
+      "baseline": true,
+      "channel_id": "UC2SpC8rL9LaeQriE4YNdyzA",
+      "route": "db5f4f8a75a5",
+      "videos": {
+        "9UzTrfTsx50": {
+          "published_ts": 1796357717,
+          "status": "seeded"
+        },
+        "AkiBc--6dd4": {
+          "published_ts": 1796464820,
+          "status": "seeded"
+        },
+        "D71WzqtalNE": {
+          "published_ts": 1796184928,
+          "status": "seeded"
+        },
+        "D9QVR5x7v90": {
+          "published_ts": 1796292024,
+          "status": "seeded"
+        },
+        "Gog070ObBcs": {
+          "published_ts": 1796121003,
+          "status": "seeded"
+        },
+        "HNE_gx--pP0": {
+          "published_ts": 1796292929,
+          "status": "seeded"
+        },
+        "KHWADciojBc": {
+          "published_ts": 1795946416,
+          "status": "seeded"
+        },
+        "QN6Agk6HxI0": {
+          "published_ts": 1796032812,
+          "status": "seeded"
+        },
+        "WyiSMsNaNQs": {
+          "published_ts": 1795924835,
+          "status": "seeded"
+        },
+        "cIBGOOWBMRo": {
+          "published_ts": 1795950035,
+          "status": "seeded"
+        },
+        "nD0Ji1z1BqE": {
+          "published_ts": 1796443218,
+          "status": "seeded"
+        },
+        "pAmqUcdJFcg": {
+          "published_ts": 1796186704,
+          "status": "seeded"
+        },
+        "qb-ht3pi8P8": {
+          "published_ts": 1796011199,
+          "status": "seeded"
+        },
+        "sRKu-sh3nWI": {
+          "published_ts": 1795860008,
+          "status": "seeded"
+        },
+        "vqBMHTrV6t8": {
+          "published_ts": 1796182219,
+          "status": "seeded"
+        }
+      }
+    }
+  }
 }
