@@ -6014,7 +6014,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47644151509:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9041,6 +9040,16 @@
         ],
         "status": "posted",
         "webhook_fp": "db5f4f8a75a5"
+      },
+      "SUNBRINGERCOMBAT34": {
+        "first_seen": 1796556638,
+        "gate": "only reddit",
+        "last_seen": 1796556638,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
       },
       "SUNCHASER": {
         "first_seen": 1795172438,
