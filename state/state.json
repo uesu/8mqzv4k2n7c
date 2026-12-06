@@ -6014,7 +6014,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47707348442:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9044,13 +9043,26 @@
       },
       "SUNBRINGERCOMBAT34": {
         "first_seen": 1796556638,
-        "gate": "only reddit",
-        "last_seen": 1796556638,
-        "rewards": null,
-        "sources": [
-          "reddit"
+        "gate": "2 independent sources",
+        "last_seen": 1796594441,
+        "message_id": "1579256343125164033",
+        "msg_codes": [
+          "SUNBRINGERCOMBAT34"
         ],
-        "status": "pending"
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796594441,
+        "rewards": [
+          "Polychrome ×50"
+        ],
+        "sources": [
+          "fandom",
+          "ogc"
+        ],
+        "status": "posted",
+        "webhook_fp": "db5f4f8a75a5"
       },
       "SUNCHASER": {
         "first_seen": 1795172438,
