@@ -6003,7 +6003,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47590784773:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6295,7 +6294,7 @@
       "CRYOARCHONAFS": {
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1796475035,
+        "last_seen": 1796518838,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -7118,7 +7117,7 @@
       "THEHEADMAID": {
         "first_seen": 1796388034,
         "gate": "redeem-validated",
-        "last_seen": 1796475035,
+        "last_seen": 1796518838,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
