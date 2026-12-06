@@ -6014,7 +6014,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47610918580:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10360,13 +10359,6 @@
       "floor": 1794362701,
       "paused": false,
       "records": {
-        "47340203": {
-          "messages": [
-            "1568128003404201987"
-          ],
-          "status": "posted",
-          "ts": 1793941207
-        },
         "47342931": {
           "messages": [
             "1568203493859262595"
@@ -11948,7 +11940,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1796522442
+          "ts": 1796533245
         },
         "data": {
           "announcement_locked": true,
@@ -11968,9 +11960,9 @@
               "Varka"
             ]
           },
-          "banners_checked_ts": 1796522442,
-          "banners_search_ts": 1796522442,
-          "calendar_ts": 1796522442,
+          "banners_checked_ts": 1796533245,
+          "banners_search_ts": 1796533245,
+          "calendar_ts": 1796533245,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12847,8 +12839,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1796522442,
-          "banners_search_ts": 1796522442,
+          "banners_checked_ts": 1796533245,
+          "banners_search_ts": 1796533245,
           "estimate_sources": [
             "version cadence"
           ],
