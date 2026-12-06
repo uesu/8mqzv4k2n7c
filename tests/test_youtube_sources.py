@@ -635,6 +635,93 @@ class YouTubeDeliveryTests(unittest.TestCase):
         self.assertIsNone(s.webhook("youtube", "wuwa"))
         self.assertIsNone(s.mirror_webhook_source("youtube", "wuwa")[1])
 
+    def test_youtube_variable_defaults_selectors_json_and_other_features(self):
+        from gamexpress.config import load_settings
+
+        default = load_settings({}).features
+        for value in ('', ' ', 'on', 'ON', '1', 'true', 'yes'):
+            with self.subTest(enabled=value):
+                self.assertEqual(load_settings({'YOUTUBE_ENABLED': value}).features, default)
+        for value in ('off', ' OFF ', '0', 'false', 'no', 'typo'):
+            for selector in ({}, {'ENABLED_FEATURES': 'youtube'}, {'ONLY': 'youtube'}):
+                with self.subTest(disabled=value, selector=selector):
+                    settings = load_settings({**selector, 'YOUTUBE_ENABLED': value})
+                    self.assertNotIn('youtube', settings.features)
+                    self.assertEqual(settings.features, load_settings(selector).features - {'youtube'})
+        self.assertEqual(load_settings({'YOUTUBE_ENABLED': 'off'}).features, default - {'youtube'})
+        settings = load_settings({'GE_VARS_JSON': json.dumps({'YOUTUBE_ENABLED': 'off'})})
+        self.assertEqual(settings.features, default - {'youtube'})
+        self.assertNotIn('youtube', load_settings({'ENABLED_FEATURES': 'none', 'YOUTUBE_ENABLED': 'on'}).features)
+        self.assertNotIn('youtube', load_settings({'ONLY': 'codes', 'YOUTUBE_ENABLED': 'on'}).features)
+        self.assertIn('youtube', load_settings({'YOUTUBE_ENABLED': 'on',
+                      'GE_VARS_JSON': json.dumps({'YOUTUBE_ENABLED': 'off'})}).features)
+
+    def test_youtube_off_blocks_manifest_reads_repair_and_preserves_pending_receipts(self):
+        from gamexpress import youtube as delivery
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'state.json'
+            self.seeded(path)
+            ctx = self.context(path)
+            self.execute(ctx, (youtube.Upload('m9bFS7JHFUQ', 'confirmed', 2),))
+            confirmed = json.loads(json.dumps(ctx.state.data['youtube']['wuwa']['videos']['m9bFS7JHFUQ']))
+            pending = youtube.Upload('CvIycOsxBM8', 'pending', 3)
+            ctx = self.context(path)
+            self.execute(ctx, (pending,), preview=False)
+            before = path.read_bytes()
+            ledger = json.loads(json.dumps(ctx.state.data))
+            for env in ({'YOUTUBE_ENABLED': 'off'},
+                        {'GE_VARS_JSON': json.dumps({'YOUTUBE_ENABLED': 'off'})}):
+                ctx = self.context(path, YOUTUBE_REPAIR='wuwa:m9bFS7JHFUQ', **env)
+                # Execute directly: execute() intentionally mocks the manifest for other tests.
+                with patch.object(youtube, 'load_channels', side_effect=AssertionError('disabled must not read manifest')), \
+                     patch.object(youtube, 'fetch_feed', new_callable=AsyncMock) as feed_mock, \
+                     patch.object(youtube, 'check_preview', new_callable=AsyncMock) as check:
+                    asyncio.run(delivery.run(ctx))
+                feed_mock.assert_not_called()
+                check.assert_not_called()
+                ctx.webhook.send_plain.assert_not_called()
+                ctx.webhook.fetch.assert_not_called()
+                ctx.webhook.edit_plain.assert_not_called()
+                self.assertEqual(ctx.state.data, ledger)
+                self.assertEqual(path.read_bytes(), before)
+            ctx = self.context(path, YOUTUBE_ENABLED='on')
+            self.execute(ctx, (pending,))
+            ctx.webhook.send_plain.assert_awaited_once()
+            self.assertEqual(ctx.state.data['youtube']['wuwa']['videos']['m9bFS7JHFUQ'], confirmed)
+            self.assertEqual(ctx.state.data['youtube']['wuwa']['videos']['NAKZwsghrDg']['status'], 'seeded')
+            ctx = self.context(path)
+            self.execute(ctx, (pending,))
+            ctx.webhook.send_plain.assert_not_called()
+
+    def test_live_workflow_passes_nonsecret_repository_variables(self):
+        # This suite also runs in the minimal requirements-only research job.
+        workflow = (ROOT / '.github/workflows/game_express.yml').read_text()
+        monitor = workflow.split('  monitor:', 1)[1]
+        self.assertIn('      GE_VARS_JSON: ${{ toJSON(vars) }}\n', monitor)
+
+
+    def test_runner_variable_off_never_enters_notifier(self):
+        from gamexpress import runner
+        from gamexpress.config import load_settings
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'state.json'
+            ctx = self.seeded(path)
+            before = json.loads(json.dumps(ctx.state.data['youtube']))
+            opts = load_settings({'ONLY': 'youtube', 'GAME': 'wuwa', 'STATE_PATH': str(path),
+                                  'GE_VARS_JSON': json.dumps({'YOUTUBE_ENABLED': 'off'}),
+                                  CHANNEL.webhook_secret: ctx.settings.env[CHANNEL.webhook_secret]})
+            with patch.object(runner.youtube, 'run', new_callable=AsyncMock) as notify, \
+                 patch.object(runner, 'gather_items', new_callable=AsyncMock) as other, \
+                 patch.object(youtube, 'fetch_feed', new_callable=AsyncMock) as feed_mock:
+                result = asyncio.run(runner.run_once(opts, session=object()))
+            notify.assert_not_called()
+            feed_mock.assert_not_called()
+            other.assert_not_called()
+            self.assertEqual(result.state.data['youtube'], before)
+            self.assertFalse(result.errors)
+
     def test_runner_reaches_youtube_after_guard_without_gathering_other_features(self):
         from gamexpress import runner
         from gamexpress.config import load_settings

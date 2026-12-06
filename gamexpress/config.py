@@ -796,7 +796,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         features.add("maintenance")
     if not standby and _bool(env, "BETA_ENABLED"):
         features.add("beta")
-    if not standby:
+    # Independent opt-out wins even over an explicit ENABLED_FEATURES/ONLY selector.
+    features.discard("youtube")
+    if not standby and _bool(env, "YOUTUBE_ENABLED", True):
         features.add("youtube")
     if only:
         only_set = {f.strip() for f in only.split(",") if f.strip() in FEATURES}
