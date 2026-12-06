@@ -20,6 +20,13 @@
     }
   },
 
+  "silverpalace": {
+    "launch:official-preview": {
+      "version_name": "Burned to Cinders",
+      "_why": "Official Version 1.0 trailer https://x.com/SilverPalace_EN/status/2129176459595915564, independently fetched with matching author/ID in read-only source audit. Display-only 1.0 label is in games.json; retain the launch-preview delivery identity. No launch/pre-download hour, maintenance window, phase split or rate-up roster is inferred. Original program announcement: https://x.com/SilverPalace_EN/status/2126511416332943639."
+    }
+  },
+
   "nte": {
     "1.5": {
       "launch_video": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979",

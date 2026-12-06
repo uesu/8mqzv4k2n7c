@@ -16,9 +16,9 @@ Safety guarantees:
      `FETCH_HEAD`, and re-applies the deterministic tree sync on top of the fresh state.
      A committed shared-monitor hold blocks deployment, including after a push race;
      bounded waits never clear a hold or change production state.
-  5. Workflow-scope fallback: if `.github/workflows/*` changed and the configured token lacks
-     `workflow` permission, the script automatically falls back to pushing all non-workflow code,
-     config, and test updates and emits a clear warning naming the skipped workflow files.
+  5. Workflow-scope fallback: a rejected monitor-workflow update blocks the whole deployment,
+     preserving its runtime/protocol pairing. For other workflow-only changes, a token lacking
+     `workflow` permission may still push non-workflow updates, with the skipped files named.
 """
 
 from __future__ import annotations
@@ -72,6 +72,7 @@ SYNC_SINGLE_FILES = (
     "ruff.toml",
     "config/games.json",
     "config/overrides.json",
+    "config/youtube_channels.json",
     "state/.gitkeep",
 )
 
@@ -583,6 +584,13 @@ def sync_remote_repo(
             err = _redact(push_proc.stderr.strip() or push_proc.stdout.strip(), token)
             if include_workflows and WORKFLOW_SCOPE_RE.search(err):
                 skipped_workflows = [f for f in staged if f.startswith(".github/workflows/")]
+                if ".github/workflows/game_express.yml" in skipped_workflows:
+                    # Its exact protocol is coupled to runtime/recovery guards. A
+                    # code-only retry would publish an inconsistent installation.
+                    raise RuntimeError(
+                        "Production sync requires the monitor workflow update and Workflows write permission. "
+                        "No deployment was pushed; runtime and production state remain unchanged."
+                    )
                 print(
                     f"::warning::Token lacks `workflow` scope for {target_repo}; "
                     f"retrying sync without workflow file(s): {', '.join(skipped_workflows)}"

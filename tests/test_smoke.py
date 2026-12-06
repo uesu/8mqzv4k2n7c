@@ -370,7 +370,8 @@ def test_games_config_is_valid():
             # must have it. Twitch is NOT universal: HoYoverse has announced no Twitch channel for
             # Nexus Anima and NetEase lists none for ANANTA, and cards.py only adds the button
             # when the field is filled, so an empty twitch is a fact about the game, not a gap.
-            assert g.youtube and g.x_accounts and g.codes.get("sources"), g.key
+            assert g.youtube and g.x_accounts, g.key
+            assert g.codes.get("sources") or (g.codes.get("enabled") is False and g.codes.get("ready") is False), g.key
             assert g.youtube.startswith("https://www.youtube.com/@"), g.key
             assert not g.twitch or g.twitch.startswith("https://www.twitch.tv/"), g.key
         cards.program_title(g, {"version": "1.0"})
@@ -928,7 +929,7 @@ def test_every_official_feed_a_game_declares_is_actually_requested():
 
     st = settings()
     live = active_games(GAMES, st)
-    assert [g.key for g in live] == ["genshin", "starrail", "zzz", "wuwa", "hna", "endfield", "nte", "ananta"]
+    assert [g.key for g in live] == ["genshin", "starrail", "zzz", "wuwa", "hna", "endfield", "nte", "silverpalace", "ananta"]
 
     rec = Rec()
     gids = {g.hoyolab_gid for g in live if g.hoyolab_gid}
@@ -946,7 +947,7 @@ def test_every_official_feed_a_game_declares_is_actually_requested():
     # every account, on the whole fleet — nitter.cf leads it and xitter.cf is still in it
     accounts = [a for g in live for a in g.x_accounts]
     assert accounts == ["GenshinImpact", "honkaistarrail", "ZZZ_EN", "Wuthering_Waves",
-                        "HonkaiNA", "AKEndfield", "NTE_GL", "Ananta_EN"]
+                        "HonkaiNA", "AKEndfield", "NTE_GL", "SilverPalace_EN", "Ananta_EN"]
     rec2 = Rec()
     x = XClient(rec2, st)
 
@@ -970,7 +971,7 @@ def test_every_official_feed_a_game_declares_is_actually_requested():
     ]
     assert reddit_subs == [
         "Genshin_Impact", "HonkaiStarRail", "ZZZ_Official",
-        "WutheringWaves", "HonkaiNexusAnima", "Endfield", "NevernessToEverness", "AnantaOfficial",
+        "WutheringWaves", "HonkaiNexusAnima", "Endfield", "NevernessToEverness", "SilverPalaceOfficial", "AnantaOfficial",
     ]
     rec3 = Rec()
     rc = RedditClient(rec3, st)
@@ -998,12 +999,12 @@ def test_prepared_games_switch_on():
     an operator uses to run a subset, and what ANANTA's auto_enable_on date falls back to."""
     from gamexpress.config import active_games
     keys = lambda g, s, now=None: [x.key for x in active_games(g, s, now)]  # noqa: E731
-    assert keys(GAMES, settings(), now=1790000000) == ["genshin", "starrail", "zzz", "wuwa", "hna", "endfield", "nte", "ananta"]
+    assert keys(GAMES, settings(), now=1790000000) == ["genshin", "starrail", "zzz", "wuwa", "hna", "endfield", "nte", "silverpalace", "ananta"]
     # a copy with both pre-release games switched back off -> the three switch-on paths still work
     off = dict(GAMES)
     off["hna"] = replace(GAMES["hna"], enabled=False)
     off["ananta"] = replace(GAMES["ananta"], enabled=False)
-    assert keys(off, settings(), now=1790000000) == ["genshin", "starrail", "zzz", "wuwa", "endfield", "nte"]
+    assert keys(off, settings(), now=1790000000) == ["genshin", "starrail", "zzz", "wuwa", "endfield", "nte", "silverpalace"]
     assert "hna" in keys(off, settings(ENABLE_GAMES="hna"), now=1790000000)     # 1. ENABLE_GAMES
     jan15 = 1800000000                                                          # 2027-01-15 08:00 UTC
     assert "ananta" in keys(off, settings(), now=jan15) \
@@ -1315,7 +1316,7 @@ def test_workflows_cron_job_org_and_test_bench():
     # 2026-11-02), or a test that uses REAL live data. No other input.
     assert not (wf / "test.yml").exists()
     inputs = on["workflow_dispatch"]["inputs"]
-    assert set(inputs) == {"mode", "only", "game", "repost", "test", "ping"}   # no dry_run/probe/kind
+    assert set(inputs) == {"mode", "only", "game", "repost", "test", "ping", "youtube_repair"}   # no dry_run/probe/kind
     assert inputs["mode"]["options"] == ["live", "dryrun", "test"] and inputs["mode"]["default"] == "live"
     assert "beta" in inputs["only"]["options"]
     # cron-job.org sends NO inputs at all, so the defaults must be a plain live run
@@ -1335,7 +1336,7 @@ def test_workflows_cron_job_org_and_test_bench():
     tests = {n: s for n, s in steps.items() if n.startswith("TEST")}
     assert len(live) == 2 and len(tests) == 4, (sorted(live), sorted(tests))
     assert live["LIVE · monitor run"]["if"] == "inputs.mode == 'live'"
-    commit = next(s for n, s in live.items() if "commit state" in n)
+    commit = next(s for s in live.values() if s.get("id") == "persist_state")
     assert "inputs.mode == 'live'" in commit["if"] and "dry_run" not in commit["if"]
     for n, s in tests.items():                                   # every test is mode-gated…
         assert s["if"].startswith("inputs.mode == 'test'"), n
@@ -7224,6 +7225,70 @@ def test_existing_summary_sanitization_truthful_empty_report_and_failed_output()
                 os.environ[name] = value
 
 
+def test_summary_dashboard_and_plain_log_preserve_evidence_without_side_effects():
+    import copy
+    from dataclasses import replace
+    from unittest.mock import patch
+
+    from gamexpress import runner as module
+
+    with tempfile.TemporaryDirectory() as directory:
+        ctx = make_ctx(Path(directory) / "state.json", now=1790450000)
+        ctx.settings = replace(ctx.settings, instance_name="primary|<unsafe>")
+        ctx.fetcher = types.SimpleNamespace(summary=lambda: "official: 2 ok / 1 fail")
+        ctx.elapsed = 0.0
+        ctx.report = ["NTE: status=up-to-date", "Silver Palace: status=held"]
+        ctx.warnings = ["source unavailable\n::error::injected"]
+        ctx.errors = ["delivery outcome unknown"]
+        ctx.candidate_capacity_advisories = ["capacity near limit"]
+        original = copy.deepcopy(ctx.state.data)
+        path = Path(directory) / "summary.md"
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(path)}), \
+             patch.object(module.log, "info") as info, contextlib.redirect_stdout(io.StringIO()) as output:
+            module.write_summary(ctx)
+        text = path.read_text()
+        console = info.call_args.args[1]
+        headings = ["## Game-Express · Run overview", "### Attention needed", "### Activity",
+                    "### Source diagnostics", "### Persistence boundary"]
+        assert [text.index(h) for h in headings] == sorted(text.index(h) for h in headings)
+        assert "| Application | Errors recorded |" in text
+        assert "| Warnings / errors | 2 / 1 |" in text
+        assert "| Duration | 0.0s |" in text
+        assert "primary&#124;&lt;unsafe&gt;" in text
+        assert text.index("delivery outcome unknown") < text.index("NTE: status=up-to-date")
+        assert "<summary>Request counts and timing</summary>" in text
+        assert "official: 2 ok / 1 fail" in text and "official: 2 ok / 1 fail" in console
+        assert console.startswith("GAME-EXPRESS | RUN OVERVIEW")
+        assert "###" not in console and "<details>" not in console and "| --- |" not in console
+        assert console.index(ctx.report[0]) < console.index(ctx.report[1])
+        for report in ctx.report:
+            assert text.count(report) == 1 and console.count(report) == 1
+        assert sum(line.startswith("::warning::") for line in output.getvalue().splitlines()) == 2
+        assert sum(line.startswith("::error::") for line in output.getvalue().splitlines()) == 1
+        assert "\n::error::injected" not in output.getvalue()
+        assert ctx.state.data == original and not ctx.webhook.sent
+        assert not (Path(directory) / "state.json").exists()
+        ctx.warnings, ctx.errors, ctx.candidate_capacity_advisories = [], [], []
+        ctx.report = []
+        for mode, dry_run, test_mode in (("LIVE", False, False), ("DRY RUN", True, False),
+                                         ("TEST MODE", False, True)):
+            path.write_text("")
+            ctx.settings = replace(ctx.settings, dry_run=dry_run, test_mode=test_mode)
+            with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(path)}):
+                module.write_summary(ctx)
+            text = path.read_text()
+            assert f"| Mode | {mode} |" in text
+            assert "| Application | No application issues recorded |" in text
+            assert "No report messages recorded" in text
+            assert "this is not a source-health or delivery guarantee" in text
+            if dry_run:
+                assert "nothing was posted or saved" in text and "would post" in text
+            if test_mode:
+                assert "state file is not saved" in text and "Delete the test cards" in text
+        clean = module._summary_text("https://discord.com/api/v10/webhooks/123/private_fixture")
+        assert "private_fixture" not in clean
+
+
 def test_feature3_summary_keeps_live_status_and_persistence_separate():
     from unittest.mock import patch
 
@@ -7306,7 +7371,7 @@ def news_ctx(path, now=1789300000, **env):
 def test_news_default_on_opt_out_global_disable_and_no_routing_fallback():
     # Feature 3 is ON by default: an installation needs no NEWS_ENABLED variable at all.
     assert "news" in settings().features and settings().news_enabled is True
-    assert settings().features == {"schedule", "codes", "news", "maintenance"}
+    assert settings().features == {"schedule", "codes", "news", "maintenance", "youtube"}
     assert "news" not in settings(NEWS_ENABLED="0", ONLY="news").features
     assert settings(NEWS_ENABLED="1", ONLY="news").features == {"news"}
     for disabled in ("none", "off", "standby", "0"):
@@ -9752,7 +9817,7 @@ def test_three_additions_independent_matrix_and_validation():
     assert base.news_timestamps is False
     assert base.news_expand_full is False
     assert base.maintenance_enabled is True and base.news_enabled is True
-    assert base.features == {"schedule", "codes", "news", "maintenance"}
+    assert base.features == {"schedule", "codes", "news", "maintenance", "youtube"}
 
     # Explicit false tokens still switch the mature features off; the switches stay independent.
     for falsy in ("0", "false", "no", "off", ""):
@@ -9781,7 +9846,7 @@ def test_three_additions_independent_matrix_and_validation():
     # Maintenance-only mode works cleanly without features 1–3 (both ONLY and ENABLED_FEATURES).
     assert settings(MAINTENANCE_ENABLED="1", ONLY="maintenance").features == {"maintenance"}
     assert settings(MAINTENANCE_ENABLED="1", NEWS_ENABLED="0",
-                    ENABLED_FEATURES="maintenance").features == {"maintenance"}
+                    ENABLED_FEATURES="maintenance").features == {"maintenance", "youtube"}
     assert "maintenance" in settings(ENABLED_FEATURES="maintenance").features
     assert "maintenance" not in settings(MAINTENANCE_ENABLED="0").features
     for standby in ("none", "off", "standby", "0"):
@@ -12766,7 +12831,7 @@ def test_correction_6_ambiguous_post_no_replay_and_state_durability():
             DISCORD_WEBHOOK_MAINTENANCE_GENSHIN=HOOK,
         )
         # `ENABLED_FEATURES` no longer has to list the mature features: they are on by default.
-        assert st_per_game.features == {"schedule", "codes", "news", "maintenance"}
+        assert st_per_game.features == {"schedule", "codes", "news", "maintenance", "youtube"}
         assert st_per_game.webhook_source("maintenance", "genshin") == (
             "DISCORD_WEBHOOK_MAINTENANCE_GENSHIN",
             HOOK,
@@ -16522,7 +16587,7 @@ def test_final_pre_merge_edge_cases_and_repo_doc_consistency():
         assert f"{len(config.DEFAULT_REDDIT)} Reddit/Redlib entries" in security_t
         # Research may name candidate games; mentioning one must not imply activation.
         assert "Research only, not an enabled feature" in sources_t
-        assert GAMES["endfield"].enabled and GAMES["nte"].enabled and not GAMES["silverpalace"].enabled
+        assert GAMES["endfield"].enabled and GAMES["nte"].enabled and GAMES["silverpalace"].enabled
         assert "Status: not integrated." not in sources_t
         assert "November 6, 2026" in privacy_t and "November 6, 2026" in terms_t   # nitter rotation #8 revision
         assert "nitter.mizuki.st" in privacy_t
@@ -16598,7 +16663,7 @@ def test_final_pre_merge_edge_cases_and_repo_doc_consistency():
 
         prod_doc = (ROOT / "docs" / "PROD-REPO-SETUP.md").read_text(encoding="utf-8")
         py_count = sum(1 for p in (ROOT / "gamexpress").rglob("*.py") if "__pycache__" not in p.parts)
-        runtime_count = py_count + 8
+        runtime_count = py_count + 9  # includes the YouTube channel manifest
         assert f"# expect {runtime_count + 2} ({runtime_count} runtime + 2 policy files)" in prod_doc
         assert f"# {runtime_count + 4} if you also copied the two python-bump files" in prod_doc
         assert "15 Redlib mirrors" not in (ROOT / "docs" / "TROUBLESHOOTING.md").read_text(encoding="utf-8")
@@ -18319,7 +18384,7 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         assert "python tests/test_smoke.py" in wf_text
         for name in ("test_endfield_candidate.py", "test_silverpalace_candidate.py", "test_day_news_candidate.py",
                      "test_nte_candidate.py", "test_candidate_thumbnail.py", "test_candidate_news_delivery.py",
-                     "test_candidate_private_pipeline.py"):
+                     "test_candidate_private_pipeline.py", "test_new_game_schedule_research.py", "test_youtube_sources.py"):
             assert "python tests/" + name in wf_text
         assert "secrets.PROD_SYNC_PAT || secrets.BUMP_PAT" in wf_text
 
@@ -25530,8 +25595,11 @@ def test_live_persistence_summary_reports_observed_outcomes():
             observed = output.read_text().strip().removeprefix('result=')
             assert observed == expected_output
             env.update(PERSIST_OUTCOME='success' if exit_code == 0 else 'failure', PERSIST_RESULT=observed)
-            subprocess.run(['bash', '-e', '-c', summary], env=env, check=True)
+            rendered = subprocess.run(['bash', '-e', '-c', summary], env=env, check=True,
+                                      capture_output=True, text=True)
             assert expected_text in report.read_text()
+            assert '| Repository write | ' + expected_text in report.read_text()
+            assert 'REPOSITORY PERSISTENCE\nResult: ' + expected_text in rendered.stdout
         for mode, exit_code in (('shared_success', 0), ('shared_failure', 1), ('shared_held', 0)):
             output.write_text('')
             run_log.write_text('')
@@ -26234,9 +26302,9 @@ def test_reveal_ping_excludes_wuthering_waves_only():
     hook = "https://discord.com/api/webhooks/100000000000000099/tok"
     img = "https://upload-os-bbs.hoyolab.com/upload/community/2026/11/18/reveal.jpg"
 
-    # 1. Data + settings: exactly one excluded game, and it is a per-game flag, not a hardcoded key.
+    # 1. Data + settings: established exclusions plus the new Silver development entry.
     games = load_games()
-    assert [key for key, g in games.items() if not g.reveal_ping] == ["wuwa", "endfield", "nte"]
+    assert [key for key, g in games.items() if not g.reveal_ping] == ["wuwa", "endfield", "nte", "silverpalace"]
     assert all(games[k].reveal_ping for k in ("genshin", "starrail", "zzz", "hna"))
     assert config.Game("sample", "Sample", "SM", True, 0).reveal_ping is True
     s_on = config.load_settings({"NEWS_REVEAL_PING": "1", "PING_NEWS_REVEAL": role})

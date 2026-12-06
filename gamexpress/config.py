@@ -23,8 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
 DEFAULT_STATE_PATH = ROOT / "state" / "state.json"
 
-FEATURES = ("schedule", "codes", "news", "maintenance", "beta")
-DEDICATED_FEATURES = ("news", "maintenance", "beta")
+FEATURES = ("schedule", "codes", "news", "maintenance", "beta", "youtube")
+DEDICATED_FEATURES = ("news", "maintenance", "beta", "youtube")
 DEFAULT_OPTIONAL_GAMES = ("genshin", "starrail", "zzz", "wuwa", "hna")
 DEFAULT_BETA_GAMES = ("genshin", "starrail", "zzz", "wuwa")
 ALL_MAINTENANCE_GAMES = ("genshin", "starrail", "zzz", "wuwa", "hna", "ananta")
@@ -606,6 +606,10 @@ class Settings:
         """(secret name, url). Order: FORCE_WEBHOOK (test channel) > DISCORD_WEBHOOK_<FEATURE>_<GAME>
         (the game key, or its short name: CODES_GENSHIN / CODES_GI, CODES_STARRAIL / CODES_HSR …)
         > DISCORD_WEBHOOK_<FEATURE> > DISCORD_WEBHOOK_URL."""
+        if feature == "youtube":
+            name = f"DISCORD_WEBHOOK_YOUTUBE_{slug(game_key)}"
+            value = _env(self.env, name)
+            return (name, value) if value else ("", None)
         if self.force_webhook and feature not in DEDICATED_FEATURES:
             return "FORCE_WEBHOOK", self.force_webhook
         # These games share their own news channels for codes, not a generic catch-all.
@@ -792,6 +796,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         features.add("maintenance")
     if not standby and _bool(env, "BETA_ENABLED"):
         features.add("beta")
+    if not standby:
+        features.add("youtube")
     if only:
         only_set = {f.strip() for f in only.split(",") if f.strip() in FEATURES}
         if only_set:
@@ -1086,7 +1092,7 @@ def load_games(path: Path | None = None) -> dict[str, Game]:
         # keys its launch identities by patch name; NTE's registry is the same memory
         # for its titled versions (the name is the patch's identity, 1.0→current).
         display = {}
-        if key in ("endfield", "nte") and isinstance(raw_display, dict) and len(raw_display) <= 32:
+        if key in ("endfield", "nte", "silverpalace") and isinstance(raw_display, dict) and len(raw_display) <= 32:
             display = {name: number for name, number in raw_display.items()
                        if isinstance(name, str) and 2 <= len(name) <= 80 and name == name.strip()
                        and not any(ch in name for ch in "\r\n[]") and isinstance(number, str)

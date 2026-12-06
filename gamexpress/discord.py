@@ -226,8 +226,15 @@ class WebhookClient:
         *,
         stop_on_ambiguous: bool = False,
         files: dict[str, bytes] | None = None,
+        plain: bool = False,
     ) -> SendResult:
-        problems = validate_payload(payload)
+        if plain:
+            valid_plain = (set(payload) == {"content", "allowed_mentions"}
+                           and isinstance(payload["content"], str) and 0 < len(payload["content"]) <= 2000
+                           and payload["allowed_mentions"] == {"parse": []})
+            problems = [] if valid_plain else ["invalid plain-link payload"]
+        else:
+            problems = validate_payload(payload)
         if problems:
             return SendResult(False, 0, error="invalid payload: " + "; ".join(problems))
         if files is not None:
@@ -251,7 +258,7 @@ class WebhookClient:
         for attempt in range(5):
             try:
                 request_data = {"json": payload} if files is None else {"data": multipart_form(payload, files)}
-                request_options = {} if files is None else {"allow_redirects": False}
+                request_options = {} if files is None and not plain else {"allow_redirects": False}
                 async with self.session.request(method, url, **request_data, **request_options,
                                                 timeout=aiohttp.ClientTimeout(total=120 if files else 30)) as r:
                     status = int(getattr(r, "status", 0) or 0)
@@ -296,6 +303,8 @@ class WebhookClient:
                         )
                     if files is not None and method == "POST":
                         return SendResult(False, status, error="GIF attachment POST not confirmed", ambiguous=True)
+                    if status == 429 and plain:
+                        return SendResult(False, status, error="rate limited; defer to next run")
                     if status == 429:
                         try:
                             retry = float(json.loads(body).get("retry_after", 1.0))
@@ -311,6 +320,8 @@ class WebhookClient:
                         # A proxy or server error does not prove that Discord did not create the
                         # message. Opt-in callers must hold instead of retrying an uncertain POST.
                         return SendResult(False, status, error="POST outcome not confirmed", ambiguous=True)
+                    if status >= 500 and plain:
+                        return SendResult(False, status, error="plain edit not confirmed")
                     if status >= 500:
                         log.warning("Discord %s — retry %d", status, attempt + 1)
                         await asyncio.sleep(delay)
@@ -333,6 +344,8 @@ class WebhookClient:
                             error=f"indeterminate POST outcome: {safe_err}",
                             ambiguous=True,
                         )
+                if plain and method == "PATCH":
+                    return SendResult(False, 0, error="plain edit not confirmed")
                 log.warning("Discord request error %s — retry %d", safe_err, attempt + 1)
                 await asyncio.sleep(delay)
                 delay *= 2
@@ -363,6 +376,25 @@ class WebhookClient:
             self.unconfirmed_post = True
             return SendResult(False, result.status, error="shared POST not confirmed", ambiguous=True)
         return result
+
+    async def send_plain(self, webhook_url: str, payload: dict) -> SendResult:
+        """One native-link message; uncertain POSTs never retry or fall back to media."""
+        if self.unconfirmed_post:
+            return SendResult(False, 0, error="earlier POST unconfirmed", ambiguous=True)
+        base, keep = _split(webhook_url)
+        result = await self._request("POST", f"{base}?{urlencode({**keep, 'wait': 'true'})}", payload,
+                                     plain=True, stop_on_ambiguous=True)
+        if result.ambiguous or (result.ok and not re.fullmatch(r"[0-9]{1,32}", result.message_id or "")):
+            self.unconfirmed_post = True
+            return SendResult(False, result.status, error="plain POST unconfirmed", ambiguous=True)
+        return result
+
+    async def edit_plain(self, webhook_url: str, message_id: str, payload: dict) -> SendResult:
+        """PATCH only the existing message; no replacement POST after deletion/failure."""
+        if not re.fullmatch(r"[0-9]{1,32}", message_id):
+            return SendResult(False, 0, error="invalid message ID")
+        base, keep = _split(webhook_url)
+        return await self._request("PATCH", f"{base}/messages/{message_id}?{urlencode(keep)}", payload, plain=True)
 
     async def edit(self, webhook_url: str, message_id: str, payload: dict) -> SendResult:
         base, keep = _split(webhook_url)

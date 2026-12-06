@@ -73,9 +73,9 @@ on:
         options: [live, dryrun, test]
         default: live
       only:
-        description: '② LIVE / DRY RUN · which feature — everything, schedule announcements, codes, or beta (Feature 5)'
+        description: '② LIVE / DRY RUN · which feature — everything, schedule announcements, codes, beta or YouTube uploads'
         type: choice
-        options: [all, schedule, codes, beta]
+        options: [all, schedule, codes, beta, youtube]
         default: all
       game:
         description: '③ BOTH · optional: one game (genshin, starrail, zzz, wuwa, hna, ananta)'
@@ -83,6 +83,10 @@ on:
         default: ''
       repost:
         description: '④ LIVE · optional: post a version card AGAIN as a new message, e.g. starrail:4.6 (only versions the monitor has already seen; the summary lists them)'
+        required: false
+        default: ''
+      youtube_repair:
+        description: 'Optional one-time native preview repair: channel_key:video_id; existing delivered message only, no repost'
         required: false
         default: ''
       test:
@@ -115,6 +119,16 @@ jobs:
       # are explicit so adding a supported route needs no operator YAML edit.
       # New adapter/alias names must extend this list and its coverage test together.
       DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      DISCORD_WEBHOOK_YOUTUBE_SILVERPALACE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_SILVERPALACE }}
+      DISCORD_WEBHOOK_YOUTUBE_NTE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_NTE }}
+      DISCORD_WEBHOOK_YOUTUBE_ENDFIELD: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_ENDFIELD }}
+      DISCORD_WEBHOOK_YOUTUBE_GENSHIN: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_GENSHIN }}
+      DISCORD_WEBHOOK_YOUTUBE_STARRAIL: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_STARRAIL }}
+      DISCORD_WEBHOOK_YOUTUBE_ZZZ: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_ZZZ }}
+      DISCORD_WEBHOOK_YOUTUBE_HNA: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_HNA }}
+      DISCORD_WEBHOOK_YOUTUBE_WUWA: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_WUWA }}
+      DISCORD_WEBHOOK_YOUTUBE_BURNNORBLAZE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_BURNNORBLAZE }}
+      DISCORD_WEBHOOK_YOUTUBE_ANANTA: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_ANANTA }}
       DISCORD_WEBHOOK_BETA: ${{ secrets.DISCORD_WEBHOOK_BETA }}
       DISCORD_WEBHOOK_BETA_ANANTA: ${{ secrets.DISCORD_WEBHOOK_BETA_ANANTA }}
       DISCORD_WEBHOOK_BETA_ENDFIELD: ${{ secrets.DISCORD_WEBHOOK_BETA_ENDFIELD }}
@@ -308,9 +322,10 @@ jobs:
           ONLY: ${{ inputs.only != 'all' && inputs.only || '' }}
           GAME: ${{ inputs.game }}
           REPOST: ${{ inputs.repost }}
+          YOUTUBE_REPAIR: ${{ inputs.youtube_repair }}
         run: python -m gamexpress run
 
-      - name: LIVE · commit state (also after a partial failure, so nothing is ever posted twice)
+      - name: LIVE · persist state and report repository outcome
         id: persist_state
         if: always() && inputs.mode == 'live' && steps.run.conclusion != 'skipped'
         env:
@@ -422,7 +437,8 @@ jobs:
               *) result="not confirmed — persistence step did not complete with a recognized result" ;;
             esac
           fi
-          printf '\n### Repository persistence\n- %s\n' "$result" >> "$GITHUB_STEP_SUMMARY" ||
+          printf '\nREPOSITORY PERSISTENCE\nResult: %s\n' "$result"
+          printf '\n### Repository persistence\n\n| Check | Observation |\n| --- | --- |\n| Repository write | %s |\n\n_Reported after the application run; separate from source and delivery observations._\n' "$result" >> "$GITHUB_STEP_SUMMARY" ||
             printf 'Could not append repository persistence summary\n' >&2
 
       # ══ DRY RUN — real data, builds every card, posts and saves NOTHING ═══════════════
@@ -432,6 +448,7 @@ jobs:
           ONLY: ${{ inputs.only != 'all' && inputs.only || '' }}
           GAME: ${{ inputs.game }}
           REPOST: ${{ inputs.repost }}
+          YOUTUBE_REPAIR: ${{ inputs.youtube_repair }}
         run: python -m gamexpress run --dry-run
 
       # ══ TEST — REAL DATA, posted to the real channels as 🧪 TEST, state never saved ═══

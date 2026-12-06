@@ -267,6 +267,65 @@ class ProductionSyncTests(unittest.TestCase):
             runtime = claims.git("--git-dir", str(remote), "show", "test:gamexpress/runtime.py").stdout.decode()
             self.assertEqual(runtime, "new runtime" if scenario == "released" else "original runtime")
 
+    def test_monitor_workflow_permission_failure_never_pushes_partial_runtime(self):
+        """A monitor update is atomic with its runtime; unrelated CI-only fallback survives."""
+        import sync_prod
+
+        for workflow in ("game_express.yml", "ci.yml"):
+            with self.subTest(workflow=workflow), tempfile.TemporaryDirectory() as td:
+                base = Path(td)
+                remote, writer, src = base / "remote.git", base / "writer", base / "src"
+                claims.git("init", "-q", "--bare", str(remote))
+                claims.git("init", "-q", "-b", "test", str(writer))
+                claims.git("-C", str(writer), "config", "user.name", "fixture")
+                claims.git("-C", str(writer), "config", "user.email", "fixture@example.invalid")
+                rel = ".github/workflows/" + workflow
+                for root, content in ((writer, "original"), (src, "new")):
+                    (root / "gamexpress").mkdir(parents=True)
+                    (root / "gamexpress/runtime.py").write_text(content + " runtime")
+                    (root / rel).parent.mkdir(parents=True)
+                    (root / rel).write_text("name: " + content + " workflow\n")
+                (writer / "state").mkdir()
+                state = b'{"candidate_news_storage":"shared-v1","news":{"preserve":"posted"}}'
+                (writer / "state/state.json").write_bytes(state)
+                claims.git("-C", str(writer), "add", ".")
+                claims.git("-C", str(writer), "commit", "-qm", "initial")
+                claims.git("-C", str(writer), "remote", "add", "origin", str(remote))
+                claims.git("-C", str(writer), "push", "-q", "origin", "HEAD:test")
+                before = claims.git("--git-dir", str(remote), "rev-parse", "test").stdout
+                original_git = sync_prod._run_git
+                pushes = []
+
+                def run_git(args, *, _remote=remote, _pushes=pushes, _git=original_git, **kwargs):
+                    args = list(args)
+                    if args[0] == "clone":
+                        args[-2] = str(_remote)
+                    if args[0] == "push":
+                        _pushes.append(args)
+                        if len(_pushes) == 1:
+                            return subprocess.CompletedProcess(args, 1, "", "refusing to allow a token without workflow scope")
+                    return _git(args, **kwargs)
+
+                with patch.object(sync_prod, "_run_git", side_effect=run_git), \
+                        patch("sys.stdout", new_callable=io.StringIO):
+                    kwargs = {"src_root": src, "target_repo": "fixture/prod", "branch": "test",
+                              "token": "fixture-unused", "source_repo": "fixture/source"}
+                    if workflow == "game_express.yml":
+                        with self.assertRaisesRegex(RuntimeError, "monitor workflow.*No deployment was pushed"):
+                            sync_prod.sync_remote_repo(**kwargs)
+                        self.assertEqual(len(pushes), 1)
+                        self.assertEqual(claims.git("--git-dir", str(remote), "rev-parse", "test").stdout, before)
+                        expected = "original runtime"
+                    else:
+                        result = sync_prod.sync_remote_repo(**kwargs)
+                        self.assertEqual(result["status"], "synced")
+                        self.assertEqual(result["skipped_workflows"], [rel])
+                        self.assertEqual(len(pushes), 2)
+                        expected = "new runtime"
+                self.assertEqual(claims.git("--git-dir", str(remote), "show", "test:gamexpress/runtime.py").stdout.decode(), expected)
+                self.assertEqual(claims.git("--git-dir", str(remote), "show", "test:" + rel).stdout.decode(), "name: original workflow\n")
+                self.assertEqual(claims.git("--git-dir", str(remote), "show", "test:state/state.json").stdout, state)
+
     def test_sync_hold_reader_rejects_malformed_committed_state_without_exposing_it(self):
         import sync_prod
 
@@ -321,8 +380,11 @@ class WorkflowTests(unittest.TestCase):
                     "DISCORD_WEBHOOK_BETA", "DISCORD_WEBHOOK_SCHEDULE_MIRROR", "DISCORD_WEBHOOK_CODES_MIRROR",
                     "NITTER_RSS_TOKEN", "REDDIT_FEED_TOKEN", "DISCORD_BOT_TOKEN",
                     "NEWS_CANDIDATES_LEDGER_TOKEN", "FORCE_WEBHOOK"}
-        expected.update(f"DISCORD_WEBHOOK_{f.upper()}_{g}" for f in FEATURES for g in slugs)
+        expected.update(f"DISCORD_WEBHOOK_{f.upper()}_{g}" for f in FEATURES if f != "youtube" for g in slugs)
         expected.update(f"DISCORD_WEBHOOK_{f}_MIRROR_{g}" for f in ("SCHEDULE", "CODES") for g in slugs)
+        from gamexpress.sources.youtube import load_channels
+
+        expected.update(c.webhook_secret for c in load_channels())
         actual = {k for k, v in env.items() if "secrets" in str(v).lower()}
         self.assertEqual(actual, expected)
         for name in expected:
@@ -348,6 +410,8 @@ class WorkflowTests(unittest.TestCase):
         aliases = _game_aliases()
         for game in set(aliases) | SOURCES:
             for feature in FEATURES:
+                if feature == "youtube":
+                    continue  # canonical manifest routes only, covered by Feature 6 tests
                 for suffix in [game.upper(), *aliases.get(game, [])]:
                     name = f"DISCORD_WEBHOOK_{feature.upper()}_{suffix}"
                     settings = load_settings(self.named_monitor_environment({name: hook}))

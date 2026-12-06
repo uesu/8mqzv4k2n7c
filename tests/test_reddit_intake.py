@@ -379,14 +379,14 @@ def test_quiet_scope_is_game_express_only_and_leak_traffic_proves_nothing():
     assert "quiet (no new post) r/AnantaOfficial" in rc2.intake.summary_line()
 
 
-def test_game_express_reddit_scope_is_the_six_official_subs_and_its_accounts():
+def test_game_express_reddit_scope_is_the_configured_official_subs_and_its_accounts():
     """Scope invariant: Game-Express reads the official subreddits + its accounts, never a leak sub."""
     from gamexpress.config import load_games
     from gamexpress.runner import reddit_targets
 
     targets = reddit_targets([g for g in load_games().values() if g.enabled])
     assert targets["sub"] == {"Genshin_Impact", "HonkaiStarRail", "ZZZ_Official", "WutheringWaves",
-                              "HonkaiNexusAnima", "Endfield", "NevernessToEverness", "AnantaOfficial"}
+                              "HonkaiNexusAnima", "Endfield", "NevernessToEverness", "SilverPalaceOfficial", "AnantaOfficial"}
     assert targets["user"] == {"genshinimpact", "HonkaiStarRail", "ZZZ_Official",
                                "HonkaiNexusAnima", "AnantaOfficial"}
     assert not [t for t in targets["sub"] | targets["user"] if "leak" in t.lower()]
@@ -455,7 +455,7 @@ def test_three_candidate_subreddits_are_parseable_but_not_automatically_official
     assert _run(client.subreddit(names[1]))[0]["text"] == "Complete synthetic body"
     assert len(fetcher.cdn_calls) == 1
     assert len(fetcher.calls) == 1 and "discord.com" in fetcher.calls[0][0]
-    assert load_games()["nte"].enabled and load_games()["endfield"].enabled and not load_games()["silverpalace"].enabled
+    assert load_games()["nte"].enabled and load_games()["endfield"].enabled and load_games()["silverpalace"].enabled
 
 
 def test_candidate_code_relay_reads_exact_case_and_ignores_expired_or_old():
@@ -837,7 +837,7 @@ def test_candidate_x_account_shapes_work_in_isolated_non_live_test():
         items = _run(client.items(game, lambda text: "update" in text, since_ts=500))
         assert calls == [account] and len(items) == 1 and items[0].game == key
         assert items[0].url == f"https://x.com/{account}/status/100"
-    assert load_games()["nte"].enabled and load_games()["endfield"].enabled and not load_games()["silverpalace"].enabled
+    assert load_games()["nte"].enabled and load_games()["endfield"].enabled and load_games()["silverpalace"].enabled
 
 
 def test_relay_007_updates_attachments_and_edits():

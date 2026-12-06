@@ -1880,7 +1880,7 @@ def test_endfield_display_mapping_rejects_invalid_and_non_endfield_config():
         assert load_games(path)["endfield"].reviewed_display_versions == {}
 
 
-def test_silver_palace_launch_preview_post_mirror_edit_and_no_version_guess():
+def test_silver_palace_launch_preview_post_mirror_edit_and_reviewed_display():
     from test_smoke import HOOK, ScriptedWebhook, make_ctx
 
     from gamexpress.discord import SendResult
@@ -1914,8 +1914,9 @@ def test_silver_palace_launch_preview_post_mirror_edit_and_no_version_guess():
         assert not ctx.errors and len(ctx.webhook.sends) == 2
         rec = ctx.state.schedule_records(game.key)[schedule.SILVER_LAUNCH_ID]
         assert rec["data"]["program_ts"] == ts("2026-12-05T11:00:00")
-        assert "maint_start_ts" not in rec["data"] and "1.0" not in json.dumps(ctx.webhook.sends)
-        assert "Silver Palace Official Launch Special Preview" in json.dumps(ctx.webhook.sends)
+        assert "maint_start_ts" not in rec["data"] and "Version 1.0" in json.dumps(ctx.webhook.sends)
+        assert set(ctx.state.schedule_records(game.key)) == {schedule.SILVER_LAUNCH_ID}
+        assert "Official Launch Special Preview" in json.dumps(ctx.webhook.sends)
         assert ctx.state.save()
         # The same URL has no trustworthy edit sequence: a changed mirror read is held.
         revised = replace(post, text=text.replace("19:00", "20:00"))
@@ -1958,6 +1959,79 @@ def test_silver_palace_launch_preview_post_mirror_edit_and_no_version_guess():
         assert not ctx.errors and len(ctx.webhook.edits) == 2 and not ctx.webhook.sends
         assert str(ts("2026-12-13T22:00:00")) in json.dumps(ctx.webhook.edits)
         assert post.url in json.dumps(ctx.webhook.edits)
+
+
+def test_silver_enabled_schedule_baseline_future_numbered_program_and_replay():
+    """Observed launch wording + synthetic future program; all Discord boundaries mocked."""
+    from test_smoke import HOOK, ScriptedWebhook, make_ctx
+
+    from gamexpress.config import active_games, load_overrides, load_settings
+    from gamexpress.discord import SendResult
+
+    game = GAMES["silverpalace"]
+    assert game.enabled and not game.released
+    assert game in active_games(GAMES, load_settings({}))
+    assert game.codes == {"enabled": False, "ready": False, "sources": []}
+    assert not game.launcher and not game.card.show_banners and game.cadence is None
+    assert game.reviewed_display_versions == {schedule.SILVER_LAUNCH_ID: "1.0"}
+    overrides = load_overrides()
+    launch = overrides[game.key][schedule.SILVER_LAUNCH_ID]
+    assert set(launch) == {"version_name", "_why"} and launch["version_name"] == "Burned to Cinders"
+    original = replace(item(game.key, "", "Silver Palace Official Launch Special Preview | Livestream Announcement\n"
+                    "The Silver Palace Official Launch Special Preview will air on 2026/12/05 19:00 (UTC+8).",
+                    published="2026-11-28T03:00:04"), id="2126511416332943639",
+                    url="https://x.com/SilverPalace_EN/status/2126511416332943639")
+    recap = item(game.key, "", "Silver Palace Official Launch Special Preview | Information Overview\n"
+                 "The Silver Palace Official Launch Special Preview has now concluded. Thank you all for watching!\n"
+                 "Silver Palace is officially set to launch worldwide on 2026/12/14, with pre-downloads available on 12/11!",
+                 published="2026-12-05T12:15:00")
+    trailer = item(game.key, "", "Silver Palace | Version 1.0 Trailer - Burned to Cinders\n"
+                   "Global launch on DEC 14.", published="2026-12-05T11:30:00")
+    assert schedule.extract(game, trailer) is None and schedule.extract(game, recap) is None
+    assert maintenance.resolve_version_plans(game, {}, [recap, trailer], {}, {}, ts("2026-12-06T00:00:00")) == {}
+    data = {"version": schedule.SILVER_LAUNCH_ID, "version_name": launch["version_name"]}
+    title = cards.program_title(game, data)
+    assert title == "Silver Palace Version 1.0 — Burned to Cinders | Official Launch Special Preview"
+    # Without reviewed config, the unnumbered original still cannot invent 1.0.
+    unreviewed = replace(game, reviewed_display_versions={})
+    assert cards.program_title(unreviewed, data) == "Silver Palace Official Launch Special Preview"
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        def context(now, posts, sends=()):
+            ctx = make_ctx(path, items={game.key: posts}, now=now, overrides=overrides,
+                           DISCORD_WEBHOOK_SCHEDULE_SILVERPALACE=HOOK)
+            ctx.games = [game]
+            ctx.reachable[game.key] = True
+            ctx.webhook = ScriptedWebhook([], list(sends))
+            return ctx
+        ctx = context(ts("2026-12-06T00:00:00"), [original, recap, trailer])
+        asyncio.run(schedule.run(ctx))
+        assert not ctx.errors and not ctx.webhook.sends and not ctx.webhook.edits
+        assert ctx.state.is_bootstrapped("schedule", game.key)
+        record = ctx.state.schedule_records(game.key)[schedule.SILVER_LAUNCH_ID]
+        assert record["data"]["version_name"] == "Burned to Cinders"
+        assert not any(record["data"].get(k) for k in ("maint_start_ts", "maint_end_ts", "preinstall_ts"))
+        assert ctx.state.save()
+        # Synthetic prospective wording, not evidence that 1.1's program is announced.
+        future = replace(original, id="synthetic-future", url="https://example.com/synthetic-silver-11",
+                         published_ts=ts("2027-01-10T03:00:00"),
+                         text='Silver Palace Version 1.1 "Synthetic Case" Special Program | Livestream Announcement\n'
+                              'The Version 1.1 "Synthetic Case" Special Program will air on 2027/01/20 19:00 (UTC+8).')
+        ctx = context(ts("2027-01-10T04:00:00"), [future], [SendResult(True, 200, message_id="future-message")])
+        asyncio.run(schedule.run(ctx))
+        assert not ctx.errors and len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+        payload = ctx.webhook.sends[0]
+        assert "Version 1.1" in json.dumps(payload) and future.url in json.dumps(payload)
+        record = ctx.state.schedule_records(game.key)["1.1"]
+        assert record["data"]["program_ts"] == ts("2027-01-20T11:00:00")
+        assert record["data"]["version_name"] == "Synthetic Case"
+        assert "Burned to Cinders" not in json.dumps(payload)
+        assert not cards.validate_payload(payload)
+        assert ctx.state.save()
+        ctx = context(ts("2027-01-10T04:10:00"), [future])
+        asyncio.run(schedule.run(ctx))
+        assert not ctx.errors and not ctx.webhook.sends and not ctx.webhook.edits
+        assert set(ctx.state.schedule_records(game.key)) == {schedule.SILVER_LAUNCH_ID, "1.1"}
 
 
 def test_silver_palace_does_not_guess_identity_or_generic_mirror():
@@ -2585,8 +2659,8 @@ def test_silver_maintenance_only_explicit_launch_identity_delivery_and_replay():
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and len(ctx.webhook.sends) == 1
         payload = ctx.webhook.sends[0]
-        assert "[SILVERPALACE - Official Launch]" in json.dumps(payload)
-        assert "launch:official-preview" not in json.dumps(payload) and "1.0" not in json.dumps(payload)
+        assert "[SILVERPALACE - 1.0]" in json.dumps(payload)
+        assert "launch:official-preview" not in json.dumps(payload)
         assert "Maintenance Started" in json.dumps(payload) and not cards.validate_payload(payload)
         assert ctx.state.maintenance_record(game.key)["versions"][name]["maintenance"]["status"] == "posted"
         ctx.state.save()

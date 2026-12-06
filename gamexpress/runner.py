@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 import aiohttp
 
-from . import beta, build_id, codeposter, maintenance, schedule
+from . import beta, build_id, codeposter, maintenance, schedule, youtube
 from .config import Game, Ping, Settings, active_games, load_games, load_overrides
 from .discord import WebhookClient, payload_media_urls, unresolved_media_urls, webhook_fingerprint
 from .http import BOT_UA, Fetcher, Probe
@@ -51,6 +51,7 @@ class Ctx:
     candidate_capacity_advisories: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     active: bool = True
+    youtube_authorized: bool = False  # set only after the existing committed shared-run verification
     elapsed: float = 0.0
     # Best-effort guard before starting each candidate Discord page. This leaves
     # room inside the 15-minute workflow for checkpoints and state persistence.
@@ -473,6 +474,7 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                   code_sources=CodeSources(fetcher, reddit=reddit, lookback_hours=settings.lookback_hours), overrides=overrides,
                   now=int(time.time()), reddit=reddit, candidate_deadline=started + 600, code_games=code_games,
                   durable_code_games=durable_code_games)
+        ctx.youtube_authorized = shared_live
         ctx.webhook.strict_posts = shared_live
         ephemeral = settings.dry_run or settings.test_mode
         features: set[str] = set()
@@ -528,6 +530,8 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                 for record in (beta_map.values() if isinstance(beta_map, dict) else ()):
                     if isinstance(record, dict):
                         record["paused"] = True
+            if "youtube" in features:
+                await _safe_step(ctx, "youtube", youtube.run(ctx))
             if not features:
                 ctx.report.append("⏸️ no active features this run (ENABLED_FEATURES=none or passive standby)")
             # The probe's relay listing must run BEFORE the summary renders so a
@@ -560,7 +564,6 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                                      "from this run's live data. No live card was edited, no copy was "
                                      "touched and the state file was NOT saved. Delete the test cards "
                                      "when you are done")
-            log.info("sources: %s", _summary_text(fetcher.summary()))
             ctx.elapsed = time.monotonic() - started
             write_summary(ctx)
         return ctx
@@ -574,7 +577,7 @@ def _summary_text(value):
     for name, secret in os.environ.items():
         if len(secret) >= 8 and re.search(r"TOKEN|SECRET|PASSWORD|WEBHOOK|API_KEY", name, re.I):
             text = text.replace(secret, "[REDACTED]")
-    text = re.sub(r"https?://[^\s/]*(?:discord(?:app)?\.com)/api/webhooks/[^\s<>]+",
+    text = re.sub(r"https?://[^\s/]*(?:discord(?:app)?\.com)/api(?:/v\d+)?/webhooks/[^\s<>]+",
                   "[REDACTED_WEBHOOK]", text, flags=re.I)
     text = re.sub(r"([?&](?:token|feed|user|key|api_key|access_token|auth_key)=)[^&\s<>]+",
                   r"\1[REDACTED]", text, flags=re.I)
@@ -587,31 +590,61 @@ def _annotation_text(value):
 
 
 def write_summary(ctx: Ctx) -> None:
-    lines = [f"### Game-Express {build_id()} — {ctx.settings.instance_name} ({ctx.settings.instance_role})"]
+    """Render the same run evidence as a dashboard and a plain-text log, without I/O to sources."""
+    clean = _summary_text
+    mode = "DRY RUN" if ctx.settings.dry_run else "TEST MODE" if ctx.settings.test_mode else "LIVE"
+    advisories = getattr(ctx, "candidate_capacity_advisories", [])
+    warnings = [*advisories, *ctx.warnings]
+    status = "Errors recorded" if ctx.errors else "Attention needed" if warnings else "No application issues recorded"
+    duration = f"{ctx.elapsed:.1f}s" if ctx.elapsed is not None else "not recorded"
+    instance = clean(f"{ctx.settings.instance_name} ({ctx.settings.instance_role})")
+    revision = clean(build_id())
+    source_summary = clean(ctx.fetcher.summary())
+    # Dynamic values are cleaned individually, never the complete Markdown document.
+    # Pipes in the overview must not create extra table columns.
+    lines = ["## Game-Express · Run overview", "", "| Run | Observation |", "| --- | --- |"]
+    for label, value in (("Mode", mode), ("Application", status), ("Instance", instance),
+                         ("Build", revision), ("Duration", duration),
+                         ("Warnings / errors", f"{len(warnings)} / {len(ctx.errors)}")):
+        lines.append(f"| {label} | {value.replace('|', '&#124;')} |")
+    notes = []
     if ctx.settings.dry_run:
-        lines.append("> **DRY RUN** — nothing was posted or saved; \"posted\" below means *would post*. "
-                     "The full card JSON is in the job log (paste it into discohook.app to see it).")
+        notes.append('DRY RUN — nothing was posted or saved; "posted" in activity means would post. '
+                     'Full card JSON is in the job log for inspection in discohook.app.')
     elif ctx.settings.test_mode:
-        lines.append("> **TEST MODE** — real data, throwaway cards. Every card is a NEW message "
-                     "labelled 🧪 TEST, posted from the sources this run actually fetched; live cards "
-                     "and their copies are never edited and the state file is not saved. "
+        notes.append("TEST MODE — real data, throwaway cards. Every card is a NEW message labelled TEST; "
+                     "live cards and their copies are not edited and the state file is not saved. "
                      "Delete the test cards afterwards.")
-    lines += [f"- {r}" for r in ctx.report] or ["- No report messages recorded; this alone does not establish source health or absence of eligible items."]
-    for advisory in getattr(ctx, "candidate_capacity_advisories", []):
-        lines.append(f"- ⚠️ {advisory}")
-        print(f"::warning::{_annotation_text(advisory)}")
-    for w in ctx.warnings:
-        lines.append(f"- ⚠️ {w}")
-        print(f"::warning::{_annotation_text(w)}")
-    for e in ctx.errors:
-        lines.append(f"- ❌ {e}")
-        print(f"::error::{_annotation_text(e)}")
-    lines.append("- repository commit/push: not observed here; see the subsequent workflow persistence step.")
-    lines.append(f"- sources: {ctx.fetcher.summary()}")
-    if ctx.elapsed:
-        lines.append(f"- ⏱️ run took {ctx.elapsed:.1f}s")
-    text = "\n".join(_summary_text(line) for line in lines)
-    log.info("\n%s", text)
+    notes.append("Application observations only: this is not a source-health or delivery guarantee.")
+    lines += ["", *[f"> {clean(note)}" for note in notes], "", "### Attention needed", ""]
+    for level, values in (("ERROR", ctx.errors), ("WARNING", warnings)):
+        lines += [f"- **{level}** · {clean(value)}" for value in values]
+    if not warnings and not ctx.errors:
+        lines.append("No warnings or errors recorded by the application.")
+    activity = [clean(report) for report in ctx.report] or [
+        "No report messages recorded; this alone does not establish source health or absence of eligible items."]
+    lines += ["", "### Activity", "", *[f"- {report}" for report in activity], "",
+              "### Source diagnostics", "", "<details>", "<summary>Request counts and timing</summary>", "",
+              f"- sources: {source_summary}", f"- run took {duration}", "", "</details>", "",
+              "### Persistence boundary", "",
+              "- repository commit/push: not observed here; see the subsequent workflow persistence step."]
+    text = "\n".join(lines)
+    # No Markdown dashboard duplicated into the console; retain every report in source order.
+    console = ["GAME-EXPRESS | RUN OVERVIEW", f"Mode: {mode} | Application: {status}",
+               f"Instance: {instance} | Build: {revision} | Duration: {duration}",
+               f"Warnings: {len(warnings)} | Errors: {len(ctx.errors)}", *[clean(note) for note in notes],
+               "", "ATTENTION"]
+    console += [f"ERROR | {clean(value)}" for value in ctx.errors]
+    console += [f"WARNING | {clean(value)}" for value in warnings]
+    if not warnings and not ctx.errors:
+        console.append("No warnings or errors recorded by the application.")
+    console += ["", "ACTIVITY", *[f"- {report}" for report in activity], "", "SOURCE DIAGNOSTICS",
+                f"sources: {source_summary}", f"run took {duration}", "", "PERSISTENCE",
+                "repository commit/push: not observed here; see the subsequent workflow persistence step."]
+    log.info("\n%s", "\n".join(console))
+    for level, values in (("warning", warnings), ("error", ctx.errors)):
+        for value in values:
+            print(f"::{level}::{_annotation_text(value)}")
     path = os.getenv("GITHUB_STEP_SUMMARY")
     if path:
         try:

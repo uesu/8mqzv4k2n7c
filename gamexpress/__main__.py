@@ -1135,7 +1135,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("command", nargs="?", default="run",
                    choices=["run", "test-card", "check-webhooks", "preview", "speculate", "validate", "benchmark"])
     p.add_argument("--dry-run", action="store_true", help="build + log cards, never post")
-    p.add_argument("--only", choices=["schedule", "codes", "news", "maintenance", "beta"],
+    p.add_argument("--only", choices=["schedule", "codes", "news", "maintenance", "beta", "youtube"],
                    help="run one feature")
     p.add_argument("--game", default="", help="restrict to one game key (e.g. starrail)")
     p.add_argument("--repost", default="", help="force a NEW post for game:version (e.g. genshin:7.2)")

@@ -1443,6 +1443,7 @@ class CandidateDeliveryTests(unittest.TestCase):
         base = prepare_shared_state('{"schema":1,"codes":{"genshin":{}}}', json.dumps(ledger), INITIAL_ROUTES)
         local, remote = copy.deepcopy(base), copy.deepcopy(base)
         local["codes"]["genshin"]["NEW"] = {"status": "posted"}
+        local["youtube"] = {"wuwa": {"baseline": True, "videos": {"fixture": {"status": "pending"}}}}
         after = remote["candidate_news"]["silverpalace"]
         after["posted"]["2"] = {"messages": ["102", "103"], "signature": "b" * 64}
         after["pending"], after["partial"] = [], None
@@ -1451,6 +1452,7 @@ class CandidateDeliveryTests(unittest.TestCase):
             return reconcile_shared_state(json.dumps(a), json.dumps(b), json.dumps(c))
 
         result = merge()
+        self.assertEqual(result["youtube"], local["youtube"])
         self.assertEqual(result["codes"], local["codes"])
         self.assertEqual(result["candidate_news"], remote["candidate_news"])
         self.assertEqual(base["candidate_news"], ledger["candidate_news"])
@@ -1465,6 +1467,10 @@ class CandidateDeliveryTests(unittest.TestCase):
         remote_feature["codes"]["genshin"]["OTHER"] = {"status": "posted"}
         with self.assertRaises(ValueError):
             merge(c=remote_feature)
+        concurrent_youtube = copy.deepcopy(remote)
+        concurrent_youtube["youtube"] = {"wuwa": {"unexpected": "second writer"}}
+        with self.assertRaises(ValueError):
+            merge(c=concurrent_youtube)
         remote_missing = copy.deepcopy(remote)
         del remote_missing["candidate_news"]["silverpalace"]["posted"]["1"]
         with self.assertRaises(ValueError):
@@ -1658,6 +1664,10 @@ class CandidateDeliveryTests(unittest.TestCase):
                 monitor_preflight(root, settings)  # detached checkpoint advanced the actual remote
             local = copy.deepcopy(original)
             local["codes"]["genshin"]["NEW"] = {"status": "posted"}
+            local["youtube"] = {"wuwa": {"baseline": True, "videos": {
+                "NAKZwsghrDg": {"status": "seeded", "published_ts": NOW},
+                "m9bFS7JHFUQ": {"status": "posted", "message_id": "123", "posted_ts": NOW},
+                "abcdefghijk": {"status": "pending", "published_ts": NOW}}}}
             path.write_text(json.dumps(local), encoding="utf-8")
             seed.write_text('{"old":1,"new":2}\n', encoding="utf-8")
             publisher = ExperimentalSharedPublisher(root, "test")
@@ -1665,6 +1675,10 @@ class CandidateDeliveryTests(unittest.TestCase):
             saved = json.loads(git("--git-dir", str(remote), "show", "refs/heads/test:state/state.json"))
             self.assertEqual(saved["candidate_news"]["silverpalace"], queued)
             self.assertEqual(saved["codes"], local["codes"])
+            fresh = base / "fresh"
+            git("clone", "-b", "test", str(remote), str(fresh))
+            self.assertEqual(State.load(fresh / "state/state.json").data["youtube"], local["youtube"])
+            self.assertEqual(saved["youtube"], local["youtube"])
             self.assertEqual(git("--git-dir", str(remote), "show", "refs/heads/test:config/program_announcements.json"),
                              seed.read_bytes())
             self.assertEqual(git("rev-parse", "HEAD"), original_head)
@@ -2776,6 +2790,8 @@ class CandidateDeliveryTests(unittest.TestCase):
         expected = recovery.SHARED_MONITOR_PROTOCOL_SHA256
         self.assertEqual(recovery._shared_monitor_protocol(text), expected)
         self.assertNotEqual(recovery._shared_monitor_protocol(text.replace("candidate_news_checkpoint publish", "unsafe")), expected)
+        self.assertNotEqual(recovery._shared_monitor_protocol(text.replace("REPOSITORY PERSISTENCE", "unreviewed output")), expected)
+        self.assertNotEqual(expected, "1127d88e10f946a616b12c42b18c9fe40261fc75cf58a7da18d2921081929875")
         import re
         pins_changed = re.sub(r"(?m)^(\s*uses:\s*\S+@)[0-9a-f]{40}[^\n]*$", r"\g<1>" + "a" * 40 + " # v9.9.9", text)
         pins_changed = pins_changed.replace("python-version: '3.15.2'", "python-version: '3.15.3'")

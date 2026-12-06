@@ -282,8 +282,10 @@
   "silverpalace": {
       "name": "Silver Palace",
       "short": "SILVERPALACE",
-      "enabled": false,
+      "enabled": true,
       "released": false,
+      "reviewed_display_versions": {"launch:official-preview": "1.0"},
+      "reveal_ping": false,
       "x_accounts": ["SilverPalace_EN"],
       "reddit": {"subreddits": ["SilverPalaceOfficial"], "official": []},
       "program_label": "Special Program",
@@ -292,7 +294,7 @@
       "twitch": "https://www.twitch.tv/silverpalaceofficial",
       "card": {"show_banners": false},
       "codes": {"enabled": false, "ready": false, "sources": []},
-      "note": "Disabled prelaunch draft: launch identity and later numbered programs, with prospective maintenance-only parsing; source coverage, routes and rollout require review. No code or maintenance-alert activation."
+      "note": "Schedule enabled ahead of launch by owner request. Official X trailer 2129176459595915564 confirms Version 1.0 Burned to Cinders; launch preview keeps its existing delivery identity with a reviewed 1.0 display label. Official recap 2129187782744523076 confirms pre-download Dec 11 and launch Dec 14, 2026, but no hour: do not create maintenance or opening timestamps. Future explicitly numbered program announcements use normal discovery; first activation seeds silently. Banner phases/rate-up 4-stars, a production launcher API and maintained code feed remain unverified, so banners and codes stay off. No maintenance-route activation or deployment authorization."
     },
     "ananta": {
       "name": "ANANTA",

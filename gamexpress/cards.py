@@ -300,7 +300,7 @@ def _emoji_of(value) -> dict | None:
 # --------------------------------------------------------------------------- schedule card
 def _display_version(game: Game, version: str) -> str:
     if game.key == "silverpalace" and version == "launch:official-preview":
-        return "Official Launch"
+        return game.reviewed_display_versions.get(version, "Official Launch")
     if game.key == "endfield" and version.startswith("name:"):
         name = version[5:]
         return game.reviewed_display_versions.get(name, name)
@@ -318,6 +318,9 @@ def _schedule_display_version(game: Game, data: dict) -> str:
 
 def program_title(game: Game, d: dict) -> str:
     if game.key == "silverpalace" and d.get("version") == "launch:official-preview":
+        if d["version"] in game.reviewed_display_versions:
+            name = f" — {d['version_name']}" if d.get("version_name") else ""
+            return f"{game.name} Version {_display_version(game, d['version'])}{name} | Official Launch Special Preview"
         return f"{game.name} Official Launch Special Preview"
     # A new-game maintenance/update notice is not itself a livestream. In a
     # backfill or a record missing an announcement, do not label its link as a
