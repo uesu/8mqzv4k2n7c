@@ -114,7 +114,11 @@ class Fetcher:
     async def get_text(self, url: str, *, source: str, headers: dict | None = None,
                        params: dict | None = None, retries: int = 2,
                        ok_statuses: tuple[int, ...] = (200,), timeout: float | None = None,
-                       allow_redirects: bool = True) -> str | None:
+                       allow_redirects: bool = True,
+                       response_headers: dict[str, str] | None = None) -> str | None:
+        # Opt-in public cache diagnostics only; never capture cookies/authentication.
+        if response_headers is not None:
+            response_headers.clear()
         hdrs = {"User-Agent": BROWSER_UA, "Accept": "*/*"}
         if headers:
             hdrs.update(headers)
@@ -127,6 +131,9 @@ class Fetcher:
                                             timeout=aiohttp.ClientTimeout(total=timeout or self.timeout),
                                             **redirect_options) as r:
                     if r.status in ok_statuses:
+                        if response_headers is not None:
+                            response_headers.update({name: str(value)[:128] for name in ("Age", "Date")
+                                                     if (value := getattr(r, "headers", {}).get(name)) is not None})
                         # read in chunks, NOT `content.read(MAX_BYTES + 1)`: aiohttp's read(n)
                         # returns whatever is buffered RIGHT NOW (up to n), so a body that
                         # arrives in several TCP reads came back truncated — a valid feed then

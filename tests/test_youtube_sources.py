@@ -85,8 +85,61 @@ class YouTubeDiscoveryTests(unittest.TestCase):
         self.assertEqual(len(result["wuwa"].uploads), 1)
         self.assertEqual(fetcher.calls, [(CHANNEL.feed_url, {
             "source": "youtube:wuwa", "retries": 0,
-            "headers": {"Accept": "application/atom+xml"}, "allow_redirects": False, "timeout": 8})])
+            "headers": {"Accept": "application/atom+xml", "Cache-Control": "no-cache", "Pragma": "no-cache"},
+            "allow_redirects": False, "timeout": 8, "response_headers": {}})])
         self.assertNotIn("private-value", repr(result))
+
+    def test_feed_cache_diagnostics_are_bounded_typed_and_optional(self):
+        class CachedFetcher:
+            async def get_text(self, url, **kwargs):
+                kwargs["response_headers"].update({"Age": "123", "Date": "Sun, 06 Dec 2026 03:30:40 GMT"})
+                return feed(entry())
+        result = asyncio.run(youtube.fetch_feed(CachedFetcher(), CHANNEL))
+        self.assertEqual(result.cache_age, 123)
+        self.assertEqual(result.response_date_ts, 1796527840)
+        self.assertIsInstance(result.checked_ts, int)
+        class OddFetcher:
+            async def get_text(self, url, **kwargs):
+                kwargs["response_headers"].update({"Age": "not-a-number", "Date": "bad date"})
+                return feed(entry())
+        result = asyncio.run(youtube.fetch_feed(OddFetcher(), CHANNEL))
+        self.assertIsNone(result.cache_age)
+        self.assertIsNone(result.response_date_ts)
+        self.assertEqual(len(result.uploads), 1)
+
+    def test_real_http_path_revalidates_and_captures_only_public_cache_headers(self):
+        from types import SimpleNamespace
+
+        from gamexpress.http import Fetcher as HttpFetcher
+
+        calls = []
+        class Body:
+            async def iter_chunked(self, size):
+                yield feed(entry()).encode()
+        class Response:
+            async def __aenter__(self):
+                return SimpleNamespace(status=200, charset="utf-8", content=Body(), headers={
+                    "Age": "600", "Date": "Sun, 06 Dec 2026 03:30:40 GMT", "Set-Cookie": "never-record"})
+            async def __aexit__(self, *args):
+                return False
+        def get(url, **kwargs):
+            calls.append((url, kwargs))
+            return Response()
+        async def fetch():
+            return await youtube.fetch_feed(HttpFetcher(SimpleNamespace(get=get)), CHANNEL)
+        result = asyncio.run(fetch())
+        self.assertEqual(result.cache_age, 600)
+        self.assertEqual(result.response_date_ts, 1796527840)
+        self.assertEqual(calls[0][0], CHANNEL.feed_url)  # no random query/cache-busting URL
+        self.assertEqual(calls[0][1]["headers"]["Cache-Control"], "no-cache")
+        self.assertEqual(calls[0][1]["headers"]["Pragma"], "no-cache")
+        self.assertEqual(len(calls), 1)
+        self.assertNotIn("never-record", repr(result))
+        async def observe():
+            headers = {"old": "discard"}
+            await HttpFetcher(SimpleNamespace(get=get)).get_text(CHANNEL.feed_url, source="fixture", response_headers=headers)
+            return headers
+        self.assertEqual(asyncio.run(observe()), {"Age": "600", "Date": "Sun, 06 Dec 2026 03:30:40 GMT"})
 
     def test_secret_removal_stops_later_requests(self):
         fetcher = Fetcher({CHANNEL.feed_url: feed(entry())})
@@ -302,14 +355,15 @@ class YouTubeDeliveryTests(unittest.TestCase):
             send_plain=AsyncMock(return_value=SendResult(True, 200, message_id="123")),
             fetch=AsyncMock(), edit_plain=AsyncMock(return_value=SendResult(True, 200, message_id="123"))))
 
-    def execute(self, ctx, uploads, *, preview=True):
+    def execute(self, ctx, uploads, *, preview=True, clock=None, feed_error=None):
         from gamexpress import youtube as delivery
 
         metadata = youtube.PreviewCheck("", "metadata_ready" if preview else "metadata_unavailable", 1)
         with patch.object(youtube, "load_channels", return_value=(CHANNEL, OTHER)), \
              patch.object(youtube, "fetch_feed", new_callable=AsyncMock,
-                          return_value=youtube.Discovery(CHANNEL, uploads)) as feed_mock, \
-             patch.object(youtube, "check_preview", new_callable=AsyncMock, return_value=metadata) as check:
+                          return_value=youtube.Discovery(CHANNEL, uploads), side_effect=feed_error) as feed_mock, \
+             patch.object(youtube, "check_preview", new_callable=AsyncMock, return_value=metadata) as check, \
+             patch.object(delivery.time, "time", side_effect=clock, return_value=ctx.now):
             asyncio.run(delivery.run(ctx))
         return feed_mock, check
 
@@ -346,6 +400,103 @@ class YouTubeDeliveryTests(unittest.TestCase):
             feed_mock, check = self.execute(ctx, (youtube.Upload(fresh.video_id, "changed title", 42),))
             self.assertFalse(check.called or ctx.webhook.send_plain.called)
             self.assertEqual(set(ctx.state.data["youtube"]["wuwa"]["videos"]), {"NAKZwsghrDg", "m9bFS7JHFUQ"})
+
+    def test_delivery_clock_records_confirmation_not_run_start_and_first_seen_survives_reload(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.seeded(path)
+            fresh = youtube.Upload("m9bFS7JHFUQ", "new", ctx.now - 1200)
+            self.execute(ctx, (fresh,), preview=False)
+            self.assertEqual(ctx.state.data["youtube"]["wuwa"]["videos"][fresh.video_id]["first_seen_ts"], ctx.now)
+            ctx = self.context(path)
+            self.execute(ctx, (), clock=lambda: ctx.now + 90)
+            saved = json.loads(path.read_text())["youtube"]["wuwa"]["videos"][fresh.video_id]
+            self.assertEqual(saved["first_seen_ts"], ctx.now)
+            self.assertEqual(saved["posted_ts"], ctx.now + 90)
+            self.assertTrue(any("first_seen_to_confirmation_s=90" in line for line in ctx.report))
+            self.assertTrue(any("publication_to_confirmation_s=1290" in line for line in ctx.report))
+
+    def test_pending_delivery_survives_feed_outage_or_reader_exception(self):
+        from gamexpress.models import RetryableWarning
+
+        for error in (None, RuntimeError("reader unavailable")):
+            with self.subTest(error=error), tempfile.TemporaryDirectory() as td:
+                path = Path(td) / "state.json"
+                ctx = self.seeded(path)
+                self.execute(ctx, (youtube.Upload("m9bFS7JHFUQ", "new", 2),), preview=False)
+                ctx = self.context(path)
+                self.execute(ctx, None, feed_error=error)
+                self.assertEqual(ctx.webhook.send_plain.await_count, 1)
+                self.assertEqual(ctx.state.data["youtube"]["wuwa"]["videos"]["m9bFS7JHFUQ"]["status"], "posted")
+                self.assertFalse(ctx.errors)
+                self.assertTrue(ctx.warnings and all(isinstance(w, RetryableWarning) for w in ctx.warnings))
+                ctx = self.context(path)
+                self.execute(ctx, None, feed_error=error)
+                self.assertFalse(ctx.webhook.send_plain.called)
+
+    def test_first_feed_outage_never_establishes_baseline_and_cold_pending_never_posts(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.context(path)
+            _, check = self.execute(ctx, None)
+            self.assertFalse(check.called or ctx.webhook.send_plain.called or path.exists())
+            ctx = self.seeded(path)
+            self.execute(ctx, (youtube.Upload("m9bFS7JHFUQ", "new", 2),), preview=False)
+            ctx = self.context(path)
+            self.execute(ctx, None, preview=False)
+            self.assertFalse(ctx.webhook.send_plain.called or ctx.errors)
+            self.assertEqual(ctx.state.data["youtube"]["wuwa"]["videos"]["m9bFS7JHFUQ"]["status"], "pending")
+
+    def test_existing_pending_without_observation_timestamp_is_not_reseeded_or_backdated(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.seeded(path)
+            ctx.state.data["youtube"]["wuwa"]["videos"]["m9bFS7JHFUQ"] = {"status": "pending", "published_ts": 2}
+            ctx.state.save()
+            self.execute(ctx, ())
+            saved = json.loads(path.read_text())["youtube"]["wuwa"]["videos"]["m9bFS7JHFUQ"]
+            self.assertNotIn("first_seen_ts", saved)
+            self.assertEqual(saved["status"], "posted")
+            self.assertTrue(any("first_seen_to_confirmation_s=unknown" in line for line in ctx.report))
+
+    def test_pending_outage_retry_never_bypasses_pause_routes_or_ambiguous_fence(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.seeded(path)
+            self.execute(ctx, (youtube.Upload("m9bFS7JHFUQ", "new", 2),), preview=False)
+            for env in ({"ENABLED_FEATURES": "none"}, {CHANNEL.webhook_secret: ""},
+                        {CHANNEL.webhook_secret: "https://discord.com/api/webhooks/100000000000000002/changed"},
+                        {"INSTANCE_ROLE": "standby"}):
+                ctx = self.context(path, **env)
+                f, check = self.execute(ctx, None)
+                self.assertFalse(f.called or check.called or ctx.webhook.send_plain.called)
+            ctx = self.context(path)
+            ctx.webhook.unconfirmed_post = True
+            f, check = self.execute(ctx, None)
+            self.assertFalse(f.called or check.called or ctx.webhook.send_plain.called)
+
+    def test_repair_grace_uses_wall_clock_instead_of_stale_run_start(self):
+        from gamexpress import youtube as delivery
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.seeded(path)
+            self.execute(ctx, (youtube.Upload("m9bFS7JHFUQ", "new", 2),))
+            ctx = self.context(path, YOUTUBE_REPAIR="wuwa:m9bFS7JHFUQ")
+            ctx.webhook.fetch.return_value = {"id": "123", "content": delivery._payload(CHANNEL, "m9bFS7JHFUQ")["content"], "embeds": []}
+            self.execute(ctx, (), clock=lambda: ctx.now + 61)
+            self.assertEqual(ctx.webhook.edit_plain.await_count, 1)
+            self.assertFalse(ctx.webhook.send_plain.called)
+
+    def test_up_to_date_feed_has_per_run_freshness_diagnostics_without_state_churn(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.seeded(path)
+            before = path.read_bytes()
+            self.execute(ctx, (youtube.Upload("NAKZwsghrDg", "baseline", 1),))
+            self.assertEqual(path.read_bytes(), before)
+            self.assertTrue(any("newest_id=NAKZwsghrDg" in line and "publication time is not" in line for line in ctx.report))
+            self.assertFalse(ctx.webhook.send_plain.called)
 
     def test_global_pause_passive_test_and_missing_routes_have_zero_requests(self):
         with tempfile.TemporaryDirectory() as td:

@@ -8,9 +8,11 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -59,6 +61,9 @@ class Discovery:
     channel: Channel
     uploads: tuple[Upload, ...] | None
     error: str = ""
+    checked_ts: int | None = None
+    cache_age: int | None = None
+    response_date_ts: int | None = None
 
 
 def load_channels(path: Path = MANIFEST) -> tuple[Channel, ...]:
@@ -155,15 +160,28 @@ async def discover(fetcher, env: Mapping[str, str], *, channels: Sequence[Channe
 
 
 async def fetch_feed(fetcher, channel: Channel) -> Discovery:
-    """One read-only fetch, shared by gated discovery and explicit manual audit."""
+    """One bounded revalidation request; cache hints are observations, not freshness proof."""
+    headers: dict[str, str] = {}
     text = await fetcher.get_text(channel.feed_url, source=f"youtube:{channel.key}", retries=0,
-                                  headers={"Accept": "application/atom+xml"}, allow_redirects=False, timeout=8)
-    if text is None:
-        return Discovery(channel, None, "YouTube feed unavailable")
+                                  headers={"Accept": "application/atom+xml", "Cache-Control": "no-cache",
+                                           "Pragma": "no-cache"}, allow_redirects=False, timeout=8,
+                                  response_headers=headers)
+    age = headers.get("Age", "")
+    cache_age = int(age) if re.fullmatch(r"[0-9]{1,10}", age) else None
+    response_date_ts = None
     try:
-        return Discovery(channel, parse_feed(text, channel))
+        date = parsedate_to_datetime(headers.get("Date", ""))
+        if date.tzinfo is not None:
+            response_date_ts = int(date.timestamp())
+    except (ValueError, TypeError, OverflowError):
+        pass
+    observations = {"checked_ts": int(time.time()), "cache_age": cache_age, "response_date_ts": response_date_ts}
+    if text is None:
+        return Discovery(channel, None, "YouTube feed unavailable", **observations)
+    try:
+        return Discovery(channel, parse_feed(text, channel), **observations)
     except SourceUnavailable as exc:
-        return Discovery(channel, None, str(exc))
+        return Discovery(channel, None, str(exc), **observations)
 
 
 def canonical_video_url(value: str) -> str:
@@ -274,8 +292,8 @@ async def prepare_notification(fetcher, env: Mapping[str, str], channel: Channel
                                upload: Upload) -> PreparedNotification | None:
     """No route -> zero requests. Metadata cold -> defer, never call it deleted.
 
-    Future delivery orchestration must persist pending IDs, respect the global pause
-    and handle delivery ambiguity. This function does not send or advance any ledger.
+    Delivery orchestration persists pending IDs, respects the global pause and handles
+    delivery ambiguity. This helper does not send or advance any ledger.
     """
     if not configured_channels((channel,), env):
         return None

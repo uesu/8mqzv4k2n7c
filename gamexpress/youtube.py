@@ -55,7 +55,7 @@ async def _repair(ctx, channel, hook, record, video_id):
     if row.get("repair_attempted"):
         ctx.report.append(f"YouTube {channel.key}: repair already consumed for {video_id}; no request")
         return
-    if ctx.now - row.get("posted_ts", ctx.now) < 60:
+    if int(time.time()) - row["posted_ts"] < 60:
         ctx.report.append(f"YouTube {channel.key}: repair deferred; native preview may still be resolving")
         return
     message = await ctx.webhook.fetch(hook, row["message_id"])
@@ -130,28 +130,43 @@ async def run(ctx):
             continue
         try:
             discovery = await source.fetch_feed(ctx.fetcher, channel)
-        except Exception as exc:  # isolate a reader bug before any POST; never expose credentials
+        except Exception as exc:  # isolate read failure, but do not starve established pending IDs
             ctx.report.append(f"YouTube {channel.key}: source deferred ({type(exc).__name__})")
-            continue
+            discovery = source.Discovery(channel, None)
         if discovery.uploads is None:
             ctx.warnings.append(RetryableWarning(f"YouTube {channel.key}: feed unavailable/invalid; baseline unchanged"))
-            continue
+            if record is None:
+                continue
+            uploads = ()  # validated, persisted pending IDs do not require another working feed
+        else:
+            uploads = discovery.uploads
+            newest = max(uploads, key=lambda u: (u.published_ts, u.video_id), default=None)
+            ctx.report.append(
+                f"YouTube {channel.key}: feed checked_ts={discovery.checked_ts} entries={len(uploads)} "
+                f"newest_id={newest.video_id if newest else 'none'} "
+                f"newest_published_ts={newest.published_ts if newest else 'none'} "
+                f"cache_age_s={discovery.cache_age} response_date_ts={discovery.response_date_ts}; "
+                "publication time is not feed-availability time")
         if record is None:
             record = {"channel_id": channel.channel_id, "route": route, "baseline": True, "videos": {
-                u.video_id: {"status": "seeded", "published_ts": u.published_ts} for u in discovery.uploads}}
+                u.video_id: {"status": "seeded", "published_ts": u.published_ts} for u in uploads}}
             ledger[channel.key] = record
             ctx.state.data["youtube"] = ledger
             ctx.state.mark_bootstrapped("youtube", channel.key)
             _save(ctx)
-            ctx.report.append(f"YouTube {channel.key}: silently seeded {len(discovery.uploads)} IDs; no backfill")
+            ctx.report.append(f"YouTube {channel.key}: silently seeded {len(uploads)} IDs; no backfill")
             continue
         videos = record["videos"]
-        fresh = [u for u in discovery.uploads if u.video_id not in videos]
+        fresh = [u for u in uploads if u.video_id not in videos]
         if len(videos) + len(fresh) > MAX_IDS:
             ctx.report.append(f"YouTube {channel.key}: ID capacity held; no eviction or POST")
             continue
+        observed_ts = discovery.checked_ts if discovery.checked_ts is not None else int(time.time())
         for upload in fresh:
-            videos[upload.video_id] = {"status": "pending", "published_ts": upload.published_ts}
+            videos[upload.video_id] = {"status": "pending", "published_ts": upload.published_ts,
+                                       "first_seen_ts": observed_ts}
+        ctx.report.append(f"YouTube {channel.key}: new={len(fresh)} "
+                          f"pending={sum(v['status'] == 'pending' for v in videos.values())}")
         _save(ctx)
         for vid, row in sorted(videos.items(), key=lambda pair: (pair[1]["published_ts"], pair[0])):
             if row["status"] != "pending" or posted >= MAX_POSTS:
@@ -177,9 +192,14 @@ async def run(ctx):
             result = await ctx.webhook.send_plain(hook, _payload(channel, vid))
             posted += 1
             if result.ok and not result.ambiguous and re.fullmatch(r"[0-9]{1,32}", str(result.message_id or "")):
-                row.update(status="posted", message_id=result.message_id, posted_ts=ctx.now)
+                row.update(status="posted", message_id=result.message_id, posted_ts=int(time.time()))
                 _save(ctx)
-                ctx.report.append(f"YouTube {channel.key}: posted {vid}")
+                observed = row.get("first_seen_ts")
+                queue_age = max(0, row["posted_ts"] - observed) if type(observed) is int else "unknown"
+                publication_age = max(0, row["posted_ts"] - row["published_ts"])
+                ctx.report.append(f"YouTube {channel.key}: posted {vid}; posted_ts={row['posted_ts']} "
+                                  f"publication_to_confirmation_s={publication_age} "
+                                  f"first_seen_to_confirmation_s={queue_age}")
             elif not result.ambiguous and result.status in (0, 400, 401, 403, 404, 429):
                 row["status"] = "pending"
                 _save(ctx)
