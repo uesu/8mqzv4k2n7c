@@ -5118,7 +5118,14 @@
     },
     "nte": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "date": "2026-12-07",
+          "id": "265402",
+          "title": "Account Action Notice: 2026-12-7 (UTC+8)",
+          "url": "https://nte.perfectworld.com/en/article/news/gamebroad/20261207/265402.html"
+        }
+      ],
       "posted": {
         "252469": {
           "messages": [
