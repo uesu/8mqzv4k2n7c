@@ -4121,21 +4121,16 @@
   },
   "candidate_news": {
     "burnnorblaze": {
-      "partial": {
-        "id": "5874",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "0061f0cde26fb1189cedb15b76fd1faf2886c0323a99affe906cecde5b2dde50"
-      },
-      "pending": [
-        {
-          "id": "5874",
-          "title": "A Letter from the Burn Nor Blaze Team",
-          "ts": 1796616000
+      "partial": null,
+      "pending": [],
+      "posted": {
+        "5874": {
+          "messages": [
+            "1579374647827234916"
+          ],
+          "signature": "0061f0cde26fb1189cedb15b76fd1faf2886c0323a99affe906cecde5b2dde50"
         }
-      ],
-      "posted": {},
+      },
       "route": "a71d8f8f810d0057",
       "source": "burnnorblaze",
       "version": 1
