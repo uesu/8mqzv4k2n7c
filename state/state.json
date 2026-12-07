@@ -4121,7 +4121,13 @@
   },
   "candidate_news": {
     "burnnorblaze": {
-      "partial": null,
+      "partial": {
+        "id": "5874",
+        "inflight": false,
+        "messages": [],
+        "pages": 1,
+        "signature": "0061f0cde26fb1189cedb15b76fd1faf2886c0323a99affe906cecde5b2dde50"
+      },
       "pending": [
         {
           "id": "5874",
