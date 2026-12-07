@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47834916913:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6629,7 +6628,7 @@
       "KHTQ9H12ZRJO": {
         "first_seen": 1796391040,
         "gate": "only ennead",
-        "last_seen": 1796608230,
+        "last_seen": 1796651435,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
