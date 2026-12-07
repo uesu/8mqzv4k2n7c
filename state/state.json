@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47923634923:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6181,6 +6180,7 @@
         "sources": [
           "codehub",
           "ennead",
+          "humbao",
           "ogc",
           "seria"
         ],
@@ -6280,6 +6280,7 @@
         "sources": [
           "codehub",
           "ennead",
+          "humbao",
           "ogc",
           "reddit",
           "seria"
@@ -6628,16 +6629,27 @@
       },
       "KHTQ9H12ZRJO": {
         "first_seen": 1796391040,
-        "gate": "only ennead",
-        "last_seen": 1796651435,
+        "gate": "redeem-validated",
+        "last_seen": 1796679036,
+        "message_id": "1579611163141087363",
+        "msg_codes": [
+          "KHTQ9H12ZRJO"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796679036,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "humbao"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
       },
       "LEGEDILJKSGM": {
         "first_seen": 1790323430,
