@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47863053882:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12528,15 +12527,21 @@
       "4.8": {
         "calendar": {
           "banners": [],
-          "ts": 1796649033
+          "ts": 1796659839
         },
         "data": {
           "announcement_locked": true,
           "announcement_source": "hoyolab",
           "announcement_ts": 1796637603,
-          "banners_checked_ts": 1796649033,
-          "banners_search_ts": 1796649033,
-          "calendar_ts": 1796649033,
+          "banners": {
+            "confirmed": [
+              "Ellen",
+              "Astra Yao"
+            ]
+          },
+          "banners_checked_ts": 1796659839,
+          "banners_search_ts": 1796659839,
+          "calendar_ts": 1796659839,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12574,12 +12579,19 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "a69842c8dfb16bae",
+        "mirror_hash": "081e6b3c0d58b34a",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "98520fa60895fe19",
+        "payload_hash": "8a1463dcc9ea4f66",
         "posted_at": 1796637648,
         "prov": {
+          "b_confirmed": [
+            6,
+            1796659839
+          ],
+          "b_confirmed_by": [
+            "wiki"
+          ],
           "maint_end_ts": [
             9,
             1796637648
@@ -12610,7 +12622,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1796638233,
+        "updated_at": 1796659839,
         "webhook_fp": "19991534cf6d"
       }
     },
