@@ -6029,7 +6029,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47760433731:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9896,8 +9895,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1796616009,
-        "47710161"
+        1796623203,
+        "47711261"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -9931,6 +9930,11 @@
           1796616042,
           2,
           "5f63ad2a22abfebe"
+        ],
+        "47711261": [
+          1796623245,
+          0,
+          "445f378fea268085"
         ]
       },
       "records": {
@@ -10243,6 +10247,13 @@
           ],
           "status": "posted",
           "ts": 1796616009
+        },
+        "47711261": {
+          "messages": [
+            "1579377163021459588"
+          ],
+          "status": "posted",
+          "ts": 1796623203
         }
       },
       "route": "a0f2147590c35140"
