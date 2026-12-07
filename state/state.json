@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47797400166:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10403,8 +10402,8 @@
         ],
         "47713469": [
           1796637648,
-          0,
-          "dc09ab5c22e32474"
+          1,
+          "28c5afd615165e37"
         ]
       },
       "records": {
@@ -12531,11 +12530,17 @@
         "webhook_fp": "19991534cf6d"
       },
       "4.8": {
+        "calendar": {
+          "banners": [],
+          "ts": 1796638233
+        },
         "data": {
           "announcement_locked": true,
           "announcement_source": "hoyolab",
           "announcement_ts": 1796637603,
           "banners_checked_ts": 1796637648,
+          "banners_search_ts": 1796638233,
+          "calendar_ts": 1796638233,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12563,7 +12568,8 @@
           "source_url": "https://www.hoyolab.com/article/47713469",
           "title_url": "https://www.hoyolab.com/article/47713469",
           "version": "4.8",
-          "version_name": "Traveler from the Film Reel"
+          "version_name": "Traveler from the Film Reel",
+          "youtube_video": "https://www.youtube.com/watch?v=6turusoT2lU"
         },
         "estimated_reported": [
           "preinstall_ts",
@@ -12572,10 +12578,10 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "6449a8ace47f1028",
+        "mirror_hash": "a69842c8dfb16bae",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "ee15264efd3fc63b",
+        "payload_hash": "98520fa60895fe19",
         "posted_at": 1796637648,
         "prov": {
           "maint_end_ts": [
@@ -12601,9 +12607,14 @@
           "version_name": [
             50,
             1796637603
+          ],
+          "youtube_video": [
+            50,
+            1796637603
           ]
         },
         "status": "posted",
+        "updated_at": 1796638233,
         "webhook_fp": "19991534cf6d"
       }
     },
