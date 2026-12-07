@@ -288,6 +288,149 @@ def test_bnb_addition_preserves_old_sources_and_unrelated_state():
         checkpoint.prepare_candidate_source_addition(json.dumps(missing), routes, "burnnorblaze", storage="shared")
 
 
+def sync_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bnb_sync_tests", ROOT / ".github/scripts/sync_prod.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_automatic_sync_enrollment_real_git_preserves_state_and_never_recreates():
+    import copy
+    import subprocess
+    import tempfile
+    from unittest import TestCase
+    from unittest.mock import patch
+
+    from gamexpress import candidate_news_delivery as delivery
+
+    sync = sync_module()
+    routes = {source: str(i + 1) * 16 for i, source in enumerate(sorted(delivery.SOURCES))}
+    records = {source: {"version": 1, "source": source, "route": routes[source],
+                        "posted": {"99": {"messages": ["123"], "signature": "a" * 64}},
+                        "pending": [], "partial": None}
+               for source in delivery.SOURCES - {"burnnorblaze"}}
+    initial = {"schema": 1, "candidate_news_storage": "shared-v1", "candidate_news": records,
+               "youtube": {"all_ten": {"unchanged": True}}, "codes": {"unchanged": True}}
+    with tempfile.TemporaryDirectory() as tmp:
+        root, remote = Path(tmp) / "work", Path(tmp) / "remote.git"
+        root.mkdir()
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=root, stderr=subprocess.DEVNULL).decode().strip()
+        git("init", "--bare", str(remote))
+        git("init", "-b", "main")
+        git("config", "user.name", "Test")
+        git("config", "user.email", "test@example.invalid")
+        git("remote", "add", "origin", str(remote))
+        (root / "state").mkdir()
+        state = root / "state/state.json"
+        state.write_text(json.dumps(initial))
+        git("add", "state")
+        git("commit", "-m", "existing three sources")
+        git("push", "-u", "origin", "main")
+        blob, head = git("rev-parse", "HEAD:state/state.json"), git("rev-parse", "HEAD")
+        with patch.object(sync, "BNB_ENROLLMENT_STATE_BLOB", "0" * 40), TestCase().assertRaises(RuntimeError):
+            sync.provision_bnb_checkout(root, routes)
+        assert git("rev-parse", "HEAD") == head
+        with patch.object(sync, "BNB_ENROLLMENT_STATE_BLOB", blob):
+            assert sync.provision_bnb_checkout(root, routes) == "enrolled"
+        git("fetch", "origin", "main")
+        after = json.loads(git("show", "FETCH_HEAD:state/state.json"))
+        old = copy.deepcopy(after)
+        new = old["candidate_news"].pop("burnnorblaze")
+        assert old == initial and new == {"version": 1, "source": "burnnorblaze", "route": routes["burnnorblaze"],
+                                          "posted": {}, "pending": [], "partial": None}
+        git("reset", "--hard", "FETCH_HEAD")
+        enrolled = git("rev-parse", "HEAD")
+        assert sync.provision_bnb_checkout(root, routes) == "already-enrolled"
+        assert git("rev-parse", "HEAD") == enrolled
+        # An existing valid entry needs no write even during an ordinary monitor hold.
+        state.write_text(json.dumps(after | {"candidate_news_monitor_hold": "123:1"}))
+        git("add", "state")
+        git("commit", "-m", "ordinary monitor hold")
+        git("push", "origin", "main")
+        assert sync.provision_bnb_checkout(root, routes) == "already-enrolled"
+        with TestCase().assertRaises(RuntimeError):
+            sync.provision_bnb_checkout(root, routes | {"burnnorblaze": "f" * 16})
+        # Lost BNB record restored to EXACT approved old bytes must still hold by history.
+        state.write_text(json.dumps(initial))
+        git("add", "state")
+        git("commit", "-m", "simulate lost BNB record")
+        git("push", "origin", "main")
+        lost = git("rev-parse", "HEAD")
+        with patch.object(sync, "BNB_ENROLLMENT_STATE_BLOB", blob), TestCase().assertRaises(RuntimeError):
+            sync.provision_bnb_checkout(root, routes)
+        assert git("rev-parse", "HEAD") == lost
+        assert json.loads(state.read_text()) == initial
+
+
+def test_automatic_enrollment_is_only_approved_main_sync_and_never_dry_run():
+    import os
+    from unittest import TestCase
+    from unittest.mock import patch
+
+    sync = sync_module()
+    result = {"repo": "uesu/8mqzv4k2n7c", "status": "synced"}
+    env = {"GITHUB_REPOSITORY": "uesu/Game-Express", "GITHUB_REF": "refs/heads/main"}
+    defaults = {"token": "fake-token", "source_repo": "uesu/Game-Express", "branch": "main", "dry_run": False}
+    with patch.dict(os.environ, env, clear=True), patch.object(sync, "_run_git", side_effect=AssertionError("no Git")):
+        for change in ({"dry_run": True}, {"source_repo": "other/repo"}, {"branch": "other"}):
+            assert sync.provision_bnb_after_sync(result, **(defaults | change)) == "not-applicable"
+        with patch.dict(os.environ, {"GITHUB_REF": "refs/heads/arena/test"}):
+            assert sync.provision_bnb_after_sync(result, **defaults) == "not-applicable"
+        assert sync.provision_bnb_after_sync(result | {"repo": "other/prod"}, **defaults) == "not-applicable"
+        for changes in ({"status": "skipped-auth"}, {"status": "skipped-workflows"}, {"skipped_workflows": ["x"]}):
+            with TestCase().assertRaises(RuntimeError):
+                sync.provision_bnb_after_sync(result | changes, **defaults)
+        with TestCase().assertRaises(RuntimeError):
+            sync.provision_bnb_after_sync(result, **(defaults | {"token": ""}))
+        # No configured routes must hold before any clone or credential-bearing command.
+        with TestCase().assertRaises(RuntimeError):
+            sync.provision_bnb_after_sync(result, **defaults)
+
+
+def test_automatic_sync_wires_existing_credential_and_all_dedicated_routes():
+    import contextlib
+    import io
+    import os
+    from unittest.mock import patch
+
+    from gamexpress.candidate_news_delivery import SOURCES, destination
+    from gamexpress.config import load_settings
+
+    sync = sync_module()
+    env = {"GITHUB_REPOSITORY": "uesu/Game-Express", "GITHUB_REF": "refs/heads/main"}
+    for index, source in enumerate(sorted(SOURCES)):
+        env["DISCORD_WEBHOOK_NEWS_" + source.upper()] = (
+            f"https://discord.com/api/webhooks/{10000 + index}/example_token_123456789")
+    calls = []
+    def provision(clone, routes, *, token):
+        assert clone.name == "authority" and token == "fake-token"
+        assert routes == {source: destination(load_settings(env), source)[1] for source in SOURCES}
+        return "enrolled"
+    def git(args, **kwargs):
+        calls.append(args)
+        assert args[:5] == ["clone", "--single-branch", "--branch", "main",
+                             "https://x-access-token:fake-token@github.com/uesu/8mqzv4k2n7c.git"]
+        assert "--depth" not in args
+    with (patch.dict(os.environ, env, clear=True), patch.object(sync, "_run_git", side_effect=git),
+          patch.object(sync, "provision_bnb_checkout", side_effect=provision),
+          contextlib.redirect_stdout(io.StringIO())):
+        assert sync.provision_bnb_after_sync({"repo": "uesu/8mqzv4k2n7c", "status": "synced"},
+                    token="fake-token", source_repo="uesu/Game-Express", branch="main", dry_run=False) == "enrolled"
+    assert len(calls) == 1
+    workflow = ROOT / ".github/workflows/sync_prod.yml"
+    if workflow.exists():  # Development-only workflow intentionally absent from production.
+        import yaml
+        steps = yaml.safe_load(workflow.read_text())["jobs"]["sync"]["steps"]
+        step = next(s for s in steps if s.get("run") == "python .github/scripts/sync_prod.py")
+        assert step["env"]["SYNC_PAT"] == "${{ secrets.PROD_SYNC_PAT || secrets.BUMP_PAT }}"
+        for source in SOURCES:
+            key = "DISCORD_WEBHOOK_NEWS_" + source.upper()
+            assert step["env"][key] == "${{ secrets." + key + " }}"
+
+
 if __name__ == "__main__":
     TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

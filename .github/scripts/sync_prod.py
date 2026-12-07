@@ -5,7 +5,8 @@ Used by .github/workflows/sync_prod.yml whenever commits land on main (or via wo
 Safety guarantees:
   1. Live state and inventory protection: both state files and the named production inventory/log
      files in PROTECTED_PROD_FILES are NEVER created, overwritten, staged, or deleted in the target
-     production repository.
+     production repository by tree sync. The separate, narrow BNB enrollment below
+     may add only its approved empty record, preserving every existing feature slot.
   2. Program announcement seed union: `config/program_announcements.json` preserves any tweet IDs
      discovered live by the production monitor while adding/updating entries from the dev repo.
   3. Dev-only exclusion: `docs/`, `README.md`, `AGENTS.md`, `PRIVACY_POLICY.md`,
@@ -644,6 +645,8 @@ def write_step_summary(results: list[dict[str, object]], source_sha: str) -> Non
         status = str(res.get("status", ""))
         commit = str(res.get("commit", "—"))
         files = res.get("files") or []
+        if res.get("bnb_enrollment"):
+            lines.append(f"BNB enrollment: `{res['bnb_enrollment']}` (no Discord requests).\n")
         file_count = len(files) if isinstance(files, list) else 0
         msg = str(res.get("message", ""))
         lines.append(f"| `{repo}` | `{status}` | `{commit}` | {file_count} | {msg} |")
@@ -661,6 +664,90 @@ def write_step_summary(results: list[dict[str, object]], source_sha: str) -> Non
     if summary_path:
         with open(summary_path, "a", encoding="utf-8") as fh:
             fh.write(text)
+
+
+# Owner-approved December7 enrollment, pinned to the exact paused production state.
+# Never turn this into general missing-source initialization. Full history below
+# also prevents reconstructing a BNB record lost after any prior enrollment.
+BNB_ENROLLMENT_STATE_BLOB = "459571f844babe177f4ff30a85650ecb84118538"
+
+
+def provision_bnb_checkout(clone_dir: Path, routes: dict[str, str], *, token: str = "") -> str:
+    """One state-only, fast-forward checkpoint; no discovery or Discord requests."""
+    import asyncio
+
+    sys.path.insert(0, str(ROOT))
+    from gamexpress.candidate_news_checkpoint import (
+        ExperimentalCandidateSourceAddition,
+        _parse_shared_state,
+        _strict_json,
+    )
+
+    def git(*args):
+        return _run_git(list(args), cwd=clone_dir, token=token).stdout.strip()
+
+    content = git("show", "HEAD:state/state.json")
+    state = _strict_json(content)
+    if not isinstance(state, dict) or not isinstance(state.get("candidate_news"), dict):
+        raise RuntimeError("BNB enrollment held: existing authoritative state unavailable.")
+    if "burnnorblaze" in state["candidate_news"]:
+        existing = _parse_shared_state(content)
+        if any(record["route"] != routes.get(source) for source, record in existing["candidate_news"].items()):
+            raise RuntimeError("BNB enrollment held: dedicated route changed; no changes.")
+        return "already-enrolled"
+    if "candidate_news_monitor_hold" in state:
+        raise RuntimeError("BNB enrollment held: monitor owns the state; no changes.")
+    if git("rev-parse", "HEAD:state/state.json") != BNB_ENROLLMENT_STATE_BLOB:
+        raise RuntimeError("BNB enrollment held: state differs from approved paused snapshot; no changes.")
+    head = git("rev-parse", "HEAD")
+    transition = ExperimentalCandidateSourceAddition(clone_dir, "main")
+    # This is the narrowly approved rollout, NOT an assertion for arbitrary state:
+    # exact snapshot + no hold + full-history never-recorded + FF CAS enforce it.
+    ok = asyncio.run(transition.add_source(routes, "burnnorblaze", storage="shared", expected_head=head,
+                                          writers_paused=True, evidence_verified=True))
+    if not ok:
+        raise RuntimeError("BNB enrollment not confirmed; inspect remote before retry. No posts sent.")
+    from gamexpress.candidate_news_checkpoint import prepare_candidate_source_addition
+
+    expected = prepare_candidate_source_addition(content, routes, "burnnorblaze", storage="shared")
+    git("fetch", "origin", "main")
+    remote = _strict_json(git("show", "FETCH_HEAD:state/state.json"))
+    if remote != expected:
+        raise RuntimeError("BNB enrollment verification differs; inspect remote before retry.")
+    return "enrolled"
+
+
+def provision_bnb_after_sync(result, *, token, source_repo, branch, dry_run):
+    """Only the approved main deployment to the existing production authority."""
+    if (dry_run or result.get("repo") != DEFAULT_TARGET_REPOS[0]
+            or source_repo != DEFAULT_SOURCE_REPO or branch != "main"
+            or os.environ.get("GITHUB_REPOSITORY") != DEFAULT_SOURCE_REPO
+            or os.environ.get("GITHUB_REF") != "refs/heads/main"):
+        return "not-applicable"
+    if result.get("status") not in ("synced", "up-to-date") or result.get("skipped_workflows"):
+        raise RuntimeError("BNB enrollment held: complete runtime sync not confirmed.")
+    if not token:
+        raise RuntimeError("BNB enrollment held: deployment credential unavailable.")
+    sys.path.insert(0, str(ROOT))
+    from gamexpress.candidate_news_delivery import SOURCES, destination
+    from gamexpress.config import load_settings
+
+    settings = load_settings()
+    targets = {source: destination(settings, source) for source in SOURCES}
+    if any(value is None for value in targets.values()):
+        raise RuntimeError("BNB enrollment held: dedicated route configuration unavailable.")
+    routes = {source: value[1] for source, value in targets.items()}
+    if len(set(routes.values())) != len(SOURCES):
+        raise RuntimeError("BNB enrollment held: dedicated routes must be distinct.")
+    with tempfile.TemporaryDirectory(prefix="ge-bnb-enrollment-") as tmp:
+        clone = Path(tmp) / "authority"
+        # Full reachable history is required by the existing source-addition guard.
+        _run_git(["clone", "--single-branch", "--branch", "main",
+                  f"https://x-access-token:{token}@github.com/{DEFAULT_TARGET_REPOS[0]}.git", str(clone)],
+                 cwd=Path(tmp), token=token)
+        status = provision_bnb_checkout(clone, routes, token=token)
+        print(f"::notice title=BNB automatic enrollment::{status}; no Discord requests.")
+        return status
 
 
 def main() -> int:
@@ -695,6 +782,8 @@ def main() -> int:
             dry_run=dry_run,
             strict_auth=strict_auth,
         )
+        res["bnb_enrollment"] = provision_bnb_after_sync(
+            res, token=token, source_repo=source_repo, branch=branch, dry_run=dry_run)
         results.append(res)
 
     write_step_summary(results, source_sha)
