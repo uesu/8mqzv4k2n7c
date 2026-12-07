@@ -4122,7 +4122,13 @@
   "candidate_news": {
     "burnnorblaze": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "id": "5874",
+          "title": "A Letter from the Burn Nor Blaze Team",
+          "ts": 1796616000
+        }
+      ],
       "posted": {},
       "route": "a71d8f8f810d0057",
       "source": "burnnorblaze",
