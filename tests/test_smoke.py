@@ -7882,7 +7882,7 @@ def test_manual_nov29_hoyolab_records_survive_shared_conversion_and_do_not_repos
                         for index, (aid, ts, _, _) in enumerate(entries)},
             "rechecks": {aid: [delivered_at, stage, "a" * 16] for aid, _, delivered_at, stage in entries},
         }
-    routes = {"nte": "a" * 16, "endfield": "b" * 16, "silverpalace": "c" * 16}
+    routes = {"nte": "a" * 16, "endfield": "b" * 16, "silverpalace": "c" * 16, "burnnorblaze": "e" * 16}
     candidates = {source: {"version": 1, "source": source, "route": route, "pending": [],
                            "posted": {}, "partial": None} for source, route in routes.items()}
     candidates["silverpalace"]["posted"] = {

@@ -46,6 +46,7 @@ jobs:
           DISCORD_WEBHOOK_NEWS_NTE: ${{ secrets.DISCORD_WEBHOOK_NEWS_NTE }}
           DISCORD_WEBHOOK_NEWS_ENDFIELD: ${{ secrets.DISCORD_WEBHOOK_NEWS_ENDFIELD }}
           DISCORD_WEBHOOK_NEWS_SILVERPALACE: ${{ secrets.DISCORD_WEBHOOK_NEWS_SILVERPALACE }}
+          DISCORD_WEBHOOK_NEWS_BURNNORBLAZE: ${{ secrets.DISCORD_WEBHOOK_NEWS_BURNNORBLAZE }}
           CATCHUP_WRITERS_PAUSED: ${{ inputs.writers_paused }}
           CATCHUP_CONFIRM: ${{ inputs.confirmation }}
         run: |

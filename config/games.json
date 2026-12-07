@@ -277,7 +277,7 @@
       "sources": []
     },
     "news_url": "https://burnnorblaze.kurogames.com/en/news",
-    "note": "Disabled prelaunch draft (announced 2026-12-03, site has no articles yet). Site data discovered in the shipped bundle: nami JSON family official.nami-game.com/prod/web/nami/json/G291/{lang}/ArticleMenu.json|MainMenu.json|article/{id}.json, oversea lang en, reader gamexpress.sources.burnnorblaze (404 = no articles published yet). X already covered by the sibling News-Express monitor (uesu/News-Express PR 170). Activation needs: the first real article re-validated in CI, a DISCORD_WEBHOOK_NEWS_BURNNORBLAZE secret, NEWS_GAMES appended, and the attended candidate transition."
+    "note": "Registered guarded news-only candidate adapter. First English article 5874 published 2026-12-07 12:00 UTC+8, verified from official.nami-game.net/prod/web/nami/json/G291/en/ArticleMenu.json and article/5874.json. Reader uses numeric article IDs, startTime publication and /en/news/{id} links; missing or malformed data holds rather than claiming no articles. NEWS_GAMES includes burnnorblaze and the dedicated news webhook is configured. Live delivery additionally requires the attended route-bound candidate-ledger addition; never silently recreate a missing record. Keep enabled=false: news enrollment is independent, with no blanket schedule/codes activation. X is covered separately by News-Express (PR 170)."
   },
   "silverpalace": {
       "name": "Silver Palace",

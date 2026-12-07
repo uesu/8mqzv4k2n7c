@@ -1,4 +1,4 @@
-"""Burn Nor Blaze reader: nami JSON family, 404-empty reality, fail-closed."""
+"""Burn Nor Blaze reader: nami JSON family, first published article, fail-closed."""
 from __future__ import annotations
 
 import asyncio
@@ -41,9 +41,9 @@ MENU_URL = f"{bnb.BASE}/{bnb.LANG}/ArticleMenu.json"
 
 ROWS = [
     {"articleId": "101", "articleTitle": "Burn Nor Blaze First Trailer | The Bythos Blast",
-     "createTime": "2026-12-01 10:00:00", "categoryTag": 1},
+     "startTime": "2026-12-01 10:00:00", "categoryTag": 1},
     {"articleId": "102", "articleTitle": "Burn Nor Blaze Concept Trailer | The Exusti",
-     "createTime": "2026-12-02 12:30:00", "categoryTag": 1},
+     "startTime": "2026-12-02 12:30:00", "categoryTag": 1},
 ]
 
 
@@ -54,14 +54,11 @@ def test_games_json_entry_is_a_disabled_prelaunch_draft():
     assert game.x_accounts == ["BurnNorBlaze_EN"]
 
 
-def test_menu_404_is_the_documented_empty_state():
-    # The publisher has published no articles: the endpoint answers a
-    # structured XML 404, which the reader renders as an empty listing.
-    fetcher = StubFetcher({MENU_URL: '<?xml version="1.0" encoding="UTF-8"?><Error><Code>NoSuchKey</Code></Error>'})
-    rows = asyncio.run(bnb.discover_news(fetcher, GAME, 0))
-    assert rows == []
+def test_missing_or_wrong_host_xml_holds_instead_of_claiming_empty():
+    fetcher = StubFetcher({MENU_URL: '<?xml version="1.0"?><Error><Code>NoSuchKey</Code></Error>'})
+    assert asyncio.run(bnb.discover_news(fetcher, GAME, 0)) is None
     assert fetcher.calls == [MENU_URL]
-    assert asyncio.run(bnb.snapshot(fetcher, GAME)) == []
+    assert asyncio.run(bnb.snapshot(fetcher, GAME)) is None
 
 
 def test_menu_bare_array_rows_are_read_and_sorted():
@@ -75,10 +72,10 @@ def test_menu_bare_array_rows_are_read_and_sorted():
     assert [r["id"] for r in asyncio.run(bnb.snapshot(fetcher, GAME))] == ["101", "102"]
 
 
-def test_menu_dict_is_empty_per_the_site_loader():
-    # The shipped loader renders anything but an array as "Nothing here yet".
+def test_menu_dict_holds_instead_of_suppressing_discovery():
+    # Do not treat malformed or changed data as a successful empty listing.
     fetcher = StubFetcher({MENU_URL: json.dumps({"article": ROWS})})
-    assert asyncio.run(bnb.discover_news(fetcher, GAME, 0)) == []
+    assert asyncio.run(bnb.discover_news(fetcher, GAME, 0)) is None
 
 
 def test_menu_failures_and_ambiguous_rows_hold():
@@ -87,12 +84,12 @@ def test_menu_failures_and_ambiguous_rows_hold():
         StubFetcher({MENU_URL: "not json at all"}),                       # 200 with junk
         StubFetcher({MENU_URL: json.dumps(ROWS + [{"articleId": "103"}])}),  # missing fields
         StubFetcher({MENU_URL: json.dumps(ROWS + [{"articleId": "101", "articleTitle": "X",
-                                                   "createTime": "2026-12-03 10:00:00"}])}),  # id reuse
+                                                   "startTime": "2026-12-03 10:00:00"}])}),  # id reuse
         StubFetcher({MENU_URL: json.dumps([ROWS[0] | {"articleTitle": "   "}])}),  # blank title
-        StubFetcher({MENU_URL: json.dumps([ROWS[0] | {"createTime": "someday"}])}),  # unreadable time
+        StubFetcher({MENU_URL: json.dumps([ROWS[0] | {"startTime": "someday"}])}),  # unreadable time
         StubFetcher({MENU_URL: json.dumps(["row"])}, ),                   # non-dict row
         StubFetcher({MENU_URL: json.dumps([{"articleId": "9" * 33, "articleTitle": "T",
-                                            "createTime": "2026-12-01 10:00:00"}])}),  # id too long
+                                            "startTime": "2026-12-01 10:00:00"}])}),  # id too long
     ]
     for fetcher in broken:
         assert asyncio.run(bnb.discover_news(fetcher, GAME, 0)) is None
@@ -100,7 +97,7 @@ def test_menu_failures_and_ambiguous_rows_hold():
 
 
 def test_detail_builds_the_item_from_the_family_shape():
-    detail = {"articleId": 101, "articleTitle": "Burn Nor Blaze First Trailer | The Bythos Blast",
+    detail = {"articleId": 101, "gameId": "G291-en", "startTime": "2026-12-01 10:00:00", "articleTitle": "Burn Nor Blaze First Trailer | The Bythos Blast",
               "articleContent": '<p>Where unrest reigns, the last ember remains.</p>'
                                 '<img src="https://official.nami-game.com/prod/web/nami/img/key.jpg"/>',
               "suggestCover": "https://official.nami-game.com/prod/web/nami/img/cover.jpg"}
@@ -132,8 +129,163 @@ def test_detail_validation_stays_fail_closed():
     # A blank detail title falls back to the menu row's title, as in the
     # WuWa reader of the same JSON family.
     item = asyncio.run(bnb.news_article(StubFetcher(
-        {url: {"articleContent": "<p>hello</p>", "articleTitle": ""}}), GAME, rows[0]))
+        {url: {"articleId": 101, "gameId": "G291-en", "startTime": "2026-12-01 10:00:00",
+               "articleContent": "<p>hello</p>", "articleTitle": ""}}), GAME, rows[0]))
     assert item is not None and item.title == rows[0]["title"]
+
+
+def captured():
+    """Exact English publisher bodies from read-only run47747279339, Dec7."""
+    base = ROOT / "tests" / "fixtures" / "bnb"
+    return ((base / "article_menu.json").read_text(),
+            json.loads((base / "article_5874.json").read_text()))
+
+
+def test_actual_5874_discovery_detail_and_outgoing_card():
+    from gamexpress.cards import news_payloads, validate_payload
+
+    menu, detail = captured()
+    fetcher = StubFetcher({MENU_URL: menu, f"{bnb.BASE}/en/article/5874.json": detail})
+    rows = asyncio.run(bnb.snapshot(fetcher, GAME))
+    assert rows == [{"id": "5874", "title": "A Letter from the Burn Nor Blaze Team",
+                     "ts": ts("2026-12-07 12:00:00")}]
+    item = asyncio.run(bnb.news_article(fetcher, GAME, rows[0]))
+    assert item.url == "https://burnnorblaze.kurogames.com/en/news/5874"
+    assert item.published_ts == ts("2026-12-07 12:00:00")
+    assert fetcher.calls == [MENU_URL, MENU_URL, f"{bnb.BASE}/en/article/5874.json"]
+    assert item.images == []  # no invented cover; the body image is retained in order
+    image = "https://official.nami-game.net/object/1796572800000/xwarfypfjlphtp5x33-1796615171959.jpg"
+    blocks = item.article_blocks
+    assert [b["kind"] for b in blocks] == ["text", "image"]
+    assert "Thank you, Ignitus" in blocks[0]["text"]
+    assert "Please check out the full letter in the image below!" in blocks[0]["text"]
+    assert blocks[1]["url"] == image
+    pages = news_payloads(GAME, item, expand_full=True)
+    assert pages and all(not validate_payload(p) for p in pages)
+    outgoing = json.dumps(pages)
+    assert item.title in outgoing and item.url in outgoing and image in outgoing
+    assert "Thank you, Ignitus" in outgoing and "Excerpt" not in outgoing
+    assert all(p["allowed_mentions"] == {"parse": []} for p in pages)
+
+
+def test_actual_5874_rejects_changed_identity_language_or_schedule():
+    menu, detail = captured()
+    row = asyncio.run(bnb.discover_news(StubFetcher({MENU_URL: menu}), GAME, 0))[0]
+    url = f"{bnb.BASE}/en/article/5874.json"
+    for delta in ({"articleId": True}, {"articleId": None}, {"articleId": 5875},
+                  {"gameId": "G291-zh"}, {"gameId": None},
+                  {"startTime": "2026-12-07 11:46:38"}, {"startTime": None},
+                  {"articleContent": ""}, {"articleContent": []}, {"articleContent": {"text": "x"}}):
+        assert asyncio.run(bnb.news_article(StubFetcher({url: detail | delta}), GAME, row)) is None
+    for aid in (True, -1, 0, 5874.0, "x", "1" * 33):
+        data = json.loads(menu)
+        data[0]["articleId"] = aid
+        assert asyncio.run(bnb.discover_news(StubFetcher({MENU_URL: json.dumps(data)}), GAME, 0)) is None
+    data = json.loads(menu)
+    del data[0]["startTime"]
+    assert asyncio.run(bnb.discover_news(StubFetcher({MENU_URL: json.dumps(data)}), GAME, 0)) is None
+
+
+def test_timestamp_rejects_nonfinite_and_boolean_values():
+    for value in (True, False, float("inf"), float("nan"), -1, 0, "9" * 5000, "١٢٣"):
+        assert bnb._article_ts(value) is None
+    assert bnb._article_ts(1796616000000) == ts("2026-12-07 12:00:00")
+    assert bnb._article_ts("1796616000000") == ts("2026-12-07 12:00:00")
+
+
+def test_snapshot_disagreement_holds_and_cache_key_is_minute_scoped():
+    from unittest.mock import patch
+
+    class Changing(StubFetcher):
+        async def get_text(self, url, **kwargs):
+            assert kwargs["params"] == {"t": 100}
+            assert kwargs["allow_redirects"] is False
+            assert "ok_statuses" not in kwargs  # missing menu no longer accepted
+            self.calls.append(url)
+            return json.dumps(ROWS) if len(self.calls) == 1 else "[]"
+
+    fetcher = Changing({})
+    with patch.object(bnb.time, "time", return_value=6001):
+        assert asyncio.run(bnb.snapshot(fetcher, GAME)) is None
+    assert fetcher.calls == [MENU_URL, MENU_URL]
+
+
+def test_registered_bnb_real_adapter_checkpoint_send_and_replay():
+    import copy
+    from types import SimpleNamespace
+    from unittest import TestCase
+    from unittest.mock import AsyncMock, patch
+
+    from gamexpress import candidate_news_delivery as delivery
+    from gamexpress.config import load_settings
+
+    menu, detail = captured()
+    fetcher = StubFetcher({MENU_URL: menu, f"{bnb.BASE}/en/article/5874.json": detail})
+    assert delivery.CANDIDATE_SOURCES["burnnorblaze"].module is bnb
+    rows = asyncio.run(delivery.discover(fetcher, "burnnorblaze"))
+    route = "e" * 16
+    empty = {"version": 1, "source": "burnnorblaze", "route": route,
+             "posted": {}, "pending": [], "partial": None}
+    queue = delivery.ingest("burnnorblaze", route, empty, rows)
+    saved, sends = [], []
+
+    async def checkpoint(record):
+        saved.append(copy.deepcopy(record))
+        return True
+
+    async def render(row):
+        return await delivery.render_candidate(fetcher, load_settings({}), "burnnorblaze", row)
+
+    async def send(page):
+        assert saved[-1]["partial"]["inflight"] is True
+        sends.append(page)
+        return SimpleNamespace(ok=True, ambiguous=False, message_id="123456789")
+
+    async def run(record, when):
+        return await delivery.deliver_oldest(record, "burnnorblaze", route, as_of=when,
+                                              checkpoint=checkpoint, render=render, send=send)
+
+    with patch("gamexpress.media.news_media_available", new_callable=AsyncMock, return_value=True):
+        with TestCase().assertRaisesRegex(delivery.DeliveryHold, "future-dated"):
+            asyncio.run(run(queue, rows[0]["ts"] - 1))
+        assert not sends and not saved
+        done = asyncio.run(run(queue, rows[0]["ts"]))
+        assert done["posted"]["5874"]["messages"] == ["123456789"]
+        assert done["pending"] == [] and done["partial"] is None
+        replay = delivery.ingest("burnnorblaze", route, done, rows)
+        assert asyncio.run(run(replay, rows[0]["ts"])) == done
+        assert len(sends) == 1 and saved[-1] == done
+        assert "https://burnnorblaze.kurogames.com/en/news/5874" in json.dumps(sends[0])
+
+
+def test_bnb_addition_preserves_old_sources_and_unrelated_state():
+    import copy
+    from unittest import TestCase
+
+    from gamexpress import candidate_news_checkpoint as checkpoint
+    from gamexpress import candidate_news_delivery as delivery
+
+    routes = {source: str(i + 1) * 16 for i, source in enumerate(sorted(delivery.SOURCES))}
+    records = {source: {"version": 1, "source": source, "route": routes[source],
+                        "posted": {"99": {"messages": ["123"], "signature": "a" * 64}},
+                        "pending": [], "partial": None}
+               for source in delivery.SOURCES - {"burnnorblaze"}}
+    before = {"schema": 1, "candidate_news_storage": "shared-v1", "candidate_news": records,
+              "youtube": {"preserve": True}, "news": {"existing": True}}
+    result = checkpoint.prepare_candidate_source_addition(json.dumps(before), routes, "burnnorblaze", storage="shared")
+    assert {k: v for k, v in result.items() if k != "candidate_news"} == {
+        k: v for k, v in before.items() if k != "candidate_news"}
+    assert all(result["candidate_news"][key] == value for key, value in records.items())
+    assert result["candidate_news"]["burnnorblaze"] == {
+        "version": 1, "source": "burnnorblaze", "route": routes["burnnorblaze"],
+        "posted": {}, "pending": [], "partial": None}
+    for bad in (result, before | {"candidate_news_monitor_hold": "123:1"}):
+        with TestCase().assertRaises(ValueError):
+            checkpoint.prepare_candidate_source_addition(json.dumps(bad), routes, "burnnorblaze", storage="shared")
+    missing = copy.deepcopy(before)
+    del missing["candidate_news"]["silverpalace"]
+    with TestCase().assertRaises(ValueError):
+        checkpoint.prepare_candidate_source_addition(json.dumps(missing), routes, "burnnorblaze", storage="shared")
 
 
 if __name__ == "__main__":

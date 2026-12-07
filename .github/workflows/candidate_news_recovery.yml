@@ -14,7 +14,7 @@ on:
       source:
         description: Dedicated news source (also the new source for add-source; ignored for other state transitions)
         type: choice
-        options: [nte, endfield, silverpalace]
+        options: [nte, endfield, silverpalace, burnnorblaze]
         required: true
       article_id:
         description: Held article ID, existing storage mode for add-source, or exact run ID and attempt for release-monitor-hold
@@ -75,6 +75,7 @@ jobs:
           DISCORD_WEBHOOK_NEWS_NTE: ${{ secrets.DISCORD_WEBHOOK_NEWS_NTE }}
           DISCORD_WEBHOOK_NEWS_ENDFIELD: ${{ secrets.DISCORD_WEBHOOK_NEWS_ENDFIELD }}
           DISCORD_WEBHOOK_NEWS_SILVERPALACE: ${{ secrets.DISCORD_WEBHOOK_NEWS_SILVERPALACE }}
+          DISCORD_WEBHOOK_NEWS_BURNNORBLAZE: ${{ secrets.DISCORD_WEBHOOK_NEWS_BURNNORBLAZE }}
           RECOVERY_MODE: ${{ inputs.mode }}
           RECOVERY_SOURCE: ${{ inputs.source }}
           RECOVERY_ARTICLE_ID: ${{ inputs.article_id }}

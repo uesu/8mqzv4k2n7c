@@ -1,4 +1,4 @@
-"""Fail-closed delivery primitives for the three opt-in candidate news sources.
+"""Fail-closed delivery primitives for the registered opt-in candidate news sources.
 
 The checkpoint callback MUST durably commit state to the authoritative store before returning
 True. A local temp-file save alone is not such a checkpoint for an ephemeral Actions runner.
@@ -20,7 +20,7 @@ from urllib.parse import parse_qsl, urlsplit
 from .cards import validate_payload
 from .discord import webhook_fingerprint
 from .models import SourceUnavailable
-from .sources import endfield, nte_candidate, silverpalace
+from .sources import burnnorblaze, endfield, nte_candidate, silverpalace
 from .state import stable_hash
 
 
@@ -48,6 +48,7 @@ def _valid_nte_url(url, cid):
 # A new entry also requires a reviewed source adapter and an attended schema/route
 # transition. Do not infer a baseline or silently add a missing ledger record.
 CANDIDATE_SOURCES = {
+    "burnnorblaze": CandidateSource("Burn Nor Blaze", "BNB", burnnorblaze, "ts", snapshot_needs_game=True),
     "nte": CandidateSource("Neverness to Everness", "NTE", nte_candidate, "date", valid_url=_valid_nte_url),
     "endfield": CandidateSource("Arknights: Endfield", "Endfield", endfield, "ts", snapshot_needs_game=True),
     "silverpalace": CandidateSource("Silver Palace", "Silver Palace", silverpalace, "date", remove_duplicate_cover=True),
@@ -390,7 +391,7 @@ async def render_candidate(fetcher, settings, source, row):
 
 
 async def render_candidate_animated(fetcher, settings, source, row):
-    """Plan ordered animated attachments for any of the three candidate sources."""
+    """Plan ordered animated attachments for any registered candidate source."""
     from .news_animation import prepare
 
     pages = await render_candidate(fetcher, settings, source, row)

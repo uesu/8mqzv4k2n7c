@@ -56,7 +56,7 @@ from gamexpress.state import State  # noqa: E402
 ROUTE = "a" * 16
 NOW = 1795824000
 HOOK = "https://discord.com/api/webhooks/123456789012345678/example_token_123456789"
-INITIAL_ROUTES = {"nte": "a" * 16, "endfield": "b" * 16, "silverpalace": "c" * 16}
+INITIAL_ROUTES = {"nte": "a" * 16, "endfield": "b" * 16, "silverpalace": "c" * 16, "burnnorblaze": "e" * 16}
 
 
 def empty_record(source, route):
@@ -107,11 +107,11 @@ class Storage:
 class CandidateDeliveryTests(unittest.TestCase):
     def test_source_registry_preserves_adapter_contracts_and_fails_closed(self):
         specs = delivery.CANDIDATE_SOURCES
-        self.assertEqual(set(specs), {"nte", "endfield", "silverpalace"})
+        self.assertEqual(set(specs), {"nte", "endfield", "silverpalace", "burnnorblaze"})
         self.assertEqual(delivery.SOURCES, frozenset(specs))
         fetcher = object()
         for source, expected_short in (("nte", "NTE"), ("endfield", "Endfield"),
-                                       ("silverpalace", "Silver Palace")):
+                                       ("silverpalace", "Silver Palace"), ("burnnorblaze", "BNB")):
             with self.subTest(source=source):
                 spec = specs[source]
                 result = [{"fixture": source}]
@@ -120,8 +120,8 @@ class CandidateDeliveryTests(unittest.TestCase):
                     self.assertEqual(asyncio.run(delivery.discover(fetcher, source)), result)
                 args = fake.await_args.args
                 self.assertIs(args[0], fetcher)
-                self.assertEqual(len(args), 2 if source == "endfield" else 1)
-                if source == "endfield":
+                self.assertEqual(len(args), 2 if source in {"endfield", "burnnorblaze"} else 1)
+                if source in {"endfield", "burnnorblaze"}:
                     self.assertEqual(args[1].key, source)
                 game = delivery.candidate_game(source)
                 self.assertEqual((game.key, game.short, game.enabled), (source, expected_short, False))
@@ -2286,7 +2286,7 @@ class CandidateDeliveryTests(unittest.TestCase):
         env = {"RECOVERY_MODE": "initialize", "RECOVERY_WRITERS_PAUSED": "true",
                "RECOVERY_INIT_CONFIRM": "FIRST_INSTALL_BACKFILL"}
         destinations = {"nte": (HOOK, "a" * 16), "endfield": (HOOK, "b" * 16),
-                        "silverpalace": (HOOK, "c" * 16)}
+                        "silverpalace": (HOOK, "c" * 16), "burnnorblaze": (HOOK, "e" * 16)}
         out = io.StringIO()
         with (patch.dict("os.environ", env, clear=True), patch.object(recovery, "load_settings", return_value=object()),
               patch.object(recovery, "authoritative_branch", return_value="main"),
@@ -2815,7 +2815,8 @@ class CandidateDeliveryTests(unittest.TestCase):
             (root / ".github/workflows/game_express.yml").write_bytes((ROOT / ".github/workflows/game_express.yml").read_bytes())
             hooks = {"nte": HOOK,
                      "endfield": "https://discord.com/api/webhooks/222222222222222222/bbbbbbbbbbbbbbbbbbbb",
-                     "silverpalace": "https://discord.com/api/webhooks/333333333333333333/cccccccccccccccccccc"}
+                     "silverpalace": "https://discord.com/api/webhooks/333333333333333333/cccccccccccccccccccc",
+                 "burnnorblaze": "https://discord.com/api/webhooks/444444444444444444/eeeeeeeeeeeeeeeeeeee"}
             settings = load_settings({f"DISCORD_WEBHOOK_NEWS_{name.upper()}": hook for name, hook in hooks.items()})
             routes = {name: delivery.destination(settings, name)[1] for name in hooks}
             initial = initialized_ledger(routes)
@@ -2945,7 +2946,7 @@ class CandidateDeliveryTests(unittest.TestCase):
 
         result = asyncio.run(catchup.catch_up(inspect, run_one, wait=wait, clock=lambda: 0))
         self.assertEqual(calls, list(catchup.SOURCES) * 2)
-        self.assertEqual(waits, [catchup.MIN_SOURCE_INTERVAL] * 6)
+        self.assertEqual(waits, [catchup.MIN_SOURCE_INTERVAL] * (2 * len(catchup.SOURCES)))
         self.assertTrue(all(result[source]["pending"] == 0 for source in catchup.SOURCES))
 
     def test_attended_catchup_stops_on_any_hold_or_no_progress(self):
@@ -2993,12 +2994,14 @@ class CandidateDeliveryTests(unittest.TestCase):
         branch = "arena/98b5f4e1-game-express"
         hooks = {"nte": HOOK,
                  "endfield": "https://discord.com/api/webhooks/222222222222222222/bbbbbbbbbbbbbbbbbbbb",
-                 "silverpalace": "https://discord.com/api/webhooks/333333333333333333/cccccccccccccccccccc"}
+                 "silverpalace": "https://discord.com/api/webhooks/333333333333333333/cccccccccccccccccccc",
+                 "burnnorblaze": "https://discord.com/api/webhooks/444444444444444444/eeeeeeeeeeeeeeeeeeee"}
         env = {"NEWS_GAMES": ",".join(catchup.SOURCES), "NEWS_CANDIDATES_BACKFILL": "1",
                "CATCHUP_WRITERS_PAUSED": "true", "CATCHUP_CONFIRM": "START_CANDIDATE_BACKFILL"}
         env.update({f"DISCORD_WEBHOOK_NEWS_{source.upper()}": url for source, url in hooks.items()})
         settings = load_settings(env)
         rows = {
+            "burnnorblaze": [{"id": str(i), "title": "Official " + str(i), "ts": NOW - 10 + i} for i in (1, 2)],
             "endfield": [{"id": str(i), "title": "Official " + str(i), "ts": NOW - 10 + i} for i in (1, 2)],
             "silverpalace": [row(str(i)) for i in (1, 2)],
             "nte": [{**row(str(i)), "url": "https://nte.perfectworld.com/en/article/news/gamenews/20261127/" + str(i) + ".html"}
@@ -3063,10 +3066,10 @@ class CandidateDeliveryTests(unittest.TestCase):
                 with self.assertRaises(catchup.CatchupHold):
                     asyncio.run(catchup.run_from_environment())
                 self.assertEqual(sends[-1], "endfield")
-                self.assertEqual(len(sends), 7)
+                self.assertEqual(len(sends), 2 * len(catchup.SOURCES) + 1)
                 with self.assertRaises(catchup.CatchupHold):
                     asyncio.run(catchup.run_from_environment())
-                self.assertEqual(len(sends), 7)  # a new attempt holds before any send
+                self.assertEqual(len(sends), 2 * len(catchup.SOURCES) + 1)  # a new attempt holds before any send
 
     def test_attended_catchup_bundled_animation_preflight(self):
         import imageio_ffmpeg
@@ -3460,7 +3463,7 @@ asyncio.run(main())
 
         async def discover(_fetcher, source):
             discoveries.append(source)
-            if source == "endfield":
+            if source in {"endfield", "burnnorblaze"}:
                 return [{"id": "2", "title": "two", "ts": NOW - 1},
                         {"id": "1", "title": "one", "ts": NOW - 2}]
             return [row("2"), row("1")]
@@ -4587,7 +4590,7 @@ def check_heading_moves_with_following_paragraph_without_losing_text():
 class SharedRunGuardTests(unittest.TestCase):
     def test_candidate_render_defers_missing_content_media_but_holds_wrong_identity(self):
         for source in sorted(delivery.SOURCES):
-            candidate = {"id": "1", "title": "Official", "ts": NOW - 1} if source == "endfield" else row("1")
+            candidate = {"id": "1", "title": "Official", "ts": NOW - 1} if delivery.CANDIDATE_SOURCES[source].time_field == "ts" else row("1")
             if source == "nte":
                 candidate["url"] = "https://nte.perfectworld.com/en/article/news/gamenews/20261127/1.html"
             module = delivery.CANDIDATE_SOURCES[source].module
@@ -4621,7 +4624,7 @@ class SharedRunGuardTests(unittest.TestCase):
                 route = delivery.destination(settings, source)[1]
                 def listing(cid):
                     value = {"id": cid, "title": "Official " + cid}
-                    if source == "endfield":
+                    if source in {"endfield", "burnnorblaze"}:
                         value["ts"] = NOW - 1
                     else:
                         value["date"] = "2026-11-27"

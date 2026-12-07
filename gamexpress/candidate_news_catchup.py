@@ -17,7 +17,7 @@ from . import candidate_news_runner as runner
 from .candidate_news_checkpoint import IsolatedGitLedger, ledger_for_checkout
 from .config import ROOT, load_settings
 
-SOURCES = ("endfield", "nte", "silverpalace")
+SOURCES = tuple(sorted(delivery.SOURCES))
 MIN_SOURCE_INTERVAL = 5
 # Leave a generous margin before the GitHub-hosted six-hour job limit.
 MAX_RUNTIME_SECONDS = 5 * 60 * 60
@@ -82,7 +82,7 @@ async def run_from_environment():
         raise CatchupHold("primary authority or clean checkout unavailable")
     targets = {source: delivery.destination(settings, source) for source in SOURCES}
     if any(target is None for target in targets.values()) or len({target[1] for target in targets.values()}) != len(SOURCES):
-        raise CatchupHold("three distinct dedicated routes required")
+        raise CatchupHold("complete distinct dedicated routes required")
 
     async def inspect():
         if not await asyncio.to_thread(_refresh, branch):
@@ -125,7 +125,7 @@ async def run_from_environment():
             print(f"{source}: {ctx.report[-1]}", flush=True)
 
         result = await catch_up(inspect, run_one)
-    print("All three sources caught up to their checked snapshots; no more backlog was seen in this pass.")
+    print("All registered sources caught up to their checked snapshots; no more backlog was seen in this pass.")
     for source in SOURCES:
         print(f"{source}: recorded={result[source]['posted']} pending=0")
 

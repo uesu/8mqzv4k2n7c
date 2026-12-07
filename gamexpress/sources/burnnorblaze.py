@@ -2,73 +2,63 @@
 
 The site SPA (https://burnnorblaze.kurogames.com/en/news) loads its article
 data client side from a nami JSON tree: shipped-bundle config carries the
-game id (VITE_APP_GEMA_ID "G291"), the oversea host (official.nami-game.com;
-native CN uses official.nami-game.net) and the default oversea language
+game id (VITE_APP_GEMA_ID "G291"), the oversea host (official.nami-game.net;
+the other regional host is official.nami-game.com) and the default oversea language
 ("en"), and the news loader fetches `{base}/{lang}/ArticleMenu.json`,
 `{base}/{lang}/MainMenu.json` and `{base}/{lang}/article/{id}.json` with a
-five-minute cache-buster (verified in the bundle 2026-12-03). The publisher
-has published no articles yet, so the endpoints answer structured 404s —
-the documented pre-release reality ("Nothing here yet"), never an error.
-
-The JSON shape is the Kuro website2.0 family (same field names the WuWa
-reader consumes: articleId, articleTitle, createTime, articleContent,
-suggestCover); the reader stays fail-closed until the first real article
-confirms the exact shape in CI before any delivery enrollment.
+minute cache-buster. First real English listing/detail verified on 2026-12-07
+(article 5874): the global site's data host is official.nami-game.net, IDs
+are integers, and startTime is the scheduled UTC+8 publication time.
+Creation time is not a safe publication fallback. These fixtures do not
+authorize candidate-ledger enrollment or live delivery.
 """
 from __future__ import annotations
 
 import json
 import re
+import time
 
 from ..models import Item
 from ..timeparse import parse_kuro_time
 
-BASE = "https://official.nami-game.com/prod/web/nami/json/G291"
+BASE = "https://official.nami-game.net/prod/web/nami/json/G291"
 LANG = "en"
 SITE_NEWS = "https://burnnorblaze.kurogames.com/en/news"
-SITE_ARTICLE = "https://burnnorblaze.kurogames.com/en/news/article/{}"
+SITE_ARTICLE = "https://burnnorblaze.kurogames.com/en/news/{}"
 SOURCE = "burnnorblaze"
 MAX_ROWS = 200
-_ID = re.compile(r"[0-9]{1,32}\Z")
+_ID = re.compile(r"[1-9][0-9]{0,31}\Z")
 
 
 def _article_ts(value) -> int | None:
-    """`createTime` in the Kuro family: a 'YYYY-MM-DD HH:MM:SS' UTC+8 string
+    """`startTime` in the Kuro family: a 'YYYY-MM-DD HH:MM:SS' UTC+8 string
     (the WuWa reader's documented format) or a millisecond epoch number."""
     if isinstance(value, str):
         parsed = parse_kuro_time(value)
         if parsed is not None:
             return parsed
-    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
-        return int(value) // 1000
-    if isinstance(value, str) and value.strip().isdigit() and int(value) > 0:
-        return int(value) // 1000
+    if type(value) is int and 1000 <= value <= 253402300799999:
+        return value // 1000
+    if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) <= 15:
+        return _article_ts(int(value))
     return None
 
 
 async def discover_news(fetcher, game, since: int) -> list[dict] | None:
-    """Read the article menu, or return None on anything beyond the two
-    documented states: a JSON array of rows, or the publisher's not-yet-
-    published 404 (an XML error document — the empty pre-release state)."""
+    """Read the complete English menu, holding on missing or malformed data.
+
+    A 404 is no longer proof of an empty publisher listing now that articles exist.
+    Match the site's minute cache key; no cross-language or regional fallback.
+    """
     text = await fetcher.get_text(f"{BASE}/{LANG}/ArticleMenu.json", source="news-burnnorblaze",
-                                  retries=1, ok_statuses=(200, 404), allow_redirects=False)
+                                  params={"t": int(time.time() // 60)},
+                                  retries=1, allow_redirects=False)
     if text is None:
         return None
-    stripped = text.strip()
-    if not stripped:
-        return None
-    if stripped.startswith("<"):
-        return []                   # the structured not-yet-published 404 (XML error document)
-    if stripped[0] not in "[{":
-        return None
     try:
-        data = json.loads(stripped)
-    except ValueError:
+        data = json.loads(text)
+    except (ValueError, TypeError):
         return None
-    if isinstance(data, dict):
-        # The site's own loader renders anything but an array as "Nothing
-        # here yet"; follow that documented semantics, never guess rows.
-        return []
     if not isinstance(data, list) or len(data) > MAX_ROWS:
         return None
     picked: dict[str, dict] = {}
@@ -76,7 +66,9 @@ async def discover_news(fetcher, game, since: int) -> list[dict] | None:
         if not isinstance(row, dict):
             return None
         aid, title = row.get("articleId"), row.get("articleTitle")
-        ts = _article_ts(row.get("createTime"))
+        if type(aid) is int:
+            aid = str(aid)
+        ts = _article_ts(row.get("startTime"))
         if (not isinstance(aid, str) or not _ID.fullmatch(aid) or not isinstance(title, str)
                 or not title.strip() or ts is None or ts <= 0):
             return None
@@ -98,18 +90,20 @@ async def snapshot(fetcher, game):
 
 
 async def news_article(fetcher, game, row: dict) -> Item | None:
-    """Read and validate the matching detail, never substitute the list preview.
-
-    The detail shape is the family's (article/{id}.json with articleContent);
-    re-validate against the first real article in CI before any enrollment."""
+    """Validate identity, publication and full body; never use the menu excerpt."""
     aid = row.get("id")
-    if not isinstance(aid, str) or not _ID.fullmatch(aid) or not isinstance(row.get("ts"), int):
+    if not isinstance(aid, str) or not _ID.fullmatch(aid) or type(row.get("ts")) is not int:
         return None
     detail = await fetcher.get_json(f"{BASE}/{LANG}/article/{aid}.json", source="news-burnnorblaze",
+                                    params={"t": int(time.time() // 60)},
                                     retries=1, allow_redirects=False)
-    if not isinstance(detail, dict) or not detail.get("articleContent"):
+    if (not isinstance(detail, dict) or not isinstance(detail.get("articleContent"), str)
+            or not detail["articleContent"].strip()):
         return None
-    if detail.get("articleId") is not None and str(detail["articleId"]) != aid:
+    detail_id = detail.get("articleId")
+    if (type(detail_id) not in (str, int) or str(detail_id) != aid
+            or _article_ts(detail.get("startTime")) != row["ts"]
+            or detail.get("gameId") != "G291-en"):
         return None
     from ..textutil import news_blocks
 

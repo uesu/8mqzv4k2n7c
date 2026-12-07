@@ -23,10 +23,10 @@ from pathlib import Path
 
 from .candidate_news_delivery import MAX_SHARED_IDS, SOURCES, _validate
 
-# Empty in the currently deployed source set. A reviewed future-source release
+# Limited to the newly registered BNB source. A reviewed future-source release
 # must explicitly allow only the newly introduced key, and remove it after
 # onboarding; a missing existing record must never be recreated implicitly.
-CANDIDATE_SOURCE_ADDITION_ALLOWLIST = frozenset()
+CANDIDATE_SOURCE_ADDITION_ALLOWLIST = frozenset({"burnnorblaze"})
 _SHARED_RUN_HOLD = "candidate_news_monitor_hold"
 
 
@@ -756,7 +756,7 @@ def _parse_separate_state(content, *, expected_sources=None):
 def prepare_shared_state(state_content, ledger_content, routes):
     """Build an exact shared-state candidate for offline review; never write or send.
 
-    The operator must provide the independently checked fingerprints of all three
+    The operator must provide the independently checked fingerprints of all
     existing live destinations. An ambiguous, already-migrated or partial input
     is rejected rather than guessed. Both inputs remain the rollback evidence.
     """
@@ -767,12 +767,12 @@ def prepare_shared_state(state_content, ledger_content, routes):
     if set(ledger["candidate_news"]) != SOURCES:
         raise ValueError("invalid or incomplete candidate ledger")
     if not isinstance(routes, dict) or set(routes) != SOURCES:
-        raise ValueError("three distinct candidate routes required")
+        raise ValueError("complete distinct candidate routes required")
     for source in SOURCES:
         _validate(ledger["candidate_news"][source], source, routes[source],
                   max_ids=MAX_SHARED_IDS if ledger["schema"] == 2 else None)
     if len(set(routes.values())) != len(SOURCES):
-        raise ValueError("three distinct candidate routes required")
+        raise ValueError("complete distinct candidate routes required")
     result = copy.deepcopy(state)
     result["candidate_news_storage"] = "shared-v1"
     result["candidate_news"] = copy.deepcopy(ledger["candidate_news"])
@@ -789,11 +789,11 @@ def prepare_separate_state(shared_content, routes):
     if _SHARED_RUN_HOLD in shared:
         raise ValueError("shared monitor hold requires reconciliation")
     if not isinstance(routes, dict) or set(routes) != SOURCES:
-        raise ValueError("three distinct candidate routes required")
+        raise ValueError("complete distinct candidate routes required")
     for source in SOURCES:
         _validate(shared["candidate_news"][source], source, routes[source], max_ids=MAX_SHARED_IDS)
     if len(set(routes.values())) != len(SOURCES):
-        raise ValueError("three distinct candidate routes required")
+        raise ValueError("complete distinct candidate routes required")
     state = copy.deepcopy(shared)
     records = state.pop("candidate_news")
     del state["candidate_news_storage"]
