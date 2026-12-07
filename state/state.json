@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47773698519:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9347,6 +9346,7 @@
     "genshin": "https://pbs.twimg.com/profile_images/2117809147018371072/kvJNhHo2_200x200.jpg",
     "hna": "https://pbs.twimg.com/profile_images/2068894455588098048/Q__sajpM_200x200.jpg",
     "nte": "https://pbs.twimg.com/profile_images/1813026692761546754/KZqruaq9_200x200.jpg",
+    "silverpalace": "https://pbs.twimg.com/profile_images/1925842588038213632/qixs5Gi0_200x200.jpg",
     "starrail": "https://pbs.twimg.com/profile_images/2061274429456334851/xQfl3Ve__200x200.jpg",
     "wuwa": "https://pbs.twimg.com/profile_images/2085696982958665728/qlgc729S_200x200.jpg",
     "zzz": "https://pbs.twimg.com/profile_images/2097499758462140416/YGW1eFcg_200x200.jpg"
@@ -12135,7 +12135,8 @@
           "source_url": "https://x.com/SilverPalace_EN/status/2129153819414061408",
           "title_url": "https://x.com/SilverPalace_EN/status/2129153819414061408",
           "version": "launch:official-preview",
-          "version_name": "Burned to Cinders"
+          "version_name": "Burned to Cinders",
+          "youtube_video": "https://www.youtube.com/watch?v=HzGn6Ywz0Sk"
         },
         "first_seen": 1796524240,
         "prov": {
@@ -12144,6 +12145,10 @@
             1796464802
           ],
           "program_ts": [
+            40,
+            1796464802
+          ],
+          "youtube_video": [
             40,
             1796464802
           ]
