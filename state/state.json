@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47824167353:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7189,7 +7188,7 @@
       "THEWORLDSHELOVES": {
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1796604036,
+        "last_seen": 1796647830,
         "message_id": "1578388119885971640",
         "msg_codes": [
           "THEWORLDSHELOVES"
