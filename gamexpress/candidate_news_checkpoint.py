@@ -589,10 +589,12 @@ def compact_completed_ids(record, source, route, *, protected_ids=frozenset()):
 
     The previous state remains in Git history but is not relied on for deduplication.
     Compacted markers are irreversible in the current snapshot and need upgraded readers.
+    Unfinished revisions retain their full receipt and repair marker until confirmed.
     """
     value = _validate(record, source, route, max_ids=MAX_SHARED_IDS)
     details = [cid for cid, entry in value["posted"].items()
-               if entry.get("compacted") is not True and cid not in protected_ids]
+               if entry.get("compacted") is not True and cid not in protected_ids
+               and not entry.get("recheck", {}).get("pending")]
     details.sort(key=lambda cid: (int(value["posted"][cid]["messages"][0]), cid))
     for cid in details[:max(0, len(details) - _ID_ONLY_RETAIN)]:
         value["posted"][cid] = {"compacted": True, "messages": value["posted"][cid]["messages"]}
@@ -891,7 +893,8 @@ def _candidate_advance(before, after, *, allow_compaction=False):
 
     if (before["route"] != after["route"] or before["source"] != after["source"]
             or any(not completed_advance(record, after["posted"].get(cid)) and not (
-                allow_compaction and after["posted"].get(cid) == {
+                allow_compaction and not record.get("recheck", {}).get("pending")
+                and after["posted"].get(cid) == {
                     "compacted": True, "messages": record["messages"]})
                 for cid, record in before["posted"].items())):
         raise ValueError("candidate evidence changed or disappeared")

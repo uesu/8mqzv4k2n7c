@@ -5942,6 +5942,96 @@ class CandidateRevisionTests(unittest.TestCase):
             with self.assertRaises(delivery.DeliveryHold):
                 delivery._validate(state, "silverpalace", ROUTE)
 
+    def test_id_only_compaction_preserves_unfinished_revision_until_confirmed(self):
+        state, _ = self.fixture()
+        state["posted"] = {str(i): {"messages": [str(100 + i)], "signature": "a" * 64} for i in range(1, 7)}
+        state["posted"]["1"]["recheck"] = {"at": NOW, "signature": "b" * 64, "pending": True}
+        state["posted"]["2"]["recheck"] = {"at": NOW, "signature": "b" * 64}  # fully confirmed
+        before = copy.deepcopy(state)
+        with patch.object(checkpoint_module, "_ID_ONLY_RETAIN", 1):
+            packed = checkpoint_module.compact_completed_ids(state, "silverpalace", ROUTE)
+            expanded = expand_completed(packed, "silverpalace", ROUTE)
+            self.assertEqual(expanded["posted"]["1"], before["posted"]["1"])
+            self.assertEqual(expanded["posted"]["2"], {"compacted": True, "messages": ["102"]})
+            self.assertEqual(set(expanded["posted"]), set(before["posted"]))
+            checkpoint_module._candidate_advance(before, expanded, allow_compaction=True)
+            self.assertEqual(state, before)
+            # Once repair is explicitly confirmed, its old receipt becomes normally
+            # compactable; this protection is not an unbounded no-compaction mode.
+            fixed = copy.deepcopy(state)
+            fixed["posted"]["1"]["recheck"].pop("pending")
+            repacked = checkpoint_module.compact_completed_ids(fixed, "silverpalace", ROUTE)
+            self.assertEqual(expand_completed(repacked, "silverpalace", ROUTE)["posted"]["1"],
+                             {"compacted": True, "messages": ["101"]})
+
+    def test_reconciliation_rejects_remote_compaction_of_unfinished_revision(self):
+        state, _ = self.fixture()
+        state["posted"]["228"]["recheck"] = {"at": NOW, "signature": "b" * 64, "pending": True}
+        damaged = copy.deepcopy(state)
+        damaged["posted"]["228"] = {"compacted": True, "messages": ["100"]}
+        with self.assertRaises(ValueError):
+            checkpoint_module._candidate_advance(state, damaged, allow_compaction=True)
+        routes = INITIAL_ROUTES | {"silverpalace": ROUTE, "nte": "d" * 16}
+        base = {"schema": 1, "candidate_news_storage": "shared-v1", "candidate_news": {
+            key: state if key == "silverpalace" else empty_record(key, route) for key, route in routes.items()}}
+        remote = copy.deepcopy(base)
+        # Model an old writer's already-packed, destructive v4 receipt.
+        with patch.object(checkpoint_module, "_ID_ONLY_RETAIN", 0):
+            remote["candidate_news"]["silverpalace"] = checkpoint_module.compact_completed_ids(
+                {**state, "posted": {"228": {"messages": ["100"], "signature": "a" * 64}}}, "silverpalace", ROUTE)
+        with self.assertRaises(ValueError):
+            reconcile_shared_state(json.dumps(base), json.dumps(base), json.dumps(remote))
+
+    def test_real_shared_checkpoint_preserves_revision_intent_across_id_only_archive_transition(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root, remote = base / "work", base / "remote.git"
+            root.mkdir()
+            def git(*args):
+                return subprocess.run(["git", *args], cwd=root, text=True, capture_output=True, check=True).stdout.strip()
+            git("init", "--bare", str(remote))
+            git("init", "-b", "test")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.invalid")
+            git("remote", "add", "origin", str(remote))
+            state, article = self.fixture()
+            state["posted"].update({str(i): {"messages": [str(1000 + i)], "signature": "a" * 64} for i in range(1, 6)})
+            routes = INITIAL_ROUTES | {"silverpalace": ROUTE, "nte": "d" * 16}
+            authority = {"schema": 1, "candidate_news_storage": "shared-v1", "youtube": {"keep": True}, "candidate_news": {
+                key: state if key == "silverpalace" else empty_record(key, route) for key, route in routes.items()}}
+            (root / "state").mkdir()
+            (root / "state/state.json").write_text(json.dumps(authority))
+            git("add", ".")
+            git("commit", "-m", "synthetic authority before archive threshold")
+            git("push", "origin", "test")
+            async def exercise():
+                ledger = ExperimentalSharedGitLedger(root, "test")
+                self.assertTrue(await ledger.open())
+                try:
+                    async def checkpoint(snapshot):
+                        return await ledger.checkpoint("silverpalace", snapshot)
+                    edits = []
+                    async def edit(mid, page):
+                        actual = checkpoint_module._parse_shared_state(git("--git-dir", str(remote), "show", "test:state/state.json"))
+                        self.assertEqual(actual["candidate_news"]["silverpalace"]["posted"]["228"]["recheck"],
+                                         {"at": NOW + 1, "signature": "a" * 64, "pending": True})
+                        edits.append(mid)
+                        return SimpleNamespace(ok=False, status=500)  # repair must remain resumable
+                    with self.assertRaises(SourceUnavailable):
+                        await self.revision.revise_recent(state, "silverpalace", ROUTE, [article], now=NOW + 1,
+                            checkpoint=checkpoint, render=AsyncMock(return_value=(self.pages(), {})), edit=edit,
+                            max_ids=delivery.MAX_SHARED_IDS)
+                    self.assertEqual(edits, ["100"])
+                    actual_raw = json.loads(git("--git-dir", str(remote), "show", "test:state/state.json"))
+                    self.assertEqual(actual_raw["candidate_news"]["silverpalace"]["version"], 4)
+                    actual = checkpoint_module._parse_shared_state(json.dumps(actual_raw))
+                    self.assertTrue(actual["candidate_news"]["silverpalace"]["posted"]["228"]["recheck"]["pending"])
+                    self.assertEqual(actual["youtube"], authority["youtube"])
+                finally:
+                    await ledger.close()
+            with patch.object(checkpoint_module, "_ID_ONLY_TRIGGER", 4), patch.object(checkpoint_module, "_ID_ONLY_RETAIN", 1):
+                asyncio.run(exercise())
+
 
 class GameLifecycleTests(unittest.TestCase):
     def test_retirement_wins_over_enabled_dates_filters_and_codes_only_and_reenable(self):
