@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47871336818:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9359,7 +9358,7 @@
         "history": [],
         "image": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/b7/c2/b7c23b1626958a976a6140fe27a3621b.webp",
         "image_hash_history": [],
-        "last_seen": 1796640634,
+        "last_seen": 1796662241,
         "locator": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
         "owner": "",
         "previous_seen": 0,
@@ -9372,7 +9371,7 @@
       "endfield_mirror_background": {
         "first_seen": 1796258432,
         "history": [],
-        "last_seen": 1796640634,
+        "last_seen": 1796662241,
         "owner": "",
         "previous_seen": 0,
         "reused": false,
@@ -9388,7 +9387,7 @@
     "genshin": {
       "genshin_background": {
         "image_tracking": true,
-        "last_seen": 1796640634,
+        "last_seen": 1796662241,
         "seen": [
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/11/23/b84ebf1d8aee4cab929395c3379af262_4973967156223102248.webp",
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/10/29/139e495b8869b33e0aa9a7a5ad0ae850_2710396922579135344.webp",
@@ -9496,7 +9495,7 @@
       "nte_background": {
         "first_seen": 1796127630,
         "history": [],
-        "last_seen": 1796640634,
+        "last_seen": 1796662241,
         "owner": "",
         "previous_seen": 0,
         "reused": false,
@@ -9546,7 +9545,7 @@
       "seeded_at": 1794362701,
       "starrail_background": {
         "image_tracking": true,
-        "last_seen": 1796640634,
+        "last_seen": 1796662241,
         "seen": [
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/710a2f8876cd135cb631c8ea52b1341a_6140674871532348054.webp",
@@ -9899,7 +9898,7 @@
       },
       "zzz_background": {
         "image_tracking": true,
-        "last_seen": 1796640634,
+        "last_seen": 1796662241,
         "seen": [
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/5ec745ea3d0e834498370b88a8ee767c_7681296575276399853.webm",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f4d339e8f6fe9f94d123abb5ebef49d1_1654432811875979207.webp",
@@ -13197,7 +13196,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1796640634
+          "ts": 1796662241
         },
         "data": {
           "announcement_locked": true,
@@ -13224,17 +13223,17 @@
               "Alice Thymefield"
             ]
           },
-          "banners_checked_ts": 1796640634,
+          "banners_checked_ts": 1796662241,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1796640634,
+          "banners_search_ts": 1796662241,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1796640634,
+          "calendar_ts": 1796662241,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
