@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47795724075:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9075,7 +9074,7 @@
       "SUNBRINGERCOMBAT34": {
         "first_seen": 1796556638,
         "gate": "2 independent sources",
-        "last_seen": 1796594441,
+        "last_seen": 1796637648,
         "message_id": "1579256343125164033",
         "msg_codes": [
           "SUNBRINGERCOMBAT34"
@@ -9918,11 +9917,6 @@
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47682678": [
-          1796464842,
-          2,
-          "a5df107367f360cb"
-        ],
         "47683514": [
           1796468443,
           2,
@@ -10395,8 +10389,8 @@
     },
     "starrail": {
       "cursor": [
-        1796616006,
-        "47710157"
+        1796637603,
+        "47713469"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -10405,16 +10399,14 @@
           1796616042,
           2,
           "6ee5d4aeb09dc735"
+        ],
+        "47713469": [
+          1796637648,
+          0,
+          "dc09ab5c22e32474"
         ]
       },
       "records": {
-        "47354878": {
-          "messages": [
-            "1568565860140847105"
-          ],
-          "status": "posted",
-          "ts": 1794045604
-        },
         "47363694": {
           "messages": [
             "1568837690630078596"
@@ -10714,6 +10706,13 @@
           ],
           "status": "posted",
           "ts": 1796616006
+        },
+        "47713469": {
+          "messages": [
+            "1579437596956823704"
+          ],
+          "status": "posted",
+          "ts": 1796637603
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -10726,13 +10725,6 @@
       "floor": 1794362701,
       "paused": false,
       "records": {
-        "5710": {
-          "messages": [
-            "1568565904898527315"
-          ],
-          "status": "posted",
-          "ts": 1794045600
-        },
         "5725": {
           "messages": [
             "1568825032447098881"
@@ -10874,13 +10866,6 @@
         ]
       },
       "records": {
-        "47354877": {
-          "messages": [
-            "1568565876536385537"
-          ],
-          "status": "posted",
-          "ts": 1794045601
-        },
         "47363692": {
           "messages": [
             "1568837706660974676"
@@ -12542,6 +12527,82 @@
         },
         "status": "posted",
         "updated_at": 1796097642,
+        "webhook_fp": "19991534cf6d"
+      },
+      "4.8": {
+        "data": {
+          "announcement_locked": true,
+          "announcement_source": "hoyolab",
+          "announcement_ts": 1796637603,
+          "banners_checked_ts": 1796637648,
+          "estimate_sources": [
+            "version cadence"
+          ],
+          "estimated": [
+            "preinstall_ts",
+            "maint_start_ts",
+            "maint_end_ts"
+          ],
+          "images": [
+            "https://upload-os-bbs.hoyolab.com/upload/community/2026/12/04/65ed90282e63851c0e85b2a2287a950f_4079451476279926327.jpg"
+          ],
+          "maint_end_ts": 1798426800,
+          "maint_start_ts": 1798408800,
+          "preinstall_ts": 1798178400,
+          "program_name": "Special Program",
+          "program_seen": true,
+          "program_ts": 1796988600,
+          "source_label": "HoYoLAB",
+          "source_links": [
+            [
+              "HoYoLAB",
+              "https://www.hoyolab.com/article/47713469"
+            ]
+          ],
+          "source_url": "https://www.hoyolab.com/article/47713469",
+          "title_url": "https://www.hoyolab.com/article/47713469",
+          "version": "4.8",
+          "version_name": "Traveler from the Film Reel"
+        },
+        "estimated_reported": [
+          "preinstall_ts",
+          "maint_start_ts",
+          "maint_end_ts"
+        ],
+        "first_seen": 1796637648,
+        "message_id": "1579437547229020201",
+        "mirror_hash": "6449a8ace47f1028",
+        "mirror_message_id": "1579437561687048236",
+        "mirror_webhook_fp": "6f8f20d42db3",
+        "payload_hash": "ee15264efd3fc63b",
+        "posted_at": 1796637648,
+        "prov": {
+          "maint_end_ts": [
+            9,
+            1796637648
+          ],
+          "maint_start_ts": [
+            9,
+            1796637648
+          ],
+          "preinstall_ts": [
+            9,
+            1796637648
+          ],
+          "program_name": [
+            50,
+            1796637603
+          ],
+          "program_ts": [
+            50,
+            1796637603
+          ],
+          "version_name": [
+            50,
+            1796637603
+          ]
+        },
+        "status": "posted",
         "webhook_fp": "19991534cf6d"
       }
     },
