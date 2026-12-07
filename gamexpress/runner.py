@@ -17,6 +17,7 @@ from . import beta, build_id, codeposter, maintenance, schedule, youtube
 from .config import Game, Ping, Settings, active_games, load_games, load_overrides
 from .discord import WebhookClient, payload_media_urls, unresolved_media_urls, webhook_fingerprint
 from .http import BOT_UA, Fetcher, Probe
+from .lifecycle import retired_games
 from .models import Item, RetryableWarning, SourceUnavailable
 from .sources import bannerfeed, countdown, hoyolab, kuro, launcher, new_schedule, newspage
 from .sources.codes import CodeSources
@@ -413,6 +414,7 @@ async def reddit_candidate_scope_probe(settings: Settings, games_all: dict[str, 
     if (not ("news" in features and settings.news_enabled and settings.reddit_enabled
              and settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1"
              and "silverpalace" in settings.news_games and "silverpalace" in games_all
+             and "silverpalace" not in retired_games()
              and (not settings.games_filter or "silverpalace" in settings.games_filter)
              and not any(game.key == "silverpalace" for game in code_games))):
         return ""
@@ -436,8 +438,13 @@ def active_code_games(games: list[Game], games_all: dict[str, Game], settings: S
     A missing dedicated destination parks the game before fetching or seeding; the
     normal codes feature is on by default, but route creation is an explicit opt-in.
     """
-    out = list(games)
+    from .lifecycle import retired_games
+
+    retired = retired_games()
+    out = [g for g in games if g.key not in retired]
     for game in games_all.values():
+        if game.key in retired:
+            continue
         if not game.codes.get("codes_only") or not game.codes.get("enabled") or not game.codes.get("ready", True):
             continue
         if settings.games_filter and game.key not in settings.games_filter:

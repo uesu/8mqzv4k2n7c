@@ -1141,6 +1141,10 @@ def load_games(path: Path | None = None) -> dict[str, Game]:
 
 def game_is_on(g: Game, settings: Settings, now: float | None = None) -> bool:
     """enabled in games.json, or listed in ENABLE_GAMES, or its auto_enable_on date has arrived."""
+    from .lifecycle import retired_games
+
+    if g.key in retired_games():
+        return False
     if g.enabled or g.key in settings.enable_games:
         return True
     if g.auto_enable_on:
@@ -1151,8 +1155,13 @@ def game_is_on(g: Game, settings: Settings, now: float | None = None) -> bool:
 
 
 def active_games(games: dict[str, Game], settings: Settings, now: float | None = None) -> list[Game]:
+    from .lifecycle import retired_games
+
+    retired = retired_games()
     out = []
     for g in games.values():
+        if g.key in retired:
+            continue  # Explicit game filters/auto-enable must not bypass retirement.
         if settings.games_filter and g.key not in settings.games_filter:
             continue
         if not game_is_on(g, settings, now) and g.key not in settings.games_filter:

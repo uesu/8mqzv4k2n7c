@@ -881,13 +881,16 @@ def prepare_candidate_source_addition(content, routes, new_source, *, storage):
 def _candidate_advance(before, after, *, allow_compaction=False):
     """Reject changes to committed delivery identities and incomplete evidence.
 
-    Both records must already be validated. Explicit compaction may remove only a
-    completed record's signature, retaining its exact message IDs. Reviewed
+    Both records must already be validated. Monotonic recheck metadata may advance,
+    but original signatures/message IDs remain immutable. Explicit compaction may
+    remove only completed signatures, retaining exact message IDs. Reviewed
     reconciliation may clear an in-flight flag when an operator proves it absent;
     this check cannot independently prove a Discord outcome.
     """
+    from .candidate_news_revision import completed_advance
+
     if (before["route"] != after["route"] or before["source"] != after["source"]
-            or any(after["posted"].get(cid) != record and not (
+            or any(not completed_advance(record, after["posted"].get(cid)) and not (
                 allow_compaction and after["posted"].get(cid) == {
                     "compacted": True, "messages": record["messages"]})
                 for cid, record in before["posted"].items())):

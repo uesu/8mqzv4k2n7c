@@ -3355,6 +3355,10 @@ asyncio.run(main())
         record = empty_record("silverpalace", route)
         record["posted"] = {str(i): {"messages": [str(100 + i)], "signature": "a" * 64} for i in (1, 2)}
         before = copy.deepcopy(record)
+        # Summary fixture has already completed this interval's revision verification.
+        for completed in record["posted"].values():
+            completed["recheck"] = {"at": NOW, "signature": completed["signature"]}
+        before = copy.deepcopy(record)
         ctx = SimpleNamespace(settings=settings, active=True, now=NOW, fetcher=None,
                               webhook=SimpleNamespace(session=None), report=[], warnings=[])
 
@@ -3504,6 +3508,9 @@ asyncio.run(main())
         route = delivery.destination(settings, "silverpalace")[1]
         record = empty_record("silverpalace", route)
         record["posted"]["1"] = {"messages": ["101"], "signature": "a" * 64}
+        # Summary fixture has already completed this interval's revision verification.
+        for completed in record["posted"].values():
+            completed["recheck"] = {"at": NOW, "signature": completed["signature"]}
         ctx = SimpleNamespace(settings=settings, active=True, now=NOW, fetcher=None,
                               webhook=SimpleNamespace(session=None), report=[], warnings=[])
 
@@ -5582,6 +5589,523 @@ class ExpandedTextPlainRunnerTests(unittest.TestCase):
 
     def test_heading_moves_with_following_paragraph_without_losing_text(self):
         check_heading_moves_with_following_paragraph_without_losing_text()
+
+class CandidateRevisionTests(unittest.TestCase):
+    def setUp(self):
+        from gamexpress import candidate_news_revision
+        self.revision = candidate_news_revision
+
+    def fixture(self, source="silverpalace", *, pages=1):
+        spec = delivery.CANDIDATE_SOURCES[source]
+        article = {"id": "228", "title": "Publisher revision", spec.time_field: NOW if spec.time_field == "ts" else "2026-11-28"}
+        if spec.valid_url:
+            article["url"] = "https://nte.perfectworld.com/en/article/news/gamenews/20261128/228.html"
+        state = empty_record(source, ROUTE)
+        state["posted"]["228"] = {"messages": [str(100 + i) for i in range(pages)], "signature": "a" * 64}
+        return state, article
+
+    def pages(self, title="Updated official body", count=1):
+        return [{"flags": 32768, "components": [{"type": 17, "components": [{"type": 10, "content": title + str(i)}]}],
+                 "allowed_mentions": {"parse": []}} for i in range(count)]
+
+    def test_all_registered_adapters_silently_edit_existing_ids_and_keep_receipts(self):
+        for source in delivery.SOURCES:
+            with self.subTest(source=source):
+                state, article = self.fixture(source, pages=2)
+                # Use the adapter's exact public URL contract for NTE.
+                if source == "nte":
+                    article["url"] = "https://nte.perfectworld.com/en/article/news/gamenews/20261128/228.html"
+                render = AsyncMock(return_value=(self.pages(count=2), {}))
+                edit = AsyncMock(return_value=SimpleNamespace(ok=True, status=200))
+                checkpoint = AsyncMock(return_value=True)
+                before = copy.deepcopy(state)
+                result, edited, notices = asyncio.run(self.revision.revise_recent(
+                    state, source, ROUTE, [article], now=NOW + 1, checkpoint=checkpoint, render=render, edit=edit))
+                self.assertEqual(edited, 1)
+                self.assertFalse(notices)
+                self.assertEqual([c.args[0] for c in edit.call_args_list], ["100", "101"])
+                self.assertEqual([c.args[1] for c in edit.call_args_list], self.pages(count=2))
+                self.assertEqual(state, before)
+                completed = result["posted"]["228"]
+                self.assertEqual(completed["messages"], ["100", "101"])
+                self.assertEqual(completed["signature"], "a" * 64)
+                self.assertEqual(completed["recheck"], {"at": NOW + 1, "signature": self.revision.signature(self.pages(count=2))})
+                self.assertEqual(checkpoint.await_count, 2)
+                intent = checkpoint.await_args_list[0].args[0]
+                self.assertEqual(intent["posted"]["228"]["recheck"]["signature"], "a" * 64)
+                self.assertEqual(checkpoint.await_args_list[1].args[0], result)
+                checkpoint_module._candidate_advance(before, intent)
+                checkpoint_module._candidate_advance(intent, result)
+
+    def test_unchanged_verification_then_cooldown_has_zero_edits_and_zero_second_fetches(self):
+        state, article = self.fixture()
+        state["posted"]["228"]["signature"] = self.revision.signature(self.pages())
+        render = AsyncMock(return_value=(self.pages(), {}))
+        edit, checkpoint = AsyncMock(), AsyncMock(return_value=True)
+        result, edited, notices = asyncio.run(self.revision.revise_recent(
+            state, "silverpalace", ROUTE, [article], now=NOW + 1, checkpoint=checkpoint, render=render, edit=edit))
+        self.assertEqual(edited, 0)
+        self.assertFalse(notices)
+        edit.assert_not_awaited()
+        render.reset_mock()
+        checkpoint.reset_mock()
+        again = asyncio.run(self.revision.revise_recent(
+            result, "silverpalace", ROUTE, [article], now=NOW + 100, checkpoint=checkpoint, render=render, edit=edit))
+        self.assertEqual(again[0], result)
+        render.assert_not_awaited()
+        checkpoint.assert_not_awaited()
+
+    def test_changed_pages_animations_and_deleted_messages_never_replace(self):
+        for mode in ("pages", "animation", "deleted"):
+            with self.subTest(mode=mode):
+                state, article = self.fixture()
+                render = AsyncMock(return_value=(self.pages(count=2 if mode == "pages" else 1),
+                                                  {"clip.gif": b"GIF"} if mode == "animation" else {}))
+                edit = AsyncMock(return_value=SimpleNamespace(ok=False, status=404))
+                result, edited, notices = asyncio.run(self.revision.revise_recent(
+                    state, "silverpalace", ROUTE, [article], now=NOW + 1, checkpoint=AsyncMock(return_value=True),
+                    render=render, edit=edit))
+                self.assertEqual(edited, 0)
+                self.assertTrue(notices)
+                self.assertEqual(edit.await_count, int(mode == "deleted"))
+                self.assertEqual(result["posted"]["228"]["recheck"]["signature"], "a" * 64)
+                self.assertEqual(result["posted"]["228"]["messages"], ["100"])
+
+    def test_failed_or_partially_successful_patch_retries_same_ids_not_receipts(self):
+        state, article = self.fixture(pages=2)
+        original = copy.deepcopy(state)
+        checkpoint = AsyncMock(return_value=True)
+        edit = AsyncMock(side_effect=[SimpleNamespace(ok=True, status=200), SimpleNamespace(ok=False, status=500)])
+        with self.assertRaises(SourceUnavailable):
+            asyncio.run(self.revision.revise_recent(state, "silverpalace", ROUTE, [article], now=NOW + 1,
+                checkpoint=checkpoint, render=AsyncMock(return_value=(self.pages(count=2), {})), edit=edit))
+        checkpoint.assert_awaited_once()
+        self.assertEqual(checkpoint.await_args.args[0]["posted"]["228"]["recheck"]["signature"], "a" * 64)
+        self.assertEqual(state, original)
+        retry = AsyncMock(return_value=SimpleNamespace(ok=True, status=200))
+        result = asyncio.run(self.revision.revise_recent(state, "silverpalace", ROUTE, [article], now=NOW + 2,
+            checkpoint=checkpoint, render=AsyncMock(return_value=(self.pages(count=2), {})), edit=retry))
+        self.assertEqual([c.args[0] for c in retry.call_args_list], ["100", "101"])
+        self.assertEqual(result[1], 1)
+
+    def test_checkpoint_failure_stops_after_one_article(self):
+        state, article = self.fixture()
+        second = article | {"id": "229"}
+        state["posted"]["229"] = {"messages": ["200"], "signature": "b" * 64}
+        edit = AsyncMock(return_value=SimpleNamespace(ok=True, status=200))
+        with self.assertRaises(delivery.DeliveryHold):
+            asyncio.run(self.revision.revise_recent(state, "silverpalace", ROUTE, [article, second], now=NOW + 1,
+                checkpoint=AsyncMock(return_value=False), render=AsyncMock(return_value=(self.pages(), {})), edit=edit))
+        self.assertEqual(edit.await_count, 0)  # cannot fence authority => cannot PATCH
+        self.assertNotIn("recheck", state["posted"]["228"])
+
+    def test_retirement_old_future_compacted_and_deadline_do_not_fetch_or_edit(self):
+        for mode in ("retired", "old", "future", "compacted", "deadline"):
+            with self.subTest(mode=mode):
+                state, article = self.fixture()
+                if mode == "old":
+                    article["date"] = "2026-01-01"
+                if mode == "future":
+                    article["date"] = "2027-01-01"
+                if mode == "compacted":
+                    state["posted"]["228"] = {"compacted": True, "messages": ["100"]}
+                render, edit, checkpoint = AsyncMock(), AsyncMock(), AsyncMock()
+                with patch("gamexpress.lifecycle.retired_games", return_value={"silverpalace"} if mode == "retired" else set()):
+                    result = asyncio.run(self.revision.revise_recent(state, "silverpalace", ROUTE, [article], now=NOW,
+                        checkpoint=checkpoint, render=render, edit=edit, can_start=lambda _mode=mode: _mode != "deadline",
+                        max_ids=delivery.MAX_SHARED_IDS))
+                self.assertEqual(result, (state, 0, []))
+                render.assert_not_awaited()
+                edit.assert_not_awaited()
+                checkpoint.assert_not_awaited()
+
+    def test_bad_route_inflight_and_malformed_verifications_hold_without_calls(self):
+        state, article = self.fixture()
+        for value in ({"at": True, "signature": "b" * 64}, {"at": NOW, "signature": "bad"}):
+            state["posted"]["228"]["recheck"] = value
+            with self.assertRaises(delivery.DeliveryHold):
+                delivery._validate(state, "silverpalace", ROUTE)
+        state["posted"]["228"].pop("recheck")
+        changed = copy.deepcopy(state)
+        changed["posted"]["228"]["signature"] = "b" * 64
+        with self.assertRaises(ValueError):
+            checkpoint_module._candidate_advance(state, changed)
+        state["posted"]["228"]["recheck"] = {"at": NOW, "signature": "b" * 64}
+        changed = copy.deepcopy(state)
+        changed["posted"]["228"]["recheck"]["at"] -= 1
+        with self.assertRaises(ValueError):
+            checkpoint_module._candidate_advance(state, changed)
+        changed = copy.deepcopy(state)
+        changed["posted"]["228"].pop("recheck")
+        with self.assertRaises(ValueError):
+            checkpoint_module._candidate_advance(state, changed)
+
+    def test_rechecks_survive_archives_and_shared_monitor_reconciliation(self):
+        state, _ = self.fixture()
+        routes = INITIAL_ROUTES | {"silverpalace": ROUTE, "nte": "d" * 16}
+        base = {"schema": 1, "candidate_news_storage": "shared-v1", "candidate_news": {
+            source: state if source == "silverpalace" else empty_record(source, route) for source, route in routes.items()},
+            "youtube": {"keep": True}}
+        remote = copy.deepcopy(base)
+        remote["candidate_news"]["silverpalace"]["posted"]["228"]["recheck"] = {"at": NOW, "signature": "b" * 64}
+        result = reconcile_shared_state(json.dumps(base), json.dumps(base), json.dumps(remote))
+        self.assertEqual(result, remote)
+        packed = compact_completed(remote["candidate_news"]["silverpalace"], "silverpalace", ROUTE, retain=0)
+        self.assertEqual(expand_completed(packed, "silverpalace", ROUTE), remote["candidate_news"]["silverpalace"])
+
+    def test_transport_uses_thread_bound_get_patch_never_post_and_no_mentions(self):
+        class Response:
+            def __init__(self, status=200, attachments=None):
+                self.status = status
+                async def chunks(_):
+                    yield json.dumps({"id": "100", "attachments": attachments or []}).encode()
+                self.content = SimpleNamespace(iter_chunked=chunks)
+            async def __aenter__(self): return self
+            async def __aexit__(self, *_): pass
+        class Session:
+            def __init__(self, mode): self.mode, self.calls = mode, []
+            def get(self, url, **kwargs):
+                self.calls.append(("GET", url, kwargs))
+                return Response(404 if self.mode == "deleted" else 200, [{"id": "1"}] if self.mode == "upload" else [])
+            def patch(self, url, **kwargs):
+                self.calls.append(("PATCH", url, kwargs))
+                return Response()
+            def post(self, *_args, **_kwargs): raise AssertionError("never replacement POST")
+        settings = load_settings({"DISCORD_WEBHOOK_NEWS_SILVERPALACE": HOOK + "?thread_id=222"})
+        for mode in ("ok", "deleted", "upload", "retired"):
+            with self.subTest(mode=mode):
+                session = Session(mode)
+                with patch("gamexpress.lifecycle.retired_games", return_value={"silverpalace"} if mode == "retired" else set()):
+                    result = asyncio.run(delivery.edit_candidate_once(session, settings, "silverpalace", "100", self.pages()[0]))
+                self.assertEqual(result.ok, mode == "ok")
+                self.assertEqual([c[0] for c in session.calls], ["GET", "PATCH"] if mode == "ok" else ([] if mode == "retired" else ["GET"]))
+                if mode == "ok":
+                    self.assertTrue(session.calls[1][1].endswith("/messages/100"))
+                    self.assertEqual(session.calls[1][2]["params"]["thread_id"], "222")
+                    self.assertEqual(session.calls[1][2]["json"]["allowed_mentions"], {"parse": []})
+                    self.assertFalse(session.calls[1][2]["allow_redirects"])
+
+    def test_real_git_revision_checkpoints_preserve_other_features_and_fence_retirement(self):
+        from gamexpress.candidate_news_checkpoint import ExperimentalSharedGitLedger
+        for race in (False, True):
+            with self.subTest(race=race), tempfile.TemporaryDirectory() as tmp:
+                base = Path(tmp)
+                root, remote = base / "work", base / "remote.git"
+                root.mkdir()
+                def git(*args, _root=root):
+                    return subprocess.run(["git", *args], cwd=_root, text=True, capture_output=True, check=True).stdout.strip()
+                git("init", "--bare", str(remote))
+                git("init", "-b", "test")
+                git("config", "user.name", "Test")
+                git("config", "user.email", "test@example.invalid")
+                git("remote", "add", "origin", str(remote))
+                source, article = self.fixture()
+                routes = INITIAL_ROUTES | {"silverpalace": ROUTE, "nte": "d" * 16}
+                state = {"schema": 1, "candidate_news_storage": "shared-v1", "candidate_news": {
+                    key: source if key == "silverpalace" else empty_record(key, route) for key, route in routes.items()},
+                    "youtube": {"pending": {"preserve": True}}, "codes": {"keep": {"uncertain": True}}}
+                (root / "state").mkdir()
+                (root / "state/state.json").write_text(json.dumps(state))
+                git("add", ".")
+                git("commit", "-m", "synthetic authority")
+                git("push", "origin", "test")
+                async def exercise(root=root, race=race, source=source, article=article, remote=remote, git=git):
+                    ledger = ExperimentalSharedGitLedger(root, "test")
+                    self.assertTrue(await ledger.open())
+                    try:
+                        if race:
+                            (root / "config").mkdir()
+                            (root / "config/game_lifecycle.json").write_text('{"retired_games":["silverpalace"]}')
+                            git("add", ".")
+                            git("commit", "-m", "synthetic reviewed retirement won race")
+                            git("push", "origin", "test")
+                        async def checkpoint(snapshot):
+                            return await ledger.checkpoint("silverpalace", snapshot)
+                        async def edit(mid, payload):
+                            # Before the network boundary, the REMOTE must already
+                            # contain intent with the OLD applied signature.
+                            current = json.loads(git("--git-dir", str(remote), "show", "test:state/state.json"))
+                            self.assertEqual(current["candidate_news"]["silverpalace"]["posted"]["228"]["recheck"]["signature"], "a" * 64)
+                            self.assertEqual(mid, "100")
+                            return SimpleNamespace(ok=True, status=200)
+                        callback = AsyncMock(side_effect=edit)
+                        if race:
+                            with self.assertRaises(delivery.DeliveryHold):
+                                await self.revision.revise_recent(source, "silverpalace", ROUTE, [article], now=NOW + 1,
+                                    checkpoint=checkpoint, render=AsyncMock(return_value=(self.pages(), {})), edit=callback)
+                            callback.assert_not_awaited()
+                        else:
+                            await self.revision.revise_recent(source, "silverpalace", ROUTE, [article], now=NOW + 1,
+                                checkpoint=checkpoint, render=AsyncMock(return_value=(self.pages(), {})), edit=callback)
+                            callback.assert_awaited_once()
+                    finally:
+                        await ledger.close()
+                asyncio.run(exercise())
+                actual = json.loads(git("--git-dir", str(remote), "show", "test:state/state.json"))
+                original = copy.deepcopy(actual)
+                if not race:
+                    verification = original["candidate_news"]["silverpalace"]["posted"]["228"].pop("recheck")
+                    self.assertEqual(verification["signature"], self.revision.signature(self.pages()))
+                self.assertEqual(original, state)
+
+    def test_future_adapter_inherits_revision_policy_without_source_specific_branch(self):
+        spec = delivery.CANDIDATE_SOURCES["burnnorblaze"]
+        sources = delivery.SOURCES | {"future"}
+        with patch.object(delivery, "SOURCES", sources), patch.dict(delivery.CANDIDATE_SOURCES, {"future": spec}):
+            state, article = self.fixture("future")
+            callback = AsyncMock(return_value=SimpleNamespace(ok=True, status=200))
+            result = asyncio.run(self.revision.revise_recent(state, "future", ROUTE, [article], now=NOW + 1,
+                checkpoint=AsyncMock(return_value=True), render=AsyncMock(return_value=(self.pages(), {})), edit=callback))
+            self.assertEqual(result[1], 1)
+            self.assertEqual(callback.await_args.args, ("100", self.pages()[0]))
+
+    def test_old_revision_outage_does_not_block_new_article_or_hold_shared_monitor(self):
+        settings = load_settings({"NEWS_CANDIDATES_BACKFILL": "1", "NEWS_GAMES": "silverpalace",
+                                  "DISCORD_WEBHOOK_NEWS_SILVERPALACE": HOOK})
+        route = delivery.destination(settings, "silverpalace")[1]
+        state, article = self.fixture()
+        state["route"] = route
+        original = copy.deepcopy(state["posted"]["228"])
+        data = {"candidate_news": {"silverpalace": state}}
+        class Ledger:
+            poisoned = False
+            async def open(self): return True
+            async def close(self): pass
+            async def checkpoint(self, source, snapshot):
+                data["candidate_news"][source] = copy.deepcopy(snapshot)
+                return True
+            async def reserve_ack(self, *_): return True
+        ledger = Ledger()
+        ledger.data = data
+        newer = article | {"id": "229"}
+        async def render(_fetcher, _settings, _source, row):
+            if row["id"] == "228":
+                raise SourceUnavailable("synthetic old-detail outage")
+            return self.pages("New article"), {}
+        sent = AsyncMock(return_value=SimpleNamespace(ok=True, message_id="201", ambiguous=False))
+        ctx = SimpleNamespace(settings=settings, active=True, now=NOW + 1, fetcher=None,
+                              webhook=SimpleNamespace(session=None), report=[], warnings=[])
+        with (patch.object(runner, "authoritative_branch", return_value="test"),
+              patch.object(runner, "ledger_for_checkout", return_value=ledger),
+              patch.object(delivery, "discover", AsyncMock(return_value=[article, newer])),
+              patch.object(delivery, "render_candidate_animated", side_effect=render),
+              patch.object(delivery, "send_candidate_once", sent), patch.object(runner.asyncio, "sleep", AsyncMock())):
+            asyncio.run(runner.run_candidate_news(ctx))
+        sent.assert_awaited_once()
+        self.assertEqual(sent.await_args.args[3], self.pages("New article")[0])
+        self.assertEqual(data["candidate_news"]["silverpalace"]["posted"]["228"], original)
+        self.assertEqual(data["candidate_news"]["silverpalace"]["posted"]["229"]["messages"], ["201"])
+        self.assertTrue(ctx.warnings)
+        self.assertTrue(all(isinstance(warning, RetryableWarning) for warning in ctx.warnings))
+
+    def test_interrupted_revision_then_publisher_revert_repairs_all_pages_even_after_window(self):
+        state, article = self.fixture(pages=2)
+        original_pages = self.pages("Original official body", count=2)
+        original_signature = self.revision.signature(original_pages)
+        state["posted"]["228"]["signature"] = original_signature
+        saved = []
+        async def checkpoint(snapshot):
+            saved.append(copy.deepcopy(snapshot))
+            return True
+        partial = AsyncMock(side_effect=[SimpleNamespace(ok=True, status=200), SimpleNamespace(ok=False, status=500)])
+        with self.assertRaises(SourceUnavailable):
+            asyncio.run(self.revision.revise_recent(state, "silverpalace", ROUTE, [article], now=NOW + 1,
+                checkpoint=checkpoint, render=AsyncMock(return_value=(self.pages("Publisher edit", count=2), {})), edit=partial))
+        self.assertEqual(len(saved), 1)
+        unfinished = saved[0]
+        self.assertEqual(unfinished["posted"]["228"]["recheck"],
+                         {"at": NOW + 1, "signature": original_signature, "pending": True})
+        # Publisher reverts before recovery. Comparing only the saved applied sig
+        # would incorrectly skip the half-edited first message. Recovery must
+        # PATCH both ORIGINAL payloads to the SAME IDs, even after the normal window.
+        repair = AsyncMock(return_value=SimpleNamespace(ok=True, status=200))
+        result, edited, notices = asyncio.run(self.revision.revise_recent(
+            unfinished, "silverpalace", ROUTE, [article], now=NOW + 49 * 3600,
+            checkpoint=checkpoint, render=AsyncMock(return_value=(original_pages, {})), edit=repair))
+        self.assertEqual(edited, 1)
+        self.assertFalse(notices)
+        self.assertEqual([call.args for call in repair.await_args_list], [("100", original_pages[0]), ("101", original_pages[1])])
+        self.assertNotIn("pending", result["posted"]["228"]["recheck"])
+        self.assertEqual(result["posted"]["228"]["signature"], original_signature)
+        checkpoint_module._candidate_advance(unfinished, result)
+
+    def test_unfinished_revision_marker_survives_safe_skip_and_rejects_false_values(self):
+        state, article = self.fixture()
+        state["posted"]["228"]["recheck"] = {"at": NOW - 3600, "signature": "a" * 64, "pending": True}
+        edit = AsyncMock()
+        result = asyncio.run(self.revision.revise_recent(state, "silverpalace", ROUTE, [article], now=NOW,
+            checkpoint=AsyncMock(return_value=True), render=AsyncMock(return_value=(self.pages(count=2), {})), edit=edit))
+        self.assertTrue(result[0]["posted"]["228"]["recheck"]["pending"])
+        edit.assert_not_awaited()
+        for invalid in (False, 1, None, "true"):
+            state["posted"]["228"]["recheck"]["pending"] = invalid
+            with self.assertRaises(delivery.DeliveryHold):
+                delivery._validate(state, "silverpalace", ROUTE)
+
+
+class GameLifecycleTests(unittest.TestCase):
+    def test_retirement_wins_over_enabled_dates_filters_and_codes_only_and_reenable(self):
+        from gamexpress.config import active_games, game_is_on
+        from gamexpress.runner import active_code_games
+        game = Game(key="future", name="Future", short="F", enabled=True, color=0, codes={"codes_only": True, "enabled": True})
+        settings = load_settings({"ENABLE_GAMES": "future", "GAMES": "future", "DISCORD_WEBHOOK_CODES_FUTURE": HOOK})
+        settings.games_filter = {"future"}
+        for retired in ({"future"}, set()):
+            with patch("gamexpress.lifecycle.retired_games", return_value=retired):
+                self.assertEqual(game_is_on(game, settings), not retired)
+                self.assertEqual(active_games({"future": game}, settings), [] if retired else [game])
+                self.assertEqual(active_code_games([], {"future": game}, settings), [] if retired else [game])
+
+    def test_youtube_and_candidates_make_no_requests_when_retired(self):
+        from gamexpress.sources.youtube import Channel, configured_channels
+        channel = Channel("future", "Future", "UC" + "a" * 22)
+        settings = load_settings({"NEWS_CANDIDATES_BACKFILL": "1", "NEWS_GAMES": "silverpalace"})
+        ctx = SimpleNamespace(settings=settings, active=True)
+        with patch("gamexpress.lifecycle.retired_games", return_value={"future", "silverpalace"}):
+            self.assertEqual(configured_channels([channel], {channel.webhook_secret: HOOK}), ())
+            asyncio.run(runner.run_candidate_news(ctx))  # no authority/session/ledger required
+            with self.assertRaises(delivery.DeliveryHold):
+                asyncio.run(delivery.discover(None, "silverpalace"))
+            result = asyncio.run(delivery.send_candidate_once(None, settings, "silverpalace", CandidateRevisionTests().pages()[0]))
+            self.assertFalse(result.ok)
+
+    def test_policy_rejects_duplicates_schema_typos_and_registry_removal(self):
+        from gamexpress import lifecycle
+        self.assertEqual(set(lifecycle.candidate_plan(delivery.SOURCES)["candidate_sources"]), delivery.SOURCES)
+        with self.assertRaises(ValueError):
+            lifecycle.candidate_plan(delivery.SOURCES - {"nte"})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "policy.json"
+            for raw in ('{"schema":1,"schema":1}', '{"schema":true,"retired_games":[],"candidate_sources":[]}',
+                        '{"schema":1,"retired_games":["nte","nte"],"candidate_sources":[]}',
+                        '{"schema":1,"retired_games":["../nte"],"candidate_sources":[]}'):
+                path.write_text(raw)
+                with self.assertRaises(ValueError):
+                    lifecycle.load_policy(path)
+
+    def test_atomic_multi_source_plan_preserves_every_existing_slot_and_packed_record(self):
+        from gamexpress.lifecycle import prepare_candidate_enrollment
+        state = initialized_ledger(INITIAL_ROUTES) | {"candidate_news_storage": "shared-v1", "youtube": {"pending": "keep"}}
+        state["candidate_news"].pop("burnnorblaze")
+        state["candidate_news"].pop("nte")
+        original = copy.deepcopy(state)
+        result, missing = prepare_candidate_enrollment(json.dumps(state), INITIAL_ROUTES, delivery.SOURCES)
+        self.assertEqual(missing, ("burnnorblaze", "nte"))
+        for source in missing:
+            self.assertEqual(result["candidate_news"].pop(source), empty_record(source, INITIAL_ROUTES[source]))
+        self.assertEqual(result, original)
+        for mutate in (lambda s: s.update(candidate_news_monitor_hold="123:1"),
+                       lambda s: s["candidate_news"]["silverpalace"].update(route="f" * 16),
+                       lambda s: s["candidate_news"].update(unknown={}),
+                       lambda s: s.update(candidate_news={})):
+            bad = copy.deepcopy(original)
+            mutate(bad)
+            with self.assertRaises(ValueError):
+                prepare_candidate_enrollment(json.dumps(bad), INITIAL_ROUTES, delivery.SOURCES)
+
+    def test_enrollment_stages_state_and_runtime_atomically_real_git_and_refuses_lost_source(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("lifecycle_sync_test", ROOT / ".github/scripts/sync_prod.py")
+        sync = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sync)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.run(["git", *args], cwd=root, text=True, capture_output=True, check=True).stdout.strip()
+            git("init", "-b", "main")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.invalid")
+            state = initialized_ledger(INITIAL_ROUTES) | {"candidate_news_storage": "shared-v1", "youtube": {"keep": True}}
+            state["candidate_news"].pop("nte")
+            state["candidate_news"].pop("burnnorblaze")
+            (root / "state").mkdir()
+            path = root / "state/state.json"
+            path.write_text(json.dumps(state))
+            git("add", ".")
+            git("commit", "-m", "existing authority")
+            (root / "runtime.py").write_text("# reviewed runtime\n")
+            git("add", "runtime.py")
+            self.assertEqual(sync.stage_candidate_lifecycle(root, INITIAL_ROUTES, delivery.SOURCES), ["state/state.json"])
+            self.assertEqual(git("diff", "--cached", "--name-only").splitlines(), ["runtime.py", "state/state.json"])
+            git("commit", "-m", "atomic reviewed runtime and enrollment")
+            self.assertEqual(sync.stage_candidate_lifecycle(root, INITIAL_ROUTES, delivery.SOURCES), [])
+            self.assertEqual(json.loads(path.read_text())["youtube"], {"keep": True})
+            lost = json.loads(path.read_text())
+            lost["candidate_news"].pop("nte")
+            path.write_text(json.dumps(lost))
+            git("add", ".")
+            git("commit", "-m", "synthetic accidental loss")
+            with self.assertRaises(RuntimeError):
+                sync.stage_candidate_lifecycle(root, INITIAL_ROUTES, delivery.SOURCES)
+            self.assertEqual(git("diff", "--cached", "--name-only"), "")
+
+
+    def test_production_sync_replans_atomic_enrollment_after_live_writer_race_and_dryrun_never_pushes(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("lifecycle_race_test", ROOT / ".github/scripts/sync_prod.py")
+        sync = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sync)
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            seed, src, remote = base / "seed", base / "source", base / "remote.git"
+            seed.mkdir()
+            (src / "gamexpress").mkdir(parents=True)
+            (src / "gamexpress/reviewed.py").write_text("# reviewed runtime\n")
+            def git(*args):
+                return subprocess.run(["git", *args], cwd=seed, text=True, capture_output=True, check=True).stdout.strip()
+            git("init", "--bare", str(remote))
+            git("init", "-b", "main")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.invalid")
+            git("remote", "add", "origin", str(remote))
+            state = initialized_ledger(INITIAL_ROUTES) | {"candidate_news_storage": "shared-v1", "codes": {"live_writer": 0}}
+            state["candidate_news"].pop("nte")
+            state["candidate_news"].pop("burnnorblaze")
+            (seed / "state").mkdir()
+            path = seed / "state/state.json"
+            path.write_text(json.dumps(state))
+            git("add", ".")
+            git("commit", "-m", "existing authority")
+            git("push", "origin", "main")
+            run_git = sync._run_git
+            pushes = []
+            def boundary(args, **kwargs):
+                if args[0] == "clone":
+                    args = args[:-2] + [remote.as_uri(), args[-1]]
+                elif args[0] == "push":
+                    pushes.append(args)
+                    if len(pushes) == 1:
+                        # A live writer wins first, without the new source schema.
+                        advanced = copy.deepcopy(state)
+                        advanced["codes"]["live_writer"] = 1
+                        path.write_text(json.dumps(advanced))
+                        git("add", ".")
+                        git("commit", "-m", "synthetic live monitor result")
+                        git("push", "origin", "main")
+                return run_git(args, **kwargs)
+            stages = []
+            def plan(clone, **kwargs):
+                stages.append(json.loads(run_git(["show", "HEAD:state/state.json"], cwd=clone).stdout)["codes"]["live_writer"])
+                return sync.stage_candidate_lifecycle(clone, INITIAL_ROUTES, delivery.SOURCES)
+            kwargs = {"src_root": src, "target_repo": "synthetic/authority", "token": "fake-token", "source_sha": "1" * 40}
+            with (patch.object(sync, "_run_git", side_effect=boundary),
+                  patch.object(sync, "stage_reviewed_lifecycle", side_effect=plan),
+                  patch.object(sync.time, "sleep"), contextlib.redirect_stdout(io.StringIO())):
+                before = git("--git-dir", str(remote), "rev-parse", "main")
+                dry = sync.sync_remote_repo(**kwargs, dry_run=True)
+                self.assertEqual(dry["status"], "dry-run")
+                self.assertFalse(pushes)
+                self.assertEqual(git("--git-dir", str(remote), "rev-parse", "main"), before)
+                result = sync.sync_remote_repo(**kwargs)
+            self.assertEqual(result["status"], "synced")
+            self.assertEqual(stages, [0, 0, 1])  # dry-run, raced plan, fresh plan
+            self.assertEqual(len(pushes), 2)
+            after = json.loads(git("--git-dir", str(remote), "show", "main:state/state.json"))
+            self.assertEqual(after["codes"], {"live_writer": 1})
+            self.assertEqual(set(after["candidate_news"]), delivery.SOURCES)
+            self.assertEqual(git("--git-dir", str(remote), "diff-tree", "--no-commit-id", "--name-only", "-r", "main").splitlines(),
+                             ["gamexpress/reviewed.py", "state/state.json"])
+
 
 
 if __name__ == "__main__":

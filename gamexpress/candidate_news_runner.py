@@ -185,7 +185,9 @@ async def run_candidate_news(ctx):
     if (not ctx.active or "news" not in settings.features or not settings.news_enabled
             or settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() != "1"):
         return
-    selected = sorted(delivery.SOURCES & settings.news_games)
+    from .lifecycle import retired_games
+
+    selected = sorted((delivery.SOURCES & settings.news_games) - retired_games())
     if settings.games_filter:
         selected = [source for source in selected if source in settings.games_filter]
     if not selected:
@@ -263,6 +265,7 @@ async def run_candidate_news(ctx):
         # listing for every page; incomplete/failed sources are never blindly retried.
         snapshots = {}
         capacity_warned = set()
+        revisions_checked = set()
         active = selected
         rounds = 0
         max_rounds = getattr(ctx, "candidate_max_rounds", None)
@@ -316,6 +319,39 @@ async def run_candidate_news(ctx):
                             ctx.warnings.append(RetryableWarning(
                                 f"{source} news: discovery unavailable or invalid; no checkpoint or posts"))
                             continue
+                    if source not in revisions_checked:
+                        from .candidate_news_revision import revise_recent
+
+                        async def revision_checkpoint(snapshot, *, _source=source):
+                            return await ledger.checkpoint(_source, snapshot)
+
+                        async def revision_render(row, *, _source=source):
+                            return await delivery.render_candidate_animated(ctx.fetcher, settings, _source, row)
+
+                        async def revision_edit(mid, payload, *, _source=source):
+                            await asyncio.sleep(1.5)
+                            return await delivery.edit_candidate_once(ctx.webhook.session, settings, _source, mid, payload)
+
+                        edited, notices = 0, []
+                        try:
+                            prior, edited, notices = await revise_recent(
+                                prior, source, fingerprint, snapshots[source], now=ctx.now,
+                                checkpoint=revision_checkpoint, render=revision_render, edit=revision_edit,
+                                can_start=has_time, max_ids=capacity)
+                        except SourceUnavailable:
+                            # Read/media outages and idempotent PATCH failures must
+                            # not indefinitely block NEW articles from this source.
+                            # A checkpoint failure instead raises DeliveryHold and
+                            # poisons the ledger: it is never downgraded here.
+                            if ledger.poisoned:
+                                raise delivery.DeliveryHold("revision authority unavailable") from None
+                            prior = ledger.data["candidate_news"][source]
+                            ctx.warnings.append(RetryableWarning(
+                                f"{source} news: revision deferred; existing IDs retained, no replacement"))
+                        revisions_checked.add(source)
+                        ctx.warnings.extend(RetryableWarning(notice) for notice in notices)
+                        if edited:
+                            ctx.report.append(f"✏️ {source} news: silently revised {edited} article(s); no repost")
                     state = delivery.ingest(source, fingerprint, prior, snapshots[source], max_ids=capacity)
                     stat = metrics[source]
                     if stat["discovered"] is None:

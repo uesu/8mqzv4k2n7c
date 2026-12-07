@@ -93,8 +93,11 @@ def load_channels(path: Path = MANIFEST) -> tuple[Channel, ...]:
 
 def configured_channels(channels: Sequence[Channel], env: Mapping[str, str]) -> tuple[Channel, ...]:
     """Dedicated secret only: no NEWS, URL, FORCE_WEBHOOK or shared fallback."""
+    from ..lifecycle import retired_games
+
+    retired = retired_games()
     return tuple(channel for channel in channels
-                 if isinstance(env.get(channel.webhook_secret), str)
+                 if channel.key not in retired and isinstance(env.get(channel.webhook_secret), str)
                  and env[channel.webhook_secret].strip())
 
 

@@ -5,8 +5,8 @@ Used by .github/workflows/sync_prod.yml whenever commits land on main (or via wo
 Safety guarantees:
   1. Live state and inventory protection: both state files and the named production inventory/log
      files in PROTECTED_PROD_FILES are NEVER created, overwritten, staged, or deleted in the target
-     production repository by tree sync. The separate, narrow BNB enrollment below
-     may add only its approved empty record, preserving every existing feature slot.
+     production repository by tree sync. The reviewed lifecycle planner may stage
+     only never-recorded empty candidate entries beside runtime in the same commit.
   2. Program announcement seed union: `config/program_announcements.json` preserves any tweet IDs
      discovered live by the production monitor while adding/updating entries from the dev repo.
   3. Dev-only exclusion: `docs/`, `README.md`, `AGENTS.md`, `PRIVACY_POLICY.md`,
@@ -72,6 +72,7 @@ SYNC_SINGLE_FILES = (
     "requirements.txt",
     "ruff.toml",
     "config/games.json",
+    "config/game_lifecycle.json",
     "config/overrides.json",
     "config/youtube_channels.json",
     "state/.gitkeep",
@@ -394,6 +395,72 @@ def _stage_and_verify(clone_dir: Path, token: str = "") -> list[str]:
     return staged
 
 
+def stage_candidate_lifecycle(clone_dir: Path, routes: dict[str, str], approved_sources, *, token="") -> list[str]:
+    """Only reviewed, never-recorded additions; stage beside runtime in one FF CAS.
+
+    Tree sync still never copies state from development. Read the authority's HEAD,
+    preserve its packed records exactly, and reconstruct this plan after any race.
+    """
+    sys.path.insert(0, str(ROOT))
+    from gamexpress.candidate_news_checkpoint import ExperimentalCandidateSourceAddition, _parse_shared_state
+    from gamexpress.lifecycle import prepare_candidate_enrollment
+
+    def git(*args):
+        return _run_git(list(args), cwd=clone_dir, token=token).stdout.strip()
+
+    path = "state/state.json"
+    if (not git("ls-tree", "HEAD", "--", path).startswith("100644 blob ")
+            or git("ls-tree", "HEAD", "--", "state/candidate_news.json")):
+        raise RuntimeError("Automatic enrollment requires existing shared authority")
+    content = git("show", f"HEAD:{path}")
+    result, missing = prepare_candidate_enrollment(content, routes, approved_sources)
+    if not missing:
+        return []
+    if git("rev-parse", "--is-shallow-repository") == "true":
+        git("fetch", "--unshallow", "origin")
+    guard = ExperimentalCandidateSourceAddition(clone_dir, "main")
+    if any(not guard._never_recorded(source) for source in missing):
+        raise RuntimeError("Automatic enrollment held: missing source has prior history")
+    target = clone_dir / path
+    if target.is_symlink() or target.parent.is_symlink() or not target.is_file():
+        raise RuntimeError("Automatic enrollment requires regular state file")
+    text = json.dumps(result, indent=2, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n"
+    _parse_shared_state(text)  # Validate the exact deployed encoding, including its byte bound.
+    target.write_text(text, encoding="utf-8")
+    git("add", "--", path)
+    # No POST, no baseline, no receipt is invented here.
+    return [path]
+
+
+def stage_reviewed_lifecycle(clone_dir, *, token, target_repo, source_repo, branch, include_workflows):
+    """Main-only production deployment boundary (not a general migration tool)."""
+    if (target_repo != DEFAULT_TARGET_REPOS[0] or source_repo != DEFAULT_SOURCE_REPO or branch != "main"
+            or os.environ.get("GITHUB_REPOSITORY") != DEFAULT_SOURCE_REPO
+            or os.environ.get("GITHUB_REF") != "refs/heads/main"):
+        return []
+    sys.path.insert(0, str(ROOT))
+    from gamexpress.candidate_news_delivery import SOURCES, destination
+    from gamexpress.config import load_settings
+    from gamexpress.lifecycle import candidate_plan
+
+    policy = candidate_plan(SOURCES)
+    if not include_workflows and _run_git(
+            ["diff", "--cached", "--name-only", "--", "config/game_lifecycle.json"],
+            cwd=clone_dir, token=token).stdout.strip():
+        raise RuntimeError("Lifecycle change requires complete runtime/workflow deployment")
+    settings = load_settings()
+    targets = {source: destination(settings, source) for source in SOURCES}
+    if any(value is None for value in targets.values()):
+        raise RuntimeError("Lifecycle sync requires retained dedicated candidate routes")
+    routes = {source: value[1] for source, value in targets.items()}
+    if len(set(routes.values())) != len(SOURCES):
+        raise RuntimeError("Lifecycle sync requires distinct candidate routes")
+    staged = stage_candidate_lifecycle(clone_dir, routes, policy["candidate_sources"], token=token)
+    if staged and not include_workflows:
+        raise RuntimeError("Candidate enrollment requires complete runtime/workflow deployment")
+    return staged
+
+
 def parse_target_repos(raw: str | None) -> list[str]:
     if not raw or not raw.strip():
         return list(DEFAULT_TARGET_REPOS)
@@ -536,6 +603,9 @@ def sync_remote_repo(
             _wait_for_shared_monitor(clone_dir, token)
             sync_tree(src_root, clone_dir, include_workflows=include_workflows)
             staged = _stage_and_verify(clone_dir, token=token)
+            staged += stage_reviewed_lifecycle(
+                clone_dir, token=token, target_repo=target_repo, source_repo=source_repo,
+                branch=branch, include_workflows=include_workflows)
             if not staged:
                 msg = (
                     f"{target_repo} is already up to date with {source_repo}@{short_sha}"
@@ -666,90 +736,6 @@ def write_step_summary(results: list[dict[str, object]], source_sha: str) -> Non
             fh.write(text)
 
 
-# Owner-approved December7 enrollment, pinned to the exact paused production state.
-# Never turn this into general missing-source initialization. Full history below
-# also prevents reconstructing a BNB record lost after any prior enrollment.
-BNB_ENROLLMENT_STATE_BLOB = "459571f844babe177f4ff30a85650ecb84118538"
-
-
-def provision_bnb_checkout(clone_dir: Path, routes: dict[str, str], *, token: str = "") -> str:
-    """One state-only, fast-forward checkpoint; no discovery or Discord requests."""
-    import asyncio
-
-    sys.path.insert(0, str(ROOT))
-    from gamexpress.candidate_news_checkpoint import (
-        ExperimentalCandidateSourceAddition,
-        _parse_shared_state,
-        _strict_json,
-    )
-
-    def git(*args):
-        return _run_git(list(args), cwd=clone_dir, token=token).stdout.strip()
-
-    content = git("show", "HEAD:state/state.json")
-    state = _strict_json(content)
-    if not isinstance(state, dict) or not isinstance(state.get("candidate_news"), dict):
-        raise RuntimeError("BNB enrollment held: existing authoritative state unavailable.")
-    if "burnnorblaze" in state["candidate_news"]:
-        existing = _parse_shared_state(content)
-        if any(record["route"] != routes.get(source) for source, record in existing["candidate_news"].items()):
-            raise RuntimeError("BNB enrollment held: dedicated route changed; no changes.")
-        return "already-enrolled"
-    if "candidate_news_monitor_hold" in state:
-        raise RuntimeError("BNB enrollment held: monitor owns the state; no changes.")
-    if git("rev-parse", "HEAD:state/state.json") != BNB_ENROLLMENT_STATE_BLOB:
-        raise RuntimeError("BNB enrollment held: state differs from approved paused snapshot; no changes.")
-    head = git("rev-parse", "HEAD")
-    transition = ExperimentalCandidateSourceAddition(clone_dir, "main")
-    # This is the narrowly approved rollout, NOT an assertion for arbitrary state:
-    # exact snapshot + no hold + full-history never-recorded + FF CAS enforce it.
-    ok = asyncio.run(transition.add_source(routes, "burnnorblaze", storage="shared", expected_head=head,
-                                          writers_paused=True, evidence_verified=True))
-    if not ok:
-        raise RuntimeError("BNB enrollment not confirmed; inspect remote before retry. No posts sent.")
-    from gamexpress.candidate_news_checkpoint import prepare_candidate_source_addition
-
-    expected = prepare_candidate_source_addition(content, routes, "burnnorblaze", storage="shared")
-    git("fetch", "origin", "main")
-    remote = _strict_json(git("show", "FETCH_HEAD:state/state.json"))
-    if remote != expected:
-        raise RuntimeError("BNB enrollment verification differs; inspect remote before retry.")
-    return "enrolled"
-
-
-def provision_bnb_after_sync(result, *, token, source_repo, branch, dry_run):
-    """Only the approved main deployment to the existing production authority."""
-    if (dry_run or result.get("repo") != DEFAULT_TARGET_REPOS[0]
-            or source_repo != DEFAULT_SOURCE_REPO or branch != "main"
-            or os.environ.get("GITHUB_REPOSITORY") != DEFAULT_SOURCE_REPO
-            or os.environ.get("GITHUB_REF") != "refs/heads/main"):
-        return "not-applicable"
-    if result.get("status") not in ("synced", "up-to-date") or result.get("skipped_workflows"):
-        raise RuntimeError("BNB enrollment held: complete runtime sync not confirmed.")
-    if not token:
-        raise RuntimeError("BNB enrollment held: deployment credential unavailable.")
-    sys.path.insert(0, str(ROOT))
-    from gamexpress.candidate_news_delivery import SOURCES, destination
-    from gamexpress.config import load_settings
-
-    settings = load_settings()
-    targets = {source: destination(settings, source) for source in SOURCES}
-    if any(value is None for value in targets.values()):
-        raise RuntimeError("BNB enrollment held: dedicated route configuration unavailable.")
-    routes = {source: value[1] for source, value in targets.items()}
-    if len(set(routes.values())) != len(SOURCES):
-        raise RuntimeError("BNB enrollment held: dedicated routes must be distinct.")
-    with tempfile.TemporaryDirectory(prefix="ge-bnb-enrollment-") as tmp:
-        clone = Path(tmp) / "authority"
-        # Full reachable history is required by the existing source-addition guard.
-        _run_git(["clone", "--single-branch", "--branch", "main",
-                  f"https://x-access-token:{token}@github.com/{DEFAULT_TARGET_REPOS[0]}.git", str(clone)],
-                 cwd=Path(tmp), token=token)
-        status = provision_bnb_checkout(clone, routes, token=token)
-        print(f"::notice title=BNB automatic enrollment::{status}; no Discord requests.")
-        return status
-
-
 def main() -> int:
     source_repo = os.environ.get("SOURCE_REPO", DEFAULT_SOURCE_REPO).strip() or DEFAULT_SOURCE_REPO
     source_sha = os.environ.get("SOURCE_SHA", "").strip()
@@ -782,8 +768,6 @@ def main() -> int:
             dry_run=dry_run,
             strict_auth=strict_auth,
         )
-        res["bnb_enrollment"] = provision_bnb_after_sync(
-            res, token=token, source_repo=source_repo, branch=branch, dry_run=dry_run)
         results.append(res)
 
     write_step_summary(results, source_sha)

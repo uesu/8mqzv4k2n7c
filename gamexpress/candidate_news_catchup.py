@@ -36,18 +36,23 @@ async def catch_up(inspect, run_one, *, clock=time.monotonic, wait=asyncio.sleep
     """
     if deadline_seconds <= 0:
         raise CatchupHold("invalid time budget")
+    from .lifecycle import retired_games
+
+    selected = tuple(source for source in SOURCES if source not in retired_games())
+    if not selected:
+        return {}
     deadline = clock() + deadline_seconds
     before = await inspect()  # all routes and held pages checked before any send
     while True:
-        for source in SOURCES:
+        for source in selected:
             if clock() >= deadline:
                 raise CatchupHold("time budget reached; review before resuming")
             await run_one(source)
             await wait(MIN_SOURCE_INTERVAL)
         after = await inspect()
-        if all(after[s]["pending"] == 0 and not after[s]["partial"] for s in SOURCES):
+        if all(after[s]["pending"] == 0 and not after[s]["partial"] for s in selected):
             return after
-        if all(after[s] == before[s] for s in SOURCES):
+        if all(after[s] == before[s] for s in selected):
             raise CatchupHold("no progress; review before resuming")
         before = after
 
@@ -70,18 +75,24 @@ async def run_from_environment():
     """Require explicit approval, primary identity and a previously bound ledger."""
     deadline = time.monotonic() + MAX_RUNTIME_SECONDS
     settings = load_settings()
+    from .lifecycle import retired_games
+
+    selected = tuple(source for source in SOURCES if source not in retired_games())
+    if not selected:
+        print("No active candidate games; no requests or state changes.")
+        return
     if (os.environ.get("CATCHUP_WRITERS_PAUSED") != "true"
             or os.environ.get("CATCHUP_CONFIRM") != "START_CANDIDATE_BACKFILL"
             or not runner.CANDIDATE_NEWS_READY or settings.dry_run or settings.test_mode
             or not settings.news_enabled or "news" not in settings.features
             or settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() != "1"
-            or not set(SOURCES) <= settings.news_games or settings.games_filter):
+            or not set(selected) <= settings.news_games or settings.games_filter):
         raise CatchupHold("catch-up not explicitly configured and approved")
     branch = runner.authoritative_branch(settings, ROOT)
     if branch is None or not await asyncio.to_thread(_refresh, branch):
         raise CatchupHold("primary authority or clean checkout unavailable")
-    targets = {source: delivery.destination(settings, source) for source in SOURCES}
-    if any(target is None for target in targets.values()) or len({target[1] for target in targets.values()}) != len(SOURCES):
+    targets = {source: delivery.destination(settings, source) for source in selected}
+    if any(target is None for target in targets.values()) or len({target[1] for target in targets.values()}) != len(selected):
         raise CatchupHold("complete distinct dedicated routes required")
 
     async def inspect():
@@ -94,7 +105,10 @@ async def run_from_environment():
             if ledger.data.get("candidate_news_monitor_hold") is not None:
                 raise CatchupHold("shared monitor run requires attended reconciliation")
             result = {}
-            for source in SOURCES:
+            if any(record.get("partial") and record["partial"]["inflight"]
+                   for record in ledger.data["candidate_news"].values()):
+                raise CatchupHold("ambiguous page requires attended recovery")
+            for source in selected:
                 record = recovery.inspect_record(ledger, source, targets[source][1])
                 if record.get("inflight"):
                     raise CatchupHold("ambiguous page requires attended recovery")
@@ -126,7 +140,7 @@ async def run_from_environment():
 
         result = await catch_up(inspect, run_one)
     print("All registered sources caught up to their checked snapshots; no more backlog was seen in this pass.")
-    for source in SOURCES:
+    for source in selected:
         print(f"{source}: recorded={result[source]['posted']} pending=0")
 
 

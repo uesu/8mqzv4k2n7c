@@ -16664,7 +16664,7 @@ def test_final_pre_merge_edge_cases_and_repo_doc_consistency():
 
         prod_doc = (ROOT / "docs" / "PROD-REPO-SETUP.md").read_text(encoding="utf-8")
         py_count = sum(1 for p in (ROOT / "gamexpress").rglob("*.py") if "__pycache__" not in p.parts)
-        runtime_count = py_count + 9  # includes the YouTube channel manifest
+        runtime_count = py_count + 10  # includes YouTube channels and reviewed game lifecycle manifests
         assert f"# expect {runtime_count + 2} ({runtime_count} runtime + 2 policy files)" in prod_doc
         assert f"# {runtime_count + 4} if you also copied the two python-bump files" in prod_doc
         assert "15 Redlib mirrors" not in (ROOT / "docs" / "TROUBLESHOOTING.md").read_text(encoding="utf-8")

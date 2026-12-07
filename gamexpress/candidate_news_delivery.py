@@ -45,8 +45,8 @@ def _valid_nte_url(url, cid):
     return bool(match and match.group(1) == cid)
 
 
-# A new entry also requires a reviewed source adapter and an attended schema/route
-# transition. Do not infer a baseline or silently add a missing ledger record.
+# A new entry also requires a reviewed adapter, lifecycle manifest and named routes.
+# Deployment may atomically enroll never-recorded sources; runtime never guesses a ledger.
 CANDIDATE_SOURCES = {
     "burnnorblaze": CandidateSource("Burn Nor Blaze", "BNB", burnnorblaze, "ts", snapshot_needs_game=True),
     "nte": CandidateSource("Neverness to Everness", "NTE", nte_candidate, "date", valid_url=_valid_nte_url),
@@ -144,6 +144,8 @@ def _validate(state, source, route, *, max_ids=None):
     if (len(rows) + len(posted) > max_ids or len(set(pending_ids)) != len(rows)
             or set(pending_ids) & set(posted)):
         raise DeliveryHold("duplicate or excessive IDs")
+    from .candidate_news_revision import valid_recheck
+
     for cid, rec in posted.items():
         if not isinstance(cid, str) or not _ID.fullmatch(cid) or not isinstance(rec, dict):
             raise DeliveryHold("invalid posted record")
@@ -151,7 +153,9 @@ def _validate(state, source, route, *, max_ids=None):
         # and Discord message IDs (including reconciliation's duplicate check).
         compacted = (max_ids == MAX_SHARED_IDS and set(rec) == {"compacted", "messages"}
                      and rec["compacted"] is True)
-        if (not compacted and (set(rec) != {"messages", "signature"}
+        if "recheck" in rec and not valid_recheck(rec["recheck"]):
+            raise DeliveryHold("invalid revision verification")
+        if (not compacted and (set(rec) not in ({"messages", "signature"}, {"messages", "signature", "recheck"})
                               or not isinstance(rec["signature"], str) or not _SIGNATURE.fullmatch(rec["signature"]))):
             raise DeliveryHold("invalid posted record")
         if (not isinstance(rec["messages"], list) or not rec["messages"]
@@ -343,6 +347,10 @@ def candidate_game(source):
 
 async def discover(fetcher, source):
     """Return a complete checked listing or None; this does not persist a baseline."""
+    from .lifecycle import retired_games
+
+    if source in retired_games():
+        raise DeliveryHold("game retired; no discovery")
     game = candidate_game(source)
     spec = CANDIDATE_SOURCES[source]
     if spec.snapshot_needs_game:
@@ -407,7 +415,10 @@ async def send_candidate_once(session, settings, source, payload, *, files=None)
     import aiohttp
 
     from .discord import SendResult
+    from .lifecycle import retired_games
 
+    if source in retired_games():
+        return SendResult(False, 0, ambiguous=False, error="game retired; no POST")
     target = destination(settings, source)
     if target is None or not isinstance(payload, dict) or validate_payload(payload):
         return SendResult(False, 0, ambiguous=False, error="invalid dedicated route or payload")
@@ -443,3 +454,53 @@ async def send_candidate_once(session, settings, source, payload, *, files=None)
             return SendResult(False, status, ambiguous=True, error="Discord result not confirmed")
     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
         return SendResult(False, 0, ambiguous=True, error="Discord result not confirmed")
+
+
+async def edit_candidate_once(session, settings, source, message_id, payload):
+    """Read then PATCH a confirmed existing ID, no retries or replacement POST.
+
+    Legacy uploaded attachments cannot be safely replaced with a JSON-only edit.
+    A GET verifies that condition, not a claim about client playback or ownership
+    beyond the route-bound webhook/message authority.
+    """
+    import aiohttp
+
+    from .discord import SendResult
+    from .lifecycle import retired_games
+
+    target = destination(settings, source)
+    if (source in retired_games() or target is None or not isinstance(message_id, str)
+            or not _ID.fullmatch(message_id) or not isinstance(payload, dict)
+            or validate_payload(payload) or payload.get("attachments")):
+        return SendResult(False, 0, error="invalid or retired revision target")
+    parts = urlsplit(target[0])
+    url = parts._replace(path=parts.path + "/messages/" + message_id, query="").geturl()
+    params = {"with_components": "true", **dict(parse_qsl(parts.query))}
+
+    async def body(response):
+        data = bytearray()
+        async for chunk in response.content.iter_chunked(4096):
+            data.extend(chunk)
+            if len(data) > 65536:
+                raise ValueError("oversized Discord response")
+        return json.loads(data)
+
+    try:
+        async with session.get(url, params=params, allow_redirects=False,
+                               timeout=aiohttp.ClientTimeout(total=30)) as response:
+            if response.status != 200:
+                return SendResult(False, response.status, error="existing revision target unavailable")
+            current = await body(response)
+            if (not isinstance(current, dict) or current.get("id") != message_id
+                    or current.get("attachments")):
+                return SendResult(False, 0, error="existing attachment revision needs review")
+        outgoing = {**payload, "allowed_mentions": {"parse": []}}
+        async with session.patch(url, params=params, json=outgoing, allow_redirects=False,
+                                 timeout=aiohttp.ClientTimeout(total=30)) as response:
+            status = response.status
+            result = await body(response)
+            if 200 <= status < 300 and isinstance(result, dict) and result.get("id") == message_id:
+                return SendResult(True, status, message_id=message_id, message=result)
+            return SendResult(False, status, ambiguous=True, error="revision PATCH unconfirmed")
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, UnicodeDecodeError):
+        return SendResult(False, 0, ambiguous=True, error="revision PATCH unconfirmed")
