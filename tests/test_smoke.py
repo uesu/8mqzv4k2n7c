@@ -64,7 +64,8 @@ from gamexpress.timeparse import discord_ts, find_datetimes, find_duration_hours
 
 GAMES = load_games()
 HOOK = "https://discord.com/api/webhooks/123456789012345678/tok_en-ABC"
-BASE_ENV = {"PING_ROLE_ID": "1296268365593186426", "DISCORD_WEBHOOK_URL": HOOK}
+# Existing legacy transport regression fixtures explicitly opt in; runtime defaults off.
+BASE_ENV = {"REDDIT_LEGACY_ENABLED": "on", "PING_ROLE_ID": "1296268365593186426", "DISCORD_WEBHOOK_URL": HOOK}
 
 
 def fx(name):
@@ -15679,7 +15680,7 @@ def test_reddit_zero_waste_schedule_failover_single_request_feed_token_and_share
     assert format_reddit_feed_query(dummy_key) == f"feed={dummy_key}"
 
     # 1. `GE_SECRETS_JSON` auto-wiring + 1-request `REDDIT_FEED_TOKEN` fast path
-    st_tokens = load_settings({
+    st_tokens = load_settings({"REDDIT_LEGACY_ENABLED": "on",
         "GE_SECRETS_JSON": json.dumps({
             "NITTER_RSS_TOKEN": "shared_miningtcup_tok",
             "REDDIT_FEED_TOKEN": "priv_reddit_feed_tok",
@@ -15772,7 +15773,7 @@ def test_final_edge_case_audit_reddit_token_variants_wuwa_rss_op_comment_and_red
     assert format_reddit_feed_query(f"'https://old.reddit.com/.rss?feed={dummy_key}&user=example_user'") == expected_q
     assert format_reddit_feed_query("https://old.reddit.com/prefs/feeds/") == ""
 
-    bad_st = load_settings({"REDDIT_FEED_TOKEN": "https://old.reddit.com/prefs/feeds/"})
+    bad_st = load_settings({"REDDIT_LEGACY_ENABLED": "on", "REDDIT_FEED_TOKEN": "https://old.reddit.com/prefs/feeds/"})
     bad_rc = RedditClient(None, bad_st)
     assert bad_rc._eligible_instances(kind="sub")[0] != "https://www.reddit.com"
 
@@ -15781,7 +15782,7 @@ def test_final_edge_case_audit_reddit_token_variants_wuwa_rss_op_comment_and_red
         rc_exit_bad = cli_main.cmd_validate(None)
     assert rc_exit_bad == 1 and "REDDIT_FEED_TOKEN" in buf_bad.getvalue()
 
-    good_st = load_settings({"REDDIT_FEED_TOKEN": f"https://old.reddit.com/.rss?feed={dummy_key}&user=example_user"})
+    good_st = load_settings({"REDDIT_LEGACY_ENABLED": "on", "REDDIT_FEED_TOKEN": f"https://old.reddit.com/.rss?feed={dummy_key}&user=example_user"})
     buf_good = io.StringIO()
     with patch.object(cli_main, "load_settings", return_value=good_st), redirect_stdout(buf_good):
         rc_exit_good = cli_main.cmd_validate(None)
@@ -15833,7 +15834,7 @@ def test_final_edge_case_audit_reddit_token_variants_wuwa_rss_op_comment_and_red
         async def get_json(self, url, **kw):
             return None
 
-    wuwa_st = load_settings({
+    wuwa_st = load_settings({"REDDIT_LEGACY_ENABLED": "on",
         "REDDIT_FEED_TOKEN": f"https://old.reddit.com/.rss?feed={dummy_key}&amp;user=example_user",
         "REDDIT_INSTANCES": "https://www.reddit.com,https://old.reddit.com,https://snoo.habedieeh.re",
     })
@@ -15930,7 +15931,7 @@ def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_a
         assert format_reddit_feed_query(invalid_input) == "", f"should reject {invalid_input!r}"
 
     # 2. `[0] www.reddit.com -> [1] old.reddit.com` sequential fast path before Redlib mirrors
-    st_dual = load_settings({
+    st_dual = load_settings({"REDDIT_LEGACY_ENABLED": "on",
         "REDDIT_FEED_TOKEN": f"https://www.reddit.com/.rss?feed={dummy_key}&user=example_user",
     })
     fast_calls: list[str] = []
@@ -15978,7 +15979,7 @@ def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_a
 
     rc_bare = RedditClient(
         _BareRedditFetcher(),
-        load_settings({
+        load_settings({"REDDIT_LEGACY_ENABLED": "on",
             "REDDIT_FEED_TOKEN": f"https://reddit.com/.rss?feed={dummy_key}&user=example_user",
             "REDDIT_INSTANCES": "https://reddit.com,https://redlib.catsarch.com",
         }),
@@ -16034,7 +16035,7 @@ def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_a
 
     rc_post_rss = RedditClient(
         _AllRedlibDownPostRssFetcher(),
-        load_settings({
+        load_settings({"REDDIT_LEGACY_ENABLED": "on",
             "REDDIT_FEED_TOKEN": f"https://www.reddit.com/.rss?feed={dummy_key}&user=example_user",
             "REDDIT_INSTANCES": "https://snoo.habedieeh.re,https://www.reddit.com,https://old.reddit.com",
             "REDDIT_PROXIES": "https://www.vxreddit.com",
@@ -16183,7 +16184,7 @@ def test_adversarial_real_reddit_atom_footer_summary_redaction_gallery_and_token
 
     rc_real = RedditClient(
         _RealAtomEndToEndFetcher(),
-        load_settings({
+        load_settings({"REDDIT_LEGACY_ENABLED": "on",
             "REDDIT_FEED_TOKEN": f"`https://www.reddit.com/.rss?user=example_user&feed={dummy}`",
             "REDDIT_INSTANCES": "https://www.reddit.com,https://old.reddit.com",
             "REDDIT_PROXIES": "https://www.vxreddit.com",
@@ -16265,7 +16266,7 @@ def test_reddit_json_feed_compatibility_user_fastpath_and_live_webhook_redaction
 
     rc_user = RedditClient(
         _DefaultFleetUserFetcher(),
-        load_settings({"REDDIT_FEED_TOKEN": f"https://www.reddit.com/.json?feed={dummy}&user=example_user"}),
+        load_settings({"REDDIT_LEGACY_ENABLED": "on", "REDDIT_FEED_TOKEN": f"https://www.reddit.com/.json?feed={dummy}&user=example_user"}),
     )
     assert rc_user._eligible_instances(kind="user")[:2] == ["https://www.reddit.com", "https://old.reddit.com"]
     u_entries = asyncio.run(rc_user.user("genshinimpact"))
@@ -16349,7 +16350,7 @@ def test_reddit_json_feed_compatibility_user_fastpath_and_live_webhook_redaction
 
     rc_json_fb = RedditClient(
         _JsonFallbackFetcher(),
-        load_settings({
+        load_settings({"REDDIT_LEGACY_ENABLED": "on",
             "REDDIT_FEED_TOKEN": f"https://old.reddit.com/.json?feed={dummy}&user=example_user",
             "REDDIT_INSTANCES": "https://old.reddit.com,https://www.reddit.com",
             "REDDIT_PROXIES": "",
@@ -16375,7 +16376,7 @@ def test_reddit_json_feed_compatibility_user_fastpath_and_live_webhook_redaction
 
     rc_blocked = RedditClient(
         _BlockedJsonFetcher(),
-        load_settings({
+        load_settings({"REDDIT_LEGACY_ENABLED": "on",
             "REDDIT_FEED_TOKEN": f"https://www.reddit.com/.json?feed={dummy}&user=example_user",
             "REDDIT_INSTANCES": "https://www.reddit.com,https://old.reddit.com",
         }),
@@ -16531,7 +16532,7 @@ def test_final_pre_merge_edge_cases_and_repo_doc_consistency():
 
     rc_full = reddit.RedditClient(
         _MockRedditFetcher(),
-        config.load_settings({
+        config.load_settings({"REDDIT_LEGACY_ENABLED": "on",
             "REDDIT_FEED_TOKEN": "0123456789abcdef0123456789abcdef01234567&user=example_user",
             "REDDIT_INSTANCES": "https://www.reddit.com",
             "REDDIT_PROXIES": "https://www.vxreddit.com",

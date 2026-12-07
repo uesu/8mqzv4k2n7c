@@ -87,12 +87,54 @@ class _Fetcher:
 
 
 def _settings(**kw) -> Settings:
-    s = load_settings({"DISCORD_BOT_TOKEN": "tok", "INTAKE_CHANNEL_ID": "1296308518470549606", **kw})
+    # Compatibility tests explicitly enable the retained legacy engine; runtime defaults off.
+    s = load_settings({"REDDIT_LEGACY_ENABLED": "on", "DISCORD_BOT_TOKEN": "tok", "INTAKE_CHANNEL_ID": "1296308518470549606", **kw})
     return s
 
 
 def _run(coro):
     return asyncio.run(coro)
+
+
+def test_legacy_default_off_never_fetches_old_endpoints_with_or_without_quiet_flag():
+    for mode in ('primary', 'shadow', 'off'):
+        for quiet in ('', '0', '1'):
+            for status in ('ok', 'empty', 'stale', 'error', 'unconfigured', 'off'):
+                f = _Fetcher()
+                settings = load_settings({'INTAKE_READER': mode, 'INTAKE_QUIET_TARGETS': quiet,
+                                          'REDDIT_FEED_TOKEN': 'fixture',
+                                          'REDDIT_INSTANCES': 'https://www.reddit.com,https://redlib.example'})
+                assert not settings.reddit_legacy_enabled
+                client = RedditClient(f, settings)
+                client.intake._result = {'status': status, 'records': [], 'newest_age': None,
+                                         'covered': {'sub': False, 'user': False}}
+                assert _run(client.subreddit('NevernessToEverness')) is None
+                assert _run(client.user('publisher')) is None
+                assert _run(client.resolve_post('NevernessToEverness', 'abc123')) is None
+                assert _run(client._get_text('https://redlib.example/r/test')) is None
+                assert _run(client._get_json('https://arctic.example/api/posts/ids')) is None
+                assert not f.calls and not f.cdn_calls
+                assert not client.reachable
+                summary = client.intake.summary_line()
+                assert 'chain used' not in summary and 'old chain decided' not in summary
+                if status != 'off':
+                    assert 'legacy disabled' in summary
+
+
+def test_legacy_off_preserves_actual_devvit_records_and_absence_is_unavailable():
+    f = _Fetcher(_msgs([_rec(sub='Genshin_Impact', author='publisher')], [60]))
+    settings = _settings(REDDIT_LEGACY_ENABLED='off')
+    client = RedditClient(f, settings, targets={'sub': ['Genshin_Impact', 'NevernessToEverness']})
+    client.intake.now = NOW
+    rows = _run(client.subreddit('Genshin_Impact'))
+    assert rows and rows[0]['id'] == '1xliq84'
+    assert _run(client.subreddit('NevernessToEverness')) is None
+    assert 'r/nevernesstoeverness' not in client.reachable
+    assert all('discord.com' in call[0] for call in f.calls)
+    assert 'deferred (legacy disabled) r/NevernessToEverness' in client.intake.summary_line()
+    assert len(f.calls) == 1  # Relay cached once, no first-party/Redlib/proxy/archive follow-up.
+    assert load_settings({'GE_VARS_JSON': '{"REDDIT_LEGACY_ENABLED":"on"}'}).reddit_legacy_enabled
+    assert not load_settings({'GE_VARS_JSON': '{"REDDIT_LEGACY_ENABLED":"off"}'}).reddit_legacy_enabled
 
 
 def test_settings_defaults_and_env_wiring():

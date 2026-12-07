@@ -398,6 +398,7 @@ def cmd_validate(_args) -> int:
     print(f"Reddit={'on' if settings.reddit_enabled else 'off'} "
           f"| reddit instances={len(settings.reddit_instances)} | proxies={len(settings.reddit_proxies)} "
           f"| feed_token={'set' if feed_q else ('invalid' if settings.reddit_token else '—')}")
+    print(f"Reddit legacy transport={'on (explicit opt-in)' if settings.reddit_legacy_enabled else 'off (Devvit only)'}")
     print(f"Reddit intake={settings.intake_reader} "
           f"| bot_token={'set' if settings.discord_bot_token else '—'} "
           f"| channel_id={'set' if settings.intake_channel_id else '—'} "

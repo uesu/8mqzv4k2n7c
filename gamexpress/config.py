@@ -562,11 +562,12 @@ class Settings:
     banner_calendar: bool = True       # BANNER_CALENDAR=0 -> never read the official calendar (api.ennead.cc) for banner names
     gacha_wiki: bool = True            # GACHA_WIKI=0 -> never fill banner lineups from the game wikis
     reddit_enabled: bool = True
+    reddit_legacy_enabled: bool = False  # explicit opt-in only; Devvit stays independent
     reddit_instances: list[str] = field(default_factory=lambda: list(DEFAULT_REDDIT))
     reddit_proxies: list[str] = field(default_factory=lambda: list(DEFAULT_REDDIT_PROXIES))
     reddit_token: str = ""
     # Devvit relay intake reader (2026-11-02): the primary Reddit listing; the redlib /
-    # reddit.com chain above stays as the automatic fallback. Same names as News-Express.
+    # reddit.com chain is disabled unless REDDIT_LEGACY_ENABLED=on.
     intake_reader: str = "primary"      # primary | shadow | off
     discord_bot_token: str = ""          # secret DISCORD_BOT_TOKEN (read-only bot in the server)
     intake_channel_id: str = ""          # Variable INTAKE_CHANNEL_ID (the intake channel)
@@ -859,6 +860,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         banner_calendar=_bool(env, "BANNER_CALENDAR", True),
         gacha_wiki=_bool(env, "GACHA_WIKI", True),
         reddit_enabled=_bool(env, "REDDIT_ENABLED", True),
+        reddit_legacy_enabled=_bool(env, "REDDIT_LEGACY_ENABLED"),
         reddit_instances=reddit or list(DEFAULT_REDDIT),
         reddit_proxies=reddit_proxies or list(DEFAULT_REDDIT_PROXIES),
         reddit_token=_env(env, "REDDIT_FEED_TOKEN"),

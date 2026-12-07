@@ -8,7 +8,13 @@ back with a bot token (REST only, no gateway) and serves the records to `RedditC
 exact listing shape `parse_reddit_json()` / `parse_redlib_html()` produce, so `items()`,
 `program_post()` and `community_codes()` need no new branch.
 
-Contract (identical to the News-Express reader, round 101):
+Current consumer policy: `RedditClient` disables ALL legacy network paths by default
+(`REDDIT_LEGACY_ENABLED=off`). A `None` listing now defers without Reddit/Redlib/proxy/archive
+requests unless that separate legacy compatibility switch is explicitly enabled. Removing
+`INTAKE_QUIET_TARGETS` does not re-enable legacy access. The historical fallback descriptions
+below describe the opt-in compatibility path, not the default production policy.
+
+Reader contract (retained compatibility with News-Express round 101):
 
 * `INTAKE_READER=primary|shadow|off` (default `primary`), secret `DISCORD_BOT_TOKEN`, Variable
   `INTAKE_CHANNEL_ID`, `INTAKE_STALE_SECONDS=1800`, `INTAKE_LOOKBACK_SECONDS=21600`.
@@ -270,6 +276,7 @@ class IntakeReader:
         # (prod runs #3925 / #3926, 2026-11-03).
         self._lock = asyncio.Lock()
         self.served: list[str] = []
+        self.deferred: list[str] = []
         self.quiet: list[str] = []      # targets served as "no new post" by a covered relay
         self.now: float | None = None  # tests pin the clock; production uses time.time()
 
@@ -479,7 +486,8 @@ class IntakeReader:
             return None
         hits = sorted(hits, key=lambda e: e.get("ts") or 0, reverse=True)
         if self.mode == "shadow":
-            log.info("[reddit:intake] SHADOW %s: relay has %d record(s); old chain decides", label, len(hits))
+            log.info("[reddit:intake] SHADOW %s: relay has %d record(s); %s", label, len(hits),
+                     "old chain decides" if self.settings.reddit_legacy_enabled else "legacy disabled; deferred")
             return None
         self.served.append(label)
         log.info("[reddit:intake] %s served from the relay: %d record(s)", label, len(hits))
@@ -493,15 +501,21 @@ class IntakeReader:
         if res["status"] == "ok":
             served = ", ".join(dedupe(self.served))
             if not served:
-                served = "nothing (all targets quiet)" if self.quiet else "no target needed Reddit"
+                served = ("nothing (all targets quiet)" if self.quiet else
+                          "none (relay listing unavailable)" if self.deferred else "no target needed Reddit")
             quiet = f"; quiet (no new post) {', '.join(dedupe(self.quiet))}" if self.quiet else ""
-            shadow = " (shadow — old chain decided)" if self.mode == "shadow" else ""
+            shadow = (" (shadow — old chain decided)" if self.settings.reddit_legacy_enabled
+                      else " (shadow — legacy disabled)") if self.mode == "shadow" else ""
+            deferred = (f"; deferred (legacy disabled) {', '.join(dedupe(self.deferred))}"
+                        if self.deferred else "")
             extra = ""
             if res.get("updates"):
                 extra += f", {res['updates']} re-checked"
             if res.get("completed"):
                 extra += f", {res['completed']} completed from record.json"
             return (f"📡 reddit intake: relay ok — {len(res['records'])} record(s) in window, newest "
-                    f"{res['newest_age']} s{extra}; served {served}{quiet}{shadow}")
+                    f"{res['newest_age']} s{extra}; served {served}{quiet}{shadow}{deferred}")
         detail = f" ({res['detail']})" if res.get("detail") else ""
-        return f"📡 reddit intake: relay {res['status']}{detail} — redlib/reddit.com chain used"
+        policy = ("redlib/reddit.com chain used" if self.settings.reddit_legacy_enabled
+                  else "legacy disabled; Reddit deferred")
+        return f"📡 reddit intake: relay {res['status']}{detail} — {policy}"

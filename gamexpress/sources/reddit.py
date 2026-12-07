@@ -1,5 +1,8 @@
 """Reddit & Redlib frontend fleet + rich-embed proxy chain (verified live 2026-10-23).
 
+Legacy requests are disabled by default (`REDDIT_LEGACY_ENABLED=off`); Devvit intake
+remains primary. The transports described below run only with explicit compatibility opt-in.
+
 Three distinct jobs, each matched to the route shape upstream actually serves:
   * official posts (`game.reddit_official`, e.g. `u/genshinimpact`, `u/HonkaiStarRail`,
     `u/ZZZ_Official`, `u/HonkaiNexusAnima`, `u/AnantaOfficial`) — feed `schedule` and `codes` as
@@ -1024,15 +1027,19 @@ class RedditClient:
         self.reachable: set[str] = set()
         from .reddit_intake import IntakeReader  # local import: the reader imports this module's regexes
 
-        # Devvit relay intake (2026-11-02): consulted first by `_gather_listing`; `None` = old chain.
+        # Devvit relay is primary; None may use the old chain ONLY with explicit legacy opt-in.
         # `targets` (this run's `sub`/`user` names) only feeds `INTAKE_QUIET_TARGETS`.
         self.intake = IntakeReader(fetcher, settings, targets)
 
     async def _get_text(self, url: str, **kwargs) -> str | None:
+        if not self.settings.reddit_enabled or not self.settings.reddit_legacy_enabled:
+            return None
         fn = getattr(self.fetcher, "get_text", None)
         return await fn(url, **kwargs) if callable(fn) else None
 
     async def _get_json(self, url: str, **kwargs):
+        if not self.settings.reddit_enabled or not self.settings.reddit_legacy_enabled:
+            return None
         fn = getattr(self.fetcher, "get_json", None)
         return await fn(url, **kwargs) if callable(fn) else None
 
@@ -1137,7 +1144,7 @@ class RedditClient:
 
     async def _gather_listing(self, kind: str, target: str) -> list[dict] | None:
         # Devvit relay first: a healthy relay with records for this target IS the listing
-        # (0 redlib / reddit.com requests); anything else falls through unchanged.
+        # (0 legacy requests). Unavailable data defers unless legacy access was explicitly enabled.
         # New candidate targets may not be installed in the live relay's settings. An
         # unrelated covered subreddit is not proof of their coverage; fall back when absent.
         unproven = kind == "sub" and target.lower() in {
@@ -1145,6 +1152,11 @@ class RedditClient:
         relay = await self.intake.listing(kind, target, allow_quiet=not unproven)
         if relay is not None:
             return relay
+        if not self.settings.reddit_legacy_enabled:
+            self.intake.deferred.append(f"{'u' if kind == 'user' else 'r'}/{target}")
+            log.info('[reddit:intake] %s/%s deferred: relay listing unavailable; legacy fallback disabled',
+                     'u' if kind == 'user' else 'r', target)
+            return None  # Not a successful empty listing; preserve source/coverage uncertainty.
         merged: dict[str, dict] = {}
         working = 0
         fleet = self._eligible_instances(for_post_detail=False, kind=kind)
@@ -1293,6 +1305,8 @@ class RedditClient:
 
     async def resolve_post(self, subreddit: str, post_id: str, slug_part: str = "") -> dict | None:
         """Resolve a single Reddit post (`text`, `images`, `videos`, `links`), preferring muxed video."""
+        if not self.settings.reddit_enabled or not self.settings.reddit_legacy_enabled:
+            return None
         cache_key = f"{subreddit.lower()}:{post_id.lower()}"
         if cache_key in self._post_cache:
             return self._post_cache[cache_key]

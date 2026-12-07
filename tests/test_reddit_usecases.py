@@ -1,7 +1,7 @@
 """Reddit use cases for Game-Express, end to end and offline (2026-11-03).
 
 Covers every place Game-Express reads Reddit, in the new order (Devvit relay first, the old
-redlib / reddit.com / Arctic chain as the automatic fallback), plus the fully-offline case:
+redlib / reddit.com / Arctic compatibility chain explicitly enabled by fixtures), plus the fully-offline case:
 
   * schedule-card backup source            -> items()
   * Special Program detection              -> program_post()
@@ -85,7 +85,7 @@ def test_uc1_relay_serves_all_four_uses_with_zero_fleet_requests():
              title="New codes", body="Code: ZZXXYYWW9988 (EU server)"),
     ]
     f = _Fetcher(_msgs(recs, [600, 900], noise=5))
-    rc = _client(f)
+    rc = _client(f, REDDIT_LEGACY_ENABLED='off')
     items = _run(rc.items(GAMES["genshin"], lambda text: True, _window()))
     assert [it.id for it in items] == ["1xuc001"], items
     assert items[0].official is True and items[0].author == "genshinimpact"
