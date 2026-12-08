@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48005508928:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -13390,9 +13389,12 @@
   "schema": 1,
   "youtube": {
     "ananta": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1732831206,
       "baseline": true,
       "channel_id": "UCseZPfAfZtmZwQfqwcklMXA",
       "route": "0859d990b71e",
+      "uploads_playlist_id": "UUseZPfAfZtmZwQfqwcklMXA",
       "videos": {
         "BrKlgI5eTYM": {
           "published_ts": 1732831206,
@@ -13401,6 +13403,11 @@
         "MM60juTPkSM": {
           "published_ts": 1787682088,
           "status": "seeded"
+        },
+        "VnFwQQD3z1U": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1796702724,
+          "status": "pending"
         },
         "XkN1jy9FGVg": {
           "published_ts": 1758758448,
@@ -13429,9 +13436,12 @@
       }
     },
     "burnnorblaze": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1796263235,
       "baseline": true,
       "channel_id": "UC-Z26etQzZ4aZ1ieTeQNEbg",
       "route": "9145fc22ee79",
+      "uploads_playlist_id": "UU-Z26etQzZ4aZ1ieTeQNEbg",
       "videos": {
         "WrzEepzATZ0": {
           "published_ts": 1796263235,
@@ -13444,10 +13454,23 @@
       }
     },
     "endfield": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1795581030,
       "baseline": true,
       "channel_id": "UCowPaVRBzg8CE6K4CB6LJfw",
       "route": "b56238839c17",
+      "uploads_playlist_id": "UUowPaVRBzg8CE6K4CB6LJfw",
       "videos": {
+        "-HTJfDQH5ro": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794045606,
+          "status": "seeded"
+        },
+        "-jABS5b_VOs": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794218435,
+          "status": "seeded"
+        },
         "1QoNO-svRKE": {
           "published_ts": 1795581030,
           "status": "seeded"
@@ -13456,16 +13479,81 @@
           "published_ts": 1795687212,
           "status": "seeded"
         },
+        "3jJcj0n2dPk": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795147233,
+          "status": "seeded"
+        },
+        "4RxxVsSi9TQ": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795431918,
+          "status": "seeded"
+        },
+        "4Zan-usIXK0": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795575624,
+          "status": "seeded"
+        },
+        "5-m2XEedNlU": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795263619,
+          "status": "seeded"
+        },
         "5ELeCyXLyrk": {
           "published_ts": 1795928414,
+          "status": "seeded"
+        },
+        "7YZ4VIUwn5c": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795264831,
+          "status": "seeded"
+        },
+        "8TSeA3c1hVo": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795406404,
+          "status": "seeded"
+        },
+        "ArzooiVoePE": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795491013,
           "status": "seeded"
         },
         "CdVeE8xh1A8": {
           "published_ts": 1796184033,
           "status": "seeded"
         },
+        "CwGpitQAQec": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795579215,
+          "status": "seeded"
+        },
+        "DdvIRZ2X68w": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794193233,
+          "status": "seeded"
+        },
+        "DtU8lqLCI14": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795264808,
+          "status": "seeded"
+        },
+        "E_ldw7QWOXs": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795264531,
+          "status": "seeded"
+        },
         "F-imyrGX1wY": {
           "published_ts": 1795658410,
+          "status": "seeded"
+        },
+        "Fk4HZmgvqxY": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794391210,
+          "status": "seeded"
+        },
+        "FoPHvgCU_Pw": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795269357,
           "status": "seeded"
         },
         "G1-Bva_eSLA": {
@@ -13476,8 +13564,33 @@
           "published_ts": 1795600809,
           "status": "seeded"
         },
+        "HipJmgwPXTI": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793851237,
+          "status": "seeded"
+        },
+        "LWgZjx3QkYw": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794457835,
+          "status": "seeded"
+        },
+        "Lp-yRQLB0Po": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793872831,
+          "status": "seeded"
+        },
+        "ML2aMJIvjHg": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795341633,
+          "status": "seeded"
+        },
         "MTfkyeYFpWs": {
           "published_ts": 1795752028,
+          "status": "seeded"
+        },
+        "P6sYdXGCAmg": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795514432,
           "status": "seeded"
         },
         "PIywRrae344": {
@@ -13488,6 +13601,21 @@
           "published_ts": 1795748415,
           "status": "seeded"
         },
+        "UIJFdhaka04": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794132027,
+          "status": "seeded"
+        },
+        "UVWuBgMdlEA": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795263901,
+          "status": "seeded"
+        },
+        "VOM-RsH2DdY": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795060811,
+          "status": "seeded"
+        },
         "YPTUSYrbW_k": {
           "published_ts": 1795860020,
           "status": "seeded"
@@ -13496,27 +13624,132 @@
           "published_ts": 1795946435,
           "status": "seeded"
         },
+        "Zo4rHun-D1g": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795578046,
+          "status": "seeded"
+        },
+        "acoQEhBkqno": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793959216,
+          "status": "seeded"
+        },
         "brd57lSgFyc": {
           "published_ts": 1795773628,
+          "status": "seeded"
+        },
+        "e3jcRKosryg": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794024022,
+          "status": "seeded"
+        },
+        "eX1MuFfHOos": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795428013,
+          "status": "seeded"
+        },
+        "gPVAvJ0KaQU": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795402832,
           "status": "seeded"
         },
         "jxWmD1x8QPU": {
           "published_ts": 1796124635,
           "status": "seeded"
         },
+        "m4LemO9AL4Y": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795260927,
+          "status": "seeded"
+        },
+        "qIy2M4FGUhk": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795316407,
+          "status": "seeded"
+        },
+        "rbYJIXKW8Fg": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794974428,
+          "status": "seeded"
+        },
+        "sDhPwoNxpdA": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795491309,
+          "status": "seeded"
+        },
         "tuma4edkjpI": {
           "published_ts": 1796292003,
+          "status": "seeded"
+        },
+        "tw7Hm-tG2Ak": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1795431629,
+          "status": "seeded"
+        },
+        "txaKjyitwWM": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793934001,
+          "status": "seeded"
+        },
+        "xgzhvgjtY60": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794992724,
           "status": "seeded"
         }
       }
     },
     "genshin": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1796356812,
       "baseline": true,
       "channel_id": "UCiS882YPwZt1NfaM0gR0D9Q",
       "route": "ee502f83bdf4",
+      "uploads_playlist_id": "UUiS882YPwZt1NfaM0gR0D9Q",
       "videos": {
         "-mhF3UKV0UU": {
           "published_ts": 1796388873,
+          "status": "seeded"
+        },
+        "1_fzebeDSJo": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794024022,
+          "status": "seeded"
+        },
+        "2qM-z6pZVIU": {
+          "first_seen_ts": 1796712663,
+          "message_id": "1579752153432719382",
+          "posted_ts": 1796712664,
+          "published_ts": 1796637617,
+          "status": "posted"
+        },
+        "4q0vD75aC5k": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794564030,
+          "status": "seeded"
+        },
+        "5ND18zp_a3E": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794542433,
+          "status": "seeded"
+        },
+        "6GGVZ8y_aMw": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793937609,
+          "status": "seeded"
+        },
+        "9OHKzmmq2e8": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793678424,
+          "status": "seeded"
+        },
+        "9mQ_t8qS6YI": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793678658,
+          "status": "seeded"
+        },
+        "AERkxD5FTBI": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1796007627,
           "status": "seeded"
         },
         "AmnM4nuNj0M": {
@@ -13530,16 +13763,46 @@
           "published_ts": 1796389215,
           "status": "seeded"
         },
+        "DmE2F7LZZm8": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793246589,
+          "status": "seeded"
+        },
+        "F5R3XldcGoA": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794715215,
+          "status": "seeded"
+        },
         "FzdB38oDVQQ": {
           "published_ts": 1796464807,
+          "status": "seeded"
+        },
+        "LpIv4B5oSlc": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794456037,
+          "status": "seeded"
+        },
+        "M6sKYbtC8pM": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794391231,
           "status": "seeded"
         },
         "MNsGwiT_lKc": {
           "published_ts": 1796388746,
           "status": "seeded"
         },
+        "NA7TRFSvMxg": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1796292007,
+          "status": "seeded"
+        },
         "OCC5F4cqTdc": {
           "published_ts": 1796388913,
+          "status": "seeded"
+        },
+        "OOd6_6nSM48": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793678465,
           "status": "seeded"
         },
         "P2qFGpIZqq4": {
@@ -13550,6 +13813,11 @@
           "published_ts": 1796472032,
           "status": "seeded"
         },
+        "S5upfEw5dVU": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793354430,
+          "status": "seeded"
+        },
         "URicUVOo4l4": {
           "published_ts": 1796388996,
           "status": "seeded"
@@ -13558,16 +13826,78 @@
           "published_ts": 1796388678,
           "status": "seeded"
         },
+        "WK6nOemxACQ": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794477627,
+          "status": "seeded"
+        },
+        "WnQy2GhbIbc": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794304837,
+          "status": "seeded"
+        },
+        "YtQhSfoC_SE": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794628802,
+          "status": "seeded"
+        },
         "Zi0amxcAoqs": {
           "published_ts": 1796385609,
+          "status": "seeded"
+        },
+        "aUv_MxpacXw": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793763015,
+          "status": "seeded"
+        },
+        "aaZxyTfgGpM": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793763039,
+          "status": "seeded"
+        },
+        "ao41yTQ3ijI": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794650429,
           "status": "seeded"
         },
         "c9zVy-KK4o0": {
           "published_ts": 1796392811,
           "status": "seeded"
         },
+        "eN7l6qRBB6U": {
+          "first_seen_ts": 1796712663,
+          "message_id": "1579752158381998100",
+          "posted_ts": 1796712665,
+          "published_ts": 1796703037,
+          "status": "posted"
+        },
+        "iGFY0amy4gk": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1794392129,
+          "status": "seeded"
+        },
         "iLq-k3dM2qg": {
           "published_ts": 1796356812,
+          "status": "seeded"
+        },
+        "kI9LoC4a7wc": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793268003,
+          "status": "seeded"
+        },
+        "lIefM1Mte-E": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793700038,
+          "status": "seeded"
+        },
+        "mS74ntYncz0": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793354410,
+          "status": "seeded"
+        },
+        "muL-0ibmab4": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793329211,
           "status": "seeded"
         },
         "oPsT3sXOxOg": {
@@ -13578,19 +13908,77 @@
           "published_ts": 1796388810,
           "status": "seeded"
         },
+        "rHF-lm4qkFw": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793786409,
+          "status": "seeded"
+        },
         "v-8PXQzDsRg": {
           "published_ts": 1796388617,
+          "status": "seeded"
+        },
+        "vbaOAi_2umw": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793959218,
+          "status": "seeded"
+        },
+        "vtOodOYxzp0": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793592030,
+          "status": "seeded"
+        },
+        "wGu1hmjO4dM": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793678616,
+          "status": "seeded"
+        },
+        "wwDdQBSRR8E": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793440822,
+          "status": "seeded"
+        },
+        "xbVR53mPLI0": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1793678558,
+          "status": "seeded"
+        },
+        "zeG7bnlOVTg": {
+          "first_seen_ts": 1796712663,
+          "published_ts": 1796205633,
           "status": "seeded"
         }
       }
     },
     "hna": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1793959213,
       "baseline": true,
       "channel_id": "UCkkHvF8VV0YxTnDA-5dhIHg",
       "route": "587eaac905e3",
+      "uploads_playlist_id": "UUkkHvF8VV0YxTnDA-5dhIHg",
       "videos": {
+        "1Em1aoE1TMQ": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1782100890,
+          "status": "seeded"
+        },
+        "4O4GSe4xMUc": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1782181838,
+          "status": "seeded"
+        },
         "8e8oP6qy0rk": {
           "published_ts": 1794110420,
+          "status": "seeded"
+        },
+        "9y7as7QCRZM": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1757304009,
+          "status": "seeded"
+        },
+        "CUfdxI9HF5Y": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1782619211,
           "status": "seeded"
         },
         "CorvncMsuzI": {
@@ -13605,28 +13993,83 @@
           "published_ts": 1795752035,
           "status": "seeded"
         },
+        "Hzc7OsMzz7k": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1756699230,
+          "status": "seeded"
+        },
         "JSTwU6FuFaM": {
           "published_ts": 1796443230,
+          "status": "seeded"
+        },
+        "KfPCXYYRBDc": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1783224034,
           "status": "seeded"
         },
         "NC0TwXLH9iA": {
           "published_ts": 1794196832,
           "status": "seeded"
         },
+        "OH4d4Xgu8Rs": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1756440033,
+          "status": "seeded"
+        },
         "OSEBNJWe6HI": {
           "published_ts": 1795579224,
+          "status": "seeded"
+        },
+        "PK5ntIV1B4U": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1783564831,
+          "status": "seeded"
+        },
+        "R8aueDtLByo": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1782446434,
+          "status": "seeded"
+        },
+        "RyWxkcQzAec": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1782100800,
+          "status": "seeded"
+        },
+        "SQgkvqLYuTE": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1782792011,
           "status": "seeded"
         },
         "TrPmpV5-5Do": {
           "published_ts": 1795838420,
           "status": "seeded"
         },
+        "V5FV_6jirKU": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1756440040,
+          "status": "seeded"
+        },
         "W8GsRuuxEXA": {
           "published_ts": 1795233612,
           "status": "seeded"
         },
+        "XYG9FF6imQ0": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1783483206,
+          "status": "seeded"
+        },
         "X_9vvYBCV0A": {
           "published_ts": 1795600814,
+          "status": "seeded"
+        },
+        "Z-pMLksY6EY": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1793851218,
+          "status": "seeded"
+        },
+        "_FD4vGD6PRU": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1782273626,
           "status": "seeded"
         },
         "b8a7G1MoKiU": {
@@ -13637,8 +14080,33 @@
           "published_ts": 1796356821,
           "status": "seeded"
         },
+        "dGfTS72aEOs": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1756440074,
+          "status": "seeded"
+        },
+        "dcz8Sc-EYOc": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1782183634,
+          "status": "seeded"
+        },
+        "dkfretCno8w": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1756353645,
+          "status": "seeded"
+        },
+        "eZoiElsK8xk": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1793851210,
+          "status": "seeded"
+        },
         "hZ8nPtCAJuo": {
           "published_ts": 1794456013,
+          "status": "seeded"
+        },
+        "kg9vyT2bKfs": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1758074449,
           "status": "seeded"
         },
         "mprK5TTVDjI": {
@@ -13646,6 +14114,46 @@
           "posted_ts": 1796530831,
           "published_ts": 1796529620,
           "status": "posted"
+        },
+        "nBcuXUYtgzM": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1783594818,
+          "status": "seeded"
+        },
+        "oRcUJ5D5-IE": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1783564221,
+          "status": "seeded"
+        },
+        "pq-NOIgClHs": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1757649658,
+          "status": "seeded"
+        },
+        "sZGFp_3tX-o": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1793952007,
+          "status": "seeded"
+        },
+        "sb1XBb_NI-Y": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1783569601,
+          "status": "seeded"
+        },
+        "sqJMyH1rUaU": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1757044859,
+          "status": "seeded"
+        },
+        "tkQv-FIUiQw": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1793419211,
+          "status": "seeded"
+        },
+        "ufC2CzDJx7w": {
+          "first_seen_ts": 1796712666,
+          "published_ts": 1783310403,
+          "status": "seeded"
         },
         "vtB9nIB63sY": {
           "published_ts": 1795924814,
@@ -13658,16 +14166,86 @@
       }
     },
     "nte": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1794967201,
       "baseline": true,
       "channel_id": "UCIc-uir_VVR8D2RlUyP29Aw",
       "route": "d650e0524658",
+      "uploads_playlist_id": "UUIc-uir_VVR8D2RlUyP29Aw",
       "videos": {
+        "04EM2Y632eA": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794542415,
+          "status": "seeded"
+        },
+        "2UqN7dDMCok": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792033211,
+          "status": "seeded"
+        },
+        "4mdb_aRMVF4": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793242830,
+          "status": "seeded"
+        },
+        "5IkXdzioEDo": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792997209,
+          "status": "seeded"
+        },
+        "5X8gKflQad8": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792551623,
+          "status": "seeded"
+        },
+        "63NWAd9_5nE": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794625214,
+          "status": "seeded"
+        },
         "64YkemYEjqM": {
           "published_ts": 1795140017,
           "status": "seeded"
         },
+        "6EIqEXm3Rf4": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792030309,
+          "status": "seeded"
+        },
+        "6_XhFv9cFTo": {
+          "first_seen_ts": 1796712661,
+          "message_id": "1579752148378320957",
+          "posted_ts": 1796712662,
+          "published_ts": 1796698836,
+          "status": "posted"
+        },
+        "7DukEb7ARy8": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792483531,
+          "status": "seeded"
+        },
+        "8KEPILO89Vk": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793847603,
+          "status": "seeded"
+        },
+        "APj9_W5FZ1s": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794880839,
+          "status": "seeded"
+        },
         "Em7NjfrfaXE": {
           "published_ts": 1795658423,
+          "status": "seeded"
+        },
+        "IfJHcZsKS5U": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793944832,
+          "status": "seeded"
+        },
+        "Jv2wpt9QKEk": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794125126,
           "status": "seeded"
         },
         "MpL3yVu7FNk": {
@@ -13682,16 +14260,76 @@
           "published_ts": 1795759217,
           "status": "seeded"
         },
+        "Pd3kPj28GCI": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793325613,
+          "status": "seeded"
+        },
+        "RQvCoWVF4Xs": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794456009,
+          "status": "seeded"
+        },
+        "T-IJkskNDGI": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794366039,
+          "status": "seeded"
+        },
+        "UxT6b7h5Mcc": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793186348,
+          "status": "seeded"
+        },
+        "WdYjHNs1NTc": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794125434,
+          "status": "seeded"
+        },
+        "X37m4ViY5vQ": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794106831,
+          "status": "seeded"
+        },
+        "X7Nmbiv53A8": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792483218,
+          "status": "seeded"
+        },
+        "XX_0oswnMNg": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794711622,
+          "status": "seeded"
+        },
         "Xnh49KTNP3Q": {
           "published_ts": 1795492814,
+          "status": "seeded"
+        },
+        "Y7-oFrU9Qys": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792483817,
           "status": "seeded"
         },
         "YMDgvuaw2Lk": {
           "published_ts": 1796032817,
           "status": "seeded"
         },
+        "agWzgWeJt4Y": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792119608,
+          "status": "seeded"
+        },
         "axMVoFMsSx0": {
           "published_ts": 1795939528,
+          "status": "seeded"
+        },
+        "bx5Vrh6O_T4": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794452403,
+          "status": "seeded"
+        },
+        "ceV5u7f2swI": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1791943225,
           "status": "seeded"
         },
         "du3hYjOWkCI": {
@@ -13702,6 +14340,26 @@
           "published_ts": 1795939807,
           "status": "seeded"
         },
+        "eEl1-gXxpw0": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794794415,
+          "status": "seeded"
+        },
+        "f0pUoOjsfSk": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792465226,
+          "status": "seeded"
+        },
+        "fhNbtv7PP9w": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794366007,
+          "status": "seeded"
+        },
+        "grV0XiZ_-GA": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792231202,
+          "status": "seeded"
+        },
         "m1wrFGnIL4c": {
           "published_ts": 1795053610,
           "status": "seeded"
@@ -13710,8 +14368,23 @@
           "published_ts": 1794967201,
           "status": "seeded"
         },
+        "neFCt6NNdzo": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1791882023,
+          "status": "seeded"
+        },
+        "oBN0qDR9Y9s": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792807202,
+          "status": "seeded"
+        },
         "pcYrsHTVFsc": {
           "published_ts": 1795939226,
+          "status": "seeded"
+        },
+        "puHmKCT1ZAE": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794564012,
           "status": "seeded"
         },
         "sw01QwHMsaw": {
@@ -13721,16 +14394,81 @@
         "x7MA-vyFR2k": {
           "published_ts": 1796270430,
           "status": "seeded"
+        },
+        "xOYFsUvyafU": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794124837,
+          "status": "seeded"
+        },
+        "y0xObK4-QnY": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1792292413,
+          "status": "seeded"
+        },
+        "zmXOJKVqlgE": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793937609,
+          "status": "seeded"
         }
       }
     },
     "silverpalace": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1794195032,
       "baseline": true,
       "channel_id": "UC53zdVfeiX0CSqm-pwol-3A",
       "route": "e69c99a40ff3",
+      "uploads_playlist_id": "UU53zdVfeiX0CSqm-pwol-3A",
       "videos": {
+        "04Xw-jp35FU": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1784948436,
+          "status": "seeded"
+        },
         "0f81JRlfDEg": {
           "published_ts": 1795748417,
+          "status": "seeded"
+        },
+        "3ydwE3xKsWw": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1783652405,
+          "status": "seeded"
+        },
+        "4DLO3ya4lmA": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1783566011,
+          "status": "seeded"
+        },
+        "4iPfFHUC4lY": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1784257206,
+          "status": "seeded"
+        },
+        "5kn2PqGuhY4": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1782439206,
+          "status": "seeded"
+        },
+        "6OyB8Jcq-AY": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1785639616,
+          "status": "seeded"
+        },
+        "8H3IwL4xGAQ": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1784689224,
+          "status": "seeded"
+        },
+        "8LuWP3_1xC4": {
+          "first_seen_ts": 1796712661,
+          "message_id": "1579752143500349450",
+          "posted_ts": 1796712661,
+          "published_ts": 1796700636,
+          "status": "posted"
+        },
+        "8jLgmoY1Z_A": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793849428,
           "status": "seeded"
         },
         "CvIycOsxBM8": {
@@ -13743,8 +14481,23 @@
           "published_ts": 1795491014,
           "status": "seeded"
         },
+        "GVcOdmRugBk": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794042002,
+          "status": "seeded"
+        },
+        "HdbINn5ciIs": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793419211,
+          "status": "seeded"
+        },
         "HzGn6Ywz0Sk": {
           "published_ts": 1796472778,
+          "status": "seeded"
+        },
+        "IPdABTxYWLQ": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1785985218,
           "status": "seeded"
         },
         "Io-wGafft84": {
@@ -13755,16 +14508,76 @@
           "published_ts": 1796095816,
           "status": "seeded"
         },
+        "LYQqNjZA41E": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1783306819,
+          "status": "seeded"
+        },
+        "MuxaQSCldAI": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1783220402,
+          "status": "seeded"
+        },
+        "N76htQPPlIE": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1784084411,
+          "status": "seeded"
+        },
+        "Q_HizzbGSnI": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1784170822,
+          "status": "seeded"
+        },
         "R9ujlQyw9hg": {
           "published_ts": 1796522439,
+          "status": "seeded"
+        },
+        "R_uMlxlMQTc": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1783134003,
           "status": "seeded"
         },
         "RkB5i6PvwJ4": {
           "published_ts": 1795318218,
           "status": "seeded"
         },
+        "TN_yBuZT-2o": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1786244423,
+          "status": "seeded"
+        },
+        "V4IdfukESCk": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1783134001,
+          "status": "seeded"
+        },
+        "X613mQHuQaA": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793275230,
+          "status": "seeded"
+        },
         "ZcDBkBs7J6g": {
           "published_ts": 1794452420,
+          "status": "seeded"
+        },
+        "_jgw-zHYyTw": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793503816,
+          "status": "seeded"
+        },
+        "aPdFyArmMUE": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793935823,
+          "status": "seeded"
+        },
+        "aR_OE6R1_gA": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793332824,
+          "status": "seeded"
+        },
+        "b8KzcX_peqs": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794108619,
           "status": "seeded"
         },
         "d9UavBwEqYw": {
@@ -13775,16 +14588,56 @@
           "published_ts": 1795663836,
           "status": "seeded"
         },
+        "hDHFxsh02aE": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1787709607,
+          "status": "seeded"
+        },
+        "iKVbFuFFerA": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1785380435,
+          "status": "seeded"
+        },
         "m3u_pNMr9-I": {
           "published_ts": 1795923009,
+          "status": "seeded"
+        },
+        "mmvOmNaBZAc": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793676613,
+          "status": "seeded"
+        },
+        "ofTnT5Bk1_Y": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1782992714,
           "status": "seeded"
         },
         "ooik-NFEYRY": {
           "published_ts": 1794367833,
           "status": "seeded"
         },
+        "poJFBBF8rnY": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1794022208,
+          "status": "seeded"
+        },
+        "qk5pR5im4cU": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1793763031,
+          "status": "seeded"
+        },
         "r7Ek-isivuk": {
           "published_ts": 1796009422,
+          "status": "seeded"
+        },
+        "rJHb4h-mJ7k": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1784286031,
+          "status": "seeded"
+        },
+        "recZ0bY7Jm0": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1788253228,
           "status": "seeded"
         },
         "w66RUZvAPgM": {
@@ -13794,32 +14647,140 @@
         "w_ozRoQ4tDQ": {
           "published_ts": 1794281405,
           "status": "seeded"
+        },
+        "wcOJawwfxpc": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1783479638,
+          "status": "seeded"
+        },
+        "ySF0oEP_aA4": {
+          "first_seen_ts": 1796712661,
+          "published_ts": 1767852053,
+          "status": "seeded"
         }
       }
     },
     "starrail": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1794103229,
       "baseline": true,
       "channel_id": "UC2PeMPA8PAOp-bynLoCeMLA",
       "route": "6f8f20d42db3",
+      "uploads_playlist_id": "UU2PeMPA8PAOp-bynLoCeMLA",
       "videos": {
+        "11EJu2H3i10": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790046016,
+          "status": "seeded"
+        },
+        "3Id6j-gmaww": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793365233,
+          "status": "seeded"
+        },
+        "3UzIQKJiTpQ": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1791777623,
+          "status": "seeded"
+        },
+        "6PRnFVdk2_Q": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1792641631,
+          "status": "seeded"
+        },
+        "6turusoT2lU": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1796637711,
+          "status": "pending"
+        },
         "8aoq4Y2uQDE": {
           "published_ts": 1794276019,
+          "status": "seeded"
+        },
+        "9IrX1lc27k8": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1792987214,
           "status": "seeded"
         },
         "9zcwsJkUaz8": {
           "published_ts": 1794366039,
           "status": "seeded"
         },
+        "Asggb78zcYA": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793764805,
+          "status": "seeded"
+        },
+        "C6uku9_GEaU": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790568004,
+          "status": "seeded"
+        },
         "C8DuPjxUaAk": {
           "published_ts": 1794456003,
+          "status": "seeded"
+        },
+        "CJnziBXL6hw": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793412004,
           "status": "seeded"
         },
         "EaQqWl_B8cA": {
           "published_ts": 1794112216,
           "status": "seeded"
         },
+        "FZhukNdLXkQ": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1789908031,
+          "status": "seeded"
+        },
+        "FcjfCOtad8k": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790510429,
+          "status": "seeded"
+        },
+        "GpykEcVpzGs": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1789906822,
+          "status": "seeded"
+        },
+        "JZAp6s-NsMI": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793073617,
+          "status": "seeded"
+        },
+        "LfvQueP0OrU": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793176984,
+          "status": "seeded"
+        },
+        "Lw3A27Y7lW0": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790308831,
+          "status": "seeded"
+        },
+        "LxsRESfLAZ0": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793761231,
+          "status": "seeded"
+        },
+        "Q7JuwvcqoMI": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793362504,
+          "status": "seeded"
+        },
+        "RHm2CRtHVQM": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790395230,
+          "status": "seeded"
+        },
         "UgpJS9DKo84": {
           "published_ts": 1794283200,
+          "status": "seeded"
+        },
+        "YKEufDzuNx8": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790589625,
           "status": "seeded"
         },
         "YXBQ77UGOV8": {
@@ -13830,12 +14791,42 @@
           "published_ts": 1794715217,
           "status": "seeded"
         },
+        "c6WRaqkbTd8": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790136035,
+          "status": "seeded"
+        },
+        "drFgtruoPe8": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1789906271,
+          "status": "seeded"
+        },
+        "e91J24Xu4Z0": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793368503,
+          "status": "seeded"
+        },
+        "eXaeZnq8Ca8": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793851234,
+          "status": "seeded"
+        },
         "f52dGzydnFc": {
           "published_ts": 1794553232,
           "status": "seeded"
         },
+        "fH0yXrZopgc": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790683219,
+          "status": "seeded"
+        },
         "ft25LCaghCw": {
           "published_ts": 1794103229,
+          "status": "seeded"
+        },
+        "gXAqh3C8EXs": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793678407,
           "status": "seeded"
         },
         "gqo0QqR8Cpw": {
@@ -13846,6 +14837,11 @@
           "published_ts": 1794369617,
           "status": "seeded"
         },
+        "idPGtq4imUE": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790913608,
+          "status": "seeded"
+        },
         "kqZnxDT_95k": {
           "published_ts": 1794391224,
           "status": "seeded"
@@ -13854,23 +14850,91 @@
           "published_ts": 1794111331,
           "status": "seeded"
         },
+        "lvdpafREDLk": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790244010,
+          "status": "seeded"
+        },
         "mFcuRubbJWM": {
           "published_ts": 1794312024,
+          "status": "seeded"
+        },
+        "mqV0MLdZ1Jw": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790049603,
+          "status": "seeded"
+        },
+        "npsD7oBdw9s": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793765713,
+          "status": "seeded"
+        },
+        "psifFhA2QAA": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793363299,
+          "status": "seeded"
+        },
+        "pwcYLaNi0A8": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1792209624,
+          "status": "seeded"
+        },
+        "rCxNRV9gdzo": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793246436,
           "status": "seeded"
         },
         "rMcFUTECbMQ": {
           "published_ts": 1794110411,
           "status": "seeded"
+        },
+        "roinkC5lcBI": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790564409,
+          "status": "seeded"
+        },
+        "s90i-mW48eA": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1791456634,
+          "status": "seeded"
+        },
+        "twrZobrx0ZM": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1790481636,
+          "status": "seeded"
         }
       }
     },
     "wuwa": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1794971700,
       "baseline": true,
       "channel_id": "UC0Bi5KMcECRVYis5Gb_ZYZQ",
       "route": "a85deaa1f0fb",
+      "uploads_playlist_id": "UU0Bi5KMcECRVYis5Gb_ZYZQ",
       "videos": {
+        "0ZBhQuQ1m_8": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794364210,
+          "status": "seeded"
+        },
+        "2xzPrkJbTr0": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792890005,
+          "status": "seeded"
+        },
+        "59D658YBtkE": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1793160011,
+          "status": "seeded"
+        },
         "5RUjZTM4pFU": {
           "published_ts": 1794971700,
+          "status": "seeded"
+        },
+        "5k3W2DQAa-E": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1793073623,
           "status": "seeded"
         },
         "6OJo9gwBpc8": {
@@ -13881,8 +14945,58 @@
           "published_ts": 1795057538,
           "status": "seeded"
         },
+        "9IP1UgexXgg": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1793329512,
+          "status": "seeded"
+        },
         "9aS5yX_1xuk": {
           "published_ts": 1795143910,
+          "status": "seeded"
+        },
+        "AWLv3TMmPhQ": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794024005,
+          "status": "seeded"
+        },
+        "AvS_afduMds": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792465223,
+          "status": "seeded"
+        },
+        "CIRGYUAZ43s": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794971416,
+          "status": "seeded"
+        },
+        "CbCcufCA_5Y": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794106810,
+          "status": "seeded"
+        },
+        "D80kH61IQtM": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1791864028,
+          "status": "seeded"
+        },
+        "DzmdrWaHq34": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794913218,
+          "status": "seeded"
+        },
+        "EqRYtREFQvY": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792814428,
+          "status": "seeded"
+        },
+        "Ic8dDOPKdlE": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1793971542,
+          "status": "seeded"
+        },
+        "JDlC44vmGa8": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792206031,
           "status": "seeded"
         },
         "Kb8wSnPD7FE": {
@@ -13893,16 +15007,81 @@
           "published_ts": 1795345235,
           "status": "seeded"
         },
+        "LXyEJPjiMsU": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792897211,
+          "status": "seeded"
+        },
         "QEjVEl_xInY": {
           "published_ts": 1794972331,
           "status": "seeded"
+        },
+        "SRfd3lRPFaQ": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1796702428,
+          "status": "pending"
         },
         "T-4jKi3UmMs": {
           "published_ts": 1794972918,
           "status": "seeded"
         },
+        "UBnxmZINwic": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792292420,
+          "status": "seeded"
+        },
+        "UsMJGfLeNiA": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794279639,
+          "status": "seeded"
+        },
+        "XENv0pYPI6s": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792987234,
+          "status": "seeded"
+        },
+        "ZRm55b7j3_8": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794477625,
+          "status": "seeded"
+        },
+        "_jklUr4EpHE": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1793965504,
+          "status": "seeded"
+        },
+        "ajNz2sMG5z0": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794971137,
+          "status": "seeded"
+        },
         "b3n6VvCsGxg": {
           "published_ts": 1796353516,
+          "status": "seeded"
+        },
+        "bMFvLcv3rZY": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1793451615,
+          "status": "seeded"
+        },
+        "cChHhTZMWlI": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794970648,
+          "status": "seeded"
+        },
+        "hSSIe5SbksE": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794204019,
+          "status": "seeded"
+        },
+        "i7WSLJOgLak": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794020436,
+          "status": "seeded"
+        },
+        "jezf8V8iM4s": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792749628,
           "status": "seeded"
         },
         "jzNzkqPpWXE": {
@@ -13913,12 +15092,42 @@
           "published_ts": 1795662011,
           "status": "seeded"
         },
+        "lDRcl-QA07A": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1793181619,
+          "status": "seeded"
+        },
+        "lVjhNkWVDRQ": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794045622,
+          "status": "seeded"
+        },
+        "mEB7-q0W1sE": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792555210,
+          "status": "seeded"
+        },
         "mdHnehahPsE": {
           "published_ts": 1795230333,
           "status": "seeded"
         },
         "n0ueQ8jAwQc": {
           "published_ts": 1794972012,
+          "status": "seeded"
+        },
+        "negBePuVAPc": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794884435,
+          "status": "seeded"
+        },
+        "o1RBxRZlb6o": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1794133830,
+          "status": "seeded"
+        },
+        "oDDeFUxTi8I": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1793448018,
           "status": "seeded"
         },
         "oKy-7S77nLQ": {
@@ -13928,14 +15137,37 @@
         "pm_SW-Gk2PM": {
           "published_ts": 1795233907,
           "status": "seeded"
+        },
+        "rqG4JM9oevE": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1793530837,
+          "status": "seeded"
+        },
+        "wVm2cqncnxM": {
+          "first_seen_ts": 1796712667,
+          "published_ts": 1792319409,
+          "status": "seeded"
         }
       }
     },
     "zzz": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1795860008,
       "baseline": true,
       "channel_id": "UC2SpC8rL9LaeQriE4YNdyzA",
       "route": "db5f4f8a75a5",
+      "uploads_playlist_id": "UU2SpC8rL9LaeQriE4YNdyzA",
       "videos": {
+        "-g94CfWB-gI": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795175429,
+          "status": "seeded"
+        },
+        "1hNSmEkYtyI": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795176314,
+          "status": "seeded"
+        },
         "9099MZI7dLg": {
           "first_seen_ts": 1796552464,
           "message_id": "1579080229274525749",
@@ -13951,12 +15183,42 @@
           "published_ts": 1796464820,
           "status": "seeded"
         },
+        "C9MAavKUGY4": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1794024022,
+          "status": "seeded"
+        },
+        "CDZEIsjExWc": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1794027611,
+          "status": "seeded"
+        },
+        "D1Q3weIiSfs": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1792727113,
+          "status": "seeded"
+        },
         "D71WzqtalNE": {
           "published_ts": 1796184928,
           "status": "seeded"
         },
         "D9QVR5x7v90": {
           "published_ts": 1796292024,
+          "status": "seeded"
+        },
+        "DN0vz42JE6Q": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1794110421,
+          "status": "seeded"
+        },
+        "FnTQJWtFhKk": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1794507305,
+          "status": "seeded"
+        },
+        "Fx_l095rGZU": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795751999,
           "status": "seeded"
         },
         "Gog070ObBcs": {
@@ -13967,24 +15229,126 @@
           "published_ts": 1796292929,
           "status": "seeded"
         },
+        "Hls3RXV2irE": {
+          "first_seen_ts": 1796712665,
+          "message_id": "1579752163570090174",
+          "posted_ts": 1796712666,
+          "published_ts": 1796617822,
+          "status": "posted"
+        },
+        "HoaqdQCfHzk": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1792816234,
+          "status": "seeded"
+        },
+        "KC8elf2U4jU": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1792815306,
+          "status": "seeded"
+        },
         "KHWADciojBc": {
           "published_ts": 1795946416,
+          "status": "seeded"
+        },
+        "KmpZ6TUi2d4": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795176021,
           "status": "seeded"
         },
         "QN6Agk6HxI0": {
           "published_ts": 1796032812,
           "status": "seeded"
         },
+        "RhkG_c_RW8s": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1792728018,
+          "status": "seeded"
+        },
+        "W6sFtE74Wsw": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795579198,
+          "status": "seeded"
+        },
+        "W90kuxizNCg": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1796702426,
+          "status": "pending"
+        },
         "WyiSMsNaNQs": {
           "published_ts": 1795924835,
+          "status": "seeded"
+        },
+        "YQCMj-Gio9Y": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795175100,
+          "status": "seeded"
+        },
+        "ZdUi3MwGiFs": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793959209,
+          "status": "seeded"
+        },
+        "aEq4rW2KbPM": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793937594,
+          "status": "seeded"
+        },
+        "aa6JfusLebs": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795176904,
+          "status": "seeded"
+        },
+        "ap7JlFAoOZ0": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1794045628,
           "status": "seeded"
         },
         "cIBGOOWBMRo": {
           "published_ts": 1795950035,
           "status": "seeded"
         },
+        "dnnEZ2NTwek": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795834839,
+          "status": "seeded"
+        },
+        "fRNhzgwIx2w": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795838399,
+          "status": "seeded"
+        },
+        "gjld2fplkCI": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1793764805,
+          "status": "seeded"
+        },
+        "hVW9NbVfHbw": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795233599,
+          "status": "seeded"
+        },
+        "jflVtn1tgXE": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1792741237,
+          "status": "seeded"
+        },
+        "k6J800BJ7Nc": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1794196798,
+          "status": "seeded"
+        },
+        "lWRdwty0mdg": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795831238,
+          "status": "seeded"
+        },
         "nD0Ji1z1BqE": {
           "published_ts": 1796443218,
+          "status": "seeded"
+        },
+        "oSNwzOoxpM4": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795174198,
           "status": "seeded"
         },
         "pAmqUcdJFcg": {
@@ -13995,12 +15359,42 @@
           "published_ts": 1796011199,
           "status": "seeded"
         },
+        "rM0da5fZqg8": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795665630,
+          "status": "seeded"
+        },
+        "s1E6w6QrYZA": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795170547,
+          "status": "seeded"
+        },
         "sRKu-sh3nWI": {
           "published_ts": 1795860008,
           "status": "seeded"
         },
+        "uDjZJ_2IzR4": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795176638,
+          "status": "seeded"
+        },
+        "uXFeQ23-2Xw": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1792725331,
+          "status": "seeded"
+        },
         "vqBMHTrV6t8": {
           "published_ts": 1796182219,
+          "status": "seeded"
+        },
+        "wdINx0PHWK8": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795175716,
+          "status": "seeded"
+        },
+        "z4x_5Y0J_u8": {
+          "first_seen_ts": 1796712665,
+          "published_ts": 1795687203,
           "status": "seeded"
         }
       }
