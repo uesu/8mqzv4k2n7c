@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48017043327:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9983,7 +9982,7 @@
         ],
         "47724744": [
           1796716848,
-          0,
+          1,
           "4512768c24aabebc"
         ]
       },
