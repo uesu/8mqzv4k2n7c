@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48182296970:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12597,7 +12596,7 @@
       "4.8": {
         "calendar": {
           "banners": [],
-          "ts": 1796760045
+          "ts": 1796770848
         },
         "data": {
           "announcement_locked": true,
@@ -12609,9 +12608,9 @@
               "Astra Yao"
             ]
           },
-          "banners_checked_ts": 1796760045,
-          "banners_search_ts": 1796760045,
-          "calendar_ts": 1796760045,
+          "banners_checked_ts": 1796770848,
+          "banners_search_ts": 1796770848,
+          "calendar_ts": 1796770848,
           "estimate_sources": [
             "version cadence"
           ],
