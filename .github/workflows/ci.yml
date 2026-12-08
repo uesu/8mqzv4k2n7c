@@ -104,7 +104,6 @@ jobs:
         run: |
           python tests/test_candidate_private_pipeline.py
           python tools/source_research_probe.py --self-test
-          python tools/youtube_source_audit.py --self-test
           python tools/new_games_runtime_probe.py --self-test
           python tools/new_games_private_delivery.py --self-test
           python tools/live_data_channel_test.py --self-test

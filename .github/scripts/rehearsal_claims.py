@@ -309,9 +309,6 @@ DELIVERY_PROFILES = {
     "new-games-polish-dedicated": "new_games_polish_dedicated.py",
     "new-games-refresh-dedicated": "new_games_refresh_dedicated.py",
     "new-games-refined-dedicated": "new_games_refined_dedicated.py",
-    "feature3-post": "feature3_webhook_test.py",
-    "feature3-expanded-post": "feature3_expanded_test.py",
-    "nte-thumbnail-post": "nte_thumbnail_test.py",
     "nte-completion-dedicated": "nte_dedicated_completion_delivery.py",
     "zzz-latest-dedicated": "zzz_latest_dedicated_delivery.py",
     "zzz34-program-dedicated": "zzz34_program_dedicated.py",
@@ -351,8 +348,6 @@ DELIVERY_PROFILES = {
     # -9 is terminal sent; -10 polishes single-Chartered/reward rendering and Phase 2 media.
     "new-games-milestones-dedicated-10": "new_games_milestones_dedicated.py",
     "new-games-program-dedicated": "new_games_program_dedicated.py",
-    "candidate-private-post": "candidate_private_pipeline_test.py",
-    "silver-dedup-private": "silver_dedup_test.py",
 }
 
 

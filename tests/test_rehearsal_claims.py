@@ -137,8 +137,20 @@ class StorageTests(unittest.TestCase):
                      ("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_RUN_ATTEMPT", "2")):
             with patch.dict(os.environ, {**env, k: v}, clear=True), patch.object(claims, "ClaimStore") as store:
                 with self.assertRaises(claims.ClaimError):
-                    claims.execute_private(ROOT, "feature3-post")
+                    claims.execute_private(ROOT, "nte-completion-dedicated")
                 store.assert_not_called()
+
+    def test_retired_private_profiles_cannot_claim_or_send_even_with_trusted_context(self):
+        env = {"GITHUB_REPOSITORY": "uesu/Game-Express", "GITHUB_REF": "refs/heads/main",
+               "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_RUN_ATTEMPT": "1", "CLAIMS_TOKEN": "fixture"}
+        for profile in ("feature3-post", "feature3-expanded-post", "nte-thumbnail-post",
+                        "candidate-private-post", "silver-dedup-private"):
+            with self.subTest(profile=profile), patch.dict(os.environ, env, clear=True), \
+                    patch.object(claims, "ClaimStore") as store, patch.object(subprocess, "run") as request, \
+                    self.assertRaises(claims.ClaimError):
+                claims.execute_private(ROOT, profile)
+            store.assert_not_called()
+            request.assert_not_called()
 
     def test_private_execute_uses_fixed_script_and_strips_claim_credentials(self):
         with store_fixture() as (s, _):
@@ -154,13 +166,13 @@ class StorageTests(unittest.TestCase):
                 return actual_run(argv, **kwargs)
             with patch.dict(os.environ, env, clear=True), patch.object(claims, "ClaimStore", return_value=s), \
                     patch.object(subprocess, "run", side_effect=run), patch("sys.stdout", new_callable=io.StringIO):
-                claims.execute_private(ROOT, "feature3-post")
+                claims.execute_private(ROOT, "nte-completion-dedicated")
             self.assertEqual(len(deliveries), 1)
             argv, opts = deliveries[0]
-            self.assertEqual(argv, [sys.executable, str(ROOT / "tools/feature3_webhook_test.py")])
+            self.assertEqual(argv, [sys.executable, str(ROOT / "tools/nte_dedicated_completion_delivery.py")])
             self.assertNotIn("CLAIMS_TOKEN", opts["env"])
             self.assertFalse(any(k.startswith("GIT_CONFIG_") for k in opts["env"]))
-            self.assertEqual(s.read("private-feature3-post-v1")["status"], "sent")
+            self.assertEqual(s.read("private-nte-completion-dedicated-v1")["status"], "sent")
 
 
     def test_nte_dedicated_profile_claims_once_and_preserves_main_guards(self):
@@ -379,7 +391,7 @@ class WorkflowTests(unittest.TestCase):
         expected = {"DISCORD_WEBHOOK_URL", "DISCORD_WEBHOOK_SCHEDULE", "DISCORD_WEBHOOK_CODES",
                     "DISCORD_WEBHOOK_BETA", "DISCORD_WEBHOOK_SCHEDULE_MIRROR", "DISCORD_WEBHOOK_CODES_MIRROR",
                     "NITTER_RSS_TOKEN", "REDDIT_FEED_TOKEN", "DISCORD_BOT_TOKEN",
-                    "NEWS_CANDIDATES_LEDGER_TOKEN", "FORCE_WEBHOOK"}
+                    "NEWS_CANDIDATES_LEDGER_TOKEN", "FORCE_WEBHOOK", "YOUTUBE_API_KEY"}
         expected.update(f"DISCORD_WEBHOOK_{f.upper()}_{g}" for f in FEATURES if f != "youtube" for g in slugs)
         expected.update(f"DISCORD_WEBHOOK_{f}_MIRROR_{g}" for f in ("SCHEDULE", "CODES") for g in slugs)
         from gamexpress.sources.youtube import load_channels
@@ -910,7 +922,25 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(set(read[True]), {"workflow_dispatch"})
         scopes = read[True]["workflow_dispatch"]["inputs"]["scope"]["options"]
         self.assertEqual(len(scopes), len(set(scopes)))
-        self.assertNotIn("secrets.", json.dumps(read))
+        # Only the explicitly selected public-data API probe may read an API key.
+        # Other research jobs remain secret-free; no Discord/write credentials.
+        public_only = {**read, "jobs": dict(read["jobs"])}
+        api_probe = public_only["jobs"].pop("youtube-api-probe")
+        self.assertNotIn("secrets.", json.dumps(public_only))
+        self.assertNotIn("inherit", json.dumps(read))
+        self.assertEqual(api_probe["if"],
+                         "${{ github.repository == 'uesu/Game-Express' && inputs.scope == 'youtube-api-probe' }}")
+        probe_without_steps = {k: v for k, v in api_probe.items() if k != "steps"}
+        self.assertNotIn("secrets.", json.dumps(probe_without_steps))
+        secret_steps = [s for s in api_probe["steps"] if "secrets." in json.dumps(s)]
+        self.assertEqual(len(secret_steps), 1)
+        self.assertEqual(secret_steps[0]["env"], {"YOUTUBE_API_KEY": "${{ secrets.YOUTUBE_API_KEY }}"})
+        self.assertEqual(json.dumps(secret_steps[0]).count("secrets."), 1)
+        self.assertEqual(secret_steps[0]["run"],
+                         "python tools/youtube_api_probe.py")
+        offline = next(s for s in api_probe["steps"] if s.get("run") == "python tests/test_youtube_sources.py")
+        self.assertLess(api_probe["steps"].index(offline), api_probe["steps"].index(secret_steps[0]))
+        self.assertNotIn("DISCORD", json.dumps(api_probe))
         self.assertNotIn('"contents": "write"', json.dumps(read))
         delivery = self.load("private_delivery.yml")
         self.assertEqual(set(delivery[True]), {"workflow_dispatch"})

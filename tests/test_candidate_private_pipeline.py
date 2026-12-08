@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -86,15 +86,12 @@ class SharedWebhookProbeTests(unittest.TestCase):
         import yaml
 
         workflow = yaml.safe_load((ROOT / ".github/workflows/private_delivery.yml").read_text())
-        job = workflow["jobs"]["shared-webhook-probe"]
-        self.assertIn("shared-webhook-probe", job["if"])
-        self.assertIn("uesu/Game-Express", job["if"])
-        self.assertIn("refs/heads/arena/98b5f4e1-game-express", job["if"])
-        self.assertIn("github.run_attempt == 1", job["if"])
-        self.assertEqual(job["permissions"], {"contents": "write"})
-        self.assertEqual(job["steps"][-1]["env"]["FEATURE3_TEST_WEBHOOK"], "${{ secrets.FEATURE3_TEST_WEBHOOK }}")
-        self.assertNotIn("secrets.DISCORD_WEBHOOK", json.dumps(job))
-        self.assertFalse(job["concurrency"]["cancel-in-progress"])
+        self.assertNotIn("shared-webhook-probe", workflow["jobs"])
+        self.assertNotIn("FEATURE3_TEST_WEBHOOK", json.dumps(workflow))
+        from tools import shared_webhook_probe as probe
+        with patch.object(probe, "exercise", new_callable=AsyncMock) as exercise, self.assertRaisesRegex(ValueError, "retired"):
+            asyncio.run(probe.main())
+        exercise.assert_not_called()
 
     def test_private_claim_is_durable_and_cannot_repeat(self):
         from tools import shared_webhook_probe as probe

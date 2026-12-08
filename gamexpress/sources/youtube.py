@@ -1,22 +1,17 @@
-"""Keyless YouTube upload discovery; no extraction, posting, or runtime state writes.
+"""Official YouTube Data API discovery. No XML, scraping, media or Discord access.
 
-The finite public Atom feed is not a complete channel archive or a stream lifecycle
-API. An entry's video ID is the identity, never its timestamp or mutable title.
+Channel and video identity are validated independently. Only documented uploads
+playlists/video IDs are used; thumbnails and mutable titles are never cursors.
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import re
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from email.utils import parsedate_to_datetime
-from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
-from xml.etree import ElementTree as ET
 
 from ..models import SourceUnavailable
 
@@ -24,10 +19,12 @@ MANIFEST = Path(__file__).resolve().parents[2] / "config" / "youtube_channels.js
 CHANNEL_ID = re.compile(r"UC[A-Za-z0-9_-]{22}\Z")
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}\Z")
 KEY = re.compile(r"[a-z][a-z0-9_]{0,47}\Z")
-ATOM = "{http://www.w3.org/2005/Atom}"
-YT = "{http://www.youtube.com/xml/schemas/2015}"
-MAX_FEED_BYTES = 1024 * 1024
-MAX_FEED_ENTRIES = 100
+PLAYLIST_ID = re.compile(r"[A-Za-z0-9_-]{1,100}\Z")
+API = "https://www.googleapis.com/youtube/v3/"
+BACKEND = "youtube-data-api-v3"
+MAX_PAGES = 3
+PAGE_SIZE = 50
+MAX_PENDING_CHECKS = 50
 
 
 @dataclass(frozen=True)
@@ -40,16 +37,13 @@ class Channel:
     def webhook_secret(self) -> str:
         return f"DISCORD_WEBHOOK_YOUTUBE_{self.key.upper()}"
 
-    @property
-    def feed_url(self) -> str:
-        return f"https://www.youtube.com/feeds/videos.xml?channel_id={self.channel_id}"
-
 
 @dataclass(frozen=True)
 class Upload:
     video_id: str
     title: str
     published_ts: int
+    ready: bool = True  # Public, not upcoming; never a Discord-playback guarantee.
 
     @property
     def url(self) -> str:
@@ -62,8 +56,9 @@ class Discovery:
     uploads: tuple[Upload, ...] | None
     error: str = ""
     checked_ts: int | None = None
-    cache_age: int | None = None
-    response_date_ts: int | None = None
+    playlist_id: str | None = None
+    pages: int = 0
+    observed_count: int = 0
 
 
 def load_channels(path: Path = MANIFEST) -> tuple[Channel, ...]:
@@ -92,7 +87,7 @@ def load_channels(path: Path = MANIFEST) -> tuple[Channel, ...]:
 
 
 def configured_channels(channels: Sequence[Channel], env: Mapping[str, str]) -> tuple[Channel, ...]:
-    """Dedicated secret only: no NEWS, URL, FORCE_WEBHOOK or shared fallback."""
+    """Dedicated route only; retirement wins over credentials and other switches."""
     from ..lifecycle import retired_games
 
     retired = retired_games()
@@ -101,207 +96,133 @@ def configured_channels(channels: Sequence[Channel], env: Mapping[str, str]) -> 
                  and env[channel.webhook_secret].strip())
 
 
-def parse_feed(text: str, channel: Channel) -> tuple[Upload, ...]:
-    """Fail closed on wrong-channel/malformed responses, including partial bad feeds."""
-    if (len(text.encode("utf-8")) > MAX_FEED_BYTES
-            or "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper()):
-        raise SourceUnavailable("YouTube feed exceeded limits or contained an XML declaration")
+def published_ts(value) -> int:
     try:
-        root = ET.fromstring(text)
-    except ET.ParseError as exc:
-        raise SourceUnavailable("YouTube returned invalid Atom XML") from exc
-    # Live channel feeds use the 22-character channel body (without UC) in
-    # yt:channelId/id; other Atom variants include UC. Both must bind exactly to
-    # the configured channel, never accept an arbitrary or merely present ID.
-    channel_forms = (channel.channel_id, channel.channel_id[2:])
-    feed_id = root.findtext(ATOM + "id")
-    if (root.tag != ATOM + "feed" or root.findtext(YT + "channelId") not in channel_forms
-            or (feed_id is not None and feed_id not in tuple(f"yt:channel:{value}" for value in channel_forms))):
-        observed = (root.findtext(YT + "channelId") or "")[:80]
-        feed_id = (root.findtext(ATOM + "id") or "")[:100]
-        raise SourceUnavailable(f"YouTube feed channel identity did not match (channel={observed!r}, id={feed_id!r})")
-    entries = root.findall(ATOM + "entry")
-    if len(entries) > MAX_FEED_ENTRIES:
-        raise SourceUnavailable("YouTube feed entry limit exceeded")
-    uploads: dict[str, Upload] = {}
-    for entry in entries:
-        video_id = entry.findtext(YT + "videoId") or ""
-        if (not VIDEO_ID.fullmatch(video_id)
-                or entry.findtext(YT + "channelId") not in channel_forms
-                or entry.findtext(ATOM + "id") != f"yt:video:{video_id}"):
-            raise SourceUnavailable("YouTube feed entry identity did not match")
-        try:
-            published = datetime.fromisoformat((entry.findtext(ATOM + "published") or "").replace("Z", "+00:00"))
-            if published.tzinfo is None:
-                raise ValueError("Missing timezone")
-            timestamp = int(published.timestamp())
-            if timestamp <= 0:
-                raise ValueError("Invalid publication time")
-        except (ValueError, OverflowError, OSError) as exc:
-            raise SourceUnavailable("YouTube feed entry has invalid publication time") from exc
-        upload = Upload(video_id, entry.findtext(ATOM + "title") or "", timestamp)
-        if video_id in uploads and uploads[video_id] != upload:
-            raise SourceUnavailable("YouTube feed contains conflicting video identities")
-        uploads[video_id] = upload
-    return tuple(sorted(uploads.values(), key=lambda upload: (upload.published_ts, upload.video_id)))
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if stamp.tzinfo is None or stamp.timestamp() <= 0:
+            raise ValueError
+        return int(stamp.timestamp())
+    except (ValueError, TypeError, AttributeError, OverflowError, OSError):
+        raise SourceUnavailable("YouTube API publication time invalid") from None
 
 
-async def discover(fetcher, env: Mapping[str, str], *, channels: Sequence[Channel] | None = None) -> dict[str, Discovery]:
-    """Zero HTTP calls for absent/removed/blank webhooks, even with fallback secrets.
-
-    All-channel pause/failover and delivery/state decisions belong to the runner.
-    One bounded feed request per selected channel; failures cannot become empty baselines.
-    """
-    if not any(key.startswith("DISCORD_WEBHOOK_YOUTUBE_") and isinstance(value, str) and value.strip()
-               for key, value in env.items()):
-        return {}
-    channels = load_channels() if channels is None else channels
-    results = {}
-    for channel in configured_channels(channels, env):
-        results[channel.key] = await fetch_feed(fetcher, channel)
-    return results
-
-
-async def fetch_feed(fetcher, channel: Channel) -> Discovery:
-    """One bounded revalidation request; cache hints are observations, not freshness proof."""
-    headers: dict[str, str] = {}
-    text = await fetcher.get_text(channel.feed_url, source=f"youtube:{channel.key}", retries=0,
-                                  headers={"Accept": "application/atom+xml", "Cache-Control": "no-cache",
-                                           "Pragma": "no-cache"}, allow_redirects=False, timeout=8,
-                                  response_headers=headers)
-    age = headers.get("Age", "")
-    cache_age = int(age) if re.fullmatch(r"[0-9]{1,10}", age) else None
-    response_date_ts = None
+async def api_get(fetcher, key: str, resource: str, *, deadline=None, **params) -> dict:
+    """Credential in a header, fixed endpoints, no redirects/retries or raw errors."""
+    if not isinstance(key, str) or not key.strip():
+        raise SourceUnavailable("YouTube API key not configured")
+    if resource not in ("channels", "playlistItems", "videos"):
+        raise SourceUnavailable("YouTube API resource invalid")
+    if deadline is not None and time.monotonic() + 10 >= deadline:
+        raise SourceUnavailable("YouTube API run budget exhausted")
     try:
-        date = parsedate_to_datetime(headers.get("Date", ""))
-        if date.tzinfo is not None:
-            response_date_ts = int(date.timestamp())
-    except (ValueError, TypeError, OverflowError):
-        pass
-    observations = {"checked_ts": int(time.time()), "cache_age": cache_age, "response_date_ts": response_date_ts}
-    if text is None:
-        return Discovery(channel, None, "YouTube feed unavailable", **observations)
-    try:
-        return Discovery(channel, parse_feed(text, channel), **observations)
-    except SourceUnavailable as exc:
-        return Discovery(channel, None, str(exc), **observations)
-
-
-def canonical_video_url(value: str) -> str:
-    """Heal known watch/share/Shorts/live URL shapes to HTTPS without tracking.
-
-    This changes URL syntax only. It cannot warm or invalidate Discord's cache.
-    Arbitrary hosts, credentials, ports and ambiguous video IDs fail before HTTP.
-    """
-    if not isinstance(value, str):
-        raise ValueError("Invalid YouTube video URL")
-    value = value.strip()
-    if VIDEO_ID.fullmatch(value):
-        return f"https://www.youtube.com/watch?v={value}"
-    try:
-        parts = urlsplit(value)
-        if (parts.scheme not in ("https", "http") or parts.username or parts.password
-                or parts.port is not None or not parts.hostname):
-            raise ValueError("Invalid YouTube video URL")
-        host = parts.hostname.lower()
-        path = parts.path.strip("/").split("/")
-        video_id = ""
-        if host in ("youtu.be", "www.youtu.be") and len(path) == 1:
-            video_id = path[0]
-        elif host in ("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"):
-            if path == ["watch"]:
-                ids = parse_qs(parts.query).get("v", [])
-                video_id = ids[0] if len(ids) == 1 else ""
-            elif len(path) == 2 and path[0] in ("shorts", "live", "embed"):
-                video_id = path[1]
-        elif host in ("youtube-nocookie.com", "www.youtube-nocookie.com") and len(path) == 2 and path[0] == "embed":
-            video_id = path[1]
-        if not VIDEO_ID.fullmatch(video_id):
-            raise ValueError("Invalid YouTube video ID")
-        return f"https://www.youtube.com/watch?v={video_id}"
-    except (ValueError, TypeError) as exc:
-        raise ValueError("Invalid YouTube video URL") from exc
-
-
-class _Iframe(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.sources: list[str] = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "iframe":
-            self.sources.extend(value for key, value in attrs if key == "src" and value)
-
-
-@dataclass(frozen=True)
-class PreviewCheck:
-    url: str
-    status: str  # metadata_ready | metadata_unavailable; NEVER Discord-playback proof
-    attempts: int
-    title: str = ""
-    author: str = ""
-    reason: str = ""
-
-
-def _valid_oembed(data, expected_url: str) -> bool:
-    if (not isinstance(data, dict) or data.get("type") != "video"
-            or data.get("provider_name") != "YouTube"
-            or not isinstance(data.get("html"), str) or len(data["html"]) > 16384):
-        return False
-    parser = _Iframe()
-    try:
-        parser.feed(data["html"])
-        parser.close()
-        return len(parser.sources) == 1 and canonical_video_url(parser.sources[0]) == expected_url
-    except (AssertionError, ValueError):
-        # HTMLParser raises AssertionError for malformed marked declarations.
-        # Third-party HTML must stay a retryable metadata miss, not abort the run.
-        return False
-
-
-async def check_preview(fetcher, value: str) -> PreviewCheck:
-    """Canonicalize, then retry cold/unavailable YouTube oEmbed once, not a POST.
-
-    The result describes YouTube metadata only, not Discord's native embed/cache.
-    No cache-busting URL, external proxy, cookies, thumbnail or media download.
-    """
-    url = canonical_video_url(value)
-    source = "youtube:oembed:" + parse_qs(urlsplit(url).query)["v"][0]
-    reason = ""
-    for attempt in (1, 2):
         data = await fetcher.get_json(
-            "https://www.youtube.com/oembed", source=source,
-            params={"url": url, "format": "json"}, retries=0, timeout=8, allow_redirects=False,
-        )
-        if _valid_oembed(data, url):
-            # Upcoming streams can omit the optional top-level title while
-            # returning a valid same-video iframe. Notification text needs no title.
-            return PreviewCheck(url, "metadata_ready", attempt, data.get("title") if isinstance(data.get("title"), str) else "",
-                                data.get("author_name") if isinstance(data.get("author_name"), str) else "")
-        health = getattr(fetcher, "health", {}).get(source)
-        reason = (getattr(health, "last_error", "") or "request_unavailable") if data is None else "invalid_oembed_metadata"
-        if attempt == 1:
-            await asyncio.sleep(1)
-    return PreviewCheck(url, "metadata_unavailable", 2, reason=reason)
+            API + resource, source=f"youtube:api:{resource}", params=params,
+            headers={"X-Goog-Api-Key": key.strip(), "Accept": "application/json",
+                     "Cache-Control": "no-cache", "Pragma": "no-cache"},
+            retries=0, timeout=8, allow_redirects=False)
+    except Exception:
+        raise SourceUnavailable("YouTube API request unavailable") from None
+    if (not isinstance(data, dict) or "error" in data
+            or not isinstance(data.get("items"), list) or len(data["items"]) > PAGE_SIZE):
+        raise SourceUnavailable("YouTube API response unavailable/invalid")
+    return data
 
 
-@dataclass(frozen=True)
-class PreparedNotification:
-    preview: PreviewCheck
-    payload: dict | None
+async def video_metadata(fetcher, key, channel, ids, *, deadline=None) -> tuple[Upload, ...]:
+    """Omitted/private IDs remain unavailable, not deleted or permission to send."""
+    uploads = {}
+    for offset in range(0, len(ids), PAGE_SIZE):
+        batch = ids[offset:offset + PAGE_SIZE]
+        data = await api_get(fetcher, key, "videos", deadline=deadline,
+                             part="snippet,status,liveStreamingDetails", id=",".join(batch))
+        for item in data["items"]:
+            try:
+                vid, snippet, status = item["id"], item["snippet"], item["status"]
+                if (vid not in batch or vid in uploads or snippet["channelId"] != channel.channel_id
+                        or not VIDEO_ID.fullmatch(vid)):
+                    raise ValueError
+                stamp = published_ts(snippet["publishedAt"])
+                title = snippet.get("title", "")
+                live = snippet["liveBroadcastContent"]
+                if not isinstance(title, str) or live not in ("none", "live", "upcoming"):
+                    raise ValueError
+                if status.get("privacyStatus") != "public" or status.get("uploadStatus") in ("failed", "rejected", "deleted"):
+                    continue
+                uploads[vid] = Upload(vid, title, stamp, ready=live != "upcoming")
+            except (KeyError, TypeError, ValueError):
+                raise SourceUnavailable("YouTube API video identity/metadata invalid") from None
+    return tuple(sorted(uploads.values(), key=lambda u: (u.published_ts, u.video_id)))
 
 
-async def prepare_notification(fetcher, env: Mapping[str, str], channel: Channel,
-                               upload: Upload) -> PreparedNotification | None:
-    """No route -> zero requests. Metadata cold -> defer, never call it deleted.
+def pending_ids(known) -> list[str]:
+    return [vid for vid, row in sorted((known or {}).items(), key=lambda pair: (pair[1]["published_ts"], pair[0]))
+            if row["status"] == "pending"][:MAX_PENDING_CHECKS]
 
-    Delivery orchestration persists pending IDs, respects the global pause and handles
-    delivery ambiguity. This helper does not send or advance any ledger.
+
+async def fetch_pending(fetcher, key, channel, known, *, deadline=None) -> tuple[Upload, ...]:
+    """Established pending IDs can validate even when playlist enumeration fails."""
+    return await video_metadata(fetcher, key, channel, pending_ids(known), deadline=deadline)
+
+
+async def fetch_uploads(fetcher, channel: Channel, key: str, *, known=None, playlist_id=None,
+                        deadline=None) -> Discovery:
+    """Bounded recent-window discovery with pagination to an established overlap.
+
+    Existing receipts are not reset. Scheduled/upcoming IDs remain pending.
+    A missing overlap after three pages is unavailable, never an empty baseline.
     """
-    if not configured_channels((channel,), env):
-        return None
-    preview = await check_preview(fetcher, upload.url)
-    payload = None
-    if preview.status == "metadata_ready":
-        payload = {"content": f"New upload from {channel.name}! {preview.url}", "allowed_mentions": {"parse": []}}
-    return PreparedNotification(preview, payload)
+    checked = int(time.time())
+    try:
+        if not key or not key.strip():
+            raise SourceUnavailable("YouTube API key not configured")
+        if playlist_id is None:
+            data = await api_get(fetcher, key, "channels", deadline=deadline,
+                                 part="contentDetails", id=channel.channel_id)
+            if len(data["items"]) != 1 or data["items"][0].get("id") != channel.channel_id:
+                raise SourceUnavailable("YouTube API channel identity invalid")
+            playlist_id = data["items"][0].get("contentDetails", {}).get("relatedPlaylists", {}).get("uploads")
+        if not isinstance(playlist_id, str) or not PLAYLIST_ID.fullmatch(playlist_id):
+            raise SourceUnavailable("YouTube API uploads playlist invalid")
+        ids, listing, tokens = [], {}, set()
+        token = None
+        for _page in range(1, MAX_PAGES + 1):
+            params = {"part": "snippet,contentDetails", "playlistId": playlist_id, "maxResults": PAGE_SIZE}
+            if token:
+                params["pageToken"] = token
+            data = await api_get(fetcher, key, "playlistItems", deadline=deadline, **params)
+            for item in data["items"]:
+                snippet, details = item.get("snippet", {}), item.get("contentDetails", {})
+                vid = details.get("videoId")
+                if (snippet.get("channelId") != channel.channel_id or not isinstance(vid, str)
+                        or not VIDEO_ID.fullmatch(vid) or snippet.get("resourceId", {}).get("videoId") != vid):
+                    raise SourceUnavailable("YouTube API playlist identity invalid")
+                if vid not in listing:
+                    ids.append(vid)
+                    listing[vid] = details.get("videoPublishedAt")
+            token = data.get("nextPageToken")
+            if known is None or not token or (known and any(vid in known for vid in ids)):
+                break
+            if not isinstance(token, str) or token in tokens:
+                raise SourceUnavailable("YouTube API pagination invalid")
+            tokens.add(token)
+        if known is not None and token and not any(vid in (known or {}) for vid in ids):
+            raise SourceUnavailable("YouTube API catch-up exceeds bounded window")
+        validate = []
+        for vid in ids:
+            if vid in (known or {}):
+                continue
+            validate.append(vid)
+        validate = list(dict.fromkeys(validate + pending_ids(known)))
+        uploads = list(await video_metadata(fetcher, key, channel, validate, deadline=deadline))
+        # Known non-pending records need no metadata re-query, but remain visible in diagnostics.
+        uploads += [Upload(vid, "", known[vid]["published_ts"], ready=False) for vid in ids
+                    if vid in (known or {}) and known[vid]["status"] != "pending"]
+        if known is None and ids and not uploads:
+            raise SourceUnavailable("YouTube API public metadata unavailable for initial baseline")
+        uploads = tuple(sorted(uploads, key=lambda u: (u.published_ts, u.video_id)))
+        return Discovery(channel, uploads, checked_ts=int(time.time()), playlist_id=playlist_id,
+                         pages=_page, observed_count=len(ids))
+    except (SourceUnavailable, KeyError, TypeError, ValueError, AttributeError) as exc:
+        # Do not reflect raw third-party data or credential-bearing exception strings.
+        reason = str(exc) if isinstance(exc, SourceUnavailable) else "YouTube API response invalid"
+        return Discovery(channel, None, reason, checked_ts=checked)

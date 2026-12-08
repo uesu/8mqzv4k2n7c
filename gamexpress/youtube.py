@@ -22,6 +22,13 @@ def _valid(record, channel, route):
             or record.get("route") != route or record.get("baseline") is not True
             or not isinstance(record.get("videos"), dict) or len(record["videos"]) > MAX_IDS):
         return False
+    if "api_backend" in record and (record["api_backend"] != source.BACKEND
+            or not isinstance(record.get("uploads_playlist_id"), str)
+            or not source.PLAYLIST_ID.fullmatch(record["uploads_playlist_id"])
+            or type(record.get("api_history_floor_ts")) is not int or record["api_history_floor_ts"] <= 0):
+        return False
+    if "api_backend" not in record and any(k in record for k in ("uploads_playlist_id", "api_history_floor_ts")):
+        return False
     for vid, row in record["videos"].items():
         if (not isinstance(vid, str) or not source.VIDEO_ID.fullmatch(vid) or not isinstance(row, dict)
                 or row.get("status") not in STATUSES or type(row.get("published_ts")) is not int
@@ -128,43 +135,65 @@ async def run(ctx):
             else:
                 ctx.report.append(f"YouTube {channel.key}: repair refused; no baseline")
             continue
+        api_key = s.env.get("YOUTUBE_API_KEY", "")
         try:
-            discovery = await source.fetch_feed(ctx.fetcher, channel)
-        except Exception as exc:  # isolate read failure, but do not starve established pending IDs
-            ctx.report.append(f"YouTube {channel.key}: source deferred ({type(exc).__name__})")
-            discovery = source.Discovery(channel, None)
+            discovery = await source.fetch_uploads(
+                ctx.fetcher, channel, api_key, known=record["videos"] if record is not None else None,
+                playlist_id=record.get("uploads_playlist_id") if record else None,
+                deadline=ctx.candidate_deadline)
+        except Exception:  # isolate read failure; never reflect credentials/raw responses
+            discovery = source.Discovery(channel, None, "YouTube API request unavailable")
         if discovery.uploads is None:
-            ctx.warnings.append(RetryableWarning(f"YouTube {channel.key}: feed unavailable/invalid; baseline unchanged"))
+            ctx.warnings.append(RetryableWarning(f"YouTube {channel.key}: {discovery.error or 'API unavailable'}; baseline unchanged"))
             if record is None:
                 continue
-            uploads = ()  # validated, persisted pending IDs do not require another working feed
+            try:
+                uploads = await source.fetch_pending(ctx.fetcher, api_key, channel, record["videos"],
+                                                     deadline=ctx.candidate_deadline)
+            except Exception:
+                uploads = ()
+                ctx.report.append(f"YouTube {channel.key}: pending API validation unavailable; IDs retained")
         else:
             uploads = discovery.uploads
             newest = max(uploads, key=lambda u: (u.published_ts, u.video_id), default=None)
             ctx.report.append(
-                f"YouTube {channel.key}: feed checked_ts={discovery.checked_ts} entries={len(uploads)} "
-                f"newest_id={newest.video_id if newest else 'none'} "
-                f"newest_published_ts={newest.published_ts if newest else 'none'} "
-                f"cache_age_s={discovery.cache_age} response_date_ts={discovery.response_date_ts}; "
-                "publication time is not feed-availability time")
+                f"YouTube {channel.key}: API checked_ts={discovery.checked_ts} pages={discovery.pages} "
+                f"observed_ids={discovery.observed_count} newest_id={newest.video_id if newest else 'none'} "
+                f"newest_published_ts={newest.published_ts if newest else 'none'}; "
+                "publication time is not first-availability time")
+        observed_ts = discovery.checked_ts if discovery.checked_ts is not None else int(time.time())
         if record is None:
-            record = {"channel_id": channel.channel_id, "route": route, "baseline": True, "videos": {
-                u.video_id: {"status": "seeded", "published_ts": u.published_ts} for u in uploads}}
+            record = {"channel_id": channel.channel_id, "route": route, "baseline": True,
+                      "api_backend": source.BACKEND, "uploads_playlist_id": discovery.playlist_id,
+                      "api_history_floor_ts": min((u.published_ts for u in uploads), default=ctx.now),
+                      "videos": {u.video_id: {"status": "seeded" if u.ready else "pending",
+                                             "published_ts": u.published_ts,
+                                             **({} if u.ready else {"first_seen_ts": observed_ts})} for u in uploads}}
             ledger[channel.key] = record
             ctx.state.data["youtube"] = ledger
             ctx.state.mark_bootstrapped("youtube", channel.key)
             _save(ctx)
-            ctx.report.append(f"YouTube {channel.key}: silently seeded {len(uploads)} IDs; no backfill")
+            ctx.report.append(f"YouTube {channel.key}: silently seeded existing API window; upcoming IDs remain pending")
             continue
         videos = record["videos"]
+        floor = record.get("api_history_floor_ts", min((v["published_ts"] for v in videos.values()), default=ctx.now))
         fresh = [u for u in uploads if u.video_id not in videos]
         if len(videos) + len(fresh) > MAX_IDS:
             ctx.report.append(f"YouTube {channel.key}: ID capacity held; no eviction or POST")
             continue
-        observed_ts = discovery.checked_ts if discovery.checked_ts is not None else int(time.time())
+        if discovery.uploads is not None:
+            # Adopt the API without resetting receipts or notifying newly exposed old archive entries.
+            record.update(api_backend=source.BACKEND, uploads_playlist_id=discovery.playlist_id,
+                          api_history_floor_ts=floor)
+        historical = 0
         for upload in fresh:
-            videos[upload.video_id] = {"status": "pending", "published_ts": upload.published_ts,
-                                       "first_seen_ts": observed_ts}
+            archive = upload.ready and upload.published_ts < floor
+            videos[upload.video_id] = {"status": "seeded" if archive else "pending",
+                                       "published_ts": upload.published_ts, "first_seen_ts": observed_ts}
+            historical += int(archive)
+        ready_ids = {u.video_id for u in uploads if u.ready}
+        if historical:
+            ctx.report.append(f"YouTube {channel.key}: archived {historical} API IDs older than retained history floor={floor}; no backfill")
         ctx.report.append(f"YouTube {channel.key}: new={len(fresh)} "
                           f"pending={sum(v['status'] == 'pending' for v in videos.values())}")
         _save(ctx)
@@ -175,13 +204,8 @@ async def run(ctx):
                 break
             if row["published_ts"] > ctx.now + 3600:
                 continue
-            try:
-                preview = await source.check_preview(ctx.fetcher, vid)
-            except Exception as exc:
-                ctx.report.append(f"YouTube {channel.key}: metadata deferred ({type(exc).__name__}); ID retained")
-                continue
-            if preview.status != "metadata_ready":
-                ctx.warnings.append(RetryableWarning(f"YouTube {channel.key}: metadata cold for {vid}; ID remains pending"))
+            if vid not in ready_ids:
+                ctx.report.append(f"YouTube {channel.key}: {vid} not public/ready in API; pending retained")
                 continue
             if s.dry_run:
                 ctx.report.append(f"YouTube {channel.key}: would post {vid}; no send/save")

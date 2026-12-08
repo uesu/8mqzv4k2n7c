@@ -32,7 +32,7 @@ from .config import ROOT, load_settings
 # Exact monitor protocol, allowing only action SHA/version and Python pin updates.
 # In particular, this rejects a sync that copied the runtime but could not update
 # the workflow because the production token lacked workflow-write permission.
-SHARED_MONITOR_PROTOCOL_SHA256 = "1c8cc2c9ad45a8836f66c8d64f154125720c1fb6c1abc36e1d8c43943ee24093"
+SHARED_MONITOR_PROTOCOL_SHA256 = "5bd93c5c1da708cc99f24d55616586a8db9fd0e223b904e69e23dc5abc92d573"
 
 
 def _shared_monitor_protocol(text):

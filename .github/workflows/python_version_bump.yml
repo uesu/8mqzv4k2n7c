@@ -134,7 +134,6 @@ jobs:
           if [ -f tests/test_rehearsal_claims.py ]; then python tests/test_rehearsal_claims.py; fi
           # The research tool is dev-only and is not part of the production manifest.
           if [ -f tools/source_research_probe.py ]; then python tools/source_research_probe.py --self-test; fi
-          if [ -f tools/youtube_source_audit.py ]; then python tools/youtube_source_audit.py --self-test; fi
           if [ -f tools/phase2_private_delivery.py ]; then python tools/phase2_private_delivery.py --self-test; fi
           if [ -f tools/live_candidate_probe.py ]; then python tools/live_candidate_probe.py --self-test; fi
           if [ -f tools/archive_research_probe.py ]; then python tools/archive_research_probe.py --self-test; fi

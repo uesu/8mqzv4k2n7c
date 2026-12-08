@@ -1,7 +1,8 @@
-"""Offline Feature 6 discovery tests; fixtures do not verify live channel ownership."""
+"""Offline Feature 6 API and guarded delivery tests; no network or real credentials."""
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import sys
 import tempfile
@@ -11,332 +12,168 @@ from unittest.mock import AsyncMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-
-from gamexpress.models import SourceUnavailable  # noqa: E402
 from gamexpress.sources import youtube  # noqa: E402
 
 CHANNEL = youtube.Channel("wuwa", "Wuthering Waves", "UC0Bi5KMcECRVYis5Gb_ZYZQ")
 OTHER = youtube.Channel("zzz", "Zenless Zone Zero", "UC2SpC8rL9LaeQriE4YNdyzA")
+OLD, NEW = "NAKZwsghrDg", "m9bFS7JHFUQ"
+PLAYLIST = "UUfixture"
+KEY = "synthetic-api-credential"
 
 
-def entry(video="NAKZwsghrDg", published="2026-12-01T01:00:00Z", channel=CHANNEL):
-    return (f"<entry><id>yt:video:{video}</id><yt:videoId>{video}</yt:videoId>"
-            f"<yt:channelId>{channel.channel_id}</yt:channelId><title>Fixture &amp; title</title>"
-            f"<published>{published}</published><updated>2026-12-02T00:00:00Z</updated>"
-            '<link rel="alternate" href="https://untrusted.example/not-a-video"/></entry>')
+def video(vid=OLD, *, channel=CHANNEL, stamp="2026-12-01T01:00:00Z", live="none", privacy="public"):
+    return {"id": vid, "snippet": {"channelId": channel.channel_id, "title": "Fixture & title",
+            "publishedAt": stamp, "liveBroadcastContent": live},
+            "status": {"privacyStatus": privacy, "uploadStatus": "processed"}}
 
 
-def feed(entries="", channel=CHANNEL):
-    return ('<feed xmlns="http://www.w3.org/2005/Atom" '
-            'xmlns:yt="http://www.youtube.com/xml/schemas/2015">'
-            f"<yt:channelId>{channel.channel_id}</yt:channelId>{entries}</feed>")
+def item(vid=OLD, *, channel=CHANNEL):
+    return {"id": "opaque-item-id-not-a-video-id", "snippet": {"channelId": channel.channel_id,
+            "publishedAt": "2020-01-01T00:00:00Z", "resourceId": {"videoId": vid}},
+            "contentDetails": {"videoId": vid, "videoPublishedAt": "2026-12-01T01:00:00Z"}}
 
 
-class Fetcher:
-    def __init__(self, bodies):
-        self.bodies, self.calls = bodies, []
+class APIFetcher:
+    def __init__(self, *, pages=None, videos=None):
+        self.pages = pages if pages is not None else {None: {"items": [item()]}}
+        self.videos = videos if videos is not None else [video()]
+        self.calls = []
 
-    async def get_text(self, url, **kwargs):
+    async def get_json(self, url, **kwargs):
         self.calls.append((url, kwargs))
-        return self.bodies.get(url)
+        resource = url.removeprefix(youtube.API)
+        params = kwargs["params"]
+        if resource == "channels":
+            return {"items": [{"id": CHANNEL.channel_id, "contentDetails": {"relatedPlaylists": {"uploads": PLAYLIST}}}]}
+        if resource == "playlistItems":
+            return copy.deepcopy(self.pages[params.get("pageToken")])
+        if resource == "videos":
+            return {"items": [copy.deepcopy(v) for v in self.videos if v["id"] in params["id"].split(",")]}
+        raise AssertionError("Unexpected network endpoint")
 
 
-class YouTubeDiscoveryTests(unittest.TestCase):
-    def test_owner_manifest_ten_unique_channels_and_exact_secret_names(self):
+class YouTubeAPITests(unittest.TestCase):
+    def read(self, fetcher=None, **kwargs):
+        fetcher = fetcher or APIFetcher()
+        return asyncio.run(youtube.fetch_uploads(fetcher, CHANNEL, KEY, **kwargs))
+
+    def test_manifest_ten_unique_channels_and_exact_secret_names(self):
         channels = youtube.load_channels()
         self.assertEqual(len(channels), 10)
-        self.assertEqual({c.key for c in channels}, {
-            "silverpalace", "nte", "endfield", "genshin", "starrail", "zzz", "hna",
-            "wuwa", "burnnorblaze", "ananta"})
+        self.assertEqual(len({c.channel_id for c in channels}), 10)
         self.assertEqual(next(c for c in channels if c.key == "wuwa"), CHANNEL)
         self.assertEqual(CHANNEL.webhook_secret, "DISCORD_WEBHOOK_YOUTUBE_WUWA")
-
-    def test_manifest_invalid_or_duplicate_rows_are_not_silently_skipped(self):
         row = {"key": CHANNEL.key, "name": CHANNEL.name, "channel_id": CHANNEL.channel_id}
-        bad = [None, {}, [row, row], [dict(row, key="WUWA")], [dict(row, channel_id="bad")],
-               [dict(row, name="line\nbreak")], [dict(row, webhook="not allowed")]]
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "channels.json"
-            for rows in bad:
-                with self.subTest(rows=rows):
-                    path.write_text(json.dumps(rows))
-                    with self.assertRaises(ValueError):
-                        youtube.load_channels(path)
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "channels.json"
+            for rows in (None, {}, [row, row], [dict(row, key="WUWA")], [dict(row, channel_id="bad")],
+                         [dict(row, name="line\nbreak")], [dict(row, webhook="not allowed")]):
+                path.write_text(json.dumps(rows))
+                with self.subTest(rows=rows), self.assertRaises(ValueError):
+                    youtube.load_channels(path)
 
-    def test_missing_empty_removed_webhook_is_zero_requests_and_no_manifest_read(self):
-        fetcher = Fetcher({CHANNEL.feed_url: feed(entry())})
-        for env in ({}, {CHANNEL.webhook_secret: ""}, {CHANNEL.webhook_secret: " \t"}):
-            with patch.object(youtube, "load_channels", side_effect=AssertionError("must skip")):
-                self.assertEqual(asyncio.run(youtube.discover(fetcher, env)), {})
-        self.assertEqual(fetcher.calls, [])
-
-    def test_fallback_and_force_webhooks_cannot_activate_discovery(self):
-        fetcher = Fetcher({})
-        env = {"DISCORD_WEBHOOK_URL": "unused", "DISCORD_WEBHOOK_NEWS_WUWA": "unused",
-               "DISCORD_WEBHOOK_YOUTUBE": "unused", "FORCE_WEBHOOK": "unused"}
-        self.assertEqual(asyncio.run(youtube.discover(fetcher, env)), {})
-        self.assertEqual(fetcher.calls, [])
-
-    def test_only_configured_channel_is_fetched_once_without_retries_or_redirects(self):
-        fetcher = Fetcher({CHANNEL.feed_url: feed(entry())})
-        result = asyncio.run(youtube.discover(fetcher, {CHANNEL.webhook_secret: "private-value"},
-                                             channels=(CHANNEL, OTHER)))
-        self.assertEqual(set(result), {"wuwa"})
-        self.assertEqual(len(result["wuwa"].uploads), 1)
-        self.assertEqual(fetcher.calls, [(CHANNEL.feed_url, {
-            "source": "youtube:wuwa", "retries": 0,
-            "headers": {"Accept": "application/atom+xml", "Cache-Control": "no-cache", "Pragma": "no-cache"},
-            "allow_redirects": False, "timeout": 8, "response_headers": {}})])
-        self.assertNotIn("private-value", repr(result))
-
-    def test_feed_cache_diagnostics_are_bounded_typed_and_optional(self):
-        class CachedFetcher:
-            async def get_text(self, url, **kwargs):
-                kwargs["response_headers"].update({"Age": "123", "Date": "Sun, 06 Dec 2026 03:30:40 GMT"})
-                return feed(entry())
-        result = asyncio.run(youtube.fetch_feed(CachedFetcher(), CHANNEL))
-        self.assertEqual(result.cache_age, 123)
-        self.assertEqual(result.response_date_ts, 1796527840)
+    def test_documented_api_only_key_in_header_no_redirects_retries_or_query_secret(self):
+        fetcher = APIFetcher()
+        result = self.read(fetcher)
+        self.assertEqual(result.uploads, (youtube.Upload(OLD, "Fixture & title", 1796086800),))
+        self.assertEqual(result.playlist_id, PLAYLIST)
+        self.assertEqual(result.pages, 1)
         self.assertIsInstance(result.checked_ts, int)
-        class OddFetcher:
-            async def get_text(self, url, **kwargs):
-                kwargs["response_headers"].update({"Age": "not-a-number", "Date": "bad date"})
-                return feed(entry())
-        result = asyncio.run(youtube.fetch_feed(OddFetcher(), CHANNEL))
-        self.assertIsNone(result.cache_age)
-        self.assertIsNone(result.response_date_ts)
-        self.assertEqual(len(result.uploads), 1)
+        self.assertEqual([url for url, _ in fetcher.calls], [youtube.API + r for r in ("channels", "playlistItems", "videos")])
+        for url, kwargs in fetcher.calls:
+            self.assertEqual(kwargs["headers"]["X-Goog-Api-Key"], KEY)
+            self.assertNotIn(KEY, url + repr(kwargs["params"]) + repr(result))
+            self.assertFalse(kwargs["allow_redirects"])
+            self.assertEqual(kwargs["retries"], 0)
+            self.assertEqual(kwargs["timeout"], 8)
+        self.assertEqual(fetcher.calls[1][1]["params"]["maxResults"], 50)
 
-    def test_real_http_path_revalidates_and_captures_only_public_cache_headers(self):
-        from types import SimpleNamespace
+    def test_missing_key_is_zero_requests_and_no_baseline(self):
+        fetcher = APIFetcher()
+        result = asyncio.run(youtube.fetch_uploads(fetcher, CHANNEL, ""))
+        self.assertIsNone(result.uploads)
+        self.assertEqual(result.error, "YouTube API key not configured")
+        self.assertFalse(fetcher.calls)
 
-        from gamexpress.http import Fetcher as HttpFetcher
-
-        calls = []
-        class Body:
-            async def iter_chunked(self, size):
-                yield feed(entry()).encode()
-        class Response:
-            async def __aenter__(self):
-                return SimpleNamespace(status=200, charset="utf-8", content=Body(), headers={
-                    "Age": "600", "Date": "Sun, 06 Dec 2026 03:30:40 GMT", "Set-Cookie": "never-record"})
-            async def __aexit__(self, *args):
-                return False
-        def get(url, **kwargs):
-            calls.append((url, kwargs))
-            return Response()
-        async def fetch():
-            return await youtube.fetch_feed(HttpFetcher(SimpleNamespace(get=get)), CHANNEL)
-        result = asyncio.run(fetch())
-        self.assertEqual(result.cache_age, 600)
-        self.assertEqual(result.response_date_ts, 1796527840)
-        self.assertEqual(calls[0][0], CHANNEL.feed_url)  # no random query/cache-busting URL
-        self.assertEqual(calls[0][1]["headers"]["Cache-Control"], "no-cache")
-        self.assertEqual(calls[0][1]["headers"]["Pragma"], "no-cache")
-        self.assertEqual(len(calls), 1)
-        self.assertNotIn("never-record", repr(result))
-        async def observe():
-            headers = {"old": "discard"}
-            await HttpFetcher(SimpleNamespace(get=get)).get_text(CHANNEL.feed_url, source="fixture", response_headers=headers)
-            return headers
-        self.assertEqual(asyncio.run(observe()), {"Age": "600", "Date": "Sun, 06 Dec 2026 03:30:40 GMT"})
-
-    def test_secret_removal_stops_later_requests(self):
-        fetcher = Fetcher({CHANNEL.feed_url: feed(entry())})
-        env = {CHANNEL.webhook_secret: "private-value"}
-        asyncio.run(youtube.discover(fetcher, env, channels=(CHANNEL,)))
-        env.pop(CHANNEL.webhook_secret)
-        self.assertEqual(asyncio.run(youtube.discover(fetcher, env, channels=(CHANNEL,))), {})
+    def test_saved_mapping_skips_channel_request_and_known_confirmed_ids_skip_metadata(self):
+        fetcher = APIFetcher()
+        known = {OLD: {"status": "posted", "published_ts": 1}}
+        result = self.read(fetcher, playlist_id=PLAYLIST, known=known)
         self.assertEqual(len(fetcher.calls), 1)
+        self.assertEqual(result.uploads[0].video_id, OLD)
+        self.assertFalse(result.uploads[0].ready)
+        self.assertEqual(result.uploads[0].published_ts, 1)
 
-    def test_unknown_secret_does_not_activate_known_channels(self):
-        fetcher = Fetcher({})
-        self.assertEqual(asyncio.run(youtube.discover(
-            fetcher, {"DISCORD_WEBHOOK_YOUTUBE_UNKNOWN": "unused"}, channels=(CHANNEL,))), {})
-        self.assertEqual(fetcher.calls, [])
+    def test_multiple_uploads_identical_timestamps_dedup_and_oldest_first(self):
+        fetcher = APIFetcher(pages={None: {"items": [item(NEW), item(OLD), item(NEW)]}}, videos=[video(NEW), video(OLD)])
+        self.assertEqual([u.video_id for u in self.read(fetcher).uploads], [OLD, NEW])
+        self.assertEqual(fetcher.calls[-1][1]["params"]["id"], NEW + "," + OLD)
 
-    def test_same_timestamp_distinct_ids_are_both_retained_and_canonicalized(self):
-        uploads = youtube.parse_feed(feed(entry() + entry("m9bFS7JHFUQ")), CHANNEL)
-        self.assertEqual([u.video_id for u in uploads], ["NAKZwsghrDg", "m9bFS7JHFUQ"])
-        self.assertEqual(uploads[0].url, "https://www.youtube.com/watch?v=NAKZwsghrDg")
-        self.assertEqual(uploads[0].title, "Fixture & title")
-        self.assertEqual(uploads[0].published_ts, 1796086800)
+    def test_pagination_to_overlap_and_pending_outside_window_gets_validated(self):
+        fetcher = APIFetcher(pages={None: {"items": [item(NEW)], "nextPageToken": "two"},
+                                  "two": {"items": [item(OLD)], "nextPageToken": "more"}}, videos=[video(NEW), video(OLD)])
+        result = self.read(fetcher, known={OLD: {"status": "pending", "published_ts": 1}}, playlist_id=PLAYLIST)
+        self.assertEqual(result.pages, 2)
+        self.assertEqual({u.video_id for u in result.uploads if u.ready}, {OLD, NEW})
+        self.assertEqual(fetcher.calls[1][1]["params"]["pageToken"], "two")
+        fetcher = APIFetcher(pages={None: {"items": [item(NEW)]}}, videos=[video(NEW), video(OLD)])
+        result = self.read(fetcher, known={OLD: {"status": "pending", "published_ts": 1}})
+        self.assertEqual({u.video_id for u in result.uploads if u.ready}, {OLD, NEW})
 
-    def test_oldest_first_independent_of_feed_order(self):
-        uploads = youtube.parse_feed(feed(entry("m9bFS7JHFUQ", "2026-12-02T00:00:00Z") + entry()), CHANNEL)
-        self.assertEqual([u.video_id for u in uploads], ["NAKZwsghrDg", "m9bFS7JHFUQ"])
+    def test_missing_overlap_window_limit_and_repeated_token_are_fail_closed(self):
+        for pages in ({None: {"items": [item(NEW)], "nextPageToken": "two"},
+                       "two": {"items": [], "nextPageToken": "three"},
+                       "three": {"items": [], "nextPageToken": "four"}},
+                      {None: {"items": [], "nextPageToken": "loop"}, "loop": {"items": [], "nextPageToken": "loop"}}):
+            fetcher = APIFetcher(pages=pages)
+            result = self.read(fetcher, known={OLD: {"status": "posted", "published_ts": 1}})
+            self.assertIsNone(result.uploads)
+            self.assertLessEqual(len(fetcher.calls), 4)
+            self.assertFalse(any(url.endswith("videos") for url, _ in fetcher.calls))
 
-    def test_exact_duplicate_is_deduplicated(self):
-        self.assertEqual(len(youtube.parse_feed(feed(entry() + entry()), CHANNEL)), 1)
+    def test_api_errors_malformed_responses_and_wrong_identities_never_become_empty_success(self):
+        for body in (None, {}, {"error": {"message": KEY}}, {"items": "invalid"}, {"items": []},
+                     {"items": [{"id": OTHER.channel_id}]}):
+            fetcher = type("Bad", (), {"get_json": AsyncMock(return_value=body)})()
+            result = self.read(fetcher)
+            self.assertIsNone(result.uploads)
+            self.assertNotIn(KEY, repr(result))
+        for bad in (item(channel=OTHER), {"snippet": {}, "contentDetails": {"videoId": "invalid"}}):
+            self.assertIsNone(self.read(APIFetcher(pages={None: {"items": [bad]}})).uploads)
+        for bad in (video(channel=OTHER), video(stamp="invalid"), video(stamp="2026-01-01T00:00:00")):
+            self.assertIsNone(self.read(APIFetcher(videos=[bad])).uploads)
+        fetcher = type("Throwing", (), {"get_json": AsyncMock(side_effect=RuntimeError(KEY))})()
+        self.assertNotIn(KEY, repr(self.read(fetcher)))
 
-    def test_conflicting_duplicate_fails_closed(self):
-        with self.assertRaises(SourceUnavailable):
-            youtube.parse_feed(feed(entry() + entry(published="2026-12-02T01:00:00Z")), CHANNEL)
+    def test_empty_playlist_valid_but_missing_initial_video_metadata_does_not_seed(self):
+        self.assertEqual(self.read(APIFetcher(pages={None: {"items": []}})).uploads, ())
+        self.assertIsNone(self.read(APIFetcher(videos=[])).uploads)
+        self.assertIsNone(self.read(APIFetcher(videos=[video(privacy="private")])).uploads)
+        # Existing pending IDs survive omissions without turning an inaccessible ID into a POST.
+        result = self.read(APIFetcher(videos=[]), known={OLD: {"status": "pending", "published_ts": 1}})
+        self.assertEqual(result.uploads, ())
 
-    def test_empty_valid_feed_distinguished_from_failure(self):
-        self.assertEqual(youtube.parse_feed(feed(), CHANNEL), ())
-        fetcher = Fetcher({CHANNEL.feed_url: None})
-        result = asyncio.run(youtube.discover(fetcher, {CHANNEL.webhook_secret: "private"}, channels=(CHANNEL,)))
-        self.assertIsNone(result["wuwa"].uploads)
-        self.assertEqual(result["wuwa"].error, "YouTube feed unavailable")
+    def test_premiere_live_regular_and_short_share_identity_not_duration_heuristics(self):
+        upcoming = self.read(APIFetcher(videos=[video(live="upcoming")])).uploads[0]
+        self.assertFalse(upcoming.ready)
+        for live in ("live", "none"):
+            self.assertTrue(self.read(APIFetcher(videos=[video(live=live)])).uploads[0].ready)
 
-    def test_bad_responses_never_become_empty_baselines(self):
-        bad = ["", "<html>blocked</html>", "<feed>", feed(entry(), OTHER),
-               feed(entry(channel=OTHER)), feed(entry("invalid")),
-               feed(entry(published="bad")), feed(entry(published="2026-12-01T00:00:00")),
-               feed(entry()).replace("<id>yt:video:", "<id>foreign:"),
-               '<!DOCTYPE feed [<!ENTITY x "expanded">]>' + feed(),
-               "x" * (youtube.MAX_FEED_BYTES + 1)]
-        for body in bad:
-            with self.subTest(body=body[:90]), self.assertRaises(SourceUnavailable):
-                youtube.parse_feed(body, CHANNEL)
+    def test_video_metadata_batched_at_50_and_pending_checks_bounded(self):
+        ids = [f"{i:011d}" for i in range(51)]
+        fetcher = APIFetcher(videos=[video(v) for v in ids])
+        result = asyncio.run(youtube.video_metadata(fetcher, KEY, CHANNEL, ids))
+        self.assertEqual(len(result), 51)
+        self.assertEqual([len(c[1]["params"]["id"].split(",")) for c in fetcher.calls], [50, 1])
+        known = {v: {"status": "pending", "published_ts": i + 1} for i, v in enumerate(ids)}
+        self.assertEqual(youtube.pending_ids(known), ids[:50])
 
-    def test_partial_bad_feed_is_not_partially_accepted(self):
-        with self.assertRaises(SourceUnavailable):
-            youtube.parse_feed(feed(entry() + entry("bad")), CHANNEL)
-
-    def test_bad_source_does_not_mask_other_channel_discovery(self):
-        fetcher = Fetcher({CHANNEL.feed_url: "blocked", OTHER.feed_url: feed(entry(channel=OTHER), OTHER)})
-        result = asyncio.run(youtube.discover(fetcher, {
-            CHANNEL.webhook_secret: "private1", OTHER.webhook_secret: "private2"}, channels=(CHANNEL, OTHER)))
-        self.assertIsNone(result["wuwa"].uploads)
-        self.assertIn("XML", result["wuwa"].error)
-        self.assertEqual(len(result["zzz"].uploads), 1)
-        self.assertEqual(len(fetcher.calls), 2)
-
-    def test_live_prefixless_channel_identifiers_bind_to_the_configured_channel(self):
-        body = feed(entry()).replace(CHANNEL.channel_id, CHANNEL.channel_id[2:])
-        body = body.replace("<yt:channelId>", f"<id>yt:channel:{CHANNEL.channel_id[2:]}</id><yt:channelId>", 1)
-        self.assertEqual(youtube.parse_feed(body, CHANNEL)[0].video_id, "NAKZwsghrDg")
-        with self.assertRaises(SourceUnavailable):
-            youtube.parse_feed(body.replace(CHANNEL.channel_id[2:], OTHER.channel_id[2:]), CHANNEL)
-
-    def test_conflicting_feed_id_rejected_even_if_channel_field_matches(self):
-        body = feed(entry()).replace("<yt:channelId>", f"<id>yt:channel:{OTHER.channel_id[2:]}</id><yt:channelId>", 1)
-        with self.assertRaises(SourceUnavailable):
-            youtube.parse_feed(body, CHANNEL)
-
-    def test_entry_count_bound(self):
-        with self.assertRaises(SourceUnavailable):
-            youtube.parse_feed(feed(entry() * (youtube.MAX_FEED_ENTRIES + 1)), CHANNEL)
-
-
-def oembed(video="NAKZwsghrDg"):
-    return {"type": "video", "provider_name": "YouTube", "title": "Fixture video",
-            "author_name": "Fixture channel", "html": f'<iframe src="https://www.youtube.com/embed/{video}?feature=oembed"></iframe>'}
-
-
-class PreviewCheckTests(unittest.TestCase):
-    def test_watch_share_shorts_live_and_tracking_are_canonicalized(self):
-        expected = "https://www.youtube.com/watch?v=NAKZwsghrDg"
-        urls = ["NAKZwsghrDg", "https://youtu.be/NAKZwsghrDg?si=tracking",
-                "http://m.youtube.com/watch?v=NAKZwsghrDg&feature=share",
-                "https://www.youtube.com/shorts/NAKZwsghrDg?si=tracking",
-                "https://www.youtube.com/live/NAKZwsghrDg",
-                "https://www.youtube-nocookie.com/embed/NAKZwsghrDg?autoplay=1"]
-        for url in urls:
-            self.assertEqual(youtube.canonical_video_url(url), expected)
-
-    def test_untrusted_or_ambiguous_urls_fail_before_requests(self):
-        urls = ["https://youtube.com.evil.test/watch?v=NAKZwsghrDg",
-                "https://youtu.be/NAKZwsghrDg/extra", "file:///etc/passwd",
-                "https://u:p@youtube.com/watch?v=NAKZwsghrDg",
-                "https://youtube.com:443/watch?v=NAKZwsghrDg",
-                "https://youtube.com/watch?v=NAKZwsghrDg&v=m9bFS7JHFUQ",
-                "https://youtube.com/watch?v=invalid", "https://localhost/NAKZwsghrDg"]
-        fetcher = type("MetadataFetcher", (), {"get_json": AsyncMock()})()
-        for url in urls:
-            with self.assertRaises(ValueError):
-                asyncio.run(youtube.check_preview(fetcher, url))
-        fetcher.get_json.assert_not_called()
-
-    def test_ready_metadata_uses_one_request_without_fetching_thumbnail_or_media(self):
-        fetcher = type("MetadataFetcher", (), {"get_json": AsyncMock(return_value=oembed())})()
-        result = asyncio.run(youtube.check_preview(fetcher, "https://youtu.be/NAKZwsghrDg?si=x"))
-        self.assertEqual(result.status, "metadata_ready")
-        self.assertEqual(result.attempts, 1)
-        fetcher.get_json.assert_awaited_once_with(
-            "https://www.youtube.com/oembed", source="youtube:oembed:NAKZwsghrDg",
-            params={"url": "https://www.youtube.com/watch?v=NAKZwsghrDg", "format": "json"},
-            retries=0, timeout=8, allow_redirects=False)
-
-    def test_upcoming_stream_oembed_without_optional_title_is_not_falsely_cold(self):
-        # Response shape observed live for Silver Palace's upcoming stream:
-        # valid YouTube video/iframe but no top-level title. No playback claim.
-        data = oembed()
-        data.pop("title")
-        fetcher = type("MetadataFetcher", (), {"get_json": AsyncMock(return_value=data)})()
-        result = asyncio.run(youtube.check_preview(fetcher, "NAKZwsghrDg"))
-        self.assertEqual(result.status, "metadata_ready")
-        self.assertEqual(result.title, "")
-        self.assertEqual(result.attempts, 1)
-        fetcher.get_json.assert_awaited_once()
-
-    def test_cold_metadata_retries_once_and_keeps_same_video_url(self):
-        fetcher = type("MetadataFetcher", (), {"get_json": AsyncMock(side_effect=[None, oembed()])})()
-        with patch.object(youtube.asyncio, "sleep", new_callable=AsyncMock) as sleep:
-            result = asyncio.run(youtube.check_preview(fetcher, "NAKZwsghrDg"))
-        self.assertEqual(result.status, "metadata_ready")
-        self.assertEqual(result.attempts, 2)
-        self.assertEqual(fetcher.get_json.await_count, 2)
-        self.assertEqual(fetcher.get_json.call_args_list[0], fetcher.get_json.call_args_list[1])
-        sleep.assert_awaited_once_with(1)
-
-    def test_malformed_oembed_html_defers_preparation_instead_of_crashing(self):
-        data = {**oembed(), "html": '<![unexpected]><iframe src="https://www.youtube.com/embed/NAKZwsghrDg"></iframe>'}
-        fetcher = type("MetadataFetcher", (), {"get_json": AsyncMock(return_value=data)})()
-        # This declaration raises in Python 3.11; newer HTMLParser versions may
-        # recover it. Pin the parser-failure boundary on every supported runtime.
-        with patch.object(youtube._Iframe, "feed", side_effect=AssertionError("unknown status keyword")) as parse, \
-                patch.object(youtube.asyncio, "sleep", new_callable=AsyncMock) as sleep:
-            result = asyncio.run(youtube.prepare_notification(
-                fetcher, {CHANNEL.webhook_secret: "private"}, CHANNEL, youtube.Upload("NAKZwsghrDg", "fixture", 1)))
-        self.assertIsNone(result.payload)
-        self.assertEqual(result.preview.status, "metadata_unavailable")
-        self.assertEqual(result.preview.reason, "invalid_oembed_metadata")
-        self.assertEqual(fetcher.get_json.await_count, 2)
-        self.assertEqual(parse.call_count, 2)
-        sleep.assert_awaited_once_with(1)
-
-    def test_unknown_metadata_is_not_a_deleted_video_or_discord_embed_failure(self):
-        fetcher = type("MetadataFetcher", (), {"get_json": AsyncMock(return_value=None)})()
-        with patch.object(youtube.asyncio, "sleep", new_callable=AsyncMock):
-            result = asyncio.run(youtube.check_preview(fetcher, "NAKZwsghrDg"))
-        self.assertEqual(result.status, "metadata_unavailable")
-        self.assertEqual(result.attempts, 2)
-        self.assertEqual(fetcher.get_json.await_count, 2)
-
-    def test_wrong_video_or_provider_or_bad_html_is_not_ready(self):
-        for data in [oembed("m9bFS7JHFUQ"), {**oembed(), "provider_name": "other"},
-                     {**oembed(), "html": '<iframe src="https://evil.test/embed/NAKZwsghrDg"></iframe>'},
-                     {**oembed(), "html": ""}, [],
-                     {**oembed(), "html": oembed()["html"] * 2}]:
-            self.assertFalse(youtube._valid_oembed(data, "https://www.youtube.com/watch?v=NAKZwsghrDg"))
-
-    def test_absent_blank_removed_and_fallback_routes_do_not_check_metadata(self):
-        fetcher = type("MetadataFetcher", (), {"get_json": AsyncMock()})()
-        for env in [{}, {CHANNEL.webhook_secret: " "}, {"DISCORD_WEBHOOK_URL": "unused"},
-                    {"DISCORD_WEBHOOK_NEWS_WUWA": "unused"}, {"FORCE_WEBHOOK": "unused"}]:
-            self.assertIsNone(asyncio.run(youtube.prepare_notification(
-                fetcher, env, CHANNEL, youtube.Upload("NAKZwsghrDg", "fixture", 1))))
-        fetcher.get_json.assert_not_called()
-
-    def test_prepared_message_is_plain_watch_link_not_components_or_suppressed_embed(self):
-        fetcher = type("MetadataFetcher", (), {"get_json": AsyncMock(return_value=oembed())})()
-        result = asyncio.run(youtube.prepare_notification(
-            fetcher, {CHANNEL.webhook_secret: "private"}, CHANNEL, youtube.Upload("NAKZwsghrDg", "fixture", 1)))
-        self.assertEqual(result.payload, {
-            "content": "New upload from Wuthering Waves! https://www.youtube.com/watch?v=NAKZwsghrDg",
-            "allowed_mentions": {"parse": []}})
-        self.assertNotIn("private", repr(result))
-
-    def test_cold_notification_is_deferred_without_transport_or_state_changes(self):
-        fetcher = type("MetadataFetcher", (), {"get_json": AsyncMock(return_value=None)})()
-        with patch.object(youtube.asyncio, "sleep", new_callable=AsyncMock):
-            result = asyncio.run(youtube.prepare_notification(
-                fetcher, {CHANNEL.webhook_secret: "private"}, CHANNEL, youtube.Upload("NAKZwsghrDg", "fixture", 1)))
-        self.assertIsNone(result.payload)
-        self.assertEqual(result.preview.status, "metadata_unavailable")
+    def test_request_budget_and_invalid_playlist_prevent_http(self):
+        fetcher = APIFetcher()
+        self.assertIsNone(self.read(fetcher, deadline=0).uploads)
+        self.assertFalse(fetcher.calls)
+        self.assertIsNone(self.read(fetcher, playlist_id="https://evil.invalid").uploads)
+        self.assertFalse(fetcher.calls)
 
 
 class YouTubeDeliveryTests(unittest.TestCase):
@@ -347,7 +184,7 @@ class YouTubeDeliveryTests(unittest.TestCase):
         from gamexpress.discord import SendResult
         from gamexpress.state import State
 
-        opts = {"ONLY": "youtube", "GAME": "wuwa", CHANNEL.webhook_secret:
+        opts = {"ONLY": "youtube", "GAME": "wuwa", "YOUTUBE_API_KEY": "api-fixture", CHANNEL.webhook_secret:
                 "https://discord.com/api/webhooks/100000000000000001/fixture", **env}
         return SimpleNamespace(settings=load_settings(opts), active=True, youtube_authorized=True,
             state=State.load(path), now=1800000000, candidate_deadline=None, report=[], warnings=[], errors=[],
@@ -355,23 +192,134 @@ class YouTubeDeliveryTests(unittest.TestCase):
             send_plain=AsyncMock(return_value=SendResult(True, 200, message_id="123")),
             fetch=AsyncMock(), edit_plain=AsyncMock(return_value=SendResult(True, 200, message_id="123"))))
 
-    def execute(self, ctx, uploads, *, preview=True, clock=None, feed_error=None):
+    def execute(self, ctx, uploads, *, preview=True, clock=None, source_error=None):
         from gamexpress import youtube as delivery
 
-        metadata = youtube.PreviewCheck("", "metadata_ready" if preview else "metadata_unavailable", 1)
+        pending = [youtube.Upload(vid, "pending", row["published_ts"], ready=preview)
+                   for record in ctx.state.data.get("youtube", {}).values() if isinstance(record, dict)
+                   for vid, row in record.get("videos", {}).items() if isinstance(row, dict) and row.get("status") == "pending"]
+        observed = None if uploads is None else tuple(
+            youtube.Upload(u.video_id, u.title, u.published_ts, ready=preview and u.ready) for u in uploads)
+        if observed is not None:
+            observed += tuple(u for u in pending if u.video_id not in {x.video_id for x in observed})
         with patch.object(youtube, "load_channels", return_value=(CHANNEL, OTHER)), \
-             patch.object(youtube, "fetch_feed", new_callable=AsyncMock,
-                          return_value=youtube.Discovery(CHANNEL, uploads), side_effect=feed_error) as feed_mock, \
-             patch.object(youtube, "check_preview", new_callable=AsyncMock, return_value=metadata) as check, \
+             patch.object(youtube, "fetch_uploads", new_callable=AsyncMock,
+                          return_value=youtube.Discovery(CHANNEL, observed, playlist_id="UUfixture"), side_effect=source_error) as api_mock, \
+             patch.object(youtube, "fetch_pending", new_callable=AsyncMock, return_value=tuple(pending)) as check, \
              patch.object(delivery.time, "time", side_effect=clock, return_value=ctx.now):
             asyncio.run(delivery.run(ctx))
-        return feed_mock, check
+        return api_mock, check
 
     def seeded(self, path):
         ctx = self.context(path)
         self.execute(ctx, (youtube.Upload("NAKZwsghrDg", "baseline", 1),))
         self.assertFalse(ctx.webhook.send_plain.called)
         return self.context(path)
+
+    def test_api_adoption_preserves_receipts_and_catches_new_ids_without_old_archive_flood(self):
+        from gamexpress import youtube as delivery
+
+        ancient = "VnFwQQD3z1U"
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.context(path)
+            ctx.fetcher = APIFetcher()
+            with patch.object(youtube, "load_channels", return_value=(CHANNEL,)):
+                asyncio.run(delivery.run(ctx))
+            baseline = copy.deepcopy(ctx.state.data["youtube"]["wuwa"]["videos"][OLD])
+            # Emulate an established pre-upgrade ledger; no reset or separate migration command.
+            record = ctx.state.data["youtube"]["wuwa"]
+            for key in ("api_backend", "uploads_playlist_id", "api_history_floor_ts"):
+                del record[key]
+            ctx.state.save()
+            ctx = self.context(path)
+            ctx.fetcher = APIFetcher(pages={None: {"items": [item(NEW), item(OLD), item(ancient)]}},
+                                     videos=[video(NEW, stamp="2026-12-02T00:00:00Z"),
+                                             video(ancient, stamp="2020-01-01T00:00:00Z")])
+            with patch.object(youtube, "load_channels", return_value=(CHANNEL,)):
+                asyncio.run(delivery.run(ctx))
+            ctx.webhook.send_plain.assert_awaited_once_with(ctx.settings.env[CHANNEL.webhook_secret], delivery._payload(CHANNEL, NEW))
+            record = ctx.state.data["youtube"]["wuwa"]
+            self.assertEqual(record["videos"][OLD], baseline)
+            self.assertEqual(record["videos"][ancient]["status"], "seeded")
+            self.assertEqual(record["videos"][NEW]["status"], "posted")
+            self.assertEqual(record["api_backend"], youtube.BACKEND)
+            self.assertEqual(record["api_history_floor_ts"], 1796086800)
+            before = path.read_bytes()
+            ctx = self.context(path)
+            ctx.fetcher = APIFetcher(pages={None: {"items": [item(NEW), item(OLD), item(ancient)]}})
+            with patch.object(youtube, "load_channels", return_value=(CHANNEL,)):
+                asyncio.run(delivery.run(ctx))
+            self.assertEqual(path.read_bytes(), before)
+            ctx.webhook.send_plain.assert_not_called()
+            self.assertEqual([url for url, _ in ctx.fetcher.calls], [youtube.API + "playlistItems"])
+
+    def test_initial_upcoming_is_pending_then_live_once_without_waiting_for_oembed(self):
+        from gamexpress import youtube as delivery
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            for live, expected_posts in (("upcoming", 0), ("upcoming", 0), ("live", 1), ("none", 0)):
+                ctx = self.context(path)
+                ctx.fetcher = APIFetcher(videos=[video(live=live)])
+                with patch.object(youtube, "load_channels", return_value=(CHANNEL,)):
+                    asyncio.run(delivery.run(ctx))
+                self.assertEqual(ctx.webhook.send_plain.await_count, expected_posts)
+                self.assertTrue(all(url.startswith(youtube.API) for url, _ in ctx.fetcher.calls))
+                self.assertFalse(ctx.errors)
+            self.assertEqual(ctx.state.data["youtube"]["wuwa"]["videos"][OLD]["status"], "posted")
+
+    def test_key_removal_defers_existing_pending_without_reseeding_or_sending(self):
+        from gamexpress import youtube as delivery
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.seeded(path)
+            self.execute(ctx, (youtube.Upload(NEW, "pending", 2),), preview=False)
+            ctx = self.context(path, YOUTUBE_API_KEY="")
+            ctx.fetcher = APIFetcher()
+            before = copy.deepcopy(ctx.state.data)
+            with patch.object(youtube, "load_channels", return_value=(CHANNEL,)):
+                asyncio.run(delivery.run(ctx))
+            self.assertEqual(ctx.state.data, before)
+            self.assertFalse(ctx.fetcher.calls or ctx.webhook.send_plain.called or ctx.errors)
+            self.assertTrue(ctx.warnings)
+
+    def test_playlist_failure_uses_official_api_to_validate_pending_not_an_unchecked_post(self):
+        from gamexpress import youtube as delivery
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.seeded(path)
+            self.execute(ctx, (youtube.Upload(NEW, "pending", 2),), preview=False)
+            ctx = self.context(path)
+            class PartialFailure(APIFetcher):
+                async def get_json(self, url, **kwargs):
+                    if url.endswith("playlistItems"):
+                        self.calls.append((url, kwargs))
+                        return None
+                    return await super().get_json(url, **kwargs)
+            ctx.fetcher = PartialFailure(videos=[video(NEW)])
+            with patch.object(youtube, "load_channels", return_value=(CHANNEL,)):
+                asyncio.run(delivery.run(ctx))
+            self.assertEqual([url for url, _ in ctx.fetcher.calls], [youtube.API + "playlistItems", youtube.API + "videos"])
+            ctx.webhook.send_plain.assert_awaited_once()
+            self.assertEqual(ctx.state.data["youtube"]["wuwa"]["videos"][NEW]["status"], "posted")
+
+    def test_retirement_and_invalid_api_binding_precede_all_source_requests(self):
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            ctx = self.seeded(path)
+            with patch("gamexpress.lifecycle.retired_games", return_value={CHANNEL.key}):
+                f, pending = self.execute(ctx, ())
+            self.assertFalse(f.called or pending.called)
+            for field, value in (("api_backend", "unknown"), ("uploads_playlist_id", "https://invalid"),
+                                 ("api_history_floor_ts", True)):
+                ctx = self.context(path)
+                ctx.state.data["youtube"]["wuwa"][field] = value
+                f, pending = self.execute(ctx, ())
+                self.assertFalse(f.called or pending.called or ctx.webhook.send_plain.called)
 
     def test_baseline_id_identity_pending_reload_same_timestamp_and_plain_payload(self):
         from gamexpress import youtube as delivery
@@ -393,11 +341,11 @@ class YouTubeDeliveryTests(unittest.TestCase):
                 self.assertEqual(set(payload), {"content", "allowed_mentions"})
                 return SendResult(True, 200, message_id="123")
             ctx.webhook.send_plain.side_effect = send
-            self.execute(ctx, ())  # pending is not dropped outside finite rolling feed
+            self.execute(ctx, ())  # pending is not dropped outside current playlist window
             self.assertEqual(ctx.webhook.send_plain.await_count, 1)
             self.assertEqual(json.loads(path.read_text())["youtube"]["wuwa"]["videos"][fresh.video_id]["status"], "posted")
             ctx = self.context(path)
-            feed_mock, check = self.execute(ctx, (youtube.Upload(fresh.video_id, "changed title", 42),))
+            api_mock, check = self.execute(ctx, (youtube.Upload(fresh.video_id, "changed title", 42),))
             self.assertFalse(check.called or ctx.webhook.send_plain.called)
             self.assertEqual(set(ctx.state.data["youtube"]["wuwa"]["videos"]), {"NAKZwsghrDg", "m9bFS7JHFUQ"})
 
@@ -416,7 +364,7 @@ class YouTubeDeliveryTests(unittest.TestCase):
             self.assertTrue(any("first_seen_to_confirmation_s=90" in line for line in ctx.report))
             self.assertTrue(any("publication_to_confirmation_s=1290" in line for line in ctx.report))
 
-    def test_pending_delivery_survives_feed_outage_or_reader_exception(self):
+    def test_pending_delivery_survives_playlist_outage_or_reader_exception(self):
         from gamexpress.models import RetryableWarning
 
         for error in (None, RuntimeError("reader unavailable")):
@@ -425,16 +373,16 @@ class YouTubeDeliveryTests(unittest.TestCase):
                 ctx = self.seeded(path)
                 self.execute(ctx, (youtube.Upload("m9bFS7JHFUQ", "new", 2),), preview=False)
                 ctx = self.context(path)
-                self.execute(ctx, None, feed_error=error)
+                self.execute(ctx, None, source_error=error)
                 self.assertEqual(ctx.webhook.send_plain.await_count, 1)
                 self.assertEqual(ctx.state.data["youtube"]["wuwa"]["videos"]["m9bFS7JHFUQ"]["status"], "posted")
                 self.assertFalse(ctx.errors)
                 self.assertTrue(ctx.warnings and all(isinstance(w, RetryableWarning) for w in ctx.warnings))
                 ctx = self.context(path)
-                self.execute(ctx, None, feed_error=error)
+                self.execute(ctx, None, source_error=error)
                 self.assertFalse(ctx.webhook.send_plain.called)
 
-    def test_first_feed_outage_never_establishes_baseline_and_cold_pending_never_posts(self):
+    def test_first_playlist_outage_never_establishes_baseline_and_cold_pending_never_posts(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "state.json"
             ctx = self.context(path)
@@ -488,7 +436,7 @@ class YouTubeDeliveryTests(unittest.TestCase):
             self.assertEqual(ctx.webhook.edit_plain.await_count, 1)
             self.assertFalse(ctx.webhook.send_plain.called)
 
-    def test_up_to_date_feed_has_per_run_freshness_diagnostics_without_state_churn(self):
+    def test_up_to_date_api_has_per_run_freshness_diagnostics_without_state_churn(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "state.json"
             ctx = self.seeded(path)
@@ -504,13 +452,13 @@ class YouTubeDeliveryTests(unittest.TestCase):
                         {CHANNEL.webhook_secret: "", "FORCE_WEBHOOK": "ignored"},
                         {"TEST_MODE": "1"}, {CHANNEL.webhook_secret: "https://evil.example/webhook"}):
                 ctx = self.context(Path(td) / "state.json", **env)
-                feed_mock, check = self.execute(ctx, ())
-                self.assertFalse(feed_mock.called or check.called or ctx.webhook.send_plain.called)
+                api_mock, check = self.execute(ctx, ())
+                self.assertFalse(api_mock.called or check.called or ctx.webhook.send_plain.called)
             for active, authorized, role in ((False, True, "primary"), (True, False, "primary"), (True, True, "standby")):
                 ctx = self.context(Path(td) / "state.json", INSTANCE_ROLE=role)
                 ctx.active, ctx.youtube_authorized = active, authorized
-                feed_mock, check = self.execute(ctx, ())
-                self.assertFalse(feed_mock.called or check.called)
+                api_mock, check = self.execute(ctx, ())
+                self.assertFalse(api_mock.called or check.called)
 
     def test_route_removal_rotation_missing_or_malformed_ledger_never_reseeds(self):
         with tempfile.TemporaryDirectory() as td:
@@ -519,13 +467,13 @@ class YouTubeDeliveryTests(unittest.TestCase):
             for env in ({CHANNEL.webhook_secret: ""}, {CHANNEL.webhook_secret:
                         "https://discord.com/api/webhooks/100000000000000002/changed"}):
                 ctx = self.context(path, **env)
-                feed_mock, check = self.execute(ctx, ())
-                self.assertFalse(feed_mock.called or check.called or ctx.webhook.send_plain.called)
+                api_mock, check = self.execute(ctx, ())
+                self.assertFalse(api_mock.called or check.called or ctx.webhook.send_plain.called)
             for damaged in ({}, {"wuwa": []}):
                 ctx = self.context(path)
                 ctx.state.data["youtube"] = damaged
-                feed_mock, check = self.execute(ctx, ())
-                self.assertFalse(feed_mock.called or check.called or ctx.webhook.send_plain.called)
+                api_mock, check = self.execute(ctx, ())
+                self.assertFalse(api_mock.called or check.called or ctx.webhook.send_plain.called)
 
     def test_ambiguous_send_and_crash_preserve_intent_without_retry(self):
         from gamexpress.discord import SendResult
@@ -577,8 +525,8 @@ class YouTubeDeliveryTests(unittest.TestCase):
             ctx = self.context(Path(td) / "state.json", GAME="", **{OTHER.webhook_secret:
                                "https://discord.com/api/webhooks/100000000000000002/fixture"})
             with patch.object(youtube, "load_channels", return_value=(CHANNEL, OTHER)), \
-                 patch.object(youtube, "fetch_feed", new_callable=AsyncMock, side_effect=[
-                     youtube.Discovery(CHANNEL, None), youtube.Discovery(OTHER, ())]) as f:
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, side_effect=[
+                     youtube.Discovery(CHANNEL, None), youtube.Discovery(OTHER, (), playlist_id="UUother")]) as f:
                 asyncio.run(delivery.run(ctx))
             self.assertEqual(f.await_count, 2)
             self.assertTrue(all(isinstance(w, RetryableWarning) for w in ctx.warnings))
@@ -675,10 +623,10 @@ class YouTubeDeliveryTests(unittest.TestCase):
                 ctx = self.context(path, YOUTUBE_REPAIR='wuwa:m9bFS7JHFUQ', **env)
                 # Execute directly: execute() intentionally mocks the manifest for other tests.
                 with patch.object(youtube, 'load_channels', side_effect=AssertionError('disabled must not read manifest')), \
-                     patch.object(youtube, 'fetch_feed', new_callable=AsyncMock) as feed_mock, \
-                     patch.object(youtube, 'check_preview', new_callable=AsyncMock) as check:
+                     patch.object(youtube, 'fetch_uploads', new_callable=AsyncMock) as api_mock, \
+                     patch.object(youtube, 'fetch_pending', new_callable=AsyncMock) as check:
                     asyncio.run(delivery.run(ctx))
-                feed_mock.assert_not_called()
+                api_mock.assert_not_called()
                 check.assert_not_called()
                 ctx.webhook.send_plain.assert_not_called()
                 ctx.webhook.fetch.assert_not_called()
@@ -714,10 +662,10 @@ class YouTubeDeliveryTests(unittest.TestCase):
                                   CHANNEL.webhook_secret: ctx.settings.env[CHANNEL.webhook_secret]})
             with patch.object(runner.youtube, 'run', new_callable=AsyncMock) as notify, \
                  patch.object(runner, 'gather_items', new_callable=AsyncMock) as other, \
-                 patch.object(youtube, 'fetch_feed', new_callable=AsyncMock) as feed_mock:
+                 patch.object(youtube, 'fetch_uploads', new_callable=AsyncMock) as api_mock:
                 result = asyncio.run(runner.run_once(opts, session=object()))
             notify.assert_not_called()
-            feed_mock.assert_not_called()
+            api_mock.assert_not_called()
             other.assert_not_called()
             self.assertEqual(result.state.data['youtube'], before)
             self.assertFalse(result.errors)
@@ -737,7 +685,7 @@ class YouTubeDeliveryTests(unittest.TestCase):
             with patch("gamexpress.candidate_news_checkpoint.verify_monitor_run") as guard, \
                  patch.object(runner, "gather_items", new_callable=AsyncMock) as other, \
                  patch.object(youtube, "load_channels", return_value=(CHANNEL,)), \
-                 patch.object(youtube, "fetch_feed", new_callable=AsyncMock, return_value=youtube.Discovery(CHANNEL, ())) as f:
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(CHANNEL, (), playlist_id="UUfixture")) as f:
                 ctx = asyncio.run(runner.run_once(opts, session=object()))
             guard.assert_called_once()
             self.assertTrue(ctx.youtube_authorized)
