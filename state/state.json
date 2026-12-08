@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48185680988:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6167,7 +6166,7 @@
       "ANASTASYA": {
         "first_seen": 1796422638,
         "gate": "redeem-validated",
-        "last_seen": 1796728233,
+        "last_seen": 1796772034,
         "message_id": "1578535787631480875",
         "msg_codes": [
           "ANASTASYA"
@@ -7334,7 +7333,7 @@
       "YSUQJBOHAYII": {
         "first_seen": 1796422638,
         "gate": "only ennead",
-        "last_seen": 1796728233,
+        "last_seen": 1796772034,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
@@ -9025,7 +9024,7 @@
       "RETURN2ZZZ": {
         "first_seen": 1796362239,
         "gate": "redeem-validated",
-        "last_seen": 1796728233,
+        "last_seen": 1796772034,
         "message_id": "1578282418174038017",
         "msg_codes": [
           "RETURN2ZZZ"
