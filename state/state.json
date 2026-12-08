@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48035187900:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9925,8 +9924,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1796716802,
-        "47724744"
+        1796724003,
+        "47725768"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -9985,6 +9984,11 @@
           1796716848,
           2,
           "4512768c24aabebc"
+        ],
+        "47725768": [
+          1796724046,
+          0,
+          "5d5628392c98e9c6"
         ]
       },
       "records": {
@@ -10346,6 +10350,13 @@
           ],
           "status": "posted",
           "ts": 1796716802
+        },
+        "47725768": {
+          "messages": [
+            "1579799954178973789"
+          ],
+          "status": "posted",
+          "ts": 1796724003
         }
       },
       "route": "a0f2147590c35140"
@@ -10481,13 +10492,6 @@
         ]
       },
       "records": {
-        "47366686": {
-          "messages": [
-            "1568928260061134900"
-          ],
-          "status": "posted",
-          "ts": 1794132005
-        },
         "47375521": {
           "messages": [
             "1569215146247848017"
@@ -13839,6 +13843,13 @@
         "PcAwOrq7Wuc": {
           "published_ts": 1796472032,
           "status": "seeded"
+        },
+        "Rlbmlj8yP78": {
+          "first_seen_ts": 1796724084,
+          "message_id": "1579800058205835346",
+          "posted_ts": 1796724085,
+          "published_ts": 1796724028,
+          "status": "posted"
         },
         "S5upfEw5dVU": {
           "first_seen_ts": 1796712663,
