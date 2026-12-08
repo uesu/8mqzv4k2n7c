@@ -7290,6 +7290,81 @@ def test_summary_dashboard_and_plain_log_preserve_evidence_without_side_effects(
         assert "private_fixture" not in clean
 
 
+def test_youtube_summary_readable_channel_outcomes_receipts_and_truthful_unknowns():
+    import copy
+    from dataclasses import replace
+    from unittest.mock import patch
+
+    from gamexpress import runner as module
+
+    with tempfile.TemporaryDirectory() as directory:
+        ctx = make_ctx(Path(directory) / "state.json", now=1796713293)
+        ctx.fetcher = types.SimpleNamespace(summary=lambda: "youtube:api:playlistItems: 10 ok / 0 fail")
+        ctx.report = ["Other feature: unchanged report"]
+        ctx.youtube_channels = [
+            {"channel": "Wuthering Waves", "status": "delivered", "checked_ts": 1796713291,
+             "observed": 50, "pages": 1, "new": 1, "posted": 1, "pending": 0,
+             "archived": 34, "waiting": 0, "ready_pending": 0,
+             "latest_id": "SRfd3lRPFaQ", "latest_published_ts": 1796702428},
+            {"channel": "Honkai: Star Rail", "status": "awaiting public metadata", "checked_ts": 1796713290,
+             "observed": 50, "pages": 1, "new": 0, "posted": 0, "pending": 1,
+             "archived": 0, "waiting": 1, "ready_pending": 0},
+            {"channel": "Missing | <route>", "status": "held", "checked_ts": None,
+             "observed": None, "new": 0, "posted": 0, "pending": None,
+             "detail": "No requests " + HOOK + "\n::error::injected"}]
+        ctx.youtube_deliveries = [
+            {"channel": "Wuthering Waves", "video_id": "SRfd3lRPFaQ", "published_ts": 1796702428,
+             "first_seen_ts": 1796712667, "confirmed_ts": 1796713292},
+            {"channel": "Legacy receipt", "video_id": "m9bFS7JHFUQ", "published_ts": 1796702428,
+             "first_seen_ts": None, "confirmed_ts": 1796713293}]
+        original = copy.deepcopy((ctx.state.data, ctx.report, ctx.youtube_channels, ctx.youtube_deliveries))
+        path = Path(directory) / "summary.md"
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(path)}), \
+             patch.object(module.log, "info") as info, contextlib.redirect_stdout(io.StringIO()) as output:
+            module.write_summary(ctx)
+        text, console = path.read_text(), info.call_args.args[1]
+        assert text.index("### Activity") < text.index("### YouTube uploads") < text.index("### Source diagnostics")
+        assert "3 selected channels · 1 confirmed · 1 known pending · 1 pending counts unavailable" in text
+        assert "| Channel | Check (PHT) | API IDs | New queued | Confirmed | Pending | Outcome |" in text
+        assert "| Wuthering Waves | 2026-12-08 15:01:31 | 50 | 1 | 1 | 0 | delivered |" in text
+        assert "| Missing &#124; &lt;route&gt; | not recorded | not available | 0 | 0 | not available | held |" in text
+        assert "awaiting public metadata" in text and "awaiting public metadata" in console
+        assert "2026-12-08 12:00:28" in text and "2026-12-08 14:51:07" in text
+        assert "2026-12-08 15:01:32" in text and "10m 25s" in text and "3h 1m 4s" in text
+        assert "not recorded" in text and "unknown" in text
+        assert "archive seeded 34" in text and "API IDs 50 | new queued 1 | confirmed 1 | pending 0" in console
+        assert "<summary>YouTube discovery and queue details</summary>" in text
+        assert "Publication age is not proof of API discovery delay" in text
+        assert "No fixed post-count cap" in text and "safety deadlines" in text
+        assert "confirmed = Discord response with a message ID" in console
+        assert "YOUTUBE UPLOADS" in console and "CONFIRMED YOUTUBE DELIVERIES (PHT)" in console
+        for raw in ("1796713291", "1796712667", "posted_ts=", "checked_ts=", "first_seen_to_confirmation_s="):
+            assert raw not in text and raw not in console
+        assert "###" not in console and "<details>" not in console and "| --- |" not in console
+        assert text.count("Other feature: unchanged report") == console.count("Other feature: unchanged report") == 1
+        assert HOOK not in text and HOOK not in console and "\n::error::injected" not in console
+        assert not output.getvalue()  # rendering upstream-like prose cannot emit workflow annotations
+        assert "repository commit/push: not observed here" in text
+        assert (ctx.state.data, ctx.report, ctx.youtube_channels, ctx.youtube_deliveries) == original
+        assert not ctx.webhook.sent and not (Path(directory) / "state.json").exists()
+        # Dry run labels plans as plans, never as confirmed sends, and keeps unknown timing unknown.
+        ctx.settings = replace(ctx.settings, dry_run=True)
+        ctx.youtube_channels = [{**ctx.youtube_channels[0], "posted": 0, "would_post": 7,
+                                 "pending": 7, "status": "dry run"}]
+        ctx.youtube_deliveries = []
+        path.write_text("")
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(path)}), patch.object(module.log, "info") as info:
+            module.write_summary(ctx)
+        text, console = path.read_text(), info.call_args.args[1]
+        assert "0 confirmed" in text and "7 would post (no sends or saves)" in text
+        assert "| Would post |" in text and "would post 7" in console
+        assert "Confirmed this run" not in text and "CONFIRMED YOUTUBE DELIVERIES" not in console
+        # Summary failure remains best effort even with structured YouTube observations.
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": directory}), patch.object(module.log, "warning") as warn:
+            module.write_summary(ctx)
+        warn.assert_called_once()
+
+
 def test_feature3_summary_keeps_live_status_and_persistence_separate():
     from unittest.mock import patch
 

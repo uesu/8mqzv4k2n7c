@@ -245,6 +245,10 @@ class YouTubeDeliveryTests(unittest.TestCase):
             self.assertEqual(record["videos"][NEW]["status"], "posted")
             self.assertEqual(record["api_backend"], youtube.BACKEND)
             self.assertEqual(record["api_history_floor_ts"], 1796086800)
+            self.assertEqual(ctx.youtube_channels[0]["new"], 1)
+            self.assertEqual(ctx.youtube_channels[0]["archived"], 1)
+            self.assertEqual(ctx.youtube_channels[0]["posted"], 1)
+            self.assertEqual(ctx.youtube_channels[0]["pending"], 0)
             before = path.read_bytes()
             ctx = self.context(path)
             ctx.fetcher = APIFetcher(pages={None: {"items": [item(NEW), item(OLD), item(ancient)]}})
@@ -321,6 +325,113 @@ class YouTubeDeliveryTests(unittest.TestCase):
                 f, pending = self.execute(ctx, ())
                 self.assertFalse(f.called or pending.called or ctx.webhook.send_plain.called)
 
+    def test_all_ten_channels_and_more_than_five_each_deliver_in_one_run_then_deduplicate(self):
+        from gamexpress import youtube as delivery
+
+        channels = youtube.load_channels()
+        class TenChannelFetcher:
+            def __init__(self, count):
+                self.calls, self.count = [], count
+                self.playlists = {"UU" + str(i): c for i, c in enumerate(channels)}
+                self.rows = [video(f"{i * 100 + n:011d}", channel=c,
+                                   stamp=f"2026-12-0{1 if n == 0 else 2}T00:00:00Z")
+                             for i, c in enumerate(channels) for n in range(count)]
+
+            async def get_json(self, url, **kwargs):
+                self.calls.append(url)
+                params = kwargs["params"]
+                if url.endswith("channels"):
+                    c = next(c for c in channels if c.channel_id == params["id"])
+                    playlist = next(p for p, owner in self.playlists.items() if owner == c)
+                    return {"items": [{"id": c.channel_id, "contentDetails": {"relatedPlaylists": {"uploads": playlist}}}]}
+                if url.endswith("playlistItems"):
+                    c = self.playlists[params["playlistId"]]
+                    return {"items": [item(v["id"], channel=c) for v in self.rows if v["snippet"]["channelId"] == c.channel_id]}
+                if url.endswith("videos"):
+                    return {"items": [v for v in self.rows if v["id"] in params["id"].split(",")]}
+                raise AssertionError("Unexpected endpoint")
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            routes = {c.webhook_secret: f"https://discord.com/api/webhooks/{100000000000000001 + i}/fixture"
+                      for i, c in enumerate(channels)}
+            ctx = self.context(path, GAME="", **routes)
+            ctx.fetcher = TenChannelFetcher(1)
+            asyncio.run(delivery.run(ctx))
+            ctx.webhook.send_plain.assert_not_called()
+            self.assertEqual(len(ctx.youtube_channels), 10)
+            self.assertTrue(all(r["status"] == "baseline seeded" for r in ctx.youtube_channels))
+            baseline = copy.deepcopy(ctx.state.data)
+            ctx = self.context(path, GAME="", **routes)
+            ctx.fetcher = TenChannelFetcher(7)
+            asyncio.run(delivery.run(ctx))
+            # Sixty real-adapter candidates, with six per channel, not merely a larger constant.
+            self.assertEqual(ctx.webhook.send_plain.await_count, 60)
+            self.assertEqual(len(ctx.youtube_deliveries), 60)
+            for i, c in enumerate(channels):
+                expected = [delivery._payload(c, f"{i * 100 + n:011d}") for n in range(1, 7)]
+                calls = [call.args[1] for call in ctx.webhook.send_plain.await_args_list if call.args[0] == routes[c.webhook_secret]]
+                self.assertEqual(calls, expected)
+                self.assertEqual(ctx.state.data["youtube"][c.key]["videos"][f"{i * 100:011d}"],
+                                 baseline["youtube"][c.key]["videos"][f"{i * 100:011d}"])
+            self.assertTrue(all(r["posted"] == 6 and r["pending"] == 0 and r["status"] == "delivered"
+                                for r in ctx.youtube_channels))
+            ctx = self.context(path, GAME="", **routes)
+            ctx.fetcher = TenChannelFetcher(7)
+            before = path.read_bytes()
+            asyncio.run(delivery.run(ctx))
+            ctx.webhook.send_plain.assert_not_called()
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(len(ctx.fetcher.calls), 10)  # cached mapping/known IDs: playlists only
+
+    def test_after_fifth_send_deadline_still_defers_safely_and_reports_remaining_ids(self):
+        from gamexpress import youtube as delivery
+
+        with tempfile.TemporaryDirectory() as td:
+            ctx = self.seeded(Path(td) / "state.json")
+            uploads = tuple(youtube.Upload(f"{n:011d}", "new", 2) for n in range(7))
+            ctx.candidate_deadline = 1000
+            with patch.object(delivery.time, "monotonic", side_effect=lambda: 980 if ctx.webhook.send_plain.await_count >= 5 else 0):
+                self.execute(ctx, uploads)
+            self.assertEqual(ctx.webhook.send_plain.await_count, 5)
+            self.assertEqual(ctx.youtube_channels[0]["status"], "budget deferred")
+            self.assertEqual(ctx.youtube_channels[0]["posted"], 5)
+            self.assertEqual(ctx.youtube_channels[0]["ready_pending"], 2)
+            self.assertEqual(ctx.youtube_channels[0]["pending"], 2)
+
+    def test_rate_limit_after_fifth_send_stops_channel_without_retry_and_preserves_pending(self):
+        from gamexpress.discord import SendResult
+
+        with tempfile.TemporaryDirectory() as td:
+            ctx = self.seeded(Path(td) / "state.json")
+            uploads = tuple(youtube.Upload(f"{n:011d}", "new", 2) for n in range(8))
+            ctx.webhook.send_plain.side_effect = [SendResult(True, 200, message_id=str(n + 1)) for n in range(5)] + [SendResult(False, 429)]
+            self.execute(ctx, uploads)
+            self.assertEqual(ctx.webhook.send_plain.await_count, 6)
+            self.assertEqual(ctx.youtube_channels[0]["status"], "delivery rejected")
+            self.assertEqual(ctx.youtube_channels[0]["posted"], 5)
+            self.assertEqual(ctx.youtube_channels[0]["pending"], 3)
+            self.assertIn("429", ctx.youtube_channels[0]["detail"])
+            self.assertFalse(ctx.errors)
+
+    def test_unknown_sixth_send_holds_without_sending_seventh_and_reports_uncertainty(self):
+        from gamexpress.discord import SendResult
+
+        with tempfile.TemporaryDirectory() as td:
+            ctx = self.seeded(Path(td) / "state.json")
+            uploads = tuple(youtube.Upload(f"{n:011d}", "new", 2) for n in range(8))
+            ctx.webhook.send_plain.side_effect = [SendResult(True, 200, message_id=str(n + 1)) for n in range(5)] + [SendResult(False, 500, ambiguous=True)]
+            self.execute(ctx, uploads)
+            self.assertEqual(ctx.webhook.send_plain.await_count, 6)
+            self.assertEqual(ctx.youtube_channels[0]["status"], "delivery unconfirmed")
+            self.assertEqual(ctx.youtube_channels[0]["posted"], 5)
+            self.assertEqual(len(ctx.youtube_deliveries), 5)
+            self.assertTrue(ctx.errors)
+            before = ctx.webhook.send_plain.await_count
+            self.execute(ctx, uploads)
+            self.assertEqual(ctx.webhook.send_plain.await_count, before)
+            self.assertEqual(ctx.youtube_channels[0]["status"], "held")
+
     def test_baseline_id_identity_pending_reload_same_timestamp_and_plain_payload(self):
         from gamexpress import youtube as delivery
 
@@ -361,8 +472,10 @@ class YouTubeDeliveryTests(unittest.TestCase):
             saved = json.loads(path.read_text())["youtube"]["wuwa"]["videos"][fresh.video_id]
             self.assertEqual(saved["first_seen_ts"], ctx.now)
             self.assertEqual(saved["posted_ts"], ctx.now + 90)
-            self.assertTrue(any("first_seen_to_confirmation_s=90" in line for line in ctx.report))
-            self.assertTrue(any("publication_to_confirmation_s=1290" in line for line in ctx.report))
+            self.assertEqual(ctx.youtube_deliveries, [{"channel": CHANNEL.name, "video_id": fresh.video_id,
+                "published_ts": ctx.now - 1200, "first_seen_ts": ctx.now, "confirmed_ts": ctx.now + 90}])
+            self.assertEqual(ctx.youtube_channels[0]["posted"], 1)
+            self.assertEqual(ctx.youtube_channels[0]["pending"], 0)
 
     def test_pending_delivery_survives_playlist_outage_or_reader_exception(self):
         from gamexpress.models import RetryableWarning
@@ -405,7 +518,7 @@ class YouTubeDeliveryTests(unittest.TestCase):
             saved = json.loads(path.read_text())["youtube"]["wuwa"]["videos"]["m9bFS7JHFUQ"]
             self.assertNotIn("first_seen_ts", saved)
             self.assertEqual(saved["status"], "posted")
-            self.assertTrue(any("first_seen_to_confirmation_s=unknown" in line for line in ctx.report))
+            self.assertIsNone(ctx.youtube_deliveries[0]["first_seen_ts"])
 
     def test_pending_outage_retry_never_bypasses_pause_routes_or_ambiguous_fence(self):
         with tempfile.TemporaryDirectory() as td:
@@ -443,7 +556,9 @@ class YouTubeDeliveryTests(unittest.TestCase):
             before = path.read_bytes()
             self.execute(ctx, (youtube.Upload("NAKZwsghrDg", "baseline", 1),))
             self.assertEqual(path.read_bytes(), before)
-            self.assertTrue(any("newest_id=NAKZwsghrDg" in line and "publication time is not" in line for line in ctx.report))
+            self.assertEqual(ctx.youtube_channels[0]["latest_id"], "NAKZwsghrDg")
+            self.assertEqual(ctx.youtube_channels[0]["status"], "up to date")
+            self.assertFalse(ctx.youtube_deliveries)
             self.assertFalse(ctx.webhook.send_plain.called)
 
     def test_global_pause_passive_test_and_missing_routes_have_zero_requests(self):

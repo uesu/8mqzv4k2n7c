@@ -13,7 +13,6 @@ from .models import RetryableWarning
 from .sources import youtube as source
 
 MAX_IDS = 10000
-MAX_POSTS = 5
 STATUSES = {"seeded", "pending", "posting", "posted", "ambiguous"}
 
 
@@ -82,7 +81,14 @@ async def _repair(ctx, channel, hook, record, video_id):
     ctx.report.append(f"YouTube {channel.key}: same-message share-link repair {row['repair_result']}; not playback proof")
 
 
+def _pending_counts(activity, videos, ready_ids):
+    pending = {vid for vid, row in videos.items() if row["status"] == "pending"}
+    activity.update(pending=len(pending), waiting=len(pending - ready_ids), ready_pending=len(pending & ready_ids))
+
+
 async def run(ctx):
+    # Ephemeral reporting only; never write observations into the delivery ledger.
+    ctx.youtube_channels, ctx.youtube_deliveries = [], []
     s = ctx.settings
     if "youtube" not in s.features or not ctx.active or s.test_mode:
         return
@@ -109,27 +115,34 @@ async def run(ctx):
     if repair and (repair_key not in {c.key for c in channels} or not source.VIDEO_ID.fullmatch(repair_id)):
         ctx.report.append("YouTube: invalid/unrouted repair selector; no repair request")
         repair_key = ""
-    posted = 0
-    for channel in channels:
+    ctx.youtube_channels = [
+        {"channel": channel.name, "key": channel.key, "status": "not reached",
+         "checked_ts": None, "observed": None, "pages": 0, "new": 0, "archived": 0,
+         "posted": 0, "would_post": 0, "pending": None, "waiting": 0, "ready_pending": 0}
+        for channel in channels]
+    for channel, activity in zip(channels, ctx.youtube_channels):
         if ctx.candidate_deadline is not None and time.monotonic() + 40 >= ctx.candidate_deadline:
-            ctx.report.append("YouTube: safe run-budget deferral; pending IDs retained")
-            break
+            activity.update(status="budget deferred", detail="No requests; pending IDs retained")
+            continue
         hook = s.env[channel.webhook_secret].strip()
         if not WEBHOOK_RE.fullmatch(hook):
-            ctx.report.append(f"YouTube {channel.key}: invalid dedicated webhook; no requests")
+            activity.update(status="held", detail="Invalid dedicated webhook; no requests")
             continue
         route = webhook_fingerprint(hook)
         record = ledger.get(channel.key)
         if record is None and ctx.state.is_bootstrapped("youtube", channel.key):
-            ctx.report.append(f"YouTube {channel.key}: missing established ledger held; no reinitialization")
+            activity.update(status="held", detail="Missing established ledger; no reinitialization")
             continue
         if record is not None and not _valid(record, channel, route):
-            ctx.report.append(f"YouTube {channel.key}: ledger/route binding held; no source requests")
+            activity.update(status="held", detail="Ledger/route binding mismatch; no requests")
             continue
         if record and any(v["status"] in ("posting", "ambiguous") for v in record["videos"].values()):
-            ctx.report.append(f"YouTube {channel.key}: uncertain delivery held; no retry or discovery")
+            activity.update(status="held", detail="Uncertain delivery; no retry or discovery")
             continue
+        if record is not None:
+            activity["pending"] = sum(v["status"] == "pending" for v in record["videos"].values())
         if repair_key == channel.key:
+            activity["status"] = "repair inspection"
             if record:
                 await _repair(ctx, channel, hook, record, repair_id)
             else:
@@ -143,7 +156,9 @@ async def run(ctx):
                 deadline=ctx.candidate_deadline)
         except Exception:  # isolate read failure; never reflect credentials/raw responses
             discovery = source.Discovery(channel, None, "YouTube API request unavailable")
+        activity["checked_ts"] = discovery.checked_ts
         if discovery.uploads is None:
+            activity.update(status="API unavailable", detail=discovery.error or "Discovery unavailable; baseline unchanged")
             ctx.warnings.append(RetryableWarning(f"YouTube {channel.key}: {discovery.error or 'API unavailable'}; baseline unchanged"))
             if record is None:
                 continue
@@ -152,15 +167,13 @@ async def run(ctx):
                                                      deadline=ctx.candidate_deadline)
             except Exception:
                 uploads = ()
-                ctx.report.append(f"YouTube {channel.key}: pending API validation unavailable; IDs retained")
+                activity["detail"] += "; pending validation unavailable, IDs retained"
         else:
             uploads = discovery.uploads
             newest = max(uploads, key=lambda u: (u.published_ts, u.video_id), default=None)
-            ctx.report.append(
-                f"YouTube {channel.key}: API checked_ts={discovery.checked_ts} pages={discovery.pages} "
-                f"observed_ids={discovery.observed_count} newest_id={newest.video_id if newest else 'none'} "
-                f"newest_published_ts={newest.published_ts if newest else 'none'}; "
-                "publication time is not first-availability time")
+            activity.update(status="checked", observed=discovery.observed_count, pages=discovery.pages,
+                            latest_id=newest.video_id if newest else None,
+                            latest_published_ts=newest.published_ts if newest else None)
         observed_ts = discovery.checked_ts if discovery.checked_ts is not None else int(time.time())
         if record is None:
             record = {"channel_id": channel.channel_id, "route": route, "baseline": True,
@@ -173,13 +186,15 @@ async def run(ctx):
             ctx.state.data["youtube"] = ledger
             ctx.state.mark_bootstrapped("youtube", channel.key)
             _save(ctx)
-            ctx.report.append(f"YouTube {channel.key}: silently seeded existing API window; upcoming IDs remain pending")
+            _pending_counts(activity, record["videos"], set())
+            activity.update(status="baseline seeded", archived=sum(u.ready for u in uploads),
+                            detail="Existing public window seeded without sending; non-ready IDs remain pending")
             continue
         videos = record["videos"]
         floor = record.get("api_history_floor_ts", min((v["published_ts"] for v in videos.values()), default=ctx.now))
         fresh = [u for u in uploads if u.video_id not in videos]
         if len(videos) + len(fresh) > MAX_IDS:
-            ctx.report.append(f"YouTube {channel.key}: ID capacity held; no eviction or POST")
+            activity.update(status="capacity held", detail="ID capacity reached; no eviction or POST")
             continue
         if discovery.uploads is not None:
             # Adopt the API without resetting receipts or notifying newly exposed old archive entries.
@@ -192,45 +207,51 @@ async def run(ctx):
                                        "published_ts": upload.published_ts, "first_seen_ts": observed_ts}
             historical += int(archive)
         ready_ids = {u.video_id for u in uploads if u.ready}
-        if historical:
-            ctx.report.append(f"YouTube {channel.key}: archived {historical} API IDs older than retained history floor={floor}; no backfill")
-        ctx.report.append(f"YouTube {channel.key}: new={len(fresh)} "
-                          f"pending={sum(v['status'] == 'pending' for v in videos.values())}")
+        activity.update(new=len(fresh) - historical, archived=historical)
+        _pending_counts(activity, videos, ready_ids)
         _save(ctx)
         for vid, row in sorted(videos.items(), key=lambda pair: (pair[1]["published_ts"], pair[0])):
-            if row["status"] != "pending" or posted >= MAX_POSTS:
+            if row["status"] != "pending":
                 continue
             if ctx.candidate_deadline is not None and time.monotonic() + 40 >= ctx.candidate_deadline:
+                activity.update(status="budget deferred", detail="Ready IDs retained for the next run")
                 break
             if row["published_ts"] > ctx.now + 3600:
+                activity["detail"] = "Publication timestamp ahead of safe clock window; ID retained"
                 continue
             if vid not in ready_ids:
-                ctx.report.append(f"YouTube {channel.key}: {vid} not public/ready in API; pending retained")
                 continue
             if s.dry_run:
-                ctx.report.append(f"YouTube {channel.key}: would post {vid}; no send/save")
-                posted += 1
+                activity["would_post"] += 1
                 continue
             row["status"] = "posting"
+            activity["status"] = "delivery in flight"
             _save(ctx)
             result = await ctx.webhook.send_plain(hook, _payload(channel, vid))
-            posted += 1
             if result.ok and not result.ambiguous and re.fullmatch(r"[0-9]{1,32}", str(result.message_id or "")):
                 row.update(status="posted", message_id=result.message_id, posted_ts=int(time.time()))
                 _save(ctx)
-                observed = row.get("first_seen_ts")
-                queue_age = max(0, row["posted_ts"] - observed) if type(observed) is int else "unknown"
-                publication_age = max(0, row["posted_ts"] - row["published_ts"])
-                ctx.report.append(f"YouTube {channel.key}: posted {vid}; posted_ts={row['posted_ts']} "
-                                  f"publication_to_confirmation_s={publication_age} "
-                                  f"first_seen_to_confirmation_s={queue_age}")
+                activity["posted"] += 1
+                activity["status"] = "checked" if discovery.uploads is not None else "API unavailable"
+                ctx.youtube_deliveries.append({"channel": channel.name, "video_id": vid,
+                                               "published_ts": row["published_ts"],
+                                               "first_seen_ts": row.get("first_seen_ts"),
+                                               "confirmed_ts": row["posted_ts"]})
+                _pending_counts(activity, videos, ready_ids)
             elif not result.ambiguous and result.status in (0, 400, 401, 403, 404, 429):
                 row["status"] = "pending"
                 _save(ctx)
-                ctx.report.append(f"YouTube {channel.key}: definite rejection; pending ID retained")
+                activity.update(status="delivery rejected", detail=f"HTTP {result.status}; no retry this run, ID retained")
                 break
             else:
                 row["status"] = "ambiguous"
                 _save(ctx)
+                activity.update(status="delivery unconfirmed", detail="Inspect before retry; shared hold retained")
+                _pending_counts(activity, videos, ready_ids)
                 ctx.errors.append(f"YouTube {channel.key}: delivery unconfirmed; retain shared hold and inspect before retry")
                 return
+        _pending_counts(activity, videos, ready_ids)
+        if activity["status"] == "checked":
+            activity["status"] = ("dry run" if s.dry_run else "ready pending" if activity["ready_pending"] else
+                                  "awaiting public metadata" if activity["waiting"] else
+                                  "delivered" if activity["posted"] else "up to date")

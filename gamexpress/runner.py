@@ -10,6 +10,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 
 import aiohttp
 
@@ -52,6 +53,8 @@ class Ctx:
     candidate_capacity_advisories: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     active: bool = True
+    youtube_channels: list[dict] = field(default_factory=list)  # ephemeral per-run observations, not ledger state
+    youtube_deliveries: list[dict] = field(default_factory=list)  # confirmed in this application run only
     youtube_authorized: bool = False  # set only after the existing committed shared-run verification
     elapsed: float = 0.0
     # Best-effort guard before starting each candidate Discord page. This leaves
@@ -629,8 +632,90 @@ def write_summary(ctx: Ctx) -> None:
     if not warnings and not ctx.errors:
         lines.append("No warnings or errors recorded by the application.")
     activity = [clean(report) for report in ctx.report] or [
+        "See YouTube activity below; no other report messages recorded." if getattr(ctx, "youtube_channels", []) else
         "No report messages recorded; this alone does not establish source health or absence of eligible items."]
-    lines += ["", "### Activity", "", *[f"- {report}" for report in activity], "",
+    youtube_rows = getattr(ctx, "youtube_channels", [])
+    youtube_deliveries = getattr(ctx, "youtube_deliveries", [])
+    youtube_md, youtube_log = [], []
+    if youtube_rows:
+        def cell(value):
+            return clean(value).replace("|", "&#124;")
+
+        def stamp(value):
+            if type(value) is not int or value <= 0:
+                return "not recorded"
+            try:
+                return datetime.fromtimestamp(value, timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
+            except (ValueError, OverflowError, OSError):
+                return "not recorded"
+
+        def age(start, end):
+            if type(start) is not int or type(end) is not int:
+                return "unknown"
+            seconds = max(0, end - start)
+            parts = []
+            for unit, size in (("d", 86400), ("h", 3600), ("m", 60), ("s", 1)):
+                amount, seconds = divmod(seconds, size)
+                if amount or (size == 1 and not parts):
+                    parts.append(f"{amount}{unit}")
+            return " ".join(parts)
+
+        confirmed = sum(row.get("posted", 0) for row in youtube_rows)
+        planned = sum(row.get("would_post", 0) for row in youtube_rows)
+        pending = sum(row.get("pending") or 0 for row in youtube_rows)
+        unknown = sum(row.get("pending") is None for row in youtube_rows)
+        totals = f"{len(youtube_rows)} selected channels · {confirmed} confirmed · {pending} known pending"
+        if unknown:
+            totals += f" · {unknown} pending counts unavailable"
+        if ctx.settings.dry_run:
+            totals += f" · {planned} would post (no sends or saves)"
+        clock_note = "All YouTube times: PHT (UTC+08:00). No fixed post-count cap; safety deadlines and delivery guards still apply."
+        column = "Would post" if ctx.settings.dry_run else "Confirmed"
+        youtube_md = ["", "### YouTube uploads", "", clean(totals), "", clean(clock_note), "",
+                      f"| Channel | Check (PHT) | API IDs | New queued | {column} | Pending | Outcome |",
+                      "| --- | --- | --- | --- | --- | --- | --- |"]
+        youtube_log = ["", "YOUTUBE UPLOADS", clean(totals), clock_note]
+        details = []
+        for row in youtube_rows:
+            name = row["channel"]
+            outcome = row["status"]
+            count = row.get("would_post", 0) if ctx.settings.dry_run else row.get("posted", 0)
+            observed = row.get("observed") if row.get("observed") is not None else "not available"
+            remaining = row.get("pending") if row.get("pending") is not None else "not available"
+            values = (name, stamp(row.get("checked_ts")), observed, row.get("new", 0), count, remaining, outcome)
+            youtube_md.append("| " + " | ".join(cell(v) for v in values) + " |")
+            youtube_log.append(clean(f"{name} | {outcome} | checked {stamp(row.get('checked_ts'))} PHT | "
+                                     f"API IDs {observed} | new queued {row.get('new', 0)} | "
+                                     f"{column.lower()} {count} | pending {remaining}"))
+            note = (f"{name}: pages {row.get('pages', 0)}; archive seeded {row.get('archived', 0)}; "
+                    f"awaiting metadata {row.get('waiting', 0)}; ready pending {row.get('ready_pending', 0)}")
+            if row.get("latest_id"):
+                note += f"; latest {row['latest_id']} published {stamp(row.get('latest_published_ts'))} PHT"
+            if row.get("detail"):
+                note += "; " + row["detail"]
+            details.append(f"- {clean(note)}")
+            # Quiet successful channels need only one console line; actionable deferrals stay explicit.
+            if row.get("detail"):
+                youtube_log.append("  " + clean(row["detail"]))
+        timing_note = ("Published = YouTube publication time; first observed = this monitor's first recorded observation; "
+                       "confirmed = Discord response with a message ID. Observed wait includes any intervening runs. "
+                       "Publication age is not proof of API discovery delay or native playback.")
+        youtube_md += ["", clean(timing_note)]
+        if youtube_deliveries:
+            youtube_md += ["", "#### Confirmed this run", "",
+                           "| Channel / video | Published (PHT) | First observed (PHT) | Confirmed (PHT) | Observed wait | Publication age |",
+                           "| --- | --- | --- | --- | --- | --- |"]
+            youtube_log += ["", "CONFIRMED YOUTUBE DELIVERIES (PHT)", timing_note]
+            for delivery in youtube_deliveries:
+                values = (f"{delivery['channel']} / {delivery['video_id']}", stamp(delivery.get("published_ts")),
+                          stamp(delivery.get("first_seen_ts")), stamp(delivery.get("confirmed_ts")),
+                          age(delivery.get("first_seen_ts"), delivery.get("confirmed_ts")),
+                          age(delivery.get("published_ts"), delivery.get("confirmed_ts")))
+                youtube_md.append("| " + " | ".join(cell(v) for v in values) + " |")
+                youtube_log.append(clean(f"{values[0]} | published {values[1]} | first observed {values[2]} | "
+                                         f"confirmed {values[3]} | observed wait {values[4]} | publication age {values[5]}"))
+        youtube_md += ["", "<details>", "<summary>YouTube discovery and queue details</summary>", "", *details, "", "</details>"]
+    lines += ["", "### Activity", "", *[f"- {report}" for report in activity], *youtube_md, "",
               "### Source diagnostics", "", "<details>", "<summary>Request counts and timing</summary>", "",
               f"- sources: {source_summary}", f"- run took {duration}", "", "</details>", "",
               "### Persistence boundary", "",
@@ -645,7 +730,7 @@ def write_summary(ctx: Ctx) -> None:
     console += [f"WARNING | {clean(value)}" for value in warnings]
     if not warnings and not ctx.errors:
         console.append("No warnings or errors recorded by the application.")
-    console += ["", "ACTIVITY", *[f"- {report}" for report in activity], "", "SOURCE DIAGNOSTICS",
+    console += ["", "ACTIVITY", *[f"- {report}" for report in activity], *youtube_log, "", "SOURCE DIAGNOSTICS",
                 f"sources: {source_summary}", f"run took {duration}", "", "PERSISTENCE",
                 "repository commit/push: not observed here; see the subsequent workflow persistence step."]
     log.info("\n%s", "\n".join(console))
