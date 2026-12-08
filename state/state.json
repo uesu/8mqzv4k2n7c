@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "47977998965:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -11925,7 +11924,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1796688638
+          "ts": 1796700029
         },
         "data": {
           "announcement_locked": true,
@@ -11946,8 +11945,8 @@
             ]
           },
           "banners_checked_ts": 1796611828,
-          "banners_search_ts": 1796688638,
-          "calendar_ts": 1796688638,
+          "banners_search_ts": 1796700029,
+          "calendar_ts": 1796700029,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12931,7 +12930,7 @@
           "announcement_source": "x",
           "announcement_ts": 1796353259,
           "banners_checked_ts": 1796611828,
-          "banners_search_ts": 1796688638,
+          "banners_search_ts": 1796700029,
           "estimate_sources": [
             "version cadence"
           ],
