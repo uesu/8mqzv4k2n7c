@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48006903282:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9925,8 +9924,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1796709602,
-        "47723873"
+        1796713205,
+        "47724315"
       ],
       "floor": 1794362701,
       "paused": false,
@@ -9975,6 +9974,11 @@
           1796709643,
           2,
           "034004099a728a9a"
+        ],
+        "47724315": [
+          1796713252,
+          0,
+          "3ca7be8ba0fe20db"
         ]
       },
       "records": {
@@ -10322,6 +10326,13 @@
           ],
           "status": "posted",
           "ts": 1796709602
+        },
+        "47724315": {
+          "messages": [
+            "1579754681649860740"
+          ],
+          "status": "posted",
+          "ts": 1796713205
         }
       },
       "route": "a0f2147590c35140"
@@ -12964,7 +12975,7 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1796702440,
+          "banners_checked_ts": 1796713252,
           "banners_search_ts": 1796711439,
           "estimate_sources": [
             "version cadence"
@@ -13407,8 +13418,10 @@
         },
         "VnFwQQD3z1U": {
           "first_seen_ts": 1796712667,
+          "message_id": "1579754794204274809",
+          "posted_ts": 1796713293,
           "published_ts": 1796702724,
-          "status": "pending"
+          "status": "posted"
         },
         "XkN1jy9FGVg": {
           "published_ts": 1758758448,
@@ -15019,8 +15032,10 @@
         },
         "SRfd3lRPFaQ": {
           "first_seen_ts": 1796712667,
+          "message_id": "1579754789158387892",
+          "posted_ts": 1796713292,
           "published_ts": 1796702428,
-          "status": "pending"
+          "status": "posted"
         },
         "T-4jKi3UmMs": {
           "published_ts": 1794972918,
@@ -15272,8 +15287,10 @@
         },
         "W90kuxizNCg": {
           "first_seen_ts": 1796712665,
+          "message_id": "1579754784133480508",
+          "posted_ts": 1796713291,
           "published_ts": 1796702426,
-          "status": "pending"
+          "status": "posted"
         },
         "WyiSMsNaNQs": {
           "published_ts": 1795924835,
