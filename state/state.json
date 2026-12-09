@@ -6045,7 +6045,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48302272476:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7382,7 +7381,7 @@
       "COMEBACK": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1796657442,
+        "last_seen": 1796819437,
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed"
@@ -7400,6 +7399,7 @@
           "Rising Hunter Guide ×5"
         ],
         "sources": [
+          "gachafeed",
           "ogc"
         ],
         "status": "seeded"
@@ -7413,6 +7413,18 @@
         "sources": [],
         "status": "rejected",
         "valid_until": 1793548740
+      },
+      "FINALE1223": {
+        "durable": true,
+        "first_seen": 1796819437,
+        "gate": "only gachafeed",
+        "last_seen": 1796819437,
+        "rewards": null,
+        "sources": [
+          "gachafeed"
+        ],
+        "status": "pending",
+        "valid_until": 1797235140
       },
       "HIOLDFRIEND": {
         "durable": true,
@@ -7443,6 +7455,17 @@
         "sources": [],
         "status": "rejected",
         "valid_until": 1794412740
+      },
+      "RVRomance": {
+        "durable": true,
+        "first_seen": 1796819437,
+        "gate": "only gachafeed",
+        "last_seen": 1796819437,
+        "rewards": null,
+        "sources": [
+          "gachafeed"
+        ],
+        "status": "pending"
       },
       "WONDERLOGGIFT": {
         "durable": true,
