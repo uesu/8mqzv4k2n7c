@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48274858599:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6631,7 +6630,7 @@
       "KHTQ9H12ZRJO": {
         "first_seen": 1796391040,
         "gate": "redeem-validated",
-        "last_seen": 1796766035,
+        "last_seen": 1796809833,
         "message_id": "1579611163141087363",
         "msg_codes": [
           "KHTQ9H12ZRJO"
