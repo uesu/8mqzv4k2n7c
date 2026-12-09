@@ -6045,7 +6045,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48332886202:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6265,7 +6264,7 @@
       "BDDXLL2RKD9S": {
         "first_seen": 1796392847,
         "gate": "redeem-validated",
-        "last_seen": 1796785832,
+        "last_seen": 1796829033,
         "message_id": "1578410794830397561",
         "msg_codes": [
           "BDDXLL2RKD9S"
