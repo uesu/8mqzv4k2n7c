@@ -6046,7 +6046,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48424391515:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6573,6 +6572,20 @@
           "ogc"
         ],
         "status": "seeded"
+      },
+      "GS73XOQOTQ": {
+        "first_seen": 1796856633,
+        "gate": "only ennead",
+        "last_seen": 1796856633,
+        "rewards": [
+          "Mora ×30000",
+          "Hero's Wit ×3",
+          "Mystic Enhancement Ore ×5"
+        ],
+        "sources": [
+          "ennead"
+        ],
+        "status": "pending"
       },
       "HOUROFRUIN": {
         "expired_at": 1795040418,
