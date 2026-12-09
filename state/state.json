@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48281802901:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9088,7 +9087,7 @@
       "SUNBRINGERCOMBAT34": {
         "first_seen": 1796556638,
         "gate": "2 independent sources",
-        "last_seen": 1796768438,
+        "last_seen": 1796812239,
         "message_id": "1579256343125164033",
         "msg_codes": [
           "SUNBRINGERCOMBAT34"
@@ -10734,13 +10733,6 @@
       "floor": 1794362701,
       "paused": false,
       "records": {
-        "5736": {
-          "messages": [
-            "1569298183677284513"
-          ],
-          "status": "posted",
-          "ts": 1794220200
-        },
         "5737": {
           "messages": [
             "1569653091572125697"
