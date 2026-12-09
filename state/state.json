@@ -4092,6 +4092,7 @@
     "codes-source:endfield:c0b51466c0698bc59a2686a92dcd129f0fa4ee6ab243855feaaef6561391d187": 1796127630,
     "codes-source:nte:4e2179c87fd1e3162948fcc016f1a8244da17c819a09f23996455c624216c764": 1796127630,
     "codes-source:nte:4fd086b8d595e7b330acb87fdad4c1519e0800edcb3cbc34542b0342a815bb45": 1796817647,
+    "codes-source:nte:f0cff02b90f7e5755a7d1779c181a5b9f6c2a83df8830d2137fb891726e55225": 1796853033,
     "codes:ananta": 1792660529,
     "codes:endfield": 1796127641,
     "codes:genshin": 1790323434,
@@ -6045,7 +6046,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48413578359:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7359,6 +7359,18 @@
         ],
         "status": "pending"
       },
+      "BLACKBIRDHERE": {
+        "durable": true,
+        "expiry_disputed": true,
+        "first_seen": 1796853033,
+        "gate": "only prydwen",
+        "last_seen": 1796853033,
+        "rewards": null,
+        "sources": [
+          "prydwen"
+        ],
+        "status": "pending"
+      },
       "BLACKBIRDINNTE": {
         "durable": true,
         "first_seen": 1796127630,
@@ -7385,7 +7397,8 @@
         "last_seen": 1796819437,
         "rewards": "Fabricated Dice ×1",
         "sources": [
-          "gachafeed"
+          "gachafeed",
+          "prydwen"
         ],
         "status": "seeded"
       },
@@ -7448,6 +7461,18 @@
         "sources": [],
         "status": "rejected",
         "valid_until": 1793548740
+      },
+      "NTEGIFT": {
+        "durable": true,
+        "expiry_disputed": true,
+        "first_seen": 1796853033,
+        "gate": "only prydwen",
+        "last_seen": 1796853033,
+        "rewards": null,
+        "sources": [
+          "prydwen"
+        ],
+        "status": "pending"
       },
       "NTENIGHT1021": {
         "durable": true,
