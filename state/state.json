@@ -6045,7 +6045,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48313017848:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7419,11 +7418,12 @@
       "FINALE1223": {
         "durable": true,
         "first_seen": 1796819437,
-        "gate": "only gachafeed",
+        "gate": "only gachafeed, ogc",
         "last_seen": 1796819437,
         "rewards": "Annulith ×100, Elite Hunter Guide ×2, Chaotic Dye ×2, Beetle Coins ×12,000",
         "sources": [
-          "gachafeed"
+          "gachafeed",
+          "ogc"
         ],
         "status": "pending",
         "valid_until": 1797177540
@@ -7461,11 +7461,12 @@
       "RVRomance": {
         "durable": true,
         "first_seen": 1796819437,
-        "gate": "only gachafeed",
+        "gate": "only gachafeed, ogc",
         "last_seen": 1796819437,
         "rewards": "Annulith ×100, Senior Hunter Guide ×5, Colorless Dye ×5, Beetle Coins ×6,000",
         "sources": [
-          "gachafeed"
+          "gachafeed",
+          "ogc"
         ],
         "status": "pending",
         "valid_until": 1797177540
