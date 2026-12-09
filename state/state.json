@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48290332770:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -14156,8 +14155,10 @@
         },
         "347on91Y0GM": {
           "first_seen_ts": 1796804466,
+          "message_id": "1580182492424577086",
+          "posted_ts": 1796815264,
           "published_ts": 1796802506,
-          "status": "pending"
+          "status": "posted"
         },
         "4mdb_aRMVF4": {
           "first_seen_ts": 1796712661,
