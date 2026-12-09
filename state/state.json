@@ -6045,7 +6045,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48307567082:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7403,7 +7402,8 @@
           "gachafeed",
           "ogc"
         ],
-        "status": "seeded"
+        "status": "seeded",
+        "valid_until": 1797177540
       },
       "EXENORESPONSE": {
         "durable": true,
@@ -7425,7 +7425,7 @@
           "gachafeed"
         ],
         "status": "pending",
-        "valid_until": 1797235140
+        "valid_until": 1797177540
       },
       "HIOLDFRIEND": {
         "durable": true,
@@ -7466,7 +7466,8 @@
         "sources": [
           "gachafeed"
         ],
-        "status": "pending"
+        "status": "pending",
+        "valid_until": 1797177540
       },
       "WONDERLOGGIFT": {
         "durable": true,
@@ -11918,7 +11919,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1796810453
+          "ts": 1796821253
         },
         "data": {
           "announcement_locked": true,
@@ -11939,8 +11940,8 @@
             ]
           },
           "banners_checked_ts": 1796611828,
-          "banners_search_ts": 1796810453,
-          "calendar_ts": 1796810453,
+          "banners_search_ts": 1796821253,
+          "calendar_ts": 1796821253,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12924,7 +12925,7 @@
           "announcement_source": "x",
           "announcement_ts": 1796353259,
           "banners_checked_ts": 1796814046,
-          "banners_search_ts": 1796810453,
+          "banners_search_ts": 1796821253,
           "estimate_sources": [
             "version cadence"
           ],
