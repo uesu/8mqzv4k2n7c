@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48292042315:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6167,7 +6166,7 @@
       "ANASTASYA": {
         "first_seen": 1796422638,
         "gate": "redeem-validated",
-        "last_seen": 1796772034,
+        "last_seen": 1796815837,
         "message_id": "1578535787631480875",
         "msg_codes": [
           "ANASTASYA"
@@ -7334,7 +7333,7 @@
       "YSUQJBOHAYII": {
         "first_seen": 1796422638,
         "gate": "only ennead",
-        "last_seen": 1796772034,
+        "last_seen": 1796815837,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
@@ -9025,7 +9024,7 @@
       "RETURN2ZZZ": {
         "first_seen": 1796362239,
         "gate": "redeem-validated",
-        "last_seen": 1796772034,
+        "last_seen": 1796815837,
         "message_id": "1578282418174038017",
         "msg_codes": [
           "RETURN2ZZZ"
@@ -12487,7 +12486,7 @@
       "4.8": {
         "calendar": {
           "banners": [],
-          "ts": 1796804433
+          "ts": 1796815837
         },
         "data": {
           "announcement_locked": true,
@@ -12499,9 +12498,9 @@
               "Astra Yao"
             ]
           },
-          "banners_checked_ts": 1796804433,
-          "banners_search_ts": 1796804433,
-          "calendar_ts": 1796804433,
+          "banners_checked_ts": 1796815837,
+          "banners_search_ts": 1796815837,
+          "calendar_ts": 1796815837,
           "estimate_sources": [
             "version cadence"
           ],
