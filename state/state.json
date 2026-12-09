@@ -6044,7 +6044,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48225137050:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9925,22 +9924,12 @@
   "news": {
     "genshin": {
       "cursor": [
-        1796724003,
-        "47725768"
+        1796788806,
+        "47733884"
       ],
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47710156": [
-          1796616042,
-          2,
-          "ba9a9a6dd71fbb50"
-        ],
-        "47710161": [
-          1796616042,
-          2,
-          "5f63ad2a22abfebe"
-        ],
         "47711261": [
           1796623245,
           2,
@@ -9985,16 +9974,14 @@
           1796724046,
           2,
           "5d5628392c98e9c6"
+        ],
+        "47733884": [
+          1796788840,
+          0,
+          "993b2a6daf2ff93d"
         ]
       },
       "records": {
-        "47375132": {
-          "messages": [
-            "1569200041653178389"
-          ],
-          "status": "posted",
-          "ts": 1794196804
-        },
         "47413470": {
           "messages": [
             "1570287193119789097"
@@ -10353,6 +10340,13 @@
           ],
           "status": "posted",
           "ts": 1796724003
+        },
+        "47733884": {
+          "messages": [
+            "1580071753894461521"
+          ],
+          "status": "posted",
+          "ts": 1796788806
         }
       },
       "route": "a0f2147590c35140"
@@ -10476,11 +10470,6 @@
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47710157": [
-          1796616042,
-          2,
-          "6ee5d4aeb09dc735"
-        ],
         "47713469": [
           1796637648,
           2,
@@ -10914,11 +10903,6 @@
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47710159": [
-          1796616042,
-          2,
-          "798049c0f4df54fc"
-        ],
         "47722952": [
           1796702440,
           2,
@@ -10926,13 +10910,6 @@
         ]
       },
       "records": {
-        "47375133": {
-          "messages": [
-            "1569200056958189691"
-          ],
-          "status": "posted",
-          "ts": 1794196804
-        },
         "47375346": {
           "messages": [
             "1569207604494733386"
@@ -11983,7 +11960,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1796777434
+          "ts": 1796788840
         },
         "data": {
           "announcement_locked": true,
@@ -12004,8 +11981,8 @@
             ]
           },
           "banners_checked_ts": 1796611828,
-          "banners_search_ts": 1796777434,
-          "calendar_ts": 1796777434,
+          "banners_search_ts": 1796788840,
+          "calendar_ts": 1796788840,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12989,7 +12966,7 @@
           "announcement_source": "x",
           "announcement_ts": 1796353259,
           "banners_checked_ts": 1796780436,
-          "banners_search_ts": 1796777434,
+          "banners_search_ts": 1796788840,
           "estimate_sources": [
             "version cadence"
           ],
@@ -13797,6 +13774,13 @@
           "published_ts": 1796389215,
           "status": "seeded"
         },
+        "D24hCtXgrI0": {
+          "first_seen_ts": 1796788880,
+          "message_id": "1580071835737788527",
+          "posted_ts": 1796788882,
+          "published_ts": 1796788868,
+          "status": "posted"
+        },
         "DmE2F7LZZm8": {
           "first_seen_ts": 1796712663,
           "published_ts": 1793246589,
@@ -13876,6 +13860,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1794304837,
           "status": "seeded"
+        },
+        "XzL_w0Phkfk": {
+          "first_seen_ts": 1796788880,
+          "message_id": "1580071830818001107",
+          "posted_ts": 1796788881,
+          "published_ts": 1796788822,
+          "status": "posted"
         },
         "YtQhSfoC_SE": {
           "first_seen_ts": 1796712663,
@@ -15052,6 +15043,13 @@
           "first_seen_ts": 1796712667,
           "published_ts": 1792897211,
           "status": "seeded"
+        },
+        "P7-jLGr_eok": {
+          "first_seen_ts": 1796788883,
+          "message_id": "1580071841194704926",
+          "posted_ts": 1796788883,
+          "published_ts": 1796788832,
+          "status": "posted"
         },
         "QEjVEl_xInY": {
           "published_ts": 1794972331,
