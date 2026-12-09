@@ -4091,6 +4091,7 @@
     "codes-source:endfield:2ae4ad4db9938040b245fdfd01d92c30f3d0ebb43bc8c8d1242b3eb804bca3ef": 1796127630,
     "codes-source:endfield:c0b51466c0698bc59a2686a92dcd129f0fa4ee6ab243855feaaef6561391d187": 1796127630,
     "codes-source:nte:4e2179c87fd1e3162948fcc016f1a8244da17c819a09f23996455c624216c764": 1796127630,
+    "codes-source:nte:4fd086b8d595e7b330acb87fdad4c1519e0800edcb3cbc34542b0342a815bb45": 1796817647,
     "codes:ananta": 1792660529,
     "codes:endfield": 1796127641,
     "codes:genshin": 1790323434,
@@ -6044,7 +6045,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48297134188:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7385,6 +7385,21 @@
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed"
+        ],
+        "status": "seeded"
+      },
+      "CRAZYPUKALAND": {
+        "durable": true,
+        "first_seen": 1796817647,
+        "last_seen": 1796817647,
+        "rewards": [
+          "Annulith ×100",
+          "Beetle Coin ×4000",
+          "Light Dye ×5",
+          "Rising Hunter Guide ×5"
+        ],
+        "sources": [
+          "ogc"
         ],
         "status": "seeded"
       },
