@@ -6049,7 +6049,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48487881797:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6579,17 +6578,28 @@
       },
       "GS73XOQOTQ": {
         "first_seen": 1796856633,
-        "gate": "only ennead",
-        "last_seen": 1796856633,
+        "gate": "2 independent sources",
+        "last_seen": 1796884238,
+        "message_id": "1580471835626053713",
+        "msg_codes": [
+          "GS73XOQOTQ"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796884238,
         "rewards": [
           "Mora ×30000",
           "Hero's Wit ×3",
           "Mystic Enhancement Ore ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "reddit"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
       },
       "HOUROFRUIN": {
         "expired_at": 1795040418,
