@@ -6046,7 +6046,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48447508653:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7218,7 +7217,7 @@
       "THEWORLDSHELOVES": {
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1796821831,
+        "last_seen": 1796865630,
         "message_id": "1578388119885971640",
         "msg_codes": [
           "THEWORLDSHELOVES"
@@ -11962,7 +11961,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1796854829
+          "ts": 1796865630
         },
         "data": {
           "announcement_locked": true,
@@ -11983,8 +11982,8 @@
             ]
           },
           "banners_checked_ts": 1796611828,
-          "banners_search_ts": 1796854829,
-          "calendar_ts": 1796854829,
+          "banners_search_ts": 1796865630,
+          "calendar_ts": 1796865630,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12968,7 +12967,7 @@
           "announcement_source": "x",
           "announcement_ts": 1796353259,
           "banners_checked_ts": 1796857835,
-          "banners_search_ts": 1796854829,
+          "banners_search_ts": 1796865630,
           "estimate_sources": [
             "version cadence"
           ],
