@@ -6050,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48616977841:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6581,7 +6580,7 @@
       "GS73XOQOTQ": {
         "first_seen": 1796856633,
         "gate": "2 independent sources",
-        "last_seen": 1796884238,
+        "last_seen": 1796927441,
         "message_id": "1580471835626053713",
         "msg_codes": [
           "GS73XOQOTQ"
@@ -12545,7 +12544,7 @@
       "4.8": {
         "calendar": {
           "banners": [],
-          "ts": 1796916037
+          "ts": 1796927441
         },
         "data": {
           "announcement_locked": true,
@@ -12558,8 +12557,8 @@
             ]
           },
           "banners_checked_ts": 1796893840,
-          "banners_search_ts": 1796916037,
-          "calendar_ts": 1796916037,
+          "banners_search_ts": 1796927441,
+          "calendar_ts": 1796927441,
           "estimate_sources": [
             "version cadence"
           ],
