@@ -6050,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48544502886:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12545,7 +12544,7 @@
       "4.8": {
         "calendar": {
           "banners": [],
-          "ts": 1796893840
+          "ts": 1796905233
         },
         "data": {
           "announcement_locked": true,
@@ -12558,8 +12557,8 @@
             ]
           },
           "banners_checked_ts": 1796893840,
-          "banners_search_ts": 1796893840,
-          "calendar_ts": 1796893840,
+          "banners_search_ts": 1796905233,
+          "calendar_ts": 1796905233,
           "estimate_sources": [
             "version cadence"
           ],
