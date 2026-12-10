@@ -6050,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48542778764:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7437,7 +7436,7 @@
       "CRAZYPUKALAND": {
         "durable": true,
         "first_seen": 1796817647,
-        "last_seen": 1796860850,
+        "last_seen": 1796904631,
         "rewards": [
           "Annulith ×100",
           "Beetle Coin ×4000",
