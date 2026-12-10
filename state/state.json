@@ -6050,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48659447932:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6684,7 +6683,7 @@
       "KHTQ9H12ZRJO": {
         "first_seen": 1796391040,
         "gate": "redeem-validated",
-        "last_seen": 1796896861,
+        "last_seen": 1796940633,
         "message_id": "1579611163141087363",
         "msg_codes": [
           "KHTQ9H12ZRJO"
@@ -7416,7 +7415,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "only prydwen",
-        "last_seen": 1796896861,
+        "last_seen": 1796940633,
         "rewards": [
           "Witch's Blessing Avatar Frame ×1"
         ],
@@ -7523,7 +7522,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "only prydwen",
-        "last_seen": 1796896861,
+        "last_seen": 1796940633,
         "rewards": [
           "Annulith ×50",
           "Rising Hunter Guide ×5",
