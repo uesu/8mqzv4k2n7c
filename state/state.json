@@ -6050,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48520444800:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6662,7 +6661,7 @@
       "KHTQ9H12ZRJO": {
         "first_seen": 1796391040,
         "gate": "redeem-validated",
-        "last_seen": 1796853648,
+        "last_seen": 1796896861,
         "message_id": "1579611163141087363",
         "msg_codes": [
           "KHTQ9H12ZRJO"
@@ -7394,7 +7393,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "only prydwen",
-        "last_seen": 1796853033,
+        "last_seen": 1796896861,
         "rewards": [
           "Witch's Blessing Avatar Frame ×1"
         ],
@@ -7501,7 +7500,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "only prydwen",
-        "last_seen": 1796853033,
+        "last_seen": 1796896861,
         "rewards": [
           "Annulith ×50",
           "Rising Hunter Guide ×5",
@@ -10053,11 +10052,6 @@
       "floor": 1794362701,
       "paused": false,
       "rechecks": {
-        "47725768": [
-          1796724046,
-          2,
-          "5d5628392c98e9c6"
-        ],
         "47733884": [
           1796788840,
           2,
@@ -10565,13 +10559,6 @@
         ]
       },
       "records": {
-        "47387949": {
-          "messages": [
-            "1569653063474614295"
-          ],
-          "status": "posted",
-          "ts": 1794304805
-        },
         "47394097": {
           "messages": [
             "1569849346470715393"
@@ -10811,13 +10798,6 @@
       "floor": 1794362701,
       "paused": false,
       "records": {
-        "5737": {
-          "messages": [
-            "1569653091572125697"
-          ],
-          "status": "posted",
-          "ts": 1794304800
-        },
         "5741": {
           "messages": [
             "1570030799594463284"
@@ -10920,11 +10900,18 @@
     },
     "zzz": {
       "cursor": [
-        1796702405,
-        "47722952"
+        1796896805,
+        "47746749"
       ],
       "floor": 1794362701,
       "paused": false,
+      "rechecks": {
+        "47746749": [
+          1796896861,
+          0,
+          "cffcddb79bfa7472"
+        ]
+      },
       "records": {
         "47396372": {
           "messages": [
@@ -11558,6 +11545,13 @@
           ],
           "status": "posted",
           "ts": 1796702405
+        },
+        "47746749": {
+          "messages": [
+            "1580524819051454566"
+          ],
+          "status": "posted",
+          "ts": 1796896805
         }
       },
       "route": "5f931f917050e29a"
@@ -14799,6 +14793,13 @@
       "route": "e69c99a40ff3",
       "uploads_playlist_id": "UU53zdVfeiX0CSqm-pwol-3A",
       "videos": {
+        "-we0_Pa-39o": {
+          "first_seen_ts": 1796896903,
+          "message_id": "1580524911791706142",
+          "posted_ts": 1796896903,
+          "published_ts": 1796896816,
+          "status": "posted"
+        },
         "04Xw-jp35FU": {
           "first_seen_ts": 1796712661,
           "published_ts": 1784948436,
