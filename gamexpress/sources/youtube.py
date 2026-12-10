@@ -38,6 +38,7 @@ class Channel:
     key: str
     name: str
     channel_id: str
+    events_only: bool = False
 
     @property
     def webhook_secret(self) -> str:
@@ -85,9 +86,13 @@ def load_channels(path: Path = MANIFEST) -> tuple[Channel, ...]:
     keys: set[str] = set()
     ids: set[str] = set()
     for row in rows:
-        if not isinstance(row, dict) or set(row) != {"key", "name", "channel_id"}:
-            raise ValueError("YouTube channel needs key, name and channel_id only")
+        if (not isinstance(row, dict)
+                or not {"key", "name", "channel_id"} <= set(row) <= {"key", "name", "channel_id", "events_only"}):
+            raise ValueError("YouTube channel needs key, name and channel_id (and optional events_only) only")
         key, name, channel_id = row["key"], row["name"], row["channel_id"]
+        events_only = row.get("events_only", False)
+        if type(events_only) is not bool:
+            raise ValueError("YouTube channel events_only must be a boolean")
         if (not isinstance(key, str) or not KEY.fullmatch(key)
                 or not isinstance(name, str) or not name.strip() or len(name) > 100
                 or name != name.strip() or any(ord(c) < 32 for c in name)
@@ -95,20 +100,29 @@ def load_channels(path: Path = MANIFEST) -> tuple[Channel, ...]:
             raise ValueError("Invalid YouTube channel identity")
         if key in keys or channel_id in ids:
             raise ValueError("Duplicate YouTube channel key or ID")
-        channels.append(Channel(key, name, channel_id))
+        channels.append(Channel(key, name, channel_id, events_only=events_only))
         keys.add(key)
         ids.add(channel_id)
     return tuple(channels)
 
 
-def configured_channels(channels: Sequence[Channel], env: Mapping[str, str]) -> tuple[Channel, ...]:
-    """Dedicated route only; retirement wins over credentials and other switches."""
+def configured_channels(channels: Sequence[Channel], env: Mapping[str, str],
+                        *, events_ready: bool = False) -> tuple[Channel, ...]:
+    """Dedicated route (or guild scheduled-events credentials for events_only channels) only;
+    retirement wins over credentials and other switches."""
     from ..lifecycle import retired_games
 
     retired = retired_games()
-    return tuple(channel for channel in channels
-                 if channel.key not in retired and isinstance(env.get(channel.webhook_secret), str)
-                 and env[channel.webhook_secret].strip())
+    out = []
+    for channel in channels:
+        if channel.key in retired:
+            continue
+        if channel.events_only:
+            if events_ready:
+                out.append(channel)
+        elif isinstance(env.get(channel.webhook_secret), str) and env[channel.webhook_secret].strip():
+            out.append(channel)
+    return tuple(out)
 
 
 def published_ts(value) -> int:

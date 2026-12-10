@@ -645,7 +645,7 @@ class DiscordEventManager:
         candidates = [
             u for u in uploads
             if u.live_broadcast in ("upcoming", "live")
-            and (not baseline_seed or u.live_broadcast == "upcoming")
+            and (not baseline_seed or u.live_broadcast == "upcoming" or channel.events_only)
             and u.video_id in videos
             and videos[u.video_id].get("status") != "seeded"
         ]

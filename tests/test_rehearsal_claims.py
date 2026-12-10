@@ -396,7 +396,7 @@ class WorkflowTests(unittest.TestCase):
         expected.update(f"DISCORD_WEBHOOK_{f}_MIRROR_{g}" for f in ("SCHEDULE", "CODES") for g in slugs)
         from gamexpress.sources.youtube import load_channels
 
-        expected.update(c.webhook_secret for c in load_channels())
+        expected.update(c.webhook_secret for c in load_channels() if not c.events_only)
         actual = {k for k, v in env.items() if "secrets" in str(v).lower()}
         self.assertEqual(actual, expected)
         for name in expected:

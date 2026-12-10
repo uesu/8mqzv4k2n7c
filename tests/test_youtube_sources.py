@@ -57,17 +57,23 @@ class YouTubeAPITests(unittest.TestCase):
         fetcher = fetcher or APIFetcher()
         return asyncio.run(youtube.fetch_uploads(fetcher, CHANNEL, KEY, **kwargs))
 
-    def test_manifest_ten_unique_channels_and_exact_secret_names(self):
+    def test_manifest_ten_webhook_channels_and_one_events_only_channel(self):
         channels = youtube.load_channels()
-        self.assertEqual(len(channels), 10)
-        self.assertEqual(len({c.channel_id for c in channels}), 10)
+        self.assertEqual(len(channels), 11)
+        self.assertEqual(len({c.channel_id for c in channels}), 11)
+        self.assertEqual(len([c for c in channels if not c.events_only]), 10)
+        self.assertEqual(
+            [c for c in channels if c.events_only],
+            [youtube.Channel("hoyofair", "HoYoFair", "UCb7ve-ncnLh41F4sYpFTcXA", events_only=True)],
+        )
         self.assertEqual(next(c for c in channels if c.key == "wuwa"), CHANNEL)
         self.assertEqual(CHANNEL.webhook_secret, "DISCORD_WEBHOOK_YOUTUBE_WUWA")
         row = {"key": CHANNEL.key, "name": CHANNEL.name, "channel_id": CHANNEL.channel_id}
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "channels.json"
             for rows in (None, {}, [row, row], [dict(row, key="WUWA")], [dict(row, channel_id="bad")],
-                         [dict(row, name="line\nbreak")], [dict(row, webhook="not allowed")]):
+                         [dict(row, name="line\nbreak")], [dict(row, webhook="not allowed")],
+                         [dict(row, events_only="yes")], [dict(row, events_only=1)]):
                 path.write_text(json.dumps(rows))
                 with self.subTest(rows=rows), self.assertRaises(ValueError):
                     youtube.load_channels(path)
@@ -328,7 +334,7 @@ class YouTubeDeliveryTests(unittest.TestCase):
     def test_all_ten_channels_and_more_than_five_each_deliver_in_one_run_then_deduplicate(self):
         from gamexpress import youtube as delivery
 
-        channels = youtube.load_channels()
+        channels = tuple(c for c in youtube.load_channels() if not c.events_only)
         class TenChannelFetcher:
             def __init__(self, count):
                 self.calls, self.count = [], count
@@ -1796,6 +1802,195 @@ class YouTubeDiscordEventTests(unittest.TestCase):
             vid_calls = [kw["params"]["id"] for url, kw in ctx2.fetcher.calls if url.endswith("/videos")]
             self.assertEqual(vid_calls, ["Kb8wSnPD7FE"])
 
+    def test_hoyofair_events_only_lifecycle_and_no_text_posts(self):
+        from dataclasses import replace
+
+        from gamexpress import youtube as delivery
+
+        hf = next(c for c in youtube.load_channels() if c.key == "hoyofair")
+        url = f"https://discord.com/api/v10/guilds/{self.GUILD}/scheduled-events"
+        upcoming = youtube.Upload(NEW, "Red Velvet Friday", 1796086800, ready=False,
+                                  live_broadcast="upcoming", scheduled_start_ts=1796992200)
+        regular = youtube.Upload(OLD, "Fan MV", 1796086700)
+        short = youtube.Upload("HFnewShrt02", "Teaser #Shorts", 1796086900)
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+
+            def run(uploads, routes, checked=(NEW,), **env):
+                session, calls = self.make_session(routes)
+                ctx = self.make_ctx(path, session, GAME="hoyofair", DISCORD_WEBHOOK_YOUTUBE_STARRAIL="", **env)
+                with patch.object(youtube, "load_channels", return_value=(hf,)), patch.object(
+                    youtube, "fetch_uploads", new_callable=AsyncMock,
+                    return_value=youtube.Discovery(hf, tuple(uploads), playlist_id=PLAYLIST, checked_ids=checked),
+                ):
+                    asyncio.run(delivery.run(ctx))
+                ctx.webhook.send_plain.assert_not_called()
+                ctx.webhook.fetch.assert_not_called()
+                ctx.webhook.edit_plain.assert_not_called()
+                self.assertEqual(ctx.errors, [])
+                self.assertEqual(ctx.warnings, [])
+                self.assertEqual(ctx.youtube_channels[0]["ready_pending"], 0)
+                self.assertEqual(ctx.youtube_channels[0]["would_post"], 0)
+                return ctx, calls
+
+            # Baseline waiting room creates an event immediately; no webhook secrets at all.
+            ctx, calls = run((regular, upcoming), {
+                ("GET", url): (200, []), ("POST", url): (201, {"id": "9121101", "status": 1}),
+            })
+            rec = ctx.state.data["youtube"]["hoyofair"]
+            self.assertEqual(rec["route"], youtube.guild_fingerprint(self.GUILD))
+            self.assertNotIn(self.GUILD, path.read_text())
+            self.assertEqual(rec["videos"][OLD]["status"], "seeded")
+            self.assertEqual(rec["videos"][NEW]["event"]["status"], "scheduled")
+            self.assertEqual(ctx.youtube_channels[0]["events_created"], 1)
+            self.assertEqual(next(c for c in calls if c[0] == "POST")[2]["json"]["name"], "Red Velvet Friday")
+
+            # New regular uploads/Shorts seed silently; same event activates when the broadcast goes live.
+            live = replace(upcoming, ready=True, live_broadcast="live", actual_start_ts=1796992205)
+            ctx, _ = run((live, short), {
+                ("GET", url): (200, [{"id": "9121101", "status": 1}]),
+                ("PATCH", url + "/9121101"): (200, {"id": "9121101", "status": 2}),
+            })
+            rows = ctx.state.data["youtube"]["hoyofair"]["videos"]
+            self.assertEqual(rows[short.video_id]["status"], "seeded")
+            self.assertEqual(rows[NEW]["event"]["status"], "active")
+            self.assertEqual(ctx.youtube_channels[0]["events_updated"], 1)
+
+            ended = replace(live, live_broadcast="none", actual_end_ts=1796998500)
+            ctx, _ = run((ended,), {
+                ("GET", url): (200, [{"id": "9121101", "status": 2}]),
+                ("PATCH", url + "/9121101"): (200, {"id": "9121101", "status": 3}),
+            })
+            row = ctx.state.data["youtube"]["hoyofair"]["videos"][NEW]
+            self.assertEqual(row["event"]["status"], "completed")
+            self.assertEqual(row["status"], "seeded")
+            self.assertEqual(ctx.youtube_channels[0]["pending"], 0)
+            self.assertEqual(ctx.youtube_channels[0]["events_completed"], 1)
+            ctx, calls = run((), {}, checked=())
+            self.assertEqual(calls, [])
+            self.assertEqual(ctx.youtube_channels[0]["pending"], 0)
+
+    def test_events_only_actual_adapter_rechecks_pending_and_skips_seeded(self):
+        hf = next(c for c in youtube.load_channels() if c.key == "hoyofair")
+        fetcher = APIFetcher(
+            pages={None: {"items": [item(NEW, channel=hf), item(OLD, channel=hf)]}},
+            videos=[video(NEW, channel=hf, live="live")],
+        )
+        result = asyncio.run(youtube.fetch_uploads(
+            fetcher, hf, KEY, playlist_id=PLAYLIST, event_guild_id=self.GUILD,
+            known={NEW: {"status": "pending", "published_ts": 1796086800},
+                   OLD: {"status": "seeded", "published_ts": 1796086700}},
+        ))
+        self.assertIsNotNone(result.uploads)
+        self.assertEqual(result.checked_ids, (NEW,))
+        self.assertEqual(next(u for u in result.uploads if u.video_id == NEW).live_broadcast, "live")
+        self.assertEqual([kw["params"]["id"] for url, kw in fetcher.calls if url.endswith("/videos")], [NEW])
+
+    def test_events_only_activation_filters_retirement_and_route_guards(self):
+        from gamexpress import youtube as delivery
+
+        hf = next(c for c in youtube.load_channels() if c.key == "hoyofair")
+        hook = "https://discord.com/api/webhooks/123456789012345678/stray"
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            session, calls = self.make_session({})
+            for env in (
+                {"YOUTUBE_EVENTS_ENABLED": "off"}, {"DISCORD_GUILD_ID": ""},
+                {"DISCORD_GUILD_ID": "bad"}, {"DISCORD_BOT_TOKEN": ""},
+                {"GAME": "starrail"}, {"YOUTUBE_ENABLED": "off"},
+            ):
+                ctx = self.make_ctx(path, session, **{"GAME": "hoyofair",
+                                    "DISCORD_WEBHOOK_YOUTUBE_HOYOFAIR": hook, **env})
+                with patch.object(youtube, "load_channels", return_value=(hf,)), \
+                     patch.object(youtube, "fetch_uploads", new_callable=AsyncMock) as fetch:
+                    asyncio.run(delivery.run(ctx))
+                fetch.assert_not_called()
+                ctx.webhook.send_plain.assert_not_called()
+            with patch("gamexpress.lifecycle.retired_games", return_value={"hoyofair"}):
+                self.assertEqual(youtube.configured_channels((hf,), {}, events_ready=True), ())
+            self.assertEqual(calls, [])
+
+    def test_events_only_guild_or_webhook_mode_change_holds_and_dry_run_never_writes(self):
+        from gamexpress import youtube as delivery
+
+        hf = next(c for c in youtube.load_channels() if c.key == "hoyofair")
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            session, calls = self.make_session({})
+            ctx = self.make_ctx(path, session, GAME="hoyofair", DRY_RUN="1")
+            upcoming = youtube.Upload(NEW, "No title filter", 1796086800, ready=False,
+                                      live_broadcast="upcoming", scheduled_start_ts=1796992200)
+            with patch.object(youtube, "load_channels", return_value=(hf,)), patch.object(
+                youtube, "fetch_uploads", new_callable=AsyncMock,
+                return_value=youtube.Discovery(hf, (upcoming,), playlist_id=PLAYLIST, checked_ids=(NEW,)),
+            ):
+                asyncio.run(delivery.run(ctx))
+            self.assertFalse(path.exists())
+            self.assertEqual(calls, [])
+            ctx.webhook.send_plain.assert_not_called()
+            # Persist a valid baseline to prove route/mode changes cannot silently redirect its history.
+            ctx.state.save()
+            before = path.read_bytes()
+            for manifest, env in (
+                ((hf,), {"DISCORD_GUILD_ID": "999999999999999999"}),
+                ((youtube.Channel(hf.key, hf.name, hf.channel_id),), {
+                    "DISCORD_WEBHOOK_YOUTUBE_HOYOFAIR": "https://discord.com/api/webhooks/123456789012345678/fixture",
+                }),
+            ):
+                ctx2 = self.make_ctx(path, session, GAME="hoyofair", **env)
+                with patch.object(youtube, "load_channels", return_value=manifest), \
+                     patch.object(youtube, "fetch_uploads", new_callable=AsyncMock) as fetch:
+                    asyncio.run(delivery.run(ctx2))
+                fetch.assert_not_called()
+                ctx2.webhook.send_plain.assert_not_called()
+                self.assertEqual(ctx2.youtube_channels[0]["status"], "held")
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_events_only_already_live_baseline_and_canceled_or_absent_settlement(self):
+        from gamexpress import youtube as delivery
+
+        hf = next(c for c in youtube.load_channels() if c.key == "hoyofair")
+        url = f"https://discord.com/api/v10/guilds/{self.GUILD}/scheduled-events"
+        for baseline_live, create_ok in ((True, True), (False, True), (False, False)):
+            with self.subTest(live=baseline_live, create_ok=create_ok), tempfile.TemporaryDirectory() as td:
+                path = Path(td) / "state.json"
+                session, calls = self.make_session({
+                    ("GET", url): (200, []),
+                    ("POST", url): (201, {"id": "9121102", "status": 1}) if create_ok else (403, {}),
+                    ("PATCH", url + "/9121102"): (200, {"id": "9121102", "status": 2}),
+                })
+                upload = youtube.Upload(NEW, "Any title: no scope filter", 1796086800,
+                                        ready=baseline_live, live_broadcast="live" if baseline_live else "upcoming",
+                                        scheduled_start_ts=1796992200)
+                ctx = self.make_ctx(path, session, GAME="hoyofair", DISCORD_WEBHOOK_YOUTUBE_STARRAIL="")
+                with patch.object(youtube, "load_channels", return_value=(hf,)), patch.object(
+                    youtube, "fetch_uploads", new_callable=AsyncMock,
+                    return_value=youtube.Discovery(hf, (upload,), playlist_id=PLAYLIST, checked_ids=(NEW,)),
+                ):
+                    asyncio.run(delivery.run(ctx))
+                ctx.webhook.send_plain.assert_not_called()
+                row = ctx.state.data["youtube"]["hoyofair"]["videos"][NEW]
+                if baseline_live:
+                    self.assertEqual(row["event"]["status"], "active")
+                    continue
+                # Missing metadata closes a scheduled event only after two successful checks.
+                for n in range(2 if create_ok else 1):
+                    session, _ = self.make_session({
+                        ("GET", url): (200, [{"id": "9121102", "status": 1}]),
+                        ("PATCH", url + "/9121102"): (200, {"id": "9121102", "status": 4}),
+                    })
+                    ctx = self.make_ctx(path, session, GAME="hoyofair")
+                    with patch.object(youtube, "load_channels", return_value=(hf,)), patch.object(
+                        youtube, "fetch_uploads", new_callable=AsyncMock,
+                        return_value=youtube.Discovery(hf, (), playlist_id=PLAYLIST, checked_ids=(NEW,)),
+                    ):
+                        asyncio.run(delivery.run(ctx))
+                    ctx.webhook.send_plain.assert_not_called()
+                    if create_ok and n == 0:
+                        self.assertEqual(ctx.youtube_channels[0]["pending"], 1)
+                self.assertEqual(ctx.youtube_channels[0]["pending"], 0)
+                self.assertEqual(ctx.state.data["youtube"]["hoyofair"]["videos"][NEW]["status"], "seeded")
 
 
 if __name__ == "__main__":

@@ -8,5 +8,6 @@
   {"key": "hna", "name": "Honkai: Nexus Anima", "channel_id": "UCkkHvF8VV0YxTnDA-5dhIHg"},
   {"key": "wuwa", "name": "Wuthering Waves", "channel_id": "UC0Bi5KMcECRVYis5Gb_ZYZQ"},
   {"key": "burnnorblaze", "name": "Burn Nor Blaze", "channel_id": "UC-Z26etQzZ4aZ1ieTeQNEbg"},
-  {"key": "ananta", "name": "Ananta", "channel_id": "UCseZPfAfZtmZwQfqwcklMXA"}
+  {"key": "ananta", "name": "Ananta", "channel_id": "UCseZPfAfZtmZwQfqwcklMXA"},
+  {"key": "hoyofair", "name": "HoYoFair", "channel_id": "UCb7ve-ncnLh41F4sYpFTcXA", "events_only": true}
 ]
