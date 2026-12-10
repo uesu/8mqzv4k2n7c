@@ -6050,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48652081053:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6593,6 +6592,7 @@
         "posted_at": 1796934034,
         "rewards": "Mora*30000;Hero's Wit*3;Mystic Enhancement Ore*5",
         "sources": [
+          "codehub",
           "ennead",
           "seria"
         ],
@@ -12566,7 +12566,7 @@
       "4.8": {
         "calendar": {
           "banners": [],
-          "ts": 1796927441
+          "ts": 1796938243
         },
         "data": {
           "announcement_locked": true,
@@ -12579,8 +12579,8 @@
             ]
           },
           "banners_checked_ts": 1796893840,
-          "banners_search_ts": 1796927441,
-          "calendar_ts": 1796927441,
+          "banners_search_ts": 1796938243,
+          "calendar_ts": 1796938243,
           "estimate_sources": [
             "version cadence"
           ],
