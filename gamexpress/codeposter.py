@@ -48,7 +48,7 @@ MAX_GUARDED_CODE_RECORDS = 10_000  # fail closed rather than evicting dedup/ambi
 
 REWARD_PREFERENCE = ("seria", "ennead", "gachafeed", "ntebuild", "prydwen", "ogc", "hoyolab", "codehub", "wuthering.gg", "fandom", "humbao",
                      "x", "kuro", "reddit_official", "reddit")
-OFFICIAL = {"hoyolab", "x", "kuro", "reddit_official", "nte_official", "endfield_official"}
+OFFICIAL = {"hoyolab", "x", "kuro", "reddit_official", "nte_official", "endfield_official", "silverpalace_official"}
 PENDING_DAYS = 14
 LAST_SEEN_GRANULARITY = 12 * 3600
 
@@ -68,7 +68,7 @@ def official_hits_from_items(items, *, preserve_case: bool = False, now: float |
             continue
         if it.source == "reddit":
             src = "reddit_official"
-        elif it.source in ("nte", "endfield"):
+        elif it.source in ("nte", "endfield", "silverpalace"):
             if it.game != it.source:
                 continue
             src = f"{it.source}_official"
@@ -247,7 +247,7 @@ async def run(ctx) -> None:
         bootstrapped = ctx.state.is_bootstrapped("codes", game.key)
         records = ctx.state.code_records(game.key)
         strict = guarded_codes(game)
-        relaxed_expiry = game.key in ("nte", "endfield") and strict
+        relaxed_expiry = game.key in ("nte", "endfield", "silverpalace") and strict
         if relaxed_expiry:
             for info in grouped.values():
                 if info["sources"] and info["expired_by"]:

@@ -1684,7 +1684,10 @@ class RedditClient:
                     if clean_code:
                         found_codes.append(clean_code)
             for code in found_codes:
-                game = "endfield" if subreddit.lower() == "endfield" else "nte"
+                sub_low = subreddit.lower()
+                game = ("endfield" if sub_low in {"endfield", "arknightsendfield"}
+                        else "silverpalace" if sub_low in {"silverpalaceofficial", "silverpalace"}
+                        else "nte")
                 if preserve_case and unsupported_social_restriction(blob, game, code):
                     continue
                 # Keep distinct deadlines: an earlier expired report must not be hidden

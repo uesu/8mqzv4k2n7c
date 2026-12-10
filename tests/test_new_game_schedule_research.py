@@ -1972,7 +1972,14 @@ def test_silver_enabled_schedule_baseline_future_numbered_program_and_replay():
     game = GAMES["silverpalace"]
     assert game.enabled and not game.released
     assert game in active_games(GAMES, load_settings({}))
-    assert game.codes == {"enabled": False, "ready": False, "sources": []}
+    assert game.codes["enabled"] is True and game.codes["ready"] is True and game.codes["guarded"] is True
+    assert game.codes["always_seed_silently"] is True and game.codes["seed_source"] == "gachafeed:silverpalace"
+    assert game.codes["sources"] == [
+        "gachafeed:silverpalace",
+        "prydwen:silverpalace",
+        "reddit-case:SilverPalaceOfficial",
+        "x",
+    ]
     assert not game.launcher and not game.card.show_banners and game.cadence is None
     assert game.reviewed_display_versions == {schedule.SILVER_LAUNCH_ID: "1.0"}
     overrides = load_overrides()
@@ -3003,6 +3010,190 @@ def test_guarded_two_parsed_empty_tracker_snapshots_seed_without_active_codes():
         asyncio.run(codeposter.run(ctx))
         assert ctx.state.code_records("nte")["FreshCode123"]["status"] == "posted"
         assert len(ctx.webhook.sent) == 1
+
+
+def test_endfield_prydwen_and_silverpalace_gachafeed_prydwen_code_pipeline():
+    from test_smoke import HOOK, make_ctx
+
+    from gamexpress import cards, codeposter
+    from gamexpress.config import load_settings
+    from gamexpress.sources import codes, reddit
+
+    # Config & routing invariants for Endfield + Silver Palace guarded codes.
+    assert "prydwen:endfield" in GAMES["endfield"].codes["sources"]
+    assert GAMES["silverpalace"].subreddits == ["SilverPalaceOfficial"]
+    assert cards.SOURCE_LABELS["prydwen"] == "Prydwen"
+    assert cards.SOURCE_LABELS["silverpalace_official"] == "Silver Palace official news"
+    for key in ("nte", "endfield", "silverpalace"):
+        upper = key.upper()
+        catch_all = load_settings({"DISCORD_WEBHOOK_CODES": HOOK, "DISCORD_WEBHOOK_URL": HOOK})
+        assert catch_all.webhook_source("codes", key) == ("", None)
+        news_fallback = load_settings({f"DISCORD_WEBHOOK_NEWS_{upper}": HOOK})
+        assert news_fallback.webhook_source("codes", key) == (f"DISCORD_WEBHOOK_NEWS_{upper}", HOOK)
+        dedicated = HOOK.replace("123456789012345678", "923456789012345678")
+        both = load_settings({f"DISCORD_WEBHOOK_CODES_{upper}": dedicated, f"DISCORD_WEBHOOK_NEWS_{upper}": HOOK})
+        assert both.webhook_source("codes", key) == (f"DISCORD_WEBHOOK_CODES_{upper}", dedicated)
+        assert both.expected_webhook_names("codes", key) == (
+            f"DISCORD_WEBHOOK_CODES_{upper} (or DISCORD_WEBHOOK_NEWS_{upper})"
+        )
+
+    # Observed live Prydwen Silver Palace DOM shape: empty #active-code-list + #program-code-list
+    # with data-code-group="program" and structured .code-reward items.
+    sp_now = ts("2026-12-10T05:00:00")
+    sp_prydwen_html = (
+        '<p class="codes-edited">Updated <time dateTime="2026-12-05">5 Dec 2026</time></p>'
+        '<div class="banner-grid codes-grid" id="active-code-list"></div>'
+        '<p class="program-expiration" data-program-expiration="" data-program-deadline="" hidden=""></p>'
+        '<div class="codes-grid program-ledger" id="program-code-list">'
+        '<article class="code-card" data-code="SILVERPALACE1214" data-code-group="program" '
+        'data-expires-at="2026-12-21T15:59:00Z" data-manually-expired="false" data-state="active">'
+        '<div class="code-card-heading"><h3><code>SILVERPALACE1214</code></h3></div>'
+        '<p class="code-rewards">'
+        '<span class="code-reward"><img src="https://cdn.prydwen.gg/x.webp" alt=""/>'
+        '<span>Reactor Crystal <strong>× 1,600</strong></span></span>'
+        '<span class="code-reward"><span>Twin Argent Strands <strong>×1</strong></span></span>'
+        '</p></article></div>'
+    )
+    sp_prydwen_hits = codes.parse_prydwen(sp_prydwen_html, "silverpalace", sp_now)
+    assert sp_prydwen_hits is not None and len(sp_prydwen_hits) == 1
+    assert sp_prydwen_hits[0].code == "SILVERPALACE1214"
+    assert sp_prydwen_hits[0].url == "https://www.prydwen.gg/silver-palace/codes"
+    assert sp_prydwen_hits[0].expires_at == ts("2026-12-21T15:59:00")
+    assert not sp_prydwen_hits[0].expired
+    assert sp_prydwen_hits[0].rewards == ["Reactor Crystal ×1,600", "Twin Argent Strands ×1"]
+
+    # Program-level shared deadline fallback + fail-closed malformed program deadline.
+    prog_shared = sp_prydwen_html.replace(
+        'data-program-deadline=""', 'data-program-deadline="2026-12-14T07:59:00Z"'
+    ).replace('data-expires-at="2026-12-21T15:59:00Z"', 'data-expires-at=""')
+    prog_hits = codes.parse_prydwen(prog_shared, "nte", sp_now)
+    assert prog_hits is not None and prog_hits[0].expires_at == ts("2026-12-14T07:59:00")
+    assert codes.parse_prydwen(
+        prog_shared.replace("2026-12-14T07:59:00Z", "not-a-date"), "nte", sp_now
+    ) is None
+
+    # Observed live Prydwen Endfield DOM shape: stale (>7d) returns None; fresh returns active hits.
+    ef_prydwen_html = (
+        '<p class="codes-edited">Updated <time dateTime="2026-11-24">24 Nov 2026</time></p>'
+        '<div class="banner-grid codes-grid" id="active-code-list">'
+        '<article class="code-card" data-code="ENDFIELD4PC" data-code-group="general" '
+        'data-expires-at="" data-manually-expired="false" data-state="active">'
+        '<p class="code-rewards"><span class="code-reward"><span>T-Credits <strong>×13,000</strong></span></span></p>'
+        '</article>'
+        '<article class="code-card" data-code="AKEGACHAGAMING" data-code-group="general" '
+        'data-expires-at="2027-12-31T15:59:00Z" data-manually-expired="false" data-state="active"></article>'
+        '</div>'
+    )
+    assert codes.parse_prydwen(ef_prydwen_html, "endfield", sp_now) is None
+    ef_fresh = codes.parse_prydwen(ef_prydwen_html, "endfield", ts("2026-11-26T00:00:00"))
+    assert ef_fresh is not None and [h.code for h in ef_fresh] == ["ENDFIELD4PC", "AKEGACHAGAMING"]
+    assert ef_fresh[0].url == "https://www.prydwen.gg/arknights-endfield/codes"
+    assert ef_fresh[0].rewards == ["T-Credits ×13,000"] and ef_fresh[1].rewards is None
+
+    # Observed live Gachafeed Silver Palace embedded JSON shape.
+    sp_gachafeed_html = (
+        '<section class="panel" data-codes="silverpalace">'
+        '<script type="application/json">'
+        '[{"game":"silverpalace","code":"SILVERPALACE1214","rewards":"Reactor Crystal ×1600",'
+        '"expiresAt":"2026-12-21T15:59:00.000Z","firstSeenAt":"2026-12-05T13:38:43.000Z",'
+        '"lastSeenAt":"2026-12-05T13:38:43.000Z","sources":["manual","x-fan"],"status":"active","reports":0}]'
+        '</script></section>'
+    )
+    sp_gf_hits = codes.parse_gachafeed(sp_gachafeed_html, "silverpalace", sp_now)
+    assert sp_gf_hits is not None and len(sp_gf_hits) == 1
+    assert sp_gf_hits[0].code == "SILVERPALACE1214" and not sp_gf_hits[0].expired
+    assert sp_gf_hits[0].expires_at == ts("2026-12-21T15:59:00")
+    assert codes.parse_gachafeed(sp_gachafeed_html.replace('"silverpalace"', '"nte"', 1), "silverpalace", sp_now) is None
+
+    # CodeSources.fetch wiring for prydwen:endfield, prydwen:silverpalace, and gachafeed:silverpalace.
+    pages = {
+        codes.PRYDWEN_URLS["endfield"]: ef_prydwen_html,
+        codes.PRYDWEN_URLS["silverpalace"]: sp_prydwen_html,
+        codes.GACHAFEED.format("silverpalace"): sp_gachafeed_html,
+    }
+
+    class Fetcher:
+        async def get_text(self, url, **kw):
+            assert kw.get("allow_redirects") is False
+            return pages[url]
+
+    with patch("gamexpress.sources.codes.time.time", return_value=sp_now):
+        src = codes.CodeSources(Fetcher())
+        assert asyncio.run(src.fetch("prydwen:endfield")) is None
+        sp_pr = asyncio.run(src.fetch("prydwen:silverpalace"))
+        sp_gf = asyncio.run(src.fetch("gachafeed:silverpalace"))
+        assert [h.code for h in sp_pr] == ["SILVERPALACE1214"]
+        assert [h.code for h in sp_gf] == ["SILVERPALACE1214"]
+
+    # Reddit SilverPalaceOfficial PC-only restriction rejects ENDFIELD4PC (only allowed on Endfield).
+    rc = reddit.RedditClient(Fetcher(), load_settings({"INTAKE_READER": "off"}))
+
+    async def fake_sub(name):
+        assert name == "SilverPalaceOfficial"
+        return [
+            {"id": "1", "ts": sp_now - 60, "title": "PC only code", "text": "Code: ENDFIELD4PC (PC only)",
+             "url": "https://www.reddit.com/r/SilverPalaceOfficial/comments/1/a/", "links": []},
+            {"id": "2", "ts": sp_now - 60, "title": "Launch code", "text": "Redeem Code: LAUNCHDAY2026",
+             "url": "https://www.reddit.com/r/SilverPalaceOfficial/comments/2/b/", "links": []},
+        ]
+
+    rc.subreddit = fake_sub
+    with patch("gamexpress.sources.reddit.time.time", return_value=sp_now):
+        red_hits = asyncio.run(rc.community_codes("SilverPalaceOfficial", preserve_case=True))
+    assert [h.code for h in red_hits] == ["LAUNCHDAY2026"]
+
+    # End-to-end Silver Palace silent seed -> tracker-only hold -> tracker + Reddit 2-family post.
+    with tempfile.TemporaryDirectory() as tmp:
+        table = {
+            "gachafeed:silverpalace": list(sp_gf),
+            "prydwen:silverpalace": list(sp_pr),
+            "reddit-case:SilverPalaceOfficial": [],
+        }
+        ctx = make_ctx(Path(tmp) / "state.json", now=sp_now, codes_table=table,
+                       DISCORD_WEBHOOK_CODES_SILVERPALACE=HOOK)
+        ctx.games, ctx.code_games = [], [GAMES["silverpalace"]]
+        asyncio.run(codeposter.run(ctx))
+        assert ctx.state.is_bootstrapped("codes", "silverpalace") and not ctx.webhook.sent
+        assert ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "seeded"
+
+        # Gachafeed + Prydwen alone remain 1 tracker family ("unverified-trackers") -> held pending.
+        new_gf = replace(sp_gf[0], code="SILVERLAUNCH99")
+        new_pr = replace(sp_pr[0], code="SILVERLAUNCH99")
+        table["gachafeed:silverpalace"].append(new_gf)
+        table["prydwen:silverpalace"].append(new_pr)
+        asyncio.run(codeposter.run(ctx))
+        assert not ctx.webhook.sent
+        assert ctx.state.code_records("silverpalace")["SILVERLAUNCH99"]["status"] == "pending"
+
+        # Independent uncited Reddit witness completes 2 families -> posts cleanly with Prydwen + Gachafeed labels.
+        table["reddit-case:SilverPalaceOfficial"] = red_hits + [
+            replace(red_hits[0], code="SILVERLAUNCH99")
+        ]
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 1
+        sent_payload = ctx.webhook.sent[0]["payload"]
+        sent_json = json.dumps(sent_payload, ensure_ascii=False)
+        assert "SILVERLAUNCH99" in sent_json
+        assert "Gachafeed, Prydwen, Reddit" in sent_json
+        assert not cards.validate_payload(sent_payload)
+
+        # Relaxed expiry + official Silver Palace item intake: conflicting tracker expiry renders TBA
+        # when an official Silver Palace post confirms the code.
+        table["gachafeed:silverpalace"].append(replace(sp_gf[0], code="SILVEROFFICIAL1", expired=True))
+        table["prydwen:silverpalace"].append(replace(sp_pr[0], code="SILVEROFFICIAL1"))
+        ctx.items = {
+            "silverpalace": [
+                replace(
+                    item("silverpalace", "Launch Gift", "Redeem Code: SILVEROFFICIAL1", published="2026-12-10T04:00:00"),
+                    source="silverpalace",
+                )
+            ]
+        }
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 2
+        second_json = json.dumps(ctx.webhook.sent[1]["payload"], ensure_ascii=False)
+        assert "SILVEROFFICIAL1" in second_json and "Expiry: TBA" in second_json
+        assert "Silver Palace official news" in second_json
 
 
 def test_guarded_disagreement_rewrites_prior_deadline_to_tba_without_reposting():

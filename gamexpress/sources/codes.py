@@ -818,8 +818,14 @@ def parse_nte_fandom(data, now: float | None = None) -> list[CodeHit] | None:
 
 
 GACHAFEED = "https://gachafeed.moe/{}/codes/"
+GACHAFEED_GAMES = {"nte", "endfield", "silverpalace"}
 NTEBUILD = "https://www.ntebuild.com/codes"
-PRYDWEN_NTE = "https://www.prydwen.gg/neverness-to-everness/codes"
+PRYDWEN_URLS = {
+    "nte": "https://www.prydwen.gg/neverness-to-everness/codes",
+    "endfield": "https://www.prydwen.gg/arknights-endfield/codes",
+    "silverpalace": "https://www.prydwen.gg/silver-palace/codes",
+}
+PRYDWEN_NTE = PRYDWEN_URLS["nte"]
 
 
 def _iso_timestamp(value):
@@ -832,17 +838,21 @@ def _iso_timestamp(value):
         return None
 
 
-class _PrydwenNteActive(HTMLParser):
-    """Recognize only the public active/livestream card sections and update-date marker."""
+class _PrydwenActive(HTMLParser):
+    """Recognize only the public active/program/livestream card sections and update-date marker."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.dates = []
+        self.program_deadlines = []
         self.sections = 0
         self.livestream_sections = 0
         self.section_kind = ""
         self.depth = 0
         self.edited = False
+        self.in_card = False
+        self.reward_depth = 0
+        self.reward_parts: list[str] = []
         self.rows = []
         self.invalid = False
 
@@ -854,6 +864,10 @@ class _PrydwenNteActive(HTMLParser):
         classes = (data.get("class") or "").split()
         if tag == "p" and "codes-edited" in classes:
             self.edited = True
+        if tag == "p" and "program-expiration" in classes:
+            raw_deadline = data.get("data-program-deadline")
+            if raw_deadline:
+                self.program_deadlines.append(raw_deadline)
         if tag == "time" and self.edited:
             self.dates.append(data.get("datetime"))
         if tag == "div":
@@ -863,40 +877,82 @@ class _PrydwenNteActive(HTMLParser):
                 self.sections += 1
                 self.section_kind = "general"
                 self.depth = 1
-            elif data.get("id") == "livestream-code-list":
+            elif data.get("id") in {"program-code-list", "livestream-code-list"}:
                 self.livestream_sections += 1
                 self.section_kind = "livestream"
                 self.depth = 1
         if tag == "article" and self.depth:
-            if "code-card" not in classes:
+            if "code-card" not in classes or self.in_card:
                 self.invalid = True
-            self.rows.append((self.section_kind, data))
+            rewards: list[str] = []
+            self.rows.append((self.section_kind, data, rewards))
+            self.in_card = True
+            self.reward_depth = 0
+            self.reward_parts = []
             if len(self.rows) > 100:
                 self.invalid = True
+        if tag == "span" and self.in_card:
+            if self.reward_depth:
+                self.reward_depth += 1
+            elif "code-reward" in classes:
+                self.reward_depth = 1
+                self.reward_parts = []
+
+    def handle_data(self, text):
+        if self.reward_depth:
+            self.reward_parts.append(text)
 
     def handle_endtag(self, tag):
         if tag == "p" and self.edited:
             self.edited = False
+        if tag == "span" and self.reward_depth:
+            self.reward_depth -= 1
+            if not self.reward_depth and self.rows:
+                cleaned = re.sub(r"×\s+(?=\d)", "×", " ".join("".join(self.reward_parts).split()))
+                self.reward_parts = []
+                if cleaned:
+                    if len(cleaned) > 200 or len(self.rows[-1][2]) >= 20:
+                        self.invalid = True
+                    else:
+                        self.rows[-1][2].append(cleaned)
+        if tag == "article" and self.in_card:
+            if self.reward_depth:
+                self.invalid = True
+            self.in_card = False
+            self.reward_depth = 0
+            self.reward_parts = []
         if tag == "div" and self.depth:
             self.depth -= 1
             if not self.depth:
+                if self.in_card:
+                    self.invalid = True
                 self.section_kind = ""
 
 
-def parse_prydwen_nte(page: str, now: float | None = None) -> list[CodeHit] | None:
+_PrydwenNteActive = _PrydwenActive
+
+
+def parse_prydwen(page: str, game: str, now: float | None = None) -> list[CodeHit] | None:
     """Fresh, explicitly active cards only; all tracker ancestry remains unverified."""
-    if not isinstance(page, str) or len(page) > 2 * 1024 * 1024:
+    if game not in PRYDWEN_URLS or not isinstance(page, str) or len(page) > 2 * 1024 * 1024:
         return None
+    url = PRYDWEN_URLS[game]
     now = time.time() if now is None else now
-    parser = _PrydwenNteActive()
+    parser = _PrydwenActive()
     try:
         parser.feed(page)
         parser.close()
     except (ValueError, AssertionError, RecursionError):
         return None
     if (parser.invalid or parser.sections != 1 or parser.livestream_sections > 1
-            or parser.depth or len(parser.dates) != 1):
+            or parser.depth or parser.in_card or len(parser.dates) != 1
+            or len(set(parser.program_deadlines)) > 1):
         return None
+    program_until = None
+    if parser.program_deadlines:
+        program_until = _iso_timestamp(parser.program_deadlines[0])
+        if program_until is None:
+            return None
     date = parser.dates[0]
     if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         return None
@@ -907,21 +963,21 @@ def parse_prydwen_nte(page: str, now: float | None = None) -> list[CodeHit] | No
     if updated > now or now - updated > 7 * 86400:
         return None
     hits, seen = [], set()
-    for section_kind, row in parser.rows:
+    for section_kind, row, rewards in parser.rows:
         code = exact_code(row.get("data-code"))
         if section_kind == "livestream":
-            if (not code or code in seen or row.get("data-code-group") not in {"livestream", "general"}
+            if (not code or code in seen or row.get("data-code-group") not in {"program", "livestream", "general"}
                     or row.get("data-state") not in {"active", "expired"}
                     or row.get("data-manually-expired") not in {"false", "true"}):
                 return None
             raw_until = row.get("data-expires-at")
-            until = _iso_timestamp(raw_until) if raw_until else None
+            until = _iso_timestamp(raw_until) if raw_until else program_until
             if raw_until and until is None:
                 return None
             seen.add(code)
             is_expired = (row.get("data-state") == "expired" or row.get("data-manually-expired") == "true"
                           or bool(until and until <= now))
-            hits.append(CodeHit(code, "prydwen", url=PRYDWEN_NTE, expired=is_expired, expires_at=until))
+            hits.append(CodeHit(code, "prydwen", rewards or None, url=url, expired=is_expired, expires_at=until))
             continue
         if (not code or code in seen or row.get("data-code-group") != "general"
                 or row.get("data-state") != "active" or row.get("data-manually-expired") != "false"):
@@ -931,9 +987,13 @@ def parse_prydwen_nte(page: str, now: float | None = None) -> list[CodeHit] | No
         until = _iso_timestamp(raw_until) if raw_until else None
         if raw_until and until is None:
             return None
-        hits.append(CodeHit(code, "prydwen", url=PRYDWEN_NTE,
+        hits.append(CodeHit(code, "prydwen", rewards or None, url=url,
                             expired=bool(until and until <= now), expires_at=until))
     return hits
+
+
+def parse_prydwen_nte(page: str, now: float | None = None) -> list[CodeHit] | None:
+    return parse_prydwen(page, "nte", now)
 
 
 def parse_gachafeed(page: str, game: str, now: float | None = None) -> list[CodeHit] | None:
@@ -942,7 +1002,7 @@ def parse_gachafeed(page: str, game: str, now: float | None = None) -> list[Code
     The site is community evidence, never an official/validator vote. Unknown/malformed
     markup is unreachable rather than an empty successful baseline.
     """
-    if game not in {"nte", "endfield"} or not isinstance(page, str):
+    if game not in GACHAFEED_GAMES or not isinstance(page, str):
         return None
     section = re.search(r'<section\b[^>]*\bdata-codes=["\']' + game + r'["\'][^>]*>(.*?)</section>',
                         page, re.I | re.S)
@@ -1093,16 +1153,16 @@ class CodeSources:
         if kind == "endfield-news" and not arg:
             from .endfield_codes import fetch_codes
             return await fetch_codes(f, lookback_hours=self._lookback_hours)
-        if kind == "gachafeed" and arg in {"nte", "endfield"}:
+        if kind == "gachafeed" and arg in GACHAFEED_GAMES:
             text = await f.get_text(GACHAFEED.format(arg), source="codes:gachafeed", retries=1,
                                     allow_redirects=False)
             return parse_gachafeed(text, arg) if text is not None else None
         if kind == "ntebuild" and arg == "nte":
             text = await f.get_text(NTEBUILD, source="codes:ntebuild", retries=1, allow_redirects=False)
             return parse_ntebuild(text) if text is not None else None
-        if kind == "prydwen" and arg == "nte":
-            text = await f.get_text(PRYDWEN_NTE, source="codes:prydwen", retries=1, allow_redirects=False)
-            return parse_prydwen_nte(text) if text is not None else None
+        if kind == "prydwen" and arg in PRYDWEN_URLS:
+            text = await f.get_text(PRYDWEN_URLS[arg], source="codes:prydwen", retries=1, allow_redirects=False)
+            return parse_prydwen(text, arg) if text is not None else None
         if kind == "ennead":
             d = await f.get_json(ENNEAD.format(arg), source="codes:ennead")
             return parse_ennead(d) if d is not None else None

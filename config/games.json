@@ -207,7 +207,7 @@
         "guarded": true,
         "enabled": true,
         "ready": true,
-        "sources": ["ogc-case:endfield", "gachafeed:endfield", "reddit-case:Endfield", "endfield-news", "x"],
+        "sources": ["ogc-case:endfield", "gachafeed:endfield", "prydwen:endfield", "reddit-case:Endfield", "endfield-news", "x"],
         "min_sources": 2,
         "seed_source": "ogc-case:endfield",
         "always_seed_silently": true,
@@ -294,8 +294,18 @@
       "youtube": "https://www.youtube.com/@SilverPalace-Official",
       "twitch": "https://www.twitch.tv/silverpalaceofficial",
       "card": {"show_banners": false},
-      "codes": {"enabled": false, "ready": false, "sources": []},
-      "note": "Schedule enabled ahead of launch by owner request. Official X trailer 2129176459595915564 confirms Version 1.0 Burned to Cinders; launch preview keeps its existing delivery identity with a reviewed 1.0 display label. Official recap 2129187782744523076 confirms pre-download Dec 11 and launch Dec 14, 2026, but no hour: do not create maintenance or opening timestamps. Future explicitly numbered program announcements use normal discovery; first activation seeds silently. Banner phases/rate-up 4-stars, a production launcher API and maintained code feed remain unverified, so banners and codes stay off. No maintenance-route activation or deployment authorization."
+      "codes": {
+        "codes_only": false,
+        "guarded": true,
+        "enabled": true,
+        "ready": true,
+        "sources": ["gachafeed:silverpalace", "prydwen:silverpalace", "reddit-case:SilverPalaceOfficial", "x"],
+        "min_sources": 2,
+        "seed_source": "gachafeed:silverpalace",
+        "always_seed_silently": true,
+        "redeem_hint": "Redeem on the official Silver Palace website or in-game after launch (one use per character); claim rewards from in-game mail. Availability may vary by region or platform; supplies may be limited."
+      },
+      "note": "Schedule and guarded codes enabled ahead of launch by owner request; first observations seed silently. Official X trailer 2129176459595915564 confirms Version 1.0 Burned to Cinders; launch preview keeps its existing delivery identity with a reviewed 1.0 display label. Official recap 2129187782744523076 confirms pre-download Dec 11 and launch Dec 14, 2026, but no hour: do not create maintenance or opening timestamps. Future explicitly numbered program announcements use normal discovery. Banner phases/rate-up 4-stars and a production launcher API remain unverified, so banners and launcher maintenance stay off."
     },
     "ananta": {
       "name": "ANANTA",
