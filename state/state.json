@@ -6046,7 +6046,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48463555168:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6266,7 +6265,7 @@
       "BDDXLL2RKD9S": {
         "first_seen": 1796392847,
         "gate": "redeem-validated",
-        "last_seen": 1796829033,
+        "last_seen": 1796872835,
         "message_id": "1578410794830397561",
         "msg_codes": [
           "BDDXLL2RKD9S"
@@ -13389,6 +13388,7 @@
       "api_history_floor_ts": 1732831206,
       "baseline": true,
       "channel_id": "UCseZPfAfZtmZwQfqwcklMXA",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "0859d990b71e",
       "uploads_playlist_id": "UUseZPfAfZtmZwQfqwcklMXA",
       "videos": {
@@ -13438,6 +13438,7 @@
       "api_history_floor_ts": 1796263235,
       "baseline": true,
       "channel_id": "UC-Z26etQzZ4aZ1ieTeQNEbg",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "9145fc22ee79",
       "uploads_playlist_id": "UU-Z26etQzZ4aZ1ieTeQNEbg",
       "videos": {
@@ -13456,6 +13457,7 @@
       "api_history_floor_ts": 1795581030,
       "baseline": true,
       "channel_id": "UCowPaVRBzg8CE6K4CB6LJfw",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "b56238839c17",
       "uploads_playlist_id": "UUowPaVRBzg8CE6K4CB6LJfw",
       "videos": {
@@ -13708,6 +13710,7 @@
       "api_history_floor_ts": 1796356812,
       "baseline": true,
       "channel_id": "UCiS882YPwZt1NfaM0gR0D9Q",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "ee502f83bdf4",
       "uploads_playlist_id": "UUiS882YPwZt1NfaM0gR0D9Q",
       "videos": {
@@ -14001,6 +14004,7 @@
       "api_history_floor_ts": 1793959213,
       "baseline": true,
       "channel_id": "UCkkHvF8VV0YxTnDA-5dhIHg",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "587eaac905e3",
       "uploads_playlist_id": "UUkkHvF8VV0YxTnDA-5dhIHg",
       "videos": {
@@ -14217,6 +14221,7 @@
       "api_history_floor_ts": 1794967201,
       "baseline": true,
       "channel_id": "UCIc-uir_VVR8D2RlUyP29Aw",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "d650e0524658",
       "uploads_playlist_id": "UUIc-uir_VVR8D2RlUyP29Aw",
       "videos": {
@@ -14442,6 +14447,13 @@
           "published_ts": 1792231202,
           "status": "seeded"
         },
+        "h2PrzUFx1vM": {
+          "first_seen_ts": 1796872866,
+          "message_id": "1580424098108936324",
+          "posted_ts": 1796872868,
+          "published_ts": 1796872821,
+          "status": "posted"
+        },
         "k_AKfB5slCA": {
           "first_seen_ts": 1796818265,
           "message_id": "1580195079589466174",
@@ -14494,6 +14506,13 @@
           "published_ts": 1792292413,
           "status": "seeded"
         },
+        "yaThI-Lsjz0": {
+          "first_seen_ts": 1796872866,
+          "message_id": "1580424093226901584",
+          "posted_ts": 1796872866,
+          "published_ts": 1796872506,
+          "status": "posted"
+        },
         "zmXOJKVqlgE": {
           "first_seen_ts": 1796712661,
           "published_ts": 1793937609,
@@ -14506,6 +14525,7 @@
       "api_history_floor_ts": 1794195032,
       "baseline": true,
       "channel_id": "UC53zdVfeiX0CSqm-pwol-3A",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "e69c99a40ff3",
       "uploads_playlist_id": "UU53zdVfeiX0CSqm-pwol-3A",
       "videos": {
@@ -14761,6 +14781,7 @@
       "api_history_floor_ts": 1794103229,
       "baseline": true,
       "channel_id": "UC2PeMPA8PAOp-bynLoCeMLA",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "6f8f20d42db3",
       "uploads_playlist_id": "UU2PeMPA8PAOp-bynLoCeMLA",
       "videos": {
@@ -14785,6 +14806,13 @@
           "status": "seeded"
         },
         "6turusoT2lU": {
+          "event": {
+            "guild": "5ebd44ab88821623",
+            "id": "1580424106120061020",
+            "scheduled_end_ts": 1797003000,
+            "scheduled_start_ts": 1796988600,
+            "status": "scheduled"
+          },
           "first_seen_ts": 1796712665,
           "published_ts": 1796637711,
           "status": "pending"
@@ -15006,6 +15034,7 @@
       "api_history_floor_ts": 1794971700,
       "baseline": true,
       "channel_id": "UC0Bi5KMcECRVYis5Gb_ZYZQ",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "a85deaa1f0fb",
       "uploads_playlist_id": "UU0Bi5KMcECRVYis5Gb_ZYZQ",
       "videos": {
@@ -15096,8 +15125,16 @@
           "status": "seeded"
         },
         "Kb8wSnPD7FE": {
+          "event": {
+            "guild": "5ebd44ab88821623",
+            "id": "1580424111945941125",
+            "scheduled_end_ts": 1797001200,
+            "scheduled_start_ts": 1796986800,
+            "status": "scheduled"
+          },
+          "first_seen_ts": 1796872871,
           "published_ts": 1796294095,
-          "status": "seeded"
+          "status": "pending"
         },
         "LUDw39yzymI": {
           "published_ts": 1795345235,
@@ -15260,6 +15297,7 @@
       "api_history_floor_ts": 1795860008,
       "baseline": true,
       "channel_id": "UC2SpC8rL9LaeQriE4YNdyzA",
+      "events_reconciled_guild": "5ebd44ab88821623",
       "route": "db5f4f8a75a5",
       "uploads_playlist_id": "UU2SpC8rL9LaeQriE4YNdyzA",
       "videos": {
