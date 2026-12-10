@@ -6050,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48638729366:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6580,17 +6579,24 @@
       },
       "GS73XIABBB": {
         "first_seen": 1796931633,
-        "gate": "only ennead",
-        "last_seen": 1796931633,
-        "rewards": [
-          "Mora ×30000",
-          "Hero's Wit ×3",
-          "Mystic Enhancement Ore ×5"
+        "gate": "redeem-validated",
+        "last_seen": 1796934034,
+        "message_id": "1580680692738818270",
+        "msg_codes": [
+          "GS73XIABBB"
         ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796934034,
+        "rewards": "Mora*30000;Hero's Wit*3;Mystic Enhancement Ore*5",
         "sources": [
-          "ennead"
+          "ennead",
+          "seria"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
       },
       "GS73XOQOTQ": {
         "first_seen": 1796856633,
