@@ -4118,6 +4118,7 @@
     "youtube:endfield": 1796524271,
     "youtube:genshin": 1796524271,
     "youtube:hna": 1796524271,
+    "youtube:hoyofair": 1796896265,
     "youtube:nte": 1796524270,
     "youtube:silverpalace": 1796524270,
     "youtube:starrail": 1796524271,
@@ -6049,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48518666993:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -14234,6 +14234,225 @@
         },
         "y6eWNvmB0XE": {
           "published_ts": 1795777206,
+          "status": "seeded"
+        }
+      }
+    },
+    "hoyofair": {
+      "api_backend": "youtube-data-api-v3",
+      "api_history_floor_ts": 1777514450,
+      "baseline": true,
+      "channel_id": "UCb7ve-ncnLh41F4sYpFTcXA",
+      "events_reconciled_guild": "5ebd44ab88821623",
+      "route": "5ebd44ab88821623",
+      "uploads_playlist_id": "UUb7ve-ncnLh41F4sYpFTcXA",
+      "videos": {
+        "-zUpiI8yArQ": {
+          "published_ts": 1785034807,
+          "status": "seeded"
+        },
+        "0-hjMzr5Exo": {
+          "published_ts": 1790564405,
+          "status": "seeded"
+        },
+        "0P-utedis-g": {
+          "published_ts": 1779449401,
+          "status": "seeded"
+        },
+        "1zEFUJM4IM8": {
+          "published_ts": 1789959610,
+          "status": "seeded"
+        },
+        "2QaPCFwcj-8": {
+          "published_ts": 1784991609,
+          "status": "seeded"
+        },
+        "4FBMbOLXv3o": {
+          "published_ts": 1785038413,
+          "status": "seeded"
+        },
+        "8K4xmNhNBQ8": {
+          "published_ts": 1791082838,
+          "status": "seeded"
+        },
+        "8dQrHdBAnhI": {
+          "published_ts": 1784989808,
+          "status": "seeded"
+        },
+        "BlQbFWpPeJU": {
+          "published_ts": 1786151315,
+          "status": "seeded"
+        },
+        "DVr-ea_nhO4": {
+          "published_ts": 1790910023,
+          "status": "seeded"
+        },
+        "Dfw_aSKbgs8": {
+          "published_ts": 1795781410,
+          "status": "seeded"
+        },
+        "GVIuXjGY8bs": {
+          "published_ts": 1789905606,
+          "status": "seeded"
+        },
+        "JFIzx5ly-r0": {
+          "published_ts": 1784343622,
+          "status": "seeded"
+        },
+        "LRqI6gr2dcI": {
+          "published_ts": 1783911631,
+          "status": "seeded"
+        },
+        "M7Gv8CO_4sU": {
+          "published_ts": 1796644800,
+          "status": "seeded"
+        },
+        "Qc5_-sJ1Ajs": {
+          "published_ts": 1784084435,
+          "status": "seeded"
+        },
+        "QqNL7bc1S8M": {
+          "published_ts": 1784516414,
+          "status": "seeded"
+        },
+        "STcF29My3Jk": {
+          "published_ts": 1784257233,
+          "status": "seeded"
+        },
+        "SiJspEff_xY": {
+          "published_ts": 1785294033,
+          "status": "seeded"
+        },
+        "Sjhy-BwO244": {
+          "published_ts": 1789911014,
+          "status": "seeded"
+        },
+        "TSkt1okDguQ": {
+          "published_ts": 1789009221,
+          "status": "seeded"
+        },
+        "Tlvm6tEb094": {
+          "published_ts": 1796558414,
+          "status": "seeded"
+        },
+        "UnrvydDwhho": {
+          "published_ts": 1785398400,
+          "status": "seeded"
+        },
+        "WD4fsEnAAC8": {
+          "published_ts": 1791308351,
+          "status": "seeded"
+        },
+        "XRYp8MK9Xgw": {
+          "published_ts": 1785038418,
+          "status": "seeded"
+        },
+        "Xm385Elcfys": {
+          "published_ts": 1786151315,
+          "status": "seeded"
+        },
+        "_cN9qw1Wgx0": {
+          "published_ts": 1784983507,
+          "status": "seeded"
+        },
+        "cvNLWBCvzd4": {
+          "published_ts": 1784170800,
+          "status": "seeded"
+        },
+        "d8bQDsH6vPw": {
+          "published_ts": 1789911008,
+          "status": "seeded"
+        },
+        "dOZWCh940vg": {
+          "published_ts": 1786151280,
+          "status": "seeded"
+        },
+        "gEDjqHopwvI": {
+          "published_ts": 1792133676,
+          "status": "seeded"
+        },
+        "hZEofkWB1gU": {
+          "published_ts": 1779447606,
+          "status": "seeded"
+        },
+        "i3GXtiK5Hx8": {
+          "published_ts": 1782208812,
+          "status": "seeded"
+        },
+        "iqk7vGyx4wQ": {
+          "published_ts": 1782280809,
+          "status": "seeded"
+        },
+        "kBuzmM1tyCc": {
+          "published_ts": 1783738809,
+          "status": "seeded"
+        },
+        "mn7F9Dc3PkE": {
+          "published_ts": 1777514450,
+          "status": "seeded"
+        },
+        "nKAhLg5IVr8": {
+          "published_ts": 1778682638,
+          "status": "seeded"
+        },
+        "pYvcId9CWLA": {
+          "published_ts": 1789911028,
+          "status": "seeded"
+        },
+        "ptadBMerv8U": {
+          "published_ts": 1783998002,
+          "status": "seeded"
+        },
+        "qG-nPXJqrh4": {
+          "published_ts": 1784430024,
+          "status": "seeded"
+        },
+        "qv-9mrTNWp4": {
+          "published_ts": 1783825231,
+          "status": "seeded"
+        },
+        "r5yl49rIIPw": {
+          "published_ts": 1784775609,
+          "status": "seeded"
+        },
+        "rw_vfQBn2w0": {
+          "published_ts": 1794363161,
+          "status": "seeded"
+        },
+        "sV4-clfwFKA": {
+          "published_ts": 1786151301,
+          "status": "seeded"
+        },
+        "uWKFyDPajeo": {
+          "published_ts": 1784988020,
+          "status": "seeded"
+        },
+        "uy4KR7hdf_8": {
+          "published_ts": 1795258823,
+          "status": "seeded"
+        },
+        "wLF8skVGWzk": {
+          "event": {
+            "guild": "5ebd44ab88821623",
+            "id": "1580522237226647612",
+            "scheduled_end_ts": 1797006600,
+            "scheduled_start_ts": 1796992200,
+            "status": "scheduled"
+          },
+          "first_seen_ts": 1796896265,
+          "published_ts": 1796814620,
+          "status": "pending"
+        },
+        "xRi1Dj1Pfnc": {
+          "published_ts": 1786151283,
+          "status": "seeded"
+        },
+        "zLtgwI_at34": {
+          "published_ts": 1790737204,
+          "status": "seeded"
+        },
+        "zt8cYCscP1c": {
+          "published_ts": 1796731207,
           "status": "seeded"
         }
       }
