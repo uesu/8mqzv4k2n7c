@@ -511,9 +511,21 @@ def extract_codes_from_text(text: str) -> list[str]:
     return out[:10]
 
 
-_SOCIAL_LABEL = re.compile(r"(?i)^(?:new\s+)?(?:(?:redeem|redemption|promo|gift|exchange)\s+)?codes?\s*[:：-]\s*(.*)$")
-_SOCIAL_TOKEN = re.compile(r"^[`*]*([A-Za-z0-9]{5,20})[`*]*$")
-_SOCIAL_HEADING = re.compile(r"(?i)^(?:▼\s*//\s*)?(?:redeem|redemption|promo|gift|exchange)\s+codes?\s*:?$")
+_SOCIAL_CODE_QUALIFIER = (
+    r"(?:redeem|redemption|promo|promotional|gift|exchange|launch|"
+    r"live\s*stream|stream|special\s+(?:preview\s+)?program|special\s+broadcast|"
+    r"version\s+preview(?:\s+program)?|preview|active|working|new)"
+)
+_SOCIAL_LABEL = re.compile(
+    rf"(?i)^(?:[-*•✦]\s*)?(?:new\s+)?(?:{_SOCIAL_CODE_QUALIFIER}\s+)?codes?\s*[:：-]\s*(.*)$"
+)
+_SOCIAL_TOKEN = re.compile(r"^[`*\"]*\s*([A-Za-z0-9]{5,20})\s*[`*\"]*$")
+_SOCIAL_HEADING = re.compile(
+    rf"(?i)^(?:▼\s*//\s*)?(?:here\s+(?:are|is)\s+)?(?:the\s+|all\s+|today['’]s\s+)?"
+    rf"(?:(?:nte|endfield|arknights\s*:?\s*endfield|neverness\s+to\s+everness)\s+)?"
+    rf"(?:v(?:ersion)?\s*\d{{1,2}}\.\d{{1,2}}\s+|\d{{1,2}}\.\d{{1,2}}\s+)?"
+    rf"{_SOCIAL_CODE_QUALIFIER}\s+codes?\s*:?$"
+)
 
 
 def extract_exact_social_codes(text: str) -> list[str]:
@@ -550,7 +562,7 @@ def extract_exact_social_codes(text: str) -> list[str]:
             continue
         code = exact_code(match.group(1))
         if (not code or code.upper() in _STOP or
-                not (code.isupper() or re.search(r"\d", code) or sum(c.isupper() for c in code) >= 3)):
+                not (code.isupper() or re.search(r"\d", code) or sum(c.isupper() for c in code) >= 2)):
             in_list = False
             continue
         if code not in out:
@@ -558,10 +570,17 @@ def extract_exact_social_codes(text: str) -> list[str]:
     return out[:10]
 
 
+_REDDIT_STREAM_PREFIX = (
+    r"(?:preview(?:\s+special\s+program)?|special\s+(?:preview\s+)?program|"
+    r"special\s+broadcast|version\s+preview(?:\s+program)?|live\s*stream|stream|launch)"
+)
 _REDDIT_LIST_TITLE = re.compile(
-    r"(?i)^(?:(?:\d{1,2}\.\d{1,2}\s+)?(?:preview\s+)?(?:new\s+)?"
-    r"(?:redeem|redemption|promo|gift|exchange)\s+codes?\s*[!]?|"
-    r"all\s+(?:currently\s+)?active\s+codes\s+to\s+redeem\s*[!]?)$"
+    rf"(?i)^(?:(?:(?:nte|endfield|arknights\s*:?\s*endfield|neverness\s+to\s+everness)\s+)?"
+    rf"(?:today['’]s\s+|new\s+|latest\s+)?"
+    rf"(?:(?:(?:v(?:ersion)?\s*)?\d{{1,2}}\.\d{{1,2}}\s+)?(?:{_REDDIT_STREAM_PREFIX}\s+)?(?:new\s+)?{_SOCIAL_CODE_QUALIFIER}|"
+    rf"(?:v(?:ersion)?\s*)?\d{{1,2}}\.\d{{1,2}}(?:\s+{_REDDIT_STREAM_PREFIX})?|"
+    rf"{_REDDIT_STREAM_PREFIX})\s+codes?\s*[!.]?|"
+    rf"all(?:\s+\d+)?\s+(?:currently\s+)?(?:active|working)\s+codes?(?:\s+to\s+redeem)?\s*[!.]?)$"
 )
 _REDDIT_NEW_CODE_REWARD_TITLE = re.compile(
     r"(?i)^new\s+code\s*[-:：]\s*([A-Za-z0-9]{5,20})\s+for\s+\d[^\n]{0,100}$"
@@ -585,7 +604,7 @@ def extract_reddit_code_candidates(title: str, body: str) -> list[str]:
     if reward_title:
         code = exact_code(reward_title.group(1))
         if code and code.upper() not in _STOP and (code.isupper() or re.search(r"\d", code)
-                                                   or sum(c.isupper() for c in code) >= 3):
+                                                   or sum(c.isupper() for c in code) >= 2):
             labelled = list(dict.fromkeys([code, *labelled]))[:10]
     if not _REDDIT_LIST_TITLE.fullmatch(title):
         return labelled
@@ -597,7 +616,7 @@ def extract_reddit_code_candidates(title: str, body: str) -> list[str]:
         match = _SOCIAL_TOKEN.fullmatch(value)
         code = exact_code(match.group(1)) if match else ""
         if code and code.upper() not in _STOP and (code.isupper() or re.search(r"\d", code)
-                                                   or sum(c.isupper() for c in code) >= 3):
+                                                   or sum(c.isupper() for c in code) >= 2):
             candidates.append(code)
             if len(candidates) == 10:
                 break
@@ -814,12 +833,14 @@ def _iso_timestamp(value):
 
 
 class _PrydwenNteActive(HTMLParser):
-    """Recognize only the public active-card section and its update-date marker."""
+    """Recognize only the public active/livestream card sections and update-date marker."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.dates = []
         self.sections = 0
+        self.livestream_sections = 0
+        self.section_kind = ""
         self.depth = 0
         self.edited = False
         self.rows = []
@@ -840,11 +861,16 @@ class _PrydwenNteActive(HTMLParser):
                 self.depth += 1
             elif data.get("id") == "active-code-list":
                 self.sections += 1
+                self.section_kind = "general"
+                self.depth = 1
+            elif data.get("id") == "livestream-code-list":
+                self.livestream_sections += 1
+                self.section_kind = "livestream"
                 self.depth = 1
         if tag == "article" and self.depth:
             if "code-card" not in classes:
                 self.invalid = True
-            self.rows.append(data)
+            self.rows.append((self.section_kind, data))
             if len(self.rows) > 100:
                 self.invalid = True
 
@@ -853,6 +879,8 @@ class _PrydwenNteActive(HTMLParser):
             self.edited = False
         if tag == "div" and self.depth:
             self.depth -= 1
+            if not self.depth:
+                self.section_kind = ""
 
 
 def parse_prydwen_nte(page: str, now: float | None = None) -> list[CodeHit] | None:
@@ -866,7 +894,8 @@ def parse_prydwen_nte(page: str, now: float | None = None) -> list[CodeHit] | No
         parser.close()
     except (ValueError, AssertionError, RecursionError):
         return None
-    if parser.invalid or parser.sections != 1 or parser.depth or len(parser.dates) != 1:
+    if (parser.invalid or parser.sections != 1 or parser.livestream_sections > 1
+            or parser.depth or len(parser.dates) != 1):
         return None
     date = parser.dates[0]
     if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
@@ -878,8 +907,22 @@ def parse_prydwen_nte(page: str, now: float | None = None) -> list[CodeHit] | No
     if updated > now or now - updated > 7 * 86400:
         return None
     hits, seen = [], set()
-    for row in parser.rows:
+    for section_kind, row in parser.rows:
         code = exact_code(row.get("data-code"))
+        if section_kind == "livestream":
+            if (not code or code in seen or row.get("data-code-group") not in {"livestream", "general"}
+                    or row.get("data-state") not in {"active", "expired"}
+                    or row.get("data-manually-expired") not in {"false", "true"}):
+                return None
+            raw_until = row.get("data-expires-at")
+            until = _iso_timestamp(raw_until) if raw_until else None
+            if raw_until and until is None:
+                return None
+            seen.add(code)
+            is_expired = (row.get("data-state") == "expired" or row.get("data-manually-expired") == "true"
+                          or bool(until and until <= now))
+            hits.append(CodeHit(code, "prydwen", url=PRYDWEN_NTE, expired=is_expired, expires_at=until))
+            continue
         if (not code or code in seen or row.get("data-code-group") != "general"
                 or row.get("data-state") != "active" or row.get("data-manually-expired") != "false"):
             return None

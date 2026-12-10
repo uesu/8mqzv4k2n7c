@@ -1,6 +1,6 @@
-"""Feature 6: native-link notifications under the existing shared monitor transaction.
+"""Feature 6: native-link notifications and Discord Scheduled Events under the shared monitor transaction.
 
-No independent writer, direct media, events or automatic reposts. The committed
+No independent writer, direct media or automatic reposts. The committed
 shared-run hold is the crash fence; local intents are saved before every POST.
 """
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import time
 
+from . import youtube_events
 from .discord import WEBHOOK_RE, webhook_fingerprint
 from .models import RetryableWarning
 from .sources import youtube as source
@@ -24,9 +25,15 @@ def _valid(record, channel, route):
     if "api_backend" in record and (record["api_backend"] != source.BACKEND
             or not isinstance(record.get("uploads_playlist_id"), str)
             or not source.PLAYLIST_ID.fullmatch(record["uploads_playlist_id"])
-            or type(record.get("api_history_floor_ts")) is not int or record["api_history_floor_ts"] <= 0):
+            or type(record.get("api_history_floor_ts")) is not int or record["api_history_floor_ts"] <= 0
+            or ("events_reconciled_guild" in record
+                and (not isinstance(record["events_reconciled_guild"], str)
+                     or not (youtube_events.GUILD_HASH_RE.fullmatch(record["events_reconciled_guild"])
+                             or youtube_events.GUILD_SNOWFLAKE_RE.fullmatch(record["events_reconciled_guild"]))))):
         return False
-    if "api_backend" not in record and any(k in record for k in ("uploads_playlist_id", "api_history_floor_ts")):
+    if "api_backend" not in record and any(
+        k in record for k in ("uploads_playlist_id", "api_history_floor_ts", "events_reconciled_guild")
+    ):
         return False
     for vid, row in record["videos"].items():
         if (not isinstance(vid, str) or not source.VIDEO_ID.fullmatch(vid) or not isinstance(row, dict)
@@ -36,6 +43,8 @@ def _valid(record, channel, route):
         if row["status"] == "posted" and (not isinstance(row.get("message_id"), str)
                 or not re.fullmatch(r"[0-9]{1,32}", row["message_id"])
                 or type(row.get("posted_ts")) is not int or row["posted_ts"] <= 0):
+            return False
+        if "event" in row and not youtube_events.valid_event_record(row["event"]):
             return False
     return True
 
@@ -115,10 +124,12 @@ async def run(ctx):
     if repair and (repair_key not in {c.key for c in channels} or not source.VIDEO_ID.fullmatch(repair_id)):
         ctx.report.append("YouTube: invalid/unrouted repair selector; no repair request")
         repair_key = ""
+    events = None if repair else youtube_events.DiscordEventManager(ctx)
     ctx.youtube_channels = [
         {"channel": channel.name, "key": channel.key, "status": "not reached",
          "checked_ts": None, "observed": None, "pages": 0, "new": 0, "archived": 0,
-         "posted": 0, "would_post": 0, "pending": None, "waiting": 0, "ready_pending": 0}
+         "posted": 0, "would_post": 0, "pending": None, "waiting": 0, "ready_pending": 0,
+         "events_created": 0, "events_updated": 0, "events_completed": 0, "events_canceled": 0}
         for channel in channels]
     for channel, activity in zip(channels, ctx.youtube_channels):
         if ctx.candidate_deadline is not None and time.monotonic() + 40 >= ctx.candidate_deadline:
@@ -149,11 +160,18 @@ async def run(ctx):
                 ctx.report.append(f"YouTube {channel.key}: repair refused; no baseline")
             continue
         api_key = s.env.get("YOUTUBE_API_KEY", "")
+        ev_guild = events.guild_id if (events is not None and events.configured) else None
+        ev_guild_hash = events.guild_hash if (events is not None and events.configured) else None
+        reconcile_seeded = bool(
+            ev_guild_hash and record is not None
+            and record.get("events_reconciled_guild") not in (ev_guild_hash, ev_guild)
+        )
         try:
             discovery = await source.fetch_uploads(
                 ctx.fetcher, channel, api_key, known=record["videos"] if record is not None else None,
                 playlist_id=record.get("uploads_playlist_id") if record else None,
-                deadline=ctx.candidate_deadline)
+                deadline=ctx.candidate_deadline, event_guild_id=ev_guild,
+                reconcile_seeded=reconcile_seeded)
         except Exception:  # isolate read failure; never reflect credentials/raw responses
             discovery = source.Discovery(channel, None, "YouTube API request unavailable")
         activity["checked_ts"] = discovery.checked_ts
@@ -164,12 +182,15 @@ async def run(ctx):
                 continue
             try:
                 uploads = await source.fetch_pending(ctx.fetcher, api_key, channel, record["videos"],
-                                                     deadline=ctx.candidate_deadline)
+                                                     deadline=ctx.candidate_deadline, event_guild_id=ev_guild)
+                checked_ids = tuple(u.video_id for u in uploads)
             except Exception:
                 uploads = ()
+                checked_ids = ()
                 activity["detail"] += "; pending validation unavailable, IDs retained"
         else:
             uploads = discovery.uploads
+            checked_ids = discovery.checked_ids
             newest = max(uploads, key=lambda u: (u.published_ts, u.video_id), default=None)
             activity.update(status="checked", observed=discovery.observed_count, pages=discovery.pages,
                             latest_id=newest.video_id if newest else None,
@@ -179,6 +200,7 @@ async def run(ctx):
             record = {"channel_id": channel.channel_id, "route": route, "baseline": True,
                       "api_backend": source.BACKEND, "uploads_playlist_id": discovery.playlist_id,
                       "api_history_floor_ts": min((u.published_ts for u in uploads), default=ctx.now),
+                      **({"events_reconciled_guild": ev_guild_hash} if (ev_guild_hash and not s.dry_run) else {}),
                       "videos": {u.video_id: {"status": "seeded" if u.ready else "pending",
                                              "published_ts": u.published_ts,
                                              **({} if u.ready else {"first_seen_ts": observed_ts})} for u in uploads}}
@@ -186,6 +208,11 @@ async def run(ctx):
             ctx.state.data["youtube"] = ledger
             ctx.state.mark_bootstrapped("youtube", channel.key)
             _save(ctx)
+            if events is not None:
+                await events.sync_channel(
+                    channel, record["videos"], uploads, checked_ids,
+                    activity=activity, save_fn=lambda: _save(ctx), baseline_seed=True,
+                )
             _pending_counts(activity, record["videos"], set())
             activity.update(status="baseline seeded", archived=sum(u.ready for u in uploads),
                             detail="Existing public window seeded without sending; non-ready IDs remain pending")
@@ -200,6 +227,16 @@ async def run(ctx):
             # Adopt the API without resetting receipts or notifying newly exposed old archive entries.
             record.update(api_backend=source.BACKEND, uploads_playlist_id=discovery.playlist_id,
                           api_history_floor_ts=floor)
+            if reconcile_seeded and not s.dry_run:
+                # Promote any pre-API XML-baseline row that is still an upcoming waiting room.
+                for u in uploads:
+                    existing = videos.get(u.video_id)
+                    if existing and existing.get("status") == "seeded" and u.live_broadcast == "upcoming":
+                        existing["status"] = "pending"
+                        existing.setdefault("first_seen_ts", observed_ts)
+                record["events_reconciled_guild"] = ev_guild_hash
+        elif record.get("events_reconciled_guild") == ev_guild and ev_guild_hash and not s.dry_run:
+            record["events_reconciled_guild"] = ev_guild_hash
         historical = 0
         for upload in fresh:
             archive = upload.ready and upload.published_ts < floor
@@ -250,6 +287,11 @@ async def run(ctx):
                 _pending_counts(activity, videos, ready_ids)
                 ctx.errors.append(f"YouTube {channel.key}: delivery unconfirmed; retain shared hold and inspect before retry")
                 return
+        if events is not None:
+            await events.sync_channel(
+                channel, videos, uploads, checked_ids,
+                activity=activity, save_fn=lambda: _save(ctx), baseline_seed=False,
+            )
         _pending_counts(activity, videos, ready_ids)
         if activity["status"] == "checked":
             activity["status"] = ("dry run" if s.dry_run else "ready pending" if activity["ready_pending"] else

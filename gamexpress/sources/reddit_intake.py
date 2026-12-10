@@ -245,6 +245,8 @@ def record_to_entry(rec: dict) -> dict:
         # `resolve_post()` (redlib / reddit.com post pages) is not needed for it.
         "relay_complete": not needs_full_record(rec),
         "edited": bool(rec.get("edited")),
+        "revision": rec["revision"] if type(rec.get("revision")) is int and rec["revision"] >= 1 else 1,
+        "resent": str(rec.get("resent") or "").strip(),
         "crosspost_url": (f"https://www.reddit.com{rec['xpostPermalink']}"
                           if str(rec.get("xpostPermalink") or "").startswith("/r/") else ""),
     }
@@ -359,10 +361,11 @@ class IntakeReader:
                 break
             before = min(int(m["id"]) for m in page)
         messages.sort(key=lambda m: int(m["id"]), reverse=True)
-        raw: list[tuple[dict, dict]] = []
-        updates: dict[str, dict] = {}
-        by_id: set[str] = set()
+        raw_by_id: dict[str, tuple[int, int, dict, dict]] = {}
+        raw_order: list[str] = []
+        updates: dict[str, tuple[int, dict]] = {}
         for m in messages:
+            msg_id = int(m["id"])
             rec = parse_intake_record(m.get("content"))
             upd = None if rec else parse_intake_update(m.get("content"))
             if not rec and not upd:
@@ -375,14 +378,19 @@ class IntakeReader:
             if upd:
                 out["update_msgs"] += 1
                 for item in upd["posts"]:
-                    updates.setdefault(item["id"], item)  # newest message first -> latest look wins
+                    updates.setdefault(item["id"], (msg_id, item))  # newest message first -> latest look wins
                 continue
-            out["seen"] += 1
             pid = str(rec["id"]).lower()
-            if pid in by_id:
-                continue  # a re-sent record after an edit (revision >= 2) is the newer message
-            by_id.add(pid)
-            raw.append((rec, m))
+            raw_rev = rec.get("revision")
+            rev = raw_rev if type(raw_rev) is int and raw_rev >= 1 else 1
+            prev = raw_by_id.get(pid)
+            if prev is None:
+                out["seen"] += 1
+                raw_order.append(pid)
+                raw_by_id[pid] = (rev, msg_id, rec, m)
+            elif (rev, msg_id) > (prev[0], prev[1]):
+                raw_by_id[pid] = (rev, msg_id, rec, m)
+        raw: list[tuple[dict, dict]] = [(raw_by_id[pid][2], raw_by_id[pid][3]) for pid in raw_order]
         out["updates"] = len(updates)
         out["covered"] = self._coverage(raw)
         # 0.0.7: complete cut records / crossposts from `record.json` (CDN, no token, bounded).
@@ -399,11 +407,12 @@ class IntakeReader:
             if apply_full_record(rec, full):
                 out["completed"] += 1
         records: list[dict] = []
-        for rec, _m in raw:
-            latest = updates.get(str(rec["id"]).lower())
+        for rec, m in raw:
+            latest_pair = updates.get(str(rec["id"]).lower())
+            latest = latest_pair[1] if latest_pair is not None and latest_pair[0] > int(m["id"]) else None
             if latest is not None:
                 if latest.get("removed") or latest.get("deleted"):
-                    continue  # the relay looked again: gone
+                    continue  # the relay looked again after this record: gone
             elif rec.get("removed"):
                 continue  # the relay saw it removed: alive relay, no listing entry
             records.append(record_to_entry(rec))

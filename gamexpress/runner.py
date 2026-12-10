@@ -664,11 +664,21 @@ def write_summary(ctx: Ctx) -> None:
         planned = sum(row.get("would_post", 0) for row in youtube_rows)
         pending = sum(row.get("pending") or 0 for row in youtube_rows)
         unknown = sum(row.get("pending") is None for row in youtube_rows)
+        ev_created = sum(row.get("events_created", 0) for row in youtube_rows)
+        ev_updated = sum(row.get("events_updated", 0) for row in youtube_rows)
+        ev_completed = sum(row.get("events_completed", 0) for row in youtube_rows)
+        ev_canceled = sum(row.get("events_canceled", 0) for row in youtube_rows)
         totals = f"{len(youtube_rows)} selected channels · {confirmed} confirmed · {pending} known pending"
         if unknown:
             totals += f" · {unknown} pending counts unavailable"
         if ctx.settings.dry_run:
             totals += f" · {planned} would post (no sends or saves)"
+        ev_parts = [f"{n} {label}" for n, label in (
+            (ev_created, "created"), (ev_updated, "updated"),
+            (ev_completed, "completed"), (ev_canceled, "canceled"),
+        ) if n]
+        if ev_parts:
+            totals += " · Discord events: " + ", ".join(ev_parts)
         clock_note = "All YouTube times: PHT (UTC+08:00). No fixed post-count cap; safety deadlines and delivery guards still apply."
         column = "Would post" if ctx.settings.dry_run else "Confirmed"
         youtube_md = ["", "### YouTube uploads", "", clean(totals), "", clean(clock_note), "",
@@ -689,6 +699,12 @@ def write_summary(ctx: Ctx) -> None:
                                      f"{column.lower()} {count} | pending {remaining}"))
             note = (f"{name}: pages {row.get('pages', 0)}; archive seeded {row.get('archived', 0)}; "
                     f"awaiting metadata {row.get('waiting', 0)}; ready pending {row.get('ready_pending', 0)}")
+            row_ev = [f"{row.get(k, 0)} {label}" for k, label in (
+                ("events_created", "created"), ("events_updated", "updated"),
+                ("events_completed", "completed"), ("events_canceled", "canceled"),
+            ) if row.get(k, 0)]
+            if row_ev:
+                note += "; events " + ", ".join(row_ev)
             if row.get("latest_id"):
                 note += f"; latest {row['latest_id']} published {stamp(row.get('latest_published_ts'))} PHT"
             if row.get("detail"):

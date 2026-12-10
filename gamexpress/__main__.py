@@ -387,6 +387,7 @@ def _beta_budget_text(settings) -> str:
 
 def cmd_validate(_args) -> int:
     from .sources.reddit import format_reddit_feed_query
+    from .youtube_events import GUILD_SNOWFLAKE_RE
 
     settings = load_settings()
     games = load_games()
@@ -416,6 +417,18 @@ def cmd_validate(_args) -> int:
           f"| beta games={','.join(sorted(settings.beta_games)) or 'none'} "
           f"| ping={'configured' if any(str(settings.env.get(n, '') or '').strip() for n in _beta_ping_names(settings, games)) else 'off (no PING_BETA set)'} "
           f"| budget={_beta_budget_text(settings)}")
+    guild_valid = bool(settings.discord_guild_id and GUILD_SNOWFLAKE_RE.fullmatch(settings.discord_guild_id))
+    events_status = (
+        "off" if not settings.youtube_events_enabled or "youtube" not in settings.features else
+        "on" if guild_valid and settings.discord_bot_token else
+        "off (DISCORD_GUILD_ID / DISCORD_BOT_TOKEN unset)"
+        if not settings.discord_guild_id or not settings.discord_bot_token else
+        "invalid DISCORD_GUILD_ID"
+    )
+    print(f"youtube={'on' if 'youtube' in settings.features else 'off'} "
+          f"| api_key={'set' if str(settings.env.get('YOUTUBE_API_KEY', '') or '').strip() else '—'} "
+          f"| scheduled_events={events_status} "
+          f"| guild_id={'set' if guild_valid else ('invalid' if settings.discord_guild_id else '—')}")
     print("emoji: " + ", ".join(f"{k}={'✓' if v else '—'}" for k, v in settings.emoji.items()))
     ok = True
     from .discord import WEBHOOK_RE, webhook_fingerprint
@@ -466,11 +479,16 @@ def cmd_validate(_args) -> int:
         "NEWS_GROUP_LONG_STRIPS",
         "MAINTENANCE_ENABLED",
         "BETA_ENABLED",
+        "YOUTUBE_ENABLED",
+        "YOUTUBE_EVENTS_ENABLED",
     ):
         raw_val = str(settings.env.get(name, "") or "").strip()
         if raw_val and raw_val.lower() not in valid_bools:
             print(f"  ! {name}={raw_val!r} is not a recognized boolean ('0'/'1', 'false'/'true')")
             ok = False
+    if settings.discord_guild_id and not GUILD_SNOWFLAKE_RE.fullmatch(settings.discord_guild_id):
+        print("  ! DISCORD_GUILD_ID is not a valid Discord guild snowflake (15–25 digits)")
+        ok = False
     candidate_opt_in = str(settings.env.get("NEWS_CANDIDATES_BACKFILL", "") or "").strip() == "1"
     from .candidate_news_delivery import SOURCES as CANDIDATE_NEWS_SOURCES
     from .candidate_news_delivery import destination as candidate_destination

@@ -119,6 +119,7 @@ jobs:
       # are explicit so adding a supported route needs no operator YAML edit.
       # New adapter/alias names must extend this list and its coverage test together.
       DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
       DISCORD_WEBHOOK_YOUTUBE_SILVERPALACE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_SILVERPALACE }}
       DISCORD_WEBHOOK_YOUTUBE_NTE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_NTE }}
       DISCORD_WEBHOOK_YOUTUBE_ENDFIELD: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_ENDFIELD }}

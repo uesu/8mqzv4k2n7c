@@ -617,6 +617,156 @@ def test_code_reddit_title_patterns_do_not_turn_prose_into_codes():
     assert extract_reddit_code_candidates("PSA: Yes the Porsche 918 Spyder Is Worth Over 1M Fons In Game Code", "") == []
     assert extract_reddit_code_candidates("All 5 redemption codes available at launch (copy in comments)", "") == []
     assert extract_reddit_code_candidates("1.5 Preview Redeem Codes", "hello there\nhttps://example.org/secret") == []
+    # Live 2026-12-09 NTE 1.6 & Endfield 2.0 stream code patterns:
+    assert extract_reddit_code_candidates(
+        "1.6 live stream redeem code",
+        "CRAZYPUKALAND\n\nRVRomance\n\nFINALE1223\n\nThese are three redeem code",
+    ) == ["CRAZYPUKALAND", "RVRomance", "FINALE1223"]
+    assert extract_reddit_code_candidates(
+        "Special program codes",
+        "today's special program codes:\n\n* `CRAZYPUKALAND `\n* `RVRomance `\n* `FINALE1223 `\n\n",
+    ) == ["CRAZYPUKALAND", "RVRomance", "FINALE1223"]
+    assert extract_reddit_code_candidates(
+        "Endfield 2.0 Special Program Redeem Codes",
+        "- `ENDFIELD20LIVE`\n- `GYPSOSIA2027`",
+    ) == ["ENDFIELD20LIVE", "GYPSOSIA2027"]
+    assert extract_reddit_code_candidates("Initial thoughts on the 1.6 livestream?", "FINALE1223") == []
+    assert extract_reddit_code_candidates("Codes", "FINALE1223") == []
+
+
+def test_relay_edited_revision_supersedes_older_recheck_and_corroborates_nte_codes():
+    from dataclasses import replace
+    from tempfile import TemporaryDirectory
+    from unittest.mock import patch
+
+    from gamexpress import codeposter
+    from gamexpress.discord import WebhookClient
+    from gamexpress.models import CodeHit
+    from gamexpress.runner import Ctx, reddit_targets
+    from gamexpress.sources.codes import CodeSources
+    from gamexpress.state import State
+
+    game = replace(load_games()["nte"], codes={**load_games()["nte"].codes, "ready": True})
+    rev1 = _rec(
+        id="1ygofpm", sub="NevernessToEverness", title="1.6 live stream redeem code",
+        permalink="/r/NevernessToEverness/comments/1ygofpm/16_live_stream_redeem_code/",
+        body="CRAZYPUKALAND\n\nRVromance\n\nFINALE1223\n\nThese are three redeem code",
+        created=int(NOW - 3600), full=True,
+    )
+    old_hold_upd = {
+        "v": 2, "kind": "update", "at": int(NOW - 2400),
+        "posts": [{"id": "1ygofpm", "sub": "NevernessToEverness", "age": 20, "stage": "30m",
+                   "removed": "moderator", "deleted": False, "edited": False}],
+    }
+    rev2 = _rec(
+        id="1ygofpm", sub="NevernessToEverness", title="1.6 live stream redeem code",
+        permalink="/r/NevernessToEverness/comments/1ygofpm/16_live_stream_redeem_code/",
+        body="CRAZYPUKALAND\n\nRVRomance\n\nFINALE1223\n\nThese are three redeem code",
+        created=int(NOW - 3600), edited=True, revision=2, resent="edited",
+    )
+    # Chronological ages: rev1 (3600s ago) -> temporary v:2 removal (2400s ago) -> rev2 resend (600s ago).
+    fetcher = _Fetcher(_msgs([rev2, old_hold_upd, rev1], [600, 2400, 3600]))
+    settings = _settings(DISCORD_WEBHOOK_NEWS_NTE="https://discord.com/api/webhooks/123456789012345678/test")
+    client = RedditClient(fetcher, settings, targets=reddit_targets([game]))
+    client.intake.now = NOW
+    entries = asyncio.run(client.subreddit("NevernessToEverness"))
+    assert len(entries) == 1
+    assert entries[0]["id"] == "1ygofpm"
+    assert entries[0]["revision"] == 2 and entries[0]["resent"] == "edited" and entries[0]["edited"] is True
+    assert "RVRomance" in entries[0]["text"] and "RVromance" not in entries[0]["text"]
+
+    # Newer v:2 removal AFTER rev2 does suppress 1ygofpm while leaving other subreddit posts intact.
+    benign = _rec(
+        id="1ygohqu", sub="NevernessToEverness", title="Initial thoughts on the 1.6 livestream?",
+        permalink="/r/NevernessToEverness/comments/1ygohqu/initial_thoughts_on_the_16_livestream/",
+        body="Thoughts?", created=int(NOW - 500),
+    )
+    later_upd = {
+        "v": 2, "kind": "update", "at": int(NOW - 100),
+        "posts": [{"id": "1ygofpm", "sub": "NevernessToEverness", "age": 60, "stage": "2h",
+                   "removed": "moderator", "deleted": False, "edited": True}],
+    }
+    fetcher_removed = _Fetcher(_msgs([later_upd, benign, rev2, rev1], [100, 500, 600, 3600]))
+    client_removed = RedditClient(fetcher_removed, settings, targets=reddit_targets([game]))
+    client_removed.intake.now = NOW
+    surviving = asyncio.run(client_removed.subreddit("NevernessToEverness"))
+    assert [e["id"] for e in surviving] == ["1ygohqu"]
+
+    # End-to-end NTE guarded code flow:
+    # Run 0 (bootstrap): gachafeed has expired COMEBACK + active BaselineSeed, ogc-case is reachable [] -> both marked bootstrapped!
+    # Run 1 (rev1): RVromance typo stays pending while CRAZYPUKALAND & FINALE1223 post!
+    # Run 2 (rev2 edit): RVRomance corroborates and posts immediately, never posting RVromance or COMEBACK!
+    deadline = int(NOW + 3 * 86400)
+    with TemporaryDirectory() as tmp:
+        state = State(Path(tmp) / "state.json")
+        webhook = WebhookClient(None, dry_run=True)
+        table = {
+            "gachafeed:nte": [CodeHit("COMEBACK", "gachafeed", expired=True), CodeHit("BaselineSeed", "gachafeed")],
+            "ogc-case:nte": [],
+            "ntebuild:nte": None,
+            "prydwen:nte": [],
+            "fandom-nte:Redemption_Codes": None,
+        }
+        relay_holder = {"msgs": _msgs([_rec(id="1noise0", sub="NevernessToEverness", title="Fan art",
+                                            permalink="/r/NevernessToEverness/comments/1noise0/art/",
+                                            body="nice", created=int(NOW - 4000))], [4000])}
+
+        class DynamicSources:
+            async def fetch(self, spec):
+                if spec == "reddit-case:NevernessToEverness":
+                    f_dyn = _Fetcher(relay_holder["msgs"])
+                    rc = RedditClient(f_dyn, settings, targets=reddit_targets([game]))
+                    rc.intake.now = NOW
+                    return await CodeSources(f_dyn, reddit=rc).fetch(spec)
+                return table.get(spec)
+
+        def run_tick(tick_now: int):
+            ctx = Ctx(settings=settings, games=[], code_games=[game], state=state,
+                      fetcher=_Fetcher([]), webhook=webhook, x=None,
+                      code_sources=DynamicSources(), overrides={}, now=tick_now)
+            with patch("gamexpress.sources.reddit.time.time", return_value=float(tick_now)):
+                asyncio.run(codeposter.run(ctx))
+
+        run_tick(int(NOW - 5000))
+        assert state.data["bootstrapped"].get(codeposter.guarded_tracker_marker("nte", "ogc-case:nte")) == int(NOW - 5000)
+        assert not webhook.sent
+
+        # Stream codes appear on gachafeed + ogc-case; rev1 on Reddit has RVromance typo.
+        # Also simulate a post-bootstrap quiet_history seed with future valid_until (like live CRAZYPUKALAND)
+        # alongside pre-bootstrap BaselineSeed (first_seen == boot_ts, which must never backfill).
+        state.code_records("nte")["CRAZYPUKALAND"] = {
+            "status": "seeded", "durable": True, "first_seen": int(NOW - 200), "valid_until": deadline,
+        }
+        table["gachafeed:nte"] = [
+            CodeHit("COMEBACK", "gachafeed", expired=True),
+            CodeHit("BaselineSeed", "gachafeed"),
+            CodeHit("CRAZYPUKALAND", "gachafeed", expires_at=deadline),
+            CodeHit("RVRomance", "gachafeed", expires_at=deadline),
+            CodeHit("FINALE1223", "gachafeed", expires_at=deadline),
+        ]
+        table["ogc-case:nte"] = [
+            CodeHit("CRAZYPUKALAND", "ogc"),
+            CodeHit("RVRomance", "ogc"),
+            CodeHit("FINALE1223", "ogc"),
+        ]
+        relay_holder["msgs"] = _msgs([rev1], [120])
+        run_tick(int(NOW - 100))
+        assert len(webhook.sent) == 1
+        first_body = json.dumps(webhook.sent[0]["payload"])
+        assert "CRAZYPUKALAND" in first_body and "FINALE1223" in first_body
+        assert "RVromance" not in first_body and "RVRomance" not in first_body
+        assert "COMEBACK" not in first_body and "BaselineSeed" not in first_body
+        assert state.code_records("nte")["RVromance"]["status"] == "pending"
+        assert state.code_records("nte")["CRAZYPUKALAND"]["status"] == "posted"
+
+        # Author edits post -> rev2 with RVRomance arrives -> RVRomance posts cleanly!
+        relay_holder["msgs"] = _msgs([rev2, rev1], [20, 120])
+        run_tick(int(NOW))
+        assert len(webhook.sent) == 2
+        second_body = json.dumps(webhook.sent[1]["payload"])
+        assert "RVRomance" in second_body and "RVromance" not in second_body
+        assert "COMEBACK" not in second_body and "BaselineSeed" not in second_body
+        assert state.code_records("nte")["RVRomance"]["status"] == "posted"
 
 
 

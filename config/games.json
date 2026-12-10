@@ -218,14 +218,15 @@
     "nte": {
       "name": "Neverness to Everness",
       "short": "NTE",
-      "_reviewed_versions_note": "Official global version titles (Hotta Studio / Perfect World notices; cross-checked across the publisher's own 1.1-1.5 patch notes and preview program posts on 2026-11-27). The name is the patch's identity: an official notice carrying the bracketed name binds to its number here instead of being guessed from timing. 1.0 had no titled name (global launch); later titles follow the publisher's English releases.",
+      "_reviewed_versions_note": "Official global version titles (Hotta Studio / Perfect World notices; cross-checked across the publisher's own 1.1-1.5 patch notes and 1.1-1.6 preview program posts through 2026-12-09). The name is the patch's identity: an official notice carrying the bracketed name binds to its number here instead of being guessed from timing. 1.0 had no titled name (global launch); later titles follow the publisher's English releases.",
       "reviewed_display_versions": {
         "Global Launch": "1.0",
         "Dreamwalk Corridor": "1.1",
         "999 Nights": "1.2",
         "Rising from the Moonlit Fog": "1.3",
         "For Whom the Verses Mourn": "1.4",
-        "Once Upon a Glitched Call": "1.5"
+        "Once Upon a Glitched Call": "1.5",
+        "Crimson Vows and Final Bows": "1.6"
       },
       "enabled": true,
       "reveal_ping": false,

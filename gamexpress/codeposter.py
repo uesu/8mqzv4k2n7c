@@ -386,8 +386,10 @@ async def run(ctx) -> None:
         # nonempty snapshot. Without this, old codes from a returning tracker can be
         # mistaken for new posts. Rolling social/news streams are not snapshot sources.
         boot_slot = ctx.state.data["bootstrapped"]
+        boot_ts = int(boot_slot.get(f"codes:{game.key}") or 0)
         tracker_results = {spec: res for spec, res in results.items()
-                           if guarded_tracker_spec(spec) and (bool(res) or (empty_seed and res is not None))}
+                           if guarded_tracker_spec(spec)
+                           and (bool(res) or ((not bootstrapped or empty_seed) and res is not None))}
         new_tracker_specs = {spec for spec in tracker_results
                              if not boot_slot.get(guarded_tracker_marker(game.key, spec))} if strict else set()
         old_tracker_codes = {h.code for spec, result in tracker_results.items()
@@ -440,7 +442,16 @@ async def run(ctx) -> None:
                 if info["best_rewards"] and not rec.get("rewards"):
                     rec["rewards"] = info["best_rewards"]
                 if rec.get("status") not in ("pending", "posting"):   # posted / seeded / rejected
-                    continue
+                    # A post-bootstrap code tentatively seeded by a delayed-tracker snapshot
+                    # (first_seen > boot_ts) can still be promoted if an official source verifies
+                    # it or if it carries a fresh, non-disputed future deadline and passes gate().
+                    eff_until = rec.get("valid_until") or info.get("valid_until")
+                    if not (strict and rec.get("status") == "seeded"
+                            and int(rec.get("first_seen") or 0) > boot_ts > 0
+                            and (info["verified"]
+                                 or (not rec.get("expiry_disputed") and not info.get("expiry_disputed")
+                                     and type(eff_until) is int and eff_until > now))):
+                        continue
                 # Carry forward prior pending witnesses ONLY when their upstream was unreachable
                 # (`None`) this run — never when that upstream answered without listing the code.
                 eff_sources = set(info["sources"])

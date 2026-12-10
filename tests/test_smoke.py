@@ -7359,6 +7359,16 @@ def test_youtube_summary_readable_channel_outcomes_receipts_and_truthful_unknown
         assert "0 confirmed" in text and "7 would post (no sends or saves)" in text
         assert "| Would post |" in text and "would post 7" in console
         assert "Confirmed this run" not in text and "CONFIRMED YOUTUBE DELIVERIES" not in console
+        # Non-zero Discord Scheduled Event lifecycle counts render cleanly when active.
+        ctx.settings = replace(ctx.settings, dry_run=False)
+        ctx.youtube_channels = [{**ctx.youtube_channels[0], "posted": 1, "would_post": 0, "pending": 0,
+                                 "status": "delivered", "events_created": 1, "events_completed": 2}]
+        path.write_text("")
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(path)}), patch.object(module.log, "info") as info:
+            module.write_summary(ctx)
+        text, console = path.read_text(), info.call_args.args[1]
+        assert "Discord events: 1 created, 2 completed" in text and "Discord events: 1 created, 2 completed" in console
+        assert "events 1 created, 2 completed" in text
         # Summary failure remains best effort even with structured YouTube observations.
         with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": directory}), patch.object(module.log, "warning") as warn:
             module.write_summary(ctx)
@@ -18327,7 +18337,8 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         candidate_state_payload = b'{"schema":1,"candidate_news":{"test":"preserve"}}\n'
         (prod_root / "state" / "candidate_news.json").write_bytes(candidate_state_payload)
         inventory_payload = b"synthetic production inventory; never a credential\n"
-        inventory_names = ("variables and secrets.txt", "variables and secrets for game express.txt",
+        inventory_names = ("variable and secrets.txt", "variables and secrets.txt",
+                           "variables and secrets for game express.txt",
                            "variables and secrets for news express.txt", "news express twitter and reddit.txt")
         for name in inventory_names:
             (prod_root / name).write_bytes(inventory_payload)

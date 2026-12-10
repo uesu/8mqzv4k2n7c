@@ -864,5 +864,939 @@ class YouTubeTransportTests(unittest.TestCase):
         self.assertEqual(calls[0][0], "PATCH")
 
 
+class YouTubeDiscordEventTests(unittest.TestCase):
+    GUILD = "1234567890123456789"
+    TOKEN = "secret-bot-token-value-123456"
+    # Valid 1280x720 (0x0500 x 0x02d0) JPEG SOF0 + 120x90 (0x0078 x 0x005a) YouTube placeholder JPEG
+    JPEG_BYTES = b"\xff\xd8\xff\xc0\x00\x0b\x08\x02\xd0\x05\x00\x01\x01\x11\x00\xff\xd9"
+    PLACEHOLDER_120X90_JPEG = b"\xff\xd8\xff\xc0\x00\x0b\x08\x00\x5a\x00\x78\x01\x01\x11\x00\xff\xd9"
+    PNG_BYTES = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x05\x00\x00\x00\x02\xd0\x08\x02\x00\x00\x00"
+    GIF_BYTES = b"GIF89a\x80\x02\x68\x01\x00\x00\x00;"
+
+    def make_session(self, routes):
+        from types import SimpleNamespace
+
+        calls = []
+
+        class FakeContent:
+            def __init__(self, payload: bytes):
+                self._payload = payload
+
+            async def iter_chunked(self, size):
+                for idx in range(0, len(self._payload), size):
+                    yield self._payload[idx : idx + size]
+
+        class Response:
+            def __init__(self, spec):
+                if callable(spec):
+                    spec = spec()
+                self._spec = spec
+
+            async def __aenter__(self):
+                if isinstance(self._spec, Exception):
+                    raise self._spec
+                status, body = self._spec[:2]
+                headers = self._spec[2] if len(self._spec) > 2 else {}
+                if isinstance(body, (dict, list)):
+                    raw_text = json.dumps(body)
+                    raw_bytes = raw_text.encode("utf-8")
+                elif isinstance(body, bytes):
+                    raw_bytes = body
+                    raw_text = ""
+                else:
+                    raw_text = str(body)
+                    raw_bytes = raw_text.encode("utf-8")
+                return SimpleNamespace(
+                    status=status,
+                    headers=headers,
+                    text=AsyncMock(return_value=raw_text),
+                    content=FakeContent(raw_bytes),
+                )
+
+            async def __aexit__(self, *args):
+                return False
+
+        def request(method, url, **kwargs):
+            calls.append((method, url, kwargs))
+            key = (method, url)
+            spec = routes.get(key)
+            if isinstance(spec, list):
+                item = spec.pop(0) if len(spec) > 1 else spec[0]
+            elif spec is not None:
+                item = spec
+            else:
+                raise AssertionError(f"unexpected HTTP call: {method} {url}")
+            return Response(item)
+
+        return SimpleNamespace(request=request), calls
+
+    def make_ctx(self, path: Path, session, **extra_env):
+        from types import SimpleNamespace
+
+        from gamexpress.config import load_settings
+        from gamexpress.discord import SendResult
+        from gamexpress.state import State
+
+        env = {
+            "ONLY": "youtube",
+            "GAME": "starrail",
+            "YOUTUBE_API_KEY": "fixture-api-key",
+            "DISCORD_WEBHOOK_YOUTUBE_STARRAIL": "https://discord.com/api/webhooks/100000000000000009/fixture",
+            "DISCORD_BOT_TOKEN": self.TOKEN,
+            "DISCORD_GUILD_ID": self.GUILD,
+            **extra_env,
+        }
+        state = State.load(path)
+        state.data["candidate_news_storage"] = "shared-v1"
+        return SimpleNamespace(
+            settings=load_settings(env),
+            active=True,
+            youtube_authorized=True,
+            state=state,
+            now=1764800000,
+            candidate_deadline=None,
+            report=[],
+            warnings=[],
+            errors=[],
+            fetcher=SimpleNamespace(session=session),
+            webhook=SimpleNamespace(
+                session=session,
+                unconfirmed_post=False,
+                send_plain=AsyncMock(return_value=SendResult(True, 200, message_id="777001")),
+                fetch=AsyncMock(return_value=None),
+                edit_plain=AsyncMock(return_value=SendResult(True, 200, message_id="777001")),
+            ),
+        )
+
+    def test_video_metadata_parses_live_streaming_details_best_thumbnail_and_tracked_ids(self):
+        hsr = next(c for c in youtube.load_channels() if c.key == "starrail")
+        fetcher = APIFetcher(videos=[{
+            "id": "6turusoT2lU",
+            "status": {"privacyStatus": "public", "uploadStatus": "uploaded"},
+            "snippet": {
+                "channelId": hsr.channel_id,
+                "title": "Version 3.8 Special Program — Honkai: Star Rail",
+                "description": "Tune in Dec 11!\n\nFollow us:\nX: https://x.com/honkaistarrail\n#HonkaiStarRail",
+                "publishedAt": "2026-12-04T04:00:00Z",
+                "liveBroadcastContent": "upcoming",
+                "thumbnails": {
+                    "default": {"url": "https://i.ytimg.com/vi/6turusoT2lU/default.jpg"},
+                    "high": {"url": "https://i.ytimg.com/vi/6turusoT2lU/hqdefault.jpg"},
+                    "maxres": {"url": "https://i.ytimg.com/vi/6turusoT2lU/maxresdefault.jpg"},
+                    "standard": {"url": "https://i.ytimg.com/vi/6turusoT2lU/sddefault.jpg"},
+                    "medium": {"url": "https://evil.example/untrusted.jpg"},
+                },
+            },
+            "liveStreamingDetails": {
+                "scheduledStartTime": "2026-12-11T11:30:00Z",
+            },
+        }])
+        self.assertEqual(youtube.THUMBNAIL_KEYS, ("maxres", "standard", "high", "medium"))
+        data = asyncio.run(youtube.video_metadata(fetcher, "api-key", hsr, ("6turusoT2lU",)))
+        up = data[0]
+        self.assertFalse(up.ready)
+        self.assertEqual(up.live_broadcast, "upcoming")
+        self.assertEqual(up.scheduled_start_ts, 1796988600)
+        self.assertEqual(up.thumbnail_url, "https://i.ytimg.com/vi/6turusoT2lU/maxresdefault.jpg")
+        self.assertEqual(
+            up.thumbnail_urls,
+            (
+                "https://i.ytimg.com/vi/6turusoT2lU/maxresdefault.jpg",
+                "https://i.ytimg.com/vi/6turusoT2lU/sddefault.jpg",
+                "https://i.ytimg.com/vi/6turusoT2lU/hqdefault.jpg",
+            ),
+        )
+        known = {
+            "6turusoT2lU": {"status": "pending", "published_ts": 100},
+            "Rlbmlj8yP78": {
+                "status": "posted", "published_ts": 200, "message_id": "1", "posted_ts": 205,
+                "event": {
+                    "id": "9001", "guild_id": self.GUILD, "status": "active",
+                    "scheduled_start_ts": 200, "scheduled_end_ts": 14600, "saw_live": True,
+                },
+            },
+            "347on91Y0GM": {
+                "status": "posted", "published_ts": 300, "message_id": "2", "posted_ts": 305,
+                "event": {
+                    "id": "9002", "guild_id": self.GUILD, "status": "completed",
+                    "scheduled_start_ts": 300, "scheduled_end_ts": 14700, "saw_live": True,
+                },
+            },
+        }
+        self.assertEqual(youtube.pending_ids(known), ["6turusoT2lU"])
+        self.assertEqual(youtube.open_event_ids(known), ["Rlbmlj8yP78"])
+        self.assertEqual(youtube.open_event_ids(known, guild_id=None), [])
+        self.assertEqual(youtube.open_event_ids(known, guild_id="999999999999999999"), [])
+        self.assertEqual(youtube.tracked_ids(known), ["6turusoT2lU", "Rlbmlj8yP78"])
+        self.assertEqual(youtube.tracked_ids(known, guild_id=None), ["6turusoT2lU"])
+
+    def test_payload_formatting_title_description_cleaner_and_cover_encoder(self):
+        from gamexpress.youtube_events import (
+            build_create_payload,
+            extract_youtube_id,
+            format_event_description,
+            format_event_name,
+            image_data_uri,
+            image_dimensions,
+            resolve_working_thumbnail,
+        )
+
+        raw_desc = (
+            "Hi, Trailblazers! The Version 3.8 Special Program airs December 11 at 19:30 (UTC+8).\n"
+            "Redemption codes and #Preview highlights will be shared during the broadcast!\n\n"
+            "────────────────────────────────\n"
+            "Follow us for the latest news:\n"
+            "▸ Official Website: https://hsr.hoyoverse.com/\n"
+            "- X (Twitter): https://x.com/honkaistarrail\n"
+            "Download Now: https://hoyo.link/abc123\n\n"
+            "#HonkaiStarRail #HSR #HoYoverse"
+        )
+        cleaned = format_event_description(raw_desc)
+        self.assertIn("Version 3.8 Special Program airs December 11", cleaned)
+        self.assertIn("#Preview highlights", cleaned)
+        self.assertNotIn("Follow us", cleaned)
+        self.assertNotIn("hsr.hoyoverse.com", cleaned)
+        self.assertNotIn("#HonkaiStarRail", cleaned)
+        wuwa_desc = (
+            "Wuthering Waves Version 4.0 Preview Special Broadcast airs December 11 at 19:00 (UTC+8).\n\n"
+            "✦Download Wuthering Waves for free!✦\n"
+            "https://wuwa.kurogames-global.com/WutheringWaves\n\n"
+            "✦Follow our official social media for the latest news and updates✦\n"
+            "X/Twitter: https://twitter.com/Wuthering_Waves\n"
+            "#WutheringWaves"
+        )
+        wuwa_cleaned = format_event_description(wuwa_desc)
+        self.assertEqual(
+            wuwa_cleaned,
+            "Wuthering Waves Version 4.0 Preview Special Broadcast airs December 11 at 19:00 (UTC+8).",
+        )
+        self.assertIsNone(format_event_description("#TagOne #TagTwo\nOfficial Website: https://example.com"))
+
+        self.assertEqual(format_event_name("X", "Honkai: Star Rail"), "Honkai: Star Rail Livestream")
+        long_name = format_event_name("A" * 140, "Honkai: Star Rail")
+        self.assertLessEqual(len(long_name), 100)
+
+        self.assertEqual(image_dimensions(self.JPEG_BYTES), (1280, 720))
+        self.assertEqual(image_dimensions(self.PLACEHOLDER_120X90_JPEG), (120, 90))
+        self.assertEqual(image_dimensions(self.PNG_BYTES), (1280, 720))
+        self.assertEqual(image_dimensions(self.GIF_BYTES), (640, 360))
+        self.assertTrue(image_data_uri(self.JPEG_BYTES).startswith("data:image/jpeg;base64,"))
+        self.assertTrue(image_data_uri(self.PNG_BYTES).startswith("data:image/png;base64,"))
+        self.assertTrue(image_data_uri(self.GIF_BYTES).startswith("data:image/gif;base64,"))
+        # YouTube 120x90 gray [...] placeholder JPEG must NEVER pass cover validation even on HTTP 200!
+        self.assertIsNone(image_data_uri(self.PLACEHOLDER_120X90_JPEG))
+        self.assertIsNone(image_data_uri(b"<html>not an image</html>"))
+        self.assertIsNone(image_data_uri(b"\xff\xd8\xff" + b"0" * (8 * 1024 * 1024)))
+
+        # Verify 1280x720 maxresdefault.jpg is picked immediately when valid, and steps down cleanly
+        # to sddefault.jpg / hqdefault.jpg if a tier returns 404 or a 120x90 placeholder.
+        maxres_url = "https://i.ytimg.com/vi/6turusoT2lU/maxresdefault.jpg?v=6b168750"
+        sd_url = "https://i.ytimg.com/vi/6turusoT2lU/sddefault.jpg?v=6b168750"
+        hq_url = "https://i.ytimg.com/vi/6turusoT2lU/hqdefault.jpg?v=6b168750"
+        direct_sess, direct_calls = self.make_session({
+            ("GET", maxres_url): (200, self.JPEG_BYTES),
+            ("GET", sd_url): (200, self.JPEG_BYTES),
+        })
+        sel_url, sel_uri, sel_dims = asyncio.run(
+            resolve_working_thumbnail(direct_sess, (maxres_url, sd_url, hq_url))
+        )
+        self.assertEqual(sel_url, maxres_url)
+        self.assertEqual(sel_dims, (1280, 720))
+        self.assertEqual([c[1] for c in direct_calls], [maxres_url])
+
+        fb_sess, fb_calls = self.make_session({
+            ("GET", maxres_url): (404, self.PLACEHOLDER_120X90_JPEG),
+            ("GET", sd_url): (200, self.PLACEHOLDER_120X90_JPEG),
+            ("GET", hq_url): (200, self.JPEG_BYTES),
+        })
+        sel_url2, sel_uri2, sel_dims2 = asyncio.run(
+            resolve_working_thumbnail(fb_sess, (maxres_url, sd_url, hq_url))
+        )
+        self.assertEqual(sel_url2, hq_url)
+        self.assertEqual(sel_dims2, (1280, 720))
+        self.assertEqual(sel_uri2, image_data_uri(self.JPEG_BYTES))
+        self.assertEqual([c[1] for c in fb_calls], [maxres_url, sd_url, hq_url])
+
+        up = youtube.Upload(
+            "6turusoT2lU", "Version 3.8 Special Program", 1796350000,
+            ready=False, live_broadcast="upcoming", scheduled_start_ts=1796988600,
+            description=raw_desc, thumbnail_url="https://i.ytimg.com/vi/6turusoT2lU/maxresdefault.jpg",
+        )
+        payload = build_create_payload(up, "Honkai: Star Rail", now_ts=1796360000, cover_data_uri="data:image/jpeg;base64,AA==")
+        self.assertEqual(payload["name"], "Version 3.8 Special Program")
+        self.assertEqual(payload["entity_type"], 3)
+        self.assertEqual(payload["privacy_level"], 2)
+        self.assertIsNone(payload["channel_id"])
+        self.assertEqual(payload["entity_metadata"], {"location": "https://www.youtube.com/watch?v=6turusoT2lU"})
+        self.assertEqual(payload["scheduled_start_time"], "2026-12-11T11:30:00+00:00")
+        self.assertEqual(payload["scheduled_end_time"], "2026-12-11T15:30:00+00:00")
+        self.assertEqual(extract_youtube_id(payload["entity_metadata"]["location"]), "6turusoT2lU")
+
+    def test_already_pending_upcoming_and_reschedule_golive_completion_lifecycle(self):
+        from gamexpress import youtube as delivery
+        from gamexpress.discord import webhook_fingerprint
+
+        hsr = next(c for c in youtube.load_channels() if c.key == "starrail")
+        events_url = f"https://discord.com/api/v10/guilds/{self.GUILD}/scheduled-events"
+        event_url = f"{events_url}/555000000000000001"
+        thumb_url = "https://i.ytimg.com/vi/6turusoT2lU/maxresdefault.jpg"
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            # Pre-seed established ledger with an already-pending upcoming stream (exact HSR Dec 11 shape).
+            hook = "https://discord.com/api/webhooks/100000000000000009/fixture"
+            initial_state = {
+                "bootstrapped": {"youtube": ["starrail"]},
+                "candidate_news_storage": "shared-v1",
+                "youtube": {
+                    "starrail": {
+                        "channel_id": hsr.channel_id,
+                        "route": webhook_fingerprint(hook),
+                        "baseline": True,
+                        "api_backend": youtube.BACKEND,
+                        "uploads_playlist_id": "UU2SpC8rL9LaeQriE4YNdyzA",
+                        "api_history_floor_ts": 1764000000,
+                        "videos": {
+                            "6turusoT2lU": {
+                                "status": "pending",
+                                "published_ts": 1764790000,
+                                "first_seen_ts": 1764790100,
+                            }
+                        },
+                    }
+                },
+            }
+            path.write_text(json.dumps(initial_state), encoding="utf-8")
+
+            # Run 1: already-pending upcoming stream -> creates SCHEDULED Discord event, no channel post yet.
+            routes = {
+                ("GET", events_url): (200, []),
+                ("GET", thumb_url): (200, self.JPEG_BYTES),
+                ("POST", events_url): (200, {"id": "555000000000000001", "status": 1}),
+            }
+            session, calls = self.make_session(routes)
+            ctx = self.make_ctx(path, session)
+            upcoming = youtube.Upload(
+                "6turusoT2lU", "Version 3.8 Special Program", 1764790000,
+                ready=False, live_broadcast="upcoming", scheduled_start_ts=1765452600,
+                description="Join the special program!\nFollow us:\nX: https://x.com/honkaistarrail",
+                thumbnail_url=thumb_url,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (upcoming,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("6turusoT2lU",))):
+                asyncio.run(delivery.run(ctx))
+            ctx.webhook.send_plain.assert_not_called()
+            ev = ctx.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"]
+            self.assertEqual(ev["id"], "555000000000000001")
+            self.assertEqual(ev["status"], "scheduled")
+            self.assertEqual(ev["scheduled_start_ts"], 1765452600)
+            post_call = next(c for c in calls if c[0] == "POST")
+            self.assertTrue(post_call[2]["json"]["image"].startswith("data:image/jpeg;base64,"))
+            self.assertEqual(ctx.youtube_channels[0]["events_created"], 1)
+
+            # Run 2: publisher shifts scheduledStartTime by +30m -> PATCHes start & end without re-uploading cover.
+            rescheduled_ts = 1765454400
+            routes2 = {
+                ("GET", events_url): (200, [{
+                    "id": "555000000000000001", "status": 1,
+                    "scheduled_start_time": "2025-12-11T11:30:00+00:00",
+                    "entity_metadata": {"location": "https://www.youtube.com/watch?v=6turusoT2lU"},
+                }]),
+                ("PATCH", event_url): (200, {"id": "555000000000000001", "status": 1}),
+            }
+            session2, calls2 = self.make_session(routes2)
+            ctx2 = self.make_ctx(path, session2)
+            moved = youtube.Upload(
+                "6turusoT2lU", "Version 3.8 Special Program", 1764790000,
+                ready=False, live_broadcast="upcoming", scheduled_start_ts=rescheduled_ts,
+                thumbnail_url=thumb_url,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (moved,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("6turusoT2lU",))):
+                asyncio.run(delivery.run(ctx2))
+            patch_call = next(c for c in calls2 if c[0] == "PATCH")
+            self.assertIn("scheduled_start_time", patch_call[2]["json"])
+            self.assertNotIn("image", patch_call[2]["json"])
+            self.assertEqual(ctx2.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"]["scheduled_start_ts"], rescheduled_ts)
+
+            # Run 3: stream goes LIVE early -> channel webhook posts ONCE AND Discord event transitions SCHEDULED -> ACTIVE.
+            routes3 = {
+                ("GET", events_url): (200, [{
+                    "id": "555000000000000001", "status": 1,
+                    "entity_metadata": {"location": "https://www.youtube.com/watch?v=6turusoT2lU"},
+                }]),
+                ("PATCH", event_url): (200, {"id": "555000000000000001", "status": 2}),
+            }
+            session3, calls3 = self.make_session(routes3)
+            ctx3 = self.make_ctx(path, session3)
+            live_now = youtube.Upload(
+                "6turusoT2lU", "Version 3.8 Special Program", 1764790000,
+                ready=True, live_broadcast="live", scheduled_start_ts=rescheduled_ts,
+                actual_start_ts=1765454000,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (live_now,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("6turusoT2lU",))):
+                asyncio.run(delivery.run(ctx3))
+            ctx3.webhook.send_plain.assert_awaited_once()
+            self.assertEqual(ctx3.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["status"], "posted")
+            self.assertEqual(ctx3.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"]["status"], "active")
+            self.assertEqual(next(c for c in calls3 if c[0] == "PATCH")[2]["json"], {"status": 2})
+
+            # Run 4: stream ends (liveBroadcastContent == "none") -> Discord event transitions ACTIVE -> COMPLETED.
+            routes4 = {
+                ("GET", events_url): (200, [{
+                    "id": "555000000000000001", "status": 2,
+                    "entity_metadata": {"location": "https://www.youtube.com/watch?v=6turusoT2lU"},
+                }]),
+                ("PATCH", event_url): (200, {"id": "555000000000000001", "status": 3}),
+            }
+            session4, calls4 = self.make_session(routes4)
+            ctx4 = self.make_ctx(path, session4)
+            ended = youtube.Upload(
+                "6turusoT2lU", "Version 3.8 Special Program", 1764790000,
+                ready=True, live_broadcast="none", scheduled_start_ts=rescheduled_ts,
+                actual_start_ts=1765454000, actual_end_ts=1765458000,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (ended,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("6turusoT2lU",))):
+                asyncio.run(delivery.run(ctx4))
+            ctx4.webhook.send_plain.assert_not_called()
+            self.assertEqual(ctx4.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"]["status"], "completed")
+            self.assertEqual(next(c for c in calls4 if c[0] == "PATCH")[2]["json"], {"status": 3})
+            self.assertEqual(ctx4.youtube_channels[0]["events_completed"], 1)
+
+            # Run 5: settled completed event -> ZERO Discord event calls on subsequent quiet runs.
+            session5, calls5 = self.make_session({})
+            ctx5 = self.make_ctx(path, session5)
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (ended,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA")):
+                asyncio.run(delivery.run(ctx5))
+            self.assertEqual(calls5, [])
+
+    def test_direct_live_without_waiting_room_and_postlive_private_vod_completion(self):
+        from gamexpress import youtube as delivery
+        from gamexpress.discord import webhook_fingerprint
+
+        hsr = next(c for c in youtube.load_channels() if c.key == "starrail")
+        events_url = f"https://discord.com/api/v10/guilds/{self.GUILD}/scheduled-events"
+        event_url = f"{events_url}/555000000000000002"
+        hook = "https://discord.com/api/webhooks/100000000000000009/fixture"
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            path.write_text(json.dumps({
+                "bootstrapped": {"youtube": ["starrail"]},
+                "candidate_news_storage": "shared-v1",
+                "youtube": {
+                    "starrail": {
+                        "channel_id": hsr.channel_id,
+                        "route": webhook_fingerprint(hook),
+                        "baseline": True,
+                        "api_backend": youtube.BACKEND,
+                        "uploads_playlist_id": "UU2SpC8rL9LaeQriE4YNdyzA",
+                        "api_history_floor_ts": 1764000000,
+                        "videos": {"NAKZwsghrDg": {"status": "seeded", "published_ts": 1764000000}},
+                    }
+                },
+            }), encoding="utf-8")
+
+            # Surprise live stream: POST creates SCHEDULED then immediately PATCHes status=2 (ACTIVE).
+            routes = {
+                ("GET", events_url): (200, []),
+                ("POST", events_url): (200, {"id": "555000000000000002", "status": 1}),
+                ("PATCH", event_url): (200, {"id": "555000000000000002", "status": 2}),
+            }
+            session, calls = self.make_session(routes)
+            ctx = self.make_ctx(path, session)
+            surprise = youtube.Upload(
+                "Rlbmlj8yP78", "Surprise Developer Stream", 1764799900,
+                ready=True, live_broadcast="live", actual_start_ts=1764799900,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (surprise,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("Rlbmlj8yP78",))):
+                asyncio.run(delivery.run(ctx))
+            self.assertEqual([c[0] for c in calls], ["GET", "POST", "PATCH"])
+            ev = ctx.state.data["youtube"]["starrail"]["videos"]["Rlbmlj8yP78"]["event"]
+            self.assertEqual(ev["status"], "active")
+            self.assertTrue(ev["saw_live"])
+
+            # Publisher privates VOD immediately after broadcast ends: omitted from healthy videos.list -> COMPLETED.
+            routes2 = {
+                ("GET", events_url): (200, [{
+                    "id": "555000000000000002", "status": 2,
+                    "entity_metadata": {"location": "https://www.youtube.com/watch?v=Rlbmlj8yP78"},
+                }]),
+                ("PATCH", event_url): (200, {"id": "555000000000000002", "status": 3}),
+            }
+            session2, calls2 = self.make_session(routes2)
+            ctx2 = self.make_ctx(path, session2)
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("Rlbmlj8yP78",))):
+                asyncio.run(delivery.run(ctx2))
+            self.assertEqual(ctx2.state.data["youtube"]["starrail"]["videos"]["Rlbmlj8yP78"]["event"]["status"], "completed")
+            self.assertEqual(next(c for c in calls2 if c[0] == "PATCH")[2]["json"], {"status": 3})
+
+    def test_prelive_cancelled_room_waits_two_healthy_omissions_and_ignores_api_outages(self):
+        from gamexpress import youtube as delivery
+
+        hsr = next(c for c in youtube.load_channels() if c.key == "starrail")
+        events_url = f"https://discord.com/api/v10/guilds/{self.GUILD}/scheduled-events"
+        event_url = f"{events_url}/555000000000000003"
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            # Initial baseline with an upcoming waiting room creates SCHEDULED event immediately.
+            routes = {
+                ("GET", events_url): (200, []),
+                ("POST", events_url): (200, {"id": "555000000000000003", "status": 1}),
+            }
+            session, _ = self.make_session(routes)
+            ctx = self.make_ctx(path, session)
+            upcoming = youtube.Upload(
+                "6turusoT2lU", "Upcoming Premiere", 1764790000,
+                ready=False, live_broadcast="upcoming", scheduled_start_ts=1765452600,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (upcoming,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA")):
+                asyncio.run(delivery.run(ctx))
+            self.assertEqual(ctx.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"]["status"], "scheduled")
+
+            guild_open = [{
+                "id": "555000000000000003", "status": 1,
+                "entity_metadata": {"location": "https://www.youtube.com/watch?v=6turusoT2lU"},
+            }]
+            # Outage run (checked_ids is empty because videos.list did not succeed): must NOT increment missing_checks!
+            session_outage, calls_outage = self.make_session({
+                ("GET", events_url): (200, guild_open),
+            })
+            ctx_outage = self.make_ctx(path, session_outage)
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, None, "videos.list HTTP 503")), \
+                 patch.object(youtube, "fetch_pending", new_callable=AsyncMock, return_value=()):
+                asyncio.run(delivery.run(ctx_outage))
+            self.assertEqual([c[0] for c in calls_outage], ["GET"])
+            self.assertEqual(
+                ctx_outage.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"].get("missing_checks", 0),
+                0,
+            )
+
+            # First healthy omission -> missing_checks == 1, still scheduled.
+            session_miss1, calls_miss1 = self.make_session({
+                ("GET", events_url): (200, guild_open),
+            })
+            ctx_miss1 = self.make_ctx(path, session_miss1)
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("6turusoT2lU",))):
+                asyncio.run(delivery.run(ctx_miss1))
+            self.assertEqual([c[0] for c in calls_miss1], ["GET"])
+            self.assertEqual(ctx_miss1.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"]["missing_checks"], 1)
+
+            # Second consecutive healthy omission -> PATCH status=4 (CANCELED).
+            session_miss2, calls_miss2 = self.make_session({
+                ("GET", events_url): (200, guild_open),
+                ("PATCH", event_url): (200, {"id": "555000000000000003", "status": 4}),
+            })
+            ctx_miss2 = self.make_ctx(path, session_miss2)
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("6turusoT2lU",))):
+                asyncio.run(delivery.run(ctx_miss2))
+            self.assertEqual(next(c for c in calls_miss2 if c[0] == "PATCH")[2]["json"], {"status": 4})
+            self.assertEqual(ctx_miss2.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"]["status"], "canceled")
+            self.assertEqual(ctx_miss2.youtube_channels[0]["events_canceled"], 1)
+
+    def test_crash_adoption_cover_fallback_and_admin_deletion_never_duplicate_events(self):
+        from gamexpress import youtube as delivery
+        from gamexpress.discord import webhook_fingerprint
+
+        hsr = next(c for c in youtube.load_channels() if c.key == "starrail")
+        events_url = f"https://discord.com/api/v10/guilds/{self.GUILD}/scheduled-events"
+        thumb_url = "https://i.ytimg.com/vi/6turusoT2lU/maxresdefault.jpg"
+        hook = "https://discord.com/api/webhooks/100000000000000009/fixture"
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            path.write_text(json.dumps({
+                "bootstrapped": {"youtube": ["starrail"]},
+                "candidate_news_storage": "shared-v1",
+                "youtube": {
+                    "starrail": {
+                        "channel_id": hsr.channel_id,
+                        "route": webhook_fingerprint(hook),
+                        "baseline": True,
+                        "api_backend": youtube.BACKEND,
+                        "uploads_playlist_id": "UU2SpC8rL9LaeQriE4YNdyzA",
+                        "api_history_floor_ts": 1764000000,
+                        "videos": {"6turusoT2lU": {"status": "pending", "published_ts": 1764790000}},
+                    }
+                },
+            }), encoding="utf-8")
+
+            # Crash recovery: Discord guild already has an open event for watch?v=6turusoT2lU -> adopts ID, 0 POST!
+            session, calls = self.make_session({
+                ("GET", events_url): (200, [{
+                    "id": "555000000000000099",
+                    "status": 1,
+                    "scheduled_start_time": "2025-12-11T11:30:00Z",
+                    "scheduled_end_time": "2025-12-11T15:30:00Z",
+                    "entity_metadata": {"location": "https://www.youtube.com/watch?v=6turusoT2lU"},
+                }]),
+            })
+            ctx = self.make_ctx(path, session)
+            upcoming = youtube.Upload(
+                "6turusoT2lU", "Version 3.8 Special Program", 1764790000,
+                ready=False, live_broadcast="upcoming", scheduled_start_ts=1765452600,
+                thumbnail_url=thumb_url,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (upcoming,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("6turusoT2lU",))):
+                asyncio.run(delivery.run(ctx))
+            self.assertEqual([c[0] for c in calls], ["GET"])
+            adopted_ev = ctx.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"]
+            self.assertEqual(adopted_ev["id"], "555000000000000099")
+            self.assertEqual(adopted_ev["guild"], youtube.guild_fingerprint(self.GUILD))
+            self.assertNotIn("guild_id", adopted_ev)
+            self.assertNotIn(self.GUILD, path.read_text(encoding="utf-8"))
+
+            # Admin manually deletes the event in Discord -> guild list is now empty -> settled as canceled, NEVER recreated!
+            session2, calls2 = self.make_session({
+                ("GET", events_url): (200, []),
+            })
+            ctx2 = self.make_ctx(path, session2)
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (upcoming,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("6turusoT2lU",))):
+                asyncio.run(delivery.run(ctx2))
+            self.assertEqual([c[0] for c in calls2], ["GET"])
+            self.assertEqual(ctx2.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["event"]["status"], "canceled")
+
+            # Cover image HTTP 400 fallback on a brand-new stream -> retries POST once without image!
+            session3, calls3 = self.make_session({
+                ("GET", events_url): (200, []),
+                ("GET", thumb_url): (200, self.JPEG_BYTES),
+                ("POST", events_url): [
+                    (400, {"message": "Invalid image data"}),
+                    (200, {"id": "555000000000000100", "status": 1}),
+                ],
+            })
+            ctx3 = self.make_ctx(path, session3)
+            second_upcoming = youtube.Upload(
+                "347on91Y0GM", "NTE Special Stream", 1764795000,
+                ready=False, live_broadcast="upcoming", scheduled_start_ts=1765500000,
+                thumbnail_url=thumb_url,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (upcoming, second_upcoming), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA",
+                     checked_ids=("6turusoT2lU", "347on91Y0GM"))):
+                asyncio.run(delivery.run(ctx3))
+            post_calls = [c for c in calls3 if c[0] == "POST"]
+            self.assertEqual(len(post_calls), 2)
+            self.assertIn("image", post_calls[0][2]["json"])
+            self.assertNotIn("image", post_calls[1][2]["json"])
+            self.assertEqual(ctx3.state.data["youtube"]["starrail"]["videos"]["347on91Y0GM"]["event"]["id"], "555000000000000100")
+
+    def test_disabled_unconfigured_dryrun_and_api_errors_are_retryable_and_never_block_posts(self):
+        from gamexpress import __main__ as cli
+        from gamexpress import youtube as delivery
+        from gamexpress.discord import webhook_fingerprint
+        from gamexpress.models import RetryableWarning
+
+        hsr = next(c for c in youtube.load_channels() if c.key == "starrail")
+        events_url = f"https://discord.com/api/v10/guilds/{self.GUILD}/scheduled-events"
+        hook = "https://discord.com/api/webhooks/100000000000000009/fixture"
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "state.json"
+            path.write_text(json.dumps({
+                "bootstrapped": {"youtube": ["starrail"]},
+                "candidate_news_storage": "shared-v1",
+                "youtube": {
+                    "starrail": {
+                        "channel_id": hsr.channel_id,
+                        "route": webhook_fingerprint(hook),
+                        "baseline": True,
+                        "api_backend": youtube.BACKEND,
+                        "uploads_playlist_id": "UU2SpC8rL9LaeQriE4YNdyzA",
+                        "api_history_floor_ts": 1764000000,
+                        "videos": {"6turusoT2lU": {"status": "pending", "published_ts": 1764790000}},
+                    }
+                },
+            }), encoding="utf-8")
+
+            upcoming = youtube.Upload(
+                "6turusoT2lU", "Version 3.8 Special Program", 1764790000,
+                ready=False, live_broadcast="upcoming", scheduled_start_ts=1765452600,
+            )
+            # Unset guild ID, unset token, explicit off, and dry-run all make ZERO Discord event HTTP calls.
+            for env in (
+                {"DISCORD_GUILD_ID": ""},
+                {"DISCORD_GUILD_ID": "", "DISCORD_BOT_TOKEN": ""},
+                {"YOUTUBE_EVENTS_ENABLED": "off"},
+                {"GE_VARS_JSON": json.dumps({"YOUTUBE_EVENTS_ENABLED": "0"})},
+                {"DRY_RUN": "1"},
+            ):
+                with self.subTest(env=env):
+                    session, calls = self.make_session({})
+                    ctx = self.make_ctx(path, session, **env)
+                    with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                         patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                             hsr, (upcoming,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA")):
+                        asyncio.run(delivery.run(ctx))
+                    self.assertEqual(calls, [])
+                    self.assertFalse(ctx.errors)
+
+            # Event API 500 error while stream goes live: channel webhook still posts & saves, RetryableWarning only, token redacted!
+            session_err, _ = self.make_session({
+                ("GET", events_url): (500, f"upstream error {self.TOKEN}"),
+            })
+            ctx_err = self.make_ctx(path, session_err)
+            live_stream = youtube.Upload(
+                "6turusoT2lU", "Version 3.8 Special Program", 1764790000,
+                ready=True, live_broadcast="live", actual_start_ts=1764799000,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (live_stream,), playlist_id="UU2SpC8rL9LaeQriE4YNdyzA", checked_ids=("6turusoT2lU",))):
+                asyncio.run(delivery.run(ctx_err))
+            ctx_err.webhook.send_plain.assert_awaited_once()
+            self.assertEqual(ctx_err.state.data["youtube"]["starrail"]["videos"]["6turusoT2lU"]["status"], "posted")
+            self.assertFalse(ctx_err.errors)
+            self.assertTrue(ctx_err.warnings)
+            self.assertTrue(all(isinstance(w, RetryableWarning) for w in ctx_err.warnings))
+            self.assertNotIn(self.TOKEN, " ".join(str(w) for w in ctx_err.warnings))
+
+        # cmd_validate rejects malformed DISCORD_GUILD_ID without echoing secret value.
+        import contextlib
+        import io
+        with patch.dict("os.environ", {"DISCORD_GUILD_ID": "not-a-snowflake"}, clear=False), \
+             contextlib.redirect_stdout(io.StringIO()) as bad_out:
+            self.assertEqual(cli.cmd_validate(None), 1)
+        self.assertIn("DISCORD_GUILD_ID", bad_out.getvalue())
+        self.assertNotIn("not-a-snowflake", bad_out.getvalue())
+
+    def test_short_premiere_fast_finish_and_marathon_stream_end_extension(self):
+        from gamexpress import youtube as delivery
+        from gamexpress.discord import webhook_fingerprint
+
+        hsr = next(c for c in youtube.load_channels() if c.key == "starrail")
+        events_url = f"https://discord.com/api/v10/guilds/{self.GUILD}/scheduled-events"
+        ev_short_url = f"{events_url}/900010"
+        ev_long_url = f"{events_url}/900020"
+        hook = "https://discord.com/api/webhooks/100000000000000009/fixture"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            path.write_text(json.dumps({
+                "bootstrapped": {"youtube": ["starrail"]},
+                "candidate_news_storage": "shared-v1",
+                "youtube": {"starrail": {
+                    "channel_id": hsr.channel_id,
+                    "route": webhook_fingerprint(hook),
+                    "baseline": True,
+                    "api_backend": youtube.BACKEND,
+                    "uploads_playlist_id": "UU2SpC8rL9LaeQriE4YNdyzA",
+                    "api_history_floor_ts": 1764000000,
+                    "videos": {
+                        # Short Premiere (<10m): was pending + had SCHEDULED event; started & ended between polls,
+                        # and YouTube stripped liveStreamingDetails (so actual_start_ts is None, ready=True)!
+                        "6turusoT2lU": {
+                            "status": "pending",
+                            "published_ts": 1764790000,
+                            "event": {
+                                "id": "900010",
+                                "guild_id": self.GUILD,
+                                "status": "scheduled",
+                                "scheduled_start_ts": 1764799500,
+                                "scheduled_end_ts": 1764813900,
+                                "saw_live": False,
+                            },
+                        },
+                        # Marathon stream running >3.5h (<3600s left before scheduled_end_ts):
+                        "Kb8wSnPD7FE": {
+                            "status": "posted",
+                            "published_ts": 1764780000,
+                            "message_id": "777009",
+                            "posted_ts": 1764786000,
+                            "event": {
+                                "id": "900020",
+                                "guild_id": self.GUILD,
+                                "status": "active",
+                                "scheduled_start_ts": 1764786000,
+                                "scheduled_end_ts": 1764801800,  # only 1800s ahead of ctx.now=1764800000!
+                                "saw_live": True,
+                            },
+                        },
+                    },
+                }},
+            }))
+            session, calls = self.make_session({
+                ("GET", events_url): (200, [
+                    {
+                        "id": "900010", "guild_id": self.GUILD, "name": "Short Premiere",
+                        "status": 1, "entity_type": 3,
+                        "scheduled_start_time": "2025-12-03T22:05:00+00:00",
+                        "scheduled_end_time": "2025-12-04T02:05:00+00:00",
+                        "entity_metadata": {"location": "https://www.youtube.com/watch?v=6turusoT2lU"},
+                    },
+                    {
+                        "id": "900020", "guild_id": self.GUILD, "name": "Marathon Broadcast",
+                        "status": 2, "entity_type": 3,
+                        "scheduled_start_time": "2025-12-03T18:20:00+00:00",
+                        "scheduled_end_time": "2025-12-03T22:43:20+00:00",
+                        "entity_metadata": {"location": "https://www.youtube.com/watch?v=Kb8wSnPD7FE"},
+                    },
+                ]),
+                ("PATCH", ev_short_url): [
+                    (200, {"id": "900010", "status": 2, "entity_type": 3,
+                           "entity_metadata": {"location": "https://www.youtube.com/watch?v=6turusoT2lU"}}),
+                    (200, {"id": "900010", "status": 3, "entity_type": 3,
+                           "entity_metadata": {"location": "https://www.youtube.com/watch?v=6turusoT2lU"}}),
+                ],
+                ("PATCH", ev_long_url): (200, {
+                    "id": "900020", "status": 2, "entity_type": 3,
+                    "scheduled_start_time": "2025-12-03T18:20:00+00:00",
+                    "scheduled_end_time": "2025-12-04T02:13:20+00:00",
+                    "entity_metadata": {"location": "https://www.youtube.com/watch?v=Kb8wSnPD7FE"},
+                }),
+            })
+            ctx = self.make_ctx(path, session)
+            short_premiere_done = youtube.Upload(
+                "6turusoT2lU", "Short Premiere", 1764790000,
+                ready=True, live_broadcast="none", actual_start_ts=None, actual_end_ts=None,
+            )
+            marathon_live = youtube.Upload(
+                "Kb8wSnPD7FE", "Marathon Broadcast", 1764780000,
+                ready=True, live_broadcast="live", actual_start_ts=1764786000,
+            )
+            with patch.object(youtube, "load_channels", return_value=(hsr,)), \
+                 patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(
+                     hsr, (short_premiere_done, marathon_live),
+                     playlist_id="UU2SpC8rL9LaeQriE4YNdyzA",
+                     checked_ids=("6turusoT2lU", "Kb8wSnPD7FE"))):
+                asyncio.run(delivery.run(ctx))
+
+            # Short Premiere posted to channel webhook AND transitioned 1 -> 2 -> 3 (COMPLETED, NOT CANCELED!)
+            ctx.webhook.send_plain.assert_awaited_once()
+            vids = ctx.state.data["youtube"]["starrail"]["videos"]
+            self.assertEqual(vids["6turusoT2lU"]["status"], "posted")
+            self.assertEqual(vids["6turusoT2lU"]["event"]["status"], "completed")
+            short_patches = [c[2]["json"] for c in calls if c[0] == "PATCH" and c[1] == ev_short_url]
+            self.assertEqual(short_patches, [{"status": 2}, {"status": 3}])
+
+            # Marathon stream scheduled_end_time extended by +4h from ctx.now!
+            long_patches = [c[2]["json"] for c in calls if c[0] == "PATCH" and c[1] == ev_long_url]
+            self.assertEqual(len(long_patches), 1)
+            self.assertIn("scheduled_end_time", long_patches[0])
+            self.assertEqual(vids["Kb8wSnPD7FE"]["event"]["scheduled_end_ts"], 1764800000 + 4 * 3600)
+
+    def test_pre_api_seeded_upcoming_broadcast_reconciled_once_per_guild(self):
+        """Reproduces exact live prod wuwa Kb8wSnPD7FE ('status': 'seeded' from XML baseline while still upcoming)."""
+        from gamexpress import youtube as delivery
+        from gamexpress.discord import webhook_fingerprint
+
+        wuwa = CHANNEL
+        hook = "https://discord.com/api/webhooks/100000000000000010/fixture"
+        events_url = f"https://discord.com/api/v10/guilds/{self.GUILD}/scheduled-events"
+        thumb_url = "https://i.ytimg.com/vi/Kb8wSnPD7FE/maxresdefault.jpg?v=6b1145d1"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            path.write_text(json.dumps({
+                "bootstrapped": {"youtube": ["wuwa"]},
+                "candidate_news_storage": "shared-v1",
+                "youtube": {"wuwa": {
+                    "channel_id": wuwa.channel_id,
+                    "route": webhook_fingerprint(hook),
+                    "baseline": True,
+                    "api_backend": youtube.BACKEND,
+                    "uploads_playlist_id": PLAYLIST,
+                    "api_history_floor_ts": 1794971700,
+                    "videos": {
+                        "Kb8wSnPD7FE": {"status": "seeded", "published_ts": 1796294095},
+                        OLD: {"status": "seeded", "published_ts": 1796086800},
+                    },
+                }},
+            }))
+            session, calls = self.make_session({
+                ("GET", events_url): [(200, []), (200, [{
+                    "id": "900099", "guild_id": self.GUILD,
+                    "name": "Wuthering Waves Version 4.0 Preview Special Broadcast",
+                    "status": 1, "entity_type": 3,
+                    "scheduled_start_time": "2026-12-11T11:00:00+00:00",
+                    "scheduled_end_time": "2026-12-11T15:00:00+00:00",
+                    "entity_metadata": {"location": "https://www.youtube.com/watch?v=Kb8wSnPD7FE"},
+                }])],
+                ("GET", thumb_url): (200, self.JPEG_BYTES),
+                ("POST", events_url): (201, {
+                    "id": "900099", "guild_id": self.GUILD,
+                    "name": "Wuthering Waves Version 4.0 Preview Special Broadcast",
+                    "status": 1, "entity_type": 3,
+                    "scheduled_start_time": "2026-12-11T11:00:00+00:00",
+                    "scheduled_end_time": "2026-12-11T15:00:00+00:00",
+                    "entity_metadata": {"location": "https://www.youtube.com/watch?v=Kb8wSnPD7FE"},
+                }),
+            })
+            ctx = self.make_ctx(path, session, GAME="wuwa", DISCORD_WEBHOOK_YOUTUBE_WUWA=hook)
+            upcoming_meta = {
+                "id": "Kb8wSnPD7FE",
+                "status": {"privacyStatus": "public", "uploadStatus": "uploaded"},
+                "snippet": {
+                    "channelId": wuwa.channel_id,
+                    "title": "Wuthering Waves Version 4.0 Preview Special Broadcast",
+                    "description": "Broadcast airs Dec 11!",
+                    "publishedAt": "2026-12-03T11:14:55Z",
+                    "liveBroadcastContent": "upcoming",
+                    "thumbnails": {
+                        "maxres": {"url": thumb_url},
+                    },
+                },
+                "liveStreamingDetails": {"scheduledStartTime": "2026-12-11T11:00:00Z"},
+            }
+            ctx.fetcher = APIFetcher(
+                pages={None: {"items": [item("Kb8wSnPD7FE"), item(OLD)]}},
+                videos=[upcoming_meta, video(OLD)],
+            )
+            ctx.fetcher.session = session
+            with patch.object(youtube, "load_channels", return_value=(wuwa,)):
+                asyncio.run(delivery.run(ctx))
+
+            # Old normal seeded video remains seeded; upcoming Kb8wSnPD7FE promoted to pending + Discord event created!
+            ctx.webhook.send_plain.assert_not_called()
+            rec = ctx.state.data["youtube"]["wuwa"]
+            self.assertEqual(rec["events_reconciled_guild"], youtube.guild_fingerprint(self.GUILD))
+            self.assertNotIn(self.GUILD, path.read_text(encoding="utf-8"))
+            self.assertEqual(rec["videos"][OLD]["status"], "seeded")
+            self.assertEqual(rec["videos"]["Kb8wSnPD7FE"]["status"], "pending")
+            self.assertEqual(rec["videos"]["Kb8wSnPD7FE"]["event"]["id"], "900099")
+            post_calls = [c for c in calls if c[0] == "POST" and c[1] == events_url]
+            self.assertEqual(len(post_calls), 1)
+            self.assertTrue(post_calls[0][2]["json"]["image"].startswith("data:image/jpeg;base64,"))
+
+            # Run #2: already reconciled for this guild -> videos.list ONLY queries pending Kb8wSnPD7FE (not OLD)!
+            ctx2 = self.make_ctx(path, session, GAME="wuwa", DISCORD_WEBHOOK_YOUTUBE_WUWA=hook)
+            ctx2.fetcher = APIFetcher(
+                pages={None: {"items": [item("Kb8wSnPD7FE"), item(OLD)]}},
+                videos=[upcoming_meta],
+            )
+            ctx2.fetcher.session = session
+            with patch.object(youtube, "load_channels", return_value=(wuwa,)):
+                asyncio.run(delivery.run(ctx2))
+            vid_calls = [kw["params"]["id"] for url, kw in ctx2.fetcher.calls if url.endswith("/videos")]
+            self.assertEqual(vid_calls, ["Kb8wSnPD7FE"])
+
+
+
 if __name__ == "__main__":
     unittest.main()

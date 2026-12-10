@@ -1861,6 +1861,7 @@ def test_endfield_reviewed_numeric_labels_are_display_only_and_exact():
     assert cards._display_version(game, "program:1800000000") == "Upcoming"
     assert cards._display_version(game, "2.0") == "2.0"
     assert cards._display_version(GAMES["nte"], "1.6") == "1.6"
+    assert GAMES["nte"].reviewed_display_versions.get("Crimson Vows and Final Bows") == "1.6"
 
 
 def test_endfield_display_mapping_rejects_invalid_and_non_endfield_config():
@@ -2872,6 +2873,12 @@ def test_prydwen_nte_fresh_cards_are_tracker_evidence_and_conflicts_hold():
     expired_page = page.replace('data-expires-at=""', 'data-expires-at="2026-11-19T01:00:00Z"')
     expired = codes.parse_prydwen_nte(expired_page, now)
     assert expired[0].expired and expired[0].expires_at == ts("2026-11-19T01:00:00")
+    live_card = ('<article class="code-card" data-code="RVRomance" data-code-group="livestream" '
+                 'data-expires-at="2026-11-23T15:59:00Z" data-manually-expired="false" data-state="active">'
+                 '<div><h3><code>RVRomance</code></h3></div></article>')
+    with_stream = codes.parse_prydwen_nte(page + '<div id="livestream-code-list">' + live_card + '</div>', now)
+    assert [h.code for h in with_stream] == ["BLACKBIRDHERE", "RVRomance"]
+    assert with_stream[1].expires_at == ts("2026-11-23T15:59:00") and not with_stream[1].expired
     assert reddit._CANDIDATE_TRACKER_CITATION.search("Source: Prydwen")
     grouped = codeposter.group_hits([hits[0], CodeHit("BLACKBIRDHERE", "gachafeed")], now, codes_only=True)
     assert grouped["BLACKBIRDHERE"]["families"] == {"unverified-trackers"}

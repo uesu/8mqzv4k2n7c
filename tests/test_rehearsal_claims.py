@@ -390,7 +390,7 @@ class WorkflowTests(unittest.TestCase):
         slugs.update(slug(a) for group in aliases.values() for a in group)
         expected = {"DISCORD_WEBHOOK_URL", "DISCORD_WEBHOOK_SCHEDULE", "DISCORD_WEBHOOK_CODES",
                     "DISCORD_WEBHOOK_BETA", "DISCORD_WEBHOOK_SCHEDULE_MIRROR", "DISCORD_WEBHOOK_CODES_MIRROR",
-                    "NITTER_RSS_TOKEN", "REDDIT_FEED_TOKEN", "DISCORD_BOT_TOKEN",
+                    "NITTER_RSS_TOKEN", "REDDIT_FEED_TOKEN", "DISCORD_BOT_TOKEN", "DISCORD_GUILD_ID",
                     "NEWS_CANDIDATES_LEDGER_TOKEN", "FORCE_WEBHOOK", "YOUTUBE_API_KEY"}
         expected.update(f"DISCORD_WEBHOOK_{f.upper()}_{g}" for f in FEATURES if f != "youtube" for g in slugs)
         expected.update(f"DISCORD_WEBHOOK_{f}_MIRROR_{g}" for f in ("SCHEDULE", "CODES") for g in slugs)

@@ -569,7 +569,9 @@ class Settings:
     # Devvit relay intake reader (2026-11-02): the primary Reddit listing; the redlib /
     # reddit.com chain is disabled unless REDDIT_LEGACY_ENABLED=on.
     intake_reader: str = "primary"      # primary | shadow | off
-    discord_bot_token: str = ""          # secret DISCORD_BOT_TOKEN (read-only bot in the server)
+    discord_bot_token: str = ""          # secret DISCORD_BOT_TOKEN (relay reader + optional guild events)
+    discord_guild_id: str = ""           # secret DISCORD_GUILD_ID (optional YouTube scheduled events)
+    youtube_events_enabled: bool = True  # YOUTUBE_EVENTS_ENABLED=0 -> disable YouTube Discord scheduled events
     intake_channel_id: str = ""          # Variable INTAKE_CHANNEL_ID (the intake channel)
     intake_stale_seconds: int = 1800
     intake_lookback_seconds: int = 21600
@@ -867,6 +869,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         intake_reader=(_env(env, "INTAKE_READER").lower() if _env(env, "INTAKE_READER").lower()
                        in ("primary", "shadow", "off") else "primary"),
         discord_bot_token=_env(env, "DISCORD_BOT_TOKEN"),
+        discord_guild_id=_off_to_empty(_env(env, "DISCORD_GUILD_ID")),
+        youtube_events_enabled=_bool(env, "YOUTUBE_EVENTS_ENABLED", True),
         intake_channel_id=re.sub(r"\D", "", _env(env, "INTAKE_CHANNEL_ID")),
         intake_stale_seconds=max(60, _int(env, "INTAKE_STALE_SECONDS", 1800)),
         intake_lookback_seconds=max(600, _int(env, "INTAKE_LOOKBACK_SECONDS", 21600)),

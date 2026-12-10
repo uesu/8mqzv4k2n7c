@@ -85,6 +85,7 @@ SEMANTIC_MERGE_FILES = (
 PROTECTED_PROD_FILES = (
     "state/state.json",
     "state/candidate_news.json",
+    "variable and secrets.txt",
     "variables and secrets.txt",
     "variables and secrets for game express.txt",
     "variables and secrets for news express.txt",
