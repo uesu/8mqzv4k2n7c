@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48775222273:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7969,6 +7968,19 @@
           "fandom"
         ],
         "status": "seeded"
+      },
+      "HT4DV8SBYFTB": {
+        "first_seen": 1796989232,
+        "gate": "only ennead",
+        "last_seen": 1796989232,
+        "rewards": [
+          "Stellar Jade ×100",
+          "Credit ×50000"
+        ],
+        "sources": [
+          "ennead"
+        ],
+        "status": "pending"
       },
       "IFYOUAREREADINGTHIS": {
         "first_seen": 1790323430,
@@ -11998,7 +12010,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1796977842
+          "ts": 1796989232
         },
         "data": {
           "announcement_locked": true,
@@ -12019,8 +12031,8 @@
             ]
           },
           "banners_checked_ts": 1796611828,
-          "banners_search_ts": 1796977842,
-          "calendar_ts": 1796977842,
+          "banners_search_ts": 1796989232,
+          "calendar_ts": 1796989232,
           "estimate_sources": [
             "version cadence"
           ],
@@ -13004,7 +13016,7 @@
           "announcement_source": "x",
           "announcement_ts": 1796353259,
           "banners_checked_ts": 1796980232,
-          "banners_search_ts": 1796977842,
+          "banners_search_ts": 1796989232,
           "estimate_sources": [
             "version cadence"
           ],
@@ -15537,6 +15549,13 @@
           "message_id": "1580766712771649556",
           "posted_ts": 1796954553,
           "published_ts": 1796954402,
+          "status": "posted"
+        },
+        "OVTTrCB2AJg": {
+          "first_seen_ts": 1796989301,
+          "message_id": "1580912455213785238",
+          "posted_ts": 1796989301,
+          "published_ts": 1796989212,
           "status": "posted"
         },
         "P7-jLGr_eok": {
