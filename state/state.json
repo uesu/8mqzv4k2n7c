@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48791006462:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7657,6 +7656,18 @@
       }
     },
     "starrail": {
+      "2026HYFXOXO": {
+        "first_seen": 1796995234,
+        "gate": "only ennead",
+        "last_seen": 1796995234,
+        "rewards": [
+          "Stellar Jade ×60"
+        ],
+        "sources": [
+          "ennead"
+        ],
+        "status": "pending"
+      },
       "2TKRKAR6YG2X": {
         "first_seen": 1790323430,
         "last_seen": 1794913818,
@@ -8311,6 +8322,18 @@
           "ogc"
         ],
         "status": "seeded"
+      },
+      "REDVELVETFR1": {
+        "first_seen": 1796995234,
+        "gate": "only ennead",
+        "last_seen": 1796995234,
+        "rewards": [
+          "Stellar Jade ×60"
+        ],
+        "sources": [
+          "ennead"
+        ],
+        "status": "pending"
       },
       "RT4BPNA8FBS3": {
         "expired_at": 1792632628,
@@ -10848,8 +10871,8 @@
     },
     "starrail": {
       "cursor": [
-        1796994307,
-        "47759133"
+        1796994907,
+        "47759282"
       ],
       "floor": 1794391206,
       "paused": false,
@@ -10911,12 +10934,12 @@
         ],
         "47758881": [
           1796993432,
-          1,
+          2,
           "74a4a60c43ddcad8"
         ],
         "47758947": [
           1796993432,
-          1,
+          2,
           "30737b27aa9f288c"
         ],
         "47759010": [
@@ -10931,8 +10954,13 @@
         ],
         "47759133": [
           1796994628,
-          0,
+          1,
           "79ae540abdf5f27f"
+        ],
+        "47759282": [
+          1796995234,
+          0,
+          "a8425df518705dfd"
         ]
       },
       "records": {
@@ -11211,6 +11239,13 @@
           ],
           "status": "posted",
           "ts": 1796994307
+        },
+        "47759282": {
+          "messages": [
+            "1580937428028362763"
+          ],
+          "status": "posted",
+          "ts": 1796994907
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -11225,7 +11260,7 @@
       "rechecks": {
         "5878": [
           1796993432,
-          1,
+          2,
           "93b37e9aac6a3ea3"
         ],
         "5881": [
@@ -14806,6 +14841,11 @@
           "published_ts": 1789905606,
           "status": "seeded"
         },
+        "IId8RHrY1Oc": {
+          "first_seen_ts": 1796995277,
+          "published_ts": 1796995206,
+          "status": "seeded"
+        },
         "JFIzx5ly-r0": {
           "published_ts": 1784343622,
           "status": "seeded"
@@ -14949,11 +14989,11 @@
             "saw_live": true,
             "scheduled_end_ts": 1797006600,
             "scheduled_start_ts": 1796992200,
-            "status": "active"
+            "status": "completed"
           },
           "first_seen_ts": 1796896265,
           "published_ts": 1796814620,
-          "status": "pending"
+          "status": "seeded"
         },
         "xRi1Dj1Pfnc": {
           "published_ts": 1786151283,
