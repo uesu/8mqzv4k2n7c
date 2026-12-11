@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48782978089:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7532,7 +7531,7 @@
       "CRAZYPUKALAND": {
         "durable": true,
         "first_seen": 1796817647,
-        "last_seen": 1796948432,
+        "last_seen": 1796992235,
         "rewards": [
           "Annulith ×100",
           "Beetle Coin ×4000",
@@ -7696,6 +7695,7 @@
           "ennead",
           "hoyolab",
           "ogc",
+          "reddit",
           "seria",
           "x"
         ],
@@ -7803,6 +7803,7 @@
           "ennead",
           "hoyolab",
           "ogc",
+          "reddit",
           "seria",
           "x"
         ],
@@ -8051,6 +8052,7 @@
           "ennead",
           "hoyolab",
           "ogc",
+          "reddit",
           "seria",
           "x"
         ],
@@ -8790,6 +8792,20 @@
           "codehub"
         ],
         "status": "seeded"
+      },
+      "MECHREADY": {
+        "first_seen": 1796992235,
+        "gate": "only ogc",
+        "last_seen": 1796992235,
+        "rewards": [
+          "Advanced Sealed Tube ×5",
+          "Astrite ×100",
+          "Premium Tuner ×20"
+        ],
+        "sources": [
+          "ogc"
+        ],
+        "status": "pending"
       },
       "MOONLIGHT": {
         "first_seen": 1790323430,
@@ -10818,8 +10834,8 @@
     },
     "starrail": {
       "cursor": [
-        1796991608,
-        "47758481"
+        1796991906,
+        "47758570"
       ],
       "floor": 1794391206,
       "paused": false,
@@ -10846,7 +10862,7 @@
         ],
         "47758139": [
           1796990447,
-          1,
+          2,
           "6b9c7e080629b8b7"
         ],
         "47758192": [
@@ -10861,8 +10877,13 @@
         ],
         "47758481": [
           1796991632,
-          0,
+          1,
           "132b4ad119020353"
+        ],
+        "47758570": [
+          1796992235,
+          0,
+          "9894daa4ac462fc2"
         ]
       },
       "records": {
@@ -11085,6 +11106,13 @@
           ],
           "status": "posted",
           "ts": 1796991608
+        },
+        "47758570": {
+          "messages": [
+            "1580924861197320333"
+          ],
+          "status": "posted",
+          "ts": 1796991906
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -14728,9 +14756,10 @@
           "event": {
             "guild": "5ebd44ab88821623",
             "id": "1580522237226647612",
+            "saw_live": true,
             "scheduled_end_ts": 1797006600,
             "scheduled_start_ts": 1796992200,
-            "status": "scheduled"
+            "status": "active"
           },
           "first_seen_ts": 1796896265,
           "published_ts": 1796814620,
