@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48789351419:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8580,7 +8579,8 @@
         ],
         "sources": [
           "ogc",
-          "reddit"
+          "reddit",
+          "x"
         ],
         "status": "posted",
         "webhook_fp": "a85deaa1f0fb"
@@ -8796,17 +8796,28 @@
       },
       "MECHREADY": {
         "first_seen": 1796992235,
-        "gate": "only ogc",
-        "last_seen": 1796992235,
+        "gate": "official",
+        "last_seen": 1796994628,
+        "message_id": "1580934873231654973",
+        "msg_codes": [
+          "MECHREADY"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796994628,
         "rewards": [
           "Advanced Sealed Tube ×5",
           "Astrite ×100",
           "Premium Tuner ×20"
         ],
         "sources": [
-          "ogc"
+          "ogc",
+          "x"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "a85deaa1f0fb"
       },
       "MOONLIGHT": {
         "first_seen": 1790323430,
@@ -8838,7 +8849,8 @@
         ],
         "sources": [
           "ogc",
-          "reddit"
+          "reddit",
+          "x"
         ],
         "status": "posted",
         "webhook_fp": "a85deaa1f0fb"
@@ -10835,8 +10847,8 @@
     },
     "starrail": {
       "cursor": [
-        1796994006,
-        "47759078"
+        1796994307,
+        "47759133"
       ],
       "floor": 1794391206,
       "paused": false,
@@ -10888,12 +10900,12 @@
         ],
         "47758731": [
           1796992839,
-          1,
+          2,
           "3513430ddc9c65a0"
         ],
         "47758810": [
           1796992839,
-          1,
+          2,
           "c2cad6c5b49f289a"
         ],
         "47758881": [
@@ -10908,13 +10920,18 @@
         ],
         "47759010": [
           1796994047,
-          0,
+          1,
           "3303e7c4a6f6e9aa"
         ],
         "47759078": [
           1796994047,
-          0,
+          1,
           "ae853f76ec7dbce2"
+        ],
+        "47759133": [
+          1796994628,
+          0,
+          "79ae540abdf5f27f"
         ]
       },
       "records": {
@@ -11186,6 +11203,13 @@
           ],
           "status": "posted",
           "ts": 1796994006
+        },
+        "47759133": {
+          "messages": [
+            "1580934898569453721"
+          ],
+          "status": "posted",
+          "ts": 1796994307
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -11205,7 +11229,7 @@
         ],
         "5881": [
           1796994047,
-          0,
+          1,
           "5e5669488a8bc57e"
         ]
       },
@@ -12935,8 +12959,52 @@
       },
       "4.8": {
         "calendar": {
-          "banners": [],
-          "ts": 1796983250
+          "banners": [
+            {
+              "endsAt": 1801425540,
+              "featured": [
+                "Ellen",
+                "Astra Yao"
+              ],
+              "featured4": [
+                "Natasha",
+                "Pela",
+                "Hanya"
+              ],
+              "startsAt": 1797991200,
+              "title": "",
+              "version": "4.8"
+            },
+            {
+              "endsAt": 1799837940,
+              "featured": [
+                "Robin • Summeretto"
+              ],
+              "featured4": [
+                "Natasha",
+                "Pela",
+                "Hanya"
+              ],
+              "startsAt": 1797991200,
+              "title": "",
+              "version": "4.8"
+            },
+            {
+              "endsAt": 1801425540,
+              "featured": [
+                "Aventurine • Waveflair"
+              ],
+              "featured4": [
+                "Natasha",
+                "Pela",
+                "Hanya"
+              ],
+              "startsAt": 1799838000,
+              "title": "",
+              "version": "4.8"
+            }
+          ],
+          "ts": 1796994628
         },
         "data": {
           "announcement_locked": true,
@@ -12946,11 +13014,19 @@
             "confirmed": [
               "Ellen",
               "Astra Yao"
+            ],
+            "phase2": [
+              "Aventurine • Waveflair"
+            ],
+            "phase2_4": [
+              "Natasha",
+              "Pela",
+              "Hanya"
             ]
           },
           "banners_checked_ts": 1796983836,
-          "banners_search_ts": 1796983250,
-          "calendar_ts": 1796983250,
+          "banners_search_ts": 1796994628,
+          "calendar_ts": 1796994628,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12988,10 +13064,10 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "081e6b3c0d58b34a",
+        "mirror_hash": "9051dbff45e4a267",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "8a1463dcc9ea4f66",
+        "payload_hash": "fd6733b6a5ceccfd",
         "posted_at": 1796637648,
         "prov": {
           "b_confirmed": [
@@ -13000,6 +13076,20 @@
           ],
           "b_confirmed_by": [
             "wiki"
+          ],
+          "b_phase2": [
+            5,
+            1796994628
+          ],
+          "b_phase2_4": [
+            5,
+            1796994628
+          ],
+          "b_phase2_4_by": [
+            "calendar"
+          ],
+          "b_phase2_by": [
+            "calendar"
           ],
           "maint_end_ts": [
             9,
@@ -13031,7 +13121,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1796659839,
+        "updated_at": 1796994628,
         "webhook_fp": "19991534cf6d"
       }
     },
