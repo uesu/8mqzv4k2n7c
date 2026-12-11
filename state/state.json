@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48871229867:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6654,7 +6653,7 @@
       "GS73XIABBB": {
         "first_seen": 1796931633,
         "gate": "redeem-validated",
-        "last_seen": 1796977842,
+        "last_seen": 1797021627,
         "message_id": "1580680692738818270",
         "msg_codes": [
           "GS73XIABBB"
