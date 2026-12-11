@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48772100015:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -15546,6 +15545,13 @@
         "QEjVEl_xInY": {
           "published_ts": 1794972331,
           "status": "seeded"
+        },
+        "SJUz2kYdKo0": {
+          "first_seen_ts": 1796988089,
+          "message_id": "1580907374087110799",
+          "posted_ts": 1796988089,
+          "published_ts": 1796988012,
+          "status": "posted"
         },
         "SRfd3lRPFaQ": {
           "first_seen_ts": 1796712667,
