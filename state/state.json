@@ -5876,20 +5876,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "268",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "3941d353fa600f9e1c6e4077d8361e0a0f43f042138b9616faa81a23db56abf4"
-      },
-      "pending": [
-        {
-          "date": "2026-12-11",
-          "id": "268",
-          "title": "New Discount Packs Overview"
-        }
-      ],
+      "partial": null,
+      "pending": [],
       "posted": {
         "1": {
           "messages": [
@@ -5975,6 +5963,12 @@
             "signature": "9404853aacde32bdf6e0ba764535fd84f3b7cb2cbd0019256a9b96e2adad2190"
           },
           "signature": "9404853aacde32bdf6e0ba764535fd84f3b7cb2cbd0019256a9b96e2adad2190"
+        },
+        "268": {
+          "messages": [
+            "1580872159088349195"
+          ],
+          "signature": "3941d353fa600f9e1c6e4077d8361e0a0f43f042138b9616faa81a23db56abf4"
         },
         "280": {
           "messages": [
