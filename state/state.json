@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48779824569:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8552,17 +8551,29 @@
       },
       "CHAPTEROFTHEYEAR": {
         "first_seen": 1796990447,
-        "gate": "only ogc",
-        "last_seen": 1796990447,
+        "gate": "2 independent sources",
+        "last_seen": 1796991027,
+        "message_id": "1580919760311422987",
+        "msg_codes": [
+          "CHAPTEROFTHEYEAR",
+          "NEWFEDERATION"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796991027,
         "rewards": [
           "Astrite ×100",
           "Premium Enclosure Tank II ×2",
           "Shell Credit ×40000"
         ],
         "sources": [
-          "ogc"
+          "ogc",
+          "reddit"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "a85deaa1f0fb"
       },
       "CRUMBLEDCITY": {
         "first_seen": 1790323430,
@@ -8784,17 +8795,29 @@
       },
       "NEWFEDERATION": {
         "first_seen": 1796990447,
-        "gate": "only ogc",
-        "last_seen": 1796990447,
+        "gate": "2 independent sources",
+        "last_seen": 1796991027,
+        "message_id": "1580919760311422987",
+        "msg_codes": [
+          "CHAPTEROFTHEYEAR",
+          "NEWFEDERATION"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796991027,
         "rewards": [
           "Advanced Revival Inhaler ×2",
           "Astrite ×100",
           "Premium Resonance Potion ×3"
         ],
         "sources": [
-          "ogc"
+          "ogc",
+          "reddit"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "a85deaa1f0fb"
       },
       "NOMATTERTHECOST": {
         "first_seen": 1790323430,
@@ -10788,8 +10811,8 @@
     },
     "starrail": {
       "cursor": [
-        1796990405,
-        "47758139"
+        1796991007,
+        "47758283"
       ],
       "floor": 1794391206,
       "paused": false,
@@ -10816,8 +10839,18 @@
         ],
         "47758139": [
           1796990447,
-          0,
+          1,
           "6b9c7e080629b8b7"
+        ],
+        "47758192": [
+          1796991027,
+          0,
+          "c655d1ec5b0145d4"
+        ],
+        "47758283": [
+          1796991027,
+          0,
+          "7b7b548db81020df"
         ]
       },
       "records": {
@@ -11019,6 +11052,20 @@
           ],
           "status": "posted",
           "ts": 1796990405
+        },
+        "47758192": {
+          "messages": [
+            "1580919791110197321"
+          ],
+          "status": "posted",
+          "ts": 1796990706
+        },
+        "47758283": {
+          "messages": [
+            "1580919795694444618"
+          ],
+          "status": "posted",
+          "ts": 1796991007
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -15329,7 +15376,7 @@
             "saw_live": true,
             "scheduled_end_ts": 1797002700,
             "scheduled_start_ts": 1796988300,
-            "status": "active"
+            "status": "completed"
           },
           "first_seen_ts": 1796712665,
           "message_id": "1580909823799595029",
@@ -15388,6 +15435,13 @@
           "published_ts": 1789906822,
           "status": "seeded"
         },
+        "HyZCRRHn7YM": {
+          "first_seen_ts": 1796991099,
+          "message_id": "1580919999512584218",
+          "posted_ts": 1796991100,
+          "published_ts": 1796990721,
+          "status": "posted"
+        },
         "JZAp6s-NsMI": {
           "first_seen_ts": 1796712665,
           "published_ts": 1793073617,
@@ -15407,6 +15461,13 @@
           "first_seen_ts": 1796712665,
           "published_ts": 1793761231,
           "status": "seeded"
+        },
+        "OzbfCoIYG-I": {
+          "first_seen_ts": 1796991099,
+          "message_id": "1580920004617179146",
+          "posted_ts": 1796991101,
+          "published_ts": 1796991009,
+          "status": "posted"
         },
         "Q7JuwvcqoMI": {
           "first_seen_ts": 1796712665,
