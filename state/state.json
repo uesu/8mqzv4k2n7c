@@ -5876,20 +5876,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "280",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "a1e6bdb17bc063ec3bdf2aaa2eb58d33cd23b757329ba849539995d66489a820"
-      },
-      "pending": [
-        {
-          "date": "2026-12-11",
-          "id": "280",
-          "title": "\"Truthfinder's Warrant\" Details"
-        }
-      ],
+      "partial": null,
+      "pending": [],
       "posted": {
         "1": {
           "messages": [
@@ -5975,6 +5963,12 @@
             "signature": "9404853aacde32bdf6e0ba764535fd84f3b7cb2cbd0019256a9b96e2adad2190"
           },
           "signature": "9404853aacde32bdf6e0ba764535fd84f3b7cb2cbd0019256a9b96e2adad2190"
+        },
+        "280": {
+          "messages": [
+            "1580796687335686165"
+          ],
+          "signature": "a1e6bdb17bc063ec3bdf2aaa2eb58d33cd23b757329ba849539995d66489a820"
         },
         "32": {
           "messages": [
