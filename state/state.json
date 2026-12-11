@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48878125113:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -13107,6 +13106,7 @@
           "announcement_locked": true,
           "announcement_source": "hoyolab",
           "announcement_ts": 1796637603,
+          "banner_details_revision": 1,
           "banners": {
             "phase1": [
               "Ellen",
@@ -13131,12 +13131,25 @@
               "Aventurine • Waveflair"
             ]
           },
-          "banners_checked_ts": 1797002430,
+          "banners_availability": {
+            "whole_version": [
+              "Ellen",
+              "Astra Yao"
+            ],
+            "whole_version_4": [
+              "Natasha",
+              "Pela",
+              "Hanya"
+            ]
+          },
+          "banners_availability_source": "wiki",
+          "banners_checked_ts": 1797024036,
           "banners_search_ts": 1797016229,
           "banners_settled": [
             "phase1",
             "phase1_4",
             "phase2",
+            "phase2_4",
             "reruns"
           ],
           "calendar_ts": 1797016229,
@@ -13168,6 +13181,7 @@
           "title_url": "https://www.hoyolab.com/article/47713469",
           "version": "4.8",
           "version_name": "Traveler from the Film Reel",
+          "wiki_release_date": "2026-12-23",
           "youtube_video": "https://www.youtube.com/watch?v=6turusoT2lU"
         },
         "estimated_reported": [
@@ -13177,10 +13191,10 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "c48bac9cc380e487",
+        "mirror_hash": "6445542284ce1834",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "38caeb1e6ae5e9ca",
+        "payload_hash": "c9e9bf7c07e311a6",
         "posted_at": 1796637648,
         "prov": {
           "b_phase1": [
@@ -13208,7 +13222,8 @@
             1796994628
           ],
           "b_phase2_4_by": [
-            "calendar"
+            "calendar",
+            "wiki"
           ],
           "b_phase2_by": [
             "calendar",
@@ -13251,7 +13266,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797016229,
+        "updated_at": 1797024036,
         "webhook_fp": "19991534cf6d"
       }
     },
