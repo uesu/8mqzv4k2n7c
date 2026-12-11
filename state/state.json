@@ -5868,9 +5868,10 @@
     "silverpalace": {
       "partial": {
         "id": "244",
-        "inflight": true,
+        "inflight": false,
         "messages": [
-          "1580766633750954081"
+          "1580766633750954081",
+          "1580766664662982678"
         ],
         "pages": 3,
         "signature": "9404853aacde32bdf6e0ba764535fd84f3b7cb2cbd0019256a9b96e2adad2190"
