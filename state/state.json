@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48855275045:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -13101,7 +13100,7 @@
               "version": "4.8"
             }
           ],
-          "ts": 1796994628
+          "ts": 1797016229
         },
         "data": {
           "announcement_locked": true,
@@ -13132,14 +13131,14 @@
             ]
           },
           "banners_checked_ts": 1797002430,
-          "banners_search_ts": 1796994628,
+          "banners_search_ts": 1797016229,
           "banners_settled": [
             "phase1",
             "phase1_4",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1796994628,
+          "calendar_ts": 1797016229,
           "estimate_sources": [
             "version cadence"
           ],
@@ -13151,9 +13150,9 @@
           "images": [
             "https://upload-os-bbs.hoyolab.com/upload/community/2026/12/04/65ed90282e63851c0e85b2a2287a950f_4079451476279926327.jpg"
           ],
-          "maint_end_ts": 1798426800,
-          "maint_start_ts": 1798408800,
-          "preinstall_ts": 1798178400,
+          "maint_end_ts": 1797994800,
+          "maint_start_ts": 1797976800,
+          "preinstall_ts": 1797832800,
           "program_name": "Special Program",
           "program_seen": true,
           "program_ts": 1796988600,
@@ -13177,10 +13176,10 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "ae3c0f7106138d93",
+        "mirror_hash": "c48bac9cc380e487",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "6d881c4a7dc07616",
+        "payload_hash": "38caeb1e6ae5e9ca",
         "posted_at": 1796637648,
         "prov": {
           "b_phase1": [
@@ -13223,15 +13222,15 @@
           ],
           "maint_end_ts": [
             9,
-            1796637648
+            1797016229
           ],
           "maint_start_ts": [
             9,
-            1796637648
+            1797016229
           ],
           "preinstall_ts": [
             9,
-            1796637648
+            1797016229
           ],
           "program_name": [
             50,
@@ -13251,7 +13250,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797002430,
+        "updated_at": 1797016229,
         "webhook_fp": "19991534cf6d"
       }
     },
