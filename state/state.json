@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48825702061:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12248,6 +12247,7 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1792555200,
+          "banner_details_revision": 1,
           "banners": {
             "phase1": [
               "Mitya",
@@ -12287,7 +12287,12 @@
               ]
             }
           },
-          "banners_checked_ts": 1795094421,
+          "banners_availability": {
+            "whole_version": [],
+            "whole_version_4": []
+          },
+          "banners_availability_source": "wiki",
+          "banners_checked_ts": 1797006652,
           "banners_search_ts": 1795072230,
           "banners_settled": [
             "phase1",
@@ -12320,7 +12325,8 @@
           ],
           "source_url": "https://x.com/GenshinImpact/status/2112755760107081755",
           "title_url": "https://x.com/GenshinImpact/status/2112755760107081755",
-          "version": "7.2"
+          "version": "7.2",
+          "wiki_release_date": "2026-11-04"
         },
         "estimated_reported": [
           "preinstall_ts",
@@ -12862,6 +12868,7 @@
           "announcement_locked": true,
           "announcement_source": "hoyolab",
           "announcement_ts": 1793008804,
+          "banner_details_revision": 1,
           "banners": {
             "phase1": [
               "Aeon ★ Aha",
@@ -12894,7 +12901,18 @@
               "Jing Yuan"
             ]
           },
-          "banners_checked_ts": 1793387120,
+          "banners_availability": {
+            "whole_version": [
+              "Aeon ★ Aha"
+            ],
+            "whole_version_4": [
+              "Asta",
+              "Lynx",
+              "Yukong"
+            ]
+          },
+          "banners_availability_source": "wiki",
+          "banners_checked_ts": 1797006652,
           "banners_search_ts": 1793370022,
           "banners_settled": [
             "phase1",
@@ -12925,6 +12943,7 @@
           "title_url": "https://www.hoyolab.com/article/47210911",
           "version": "4.7",
           "version_name": "Now, Lay Laughter to All Stars",
+          "wiki_release_date": "2026-11-11",
           "youtube_video": "https://www.youtube.com/watch?v=psifFhA2QAA"
         },
         "estimated_reported": [
@@ -12934,10 +12953,10 @@
         ],
         "first_seen": 1793008837,
         "message_id": "1564217196715057163",
-        "mirror_hash": "a3caf8887604ea9f",
+        "mirror_hash": "b34cdca56847d83a",
         "mirror_message_id": "1564217201806942302",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "e7c468a4876d5e46",
+        "payload_hash": "52a865b9fd115fc7",
         "posted_at": 1793008837,
         "preinstall_offset_h": 40.0,
         "prov": {
@@ -13016,7 +13035,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1796097642,
+        "updated_at": 1797006652,
         "webhook_fp": "19991534cf6d"
       },
       "4.8": {
@@ -13530,9 +13549,9 @@
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
           ],
-          "maint_end_ts": 1797994800,
-          "maint_start_ts": 1797969600,
-          "preinstall_ts": 1797818400,
+          "maint_end_ts": 1798081200,
+          "maint_start_ts": 1798056000,
+          "preinstall_ts": 1797904800,
           "program_name": "Special Broadcast",
           "program_seen": true,
           "program_ts": 1796986800,
@@ -13555,23 +13574,23 @@
         ],
         "first_seen": 1796353832,
         "message_id": "1578247133868593313",
-        "mirror_hash": "3367474138d4049a",
+        "mirror_hash": "677b71d9b7187b51",
         "mirror_message_id": "1578247138742112340",
         "mirror_webhook_fp": "a85deaa1f0fb",
-        "payload_hash": "ffcb6a2476cc8cee",
+        "payload_hash": "3bdafd7e76d95413",
         "posted_at": 1796353832,
         "prov": {
           "maint_end_ts": [
             9,
-            1796353832
+            1797006652
           ],
           "maint_start_ts": [
             9,
-            1796353832
+            1797006652
           ],
           "preinstall_ts": [
             9,
-            1796353832
+            1797006652
           ],
           "program_name": [
             40,
@@ -13587,7 +13606,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1796358635,
+        "updated_at": 1797006652,
         "webhook_fp": "19991534cf6d"
       }
     },
