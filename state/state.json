@@ -5867,7 +5867,23 @@
     },
     "silverpalace": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "date": "2026-12-11",
+          "id": "161",
+          "title": "Fair Play Statement"
+        },
+        {
+          "date": "2026-12-11",
+          "id": "196",
+          "title": "Silver Palace: PlayStation®5 FAQ"
+        },
+        {
+          "date": "2026-12-11",
+          "id": "244",
+          "title": "Silver Palace Global Launch FAQs"
+        }
+      ],
       "posted": {
         "1": {
           "messages": [
