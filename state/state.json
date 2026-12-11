@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48881515973:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12454,7 +12453,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797013838,
+          "banners_checked_ts": 1797025232,
           "banners_search_ts": 1797022237,
           "calendar_ts": 1797022237,
           "estimate_sources": [
@@ -13447,7 +13446,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797013838,
+          "banners_checked_ts": 1797025232,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
