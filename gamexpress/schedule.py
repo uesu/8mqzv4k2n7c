@@ -28,7 +28,7 @@ from .config import CONFIG_DIR, Game, Ping
 from .discord import webhook_fingerprint
 from .media import rank, youtube_thumb
 from .models import Item
-from .sources import calendarfeed, gachawiki
+from .sources import calendarfeed, gachawiki, releaseday
 from .sources.bannerfeed import banner_feed_for
 from .sources.codes import extract_codes_from_text
 from .state import stable_hash
@@ -1237,6 +1237,10 @@ def extract_all(game: Game, item: Item) -> list[Extract]:
     """
     primary = extract(game, item)
     out = [primary] if primary else []
+    release = releaseday.extract(game, item)
+    if release:
+        out.append(Extract(item=item, kind="release", version=release.pop("version"),
+                           fields={"release_date_notice": release}))
     if game.key == "endfield":
         return out + _endfield_update_banners(item) + _endfield_event_operator_rewards(item) \
             + _endfield_new_operators(item)
@@ -2119,10 +2123,54 @@ def derive_cycle(game: Game, version: str, data: dict, prov: dict, now: int, rec
     return written
 
 
+def apply_release_notice(game: Game, data: dict, prov: dict, notice, now: int) -> None:
+    """Store day-only publisher evidence; newer posts may supersede a historical seed.
+
+    Equal-time conflicting announcements stay held across replays, resolved only
+    by a later published notice. A reviewed seed is NOT an override of later
+    official notices, and never owns maintenance/pre-install timestamps.
+    """
+    notice = releaseday.valid_notice(game, notice, now)
+    if not notice:
+        return
+    stamp = notice["published_ts"]
+    current = prov.get("release_date") or [0, 0]
+    if not isinstance(current, (list, tuple)) or len(current) < 2 or type(current[1]) is not int:
+        current = [0, 0]
+    if stamp < current[1]:
+        return
+    if stamp == current[1]:
+        if data.get("release_date_conflict"):
+            return
+        if data.get("release_date") and data["release_date"] != notice["day"]:
+            data.pop("release_date", None)
+            data["release_date_conflict"] = True
+        return
+    data["release_date"] = notice["day"]
+    data["release_date_source"] = notice["url"]
+    data.pop("release_date_conflict", None)
+    prov["release_date"] = [PRIORITY[releaseday.source_kind(game, notice["url"])], stamp]
+
+
+def release_day(data: dict) -> str | None:
+    """Official evidence outranks the wiki; conflicting official days are unknown."""
+    if data.get("release_date_conflict"):
+        return None
+    value = data.get("release_date") or data.get("wiki_release_date")
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return None
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        return None
+
+
 def timing_estimate_conflicts(game: Game, data: dict, clock) -> bool:
     """Compare a guessed update clock with a published release DAY, never infer hours."""
     cadence = getattr(game, "cadence", None)
-    day = data.get("wiki_release_date")
+    if data.get("release_date_conflict"):
+        return True
+    day = release_day(data)
     if not cadence or not isinstance(day, str) or type(clock) is not int or not TS_MIN <= clock <= TS_MAX:
         return False
     try:
@@ -2133,7 +2181,7 @@ def timing_estimate_conflicts(game: Game, data: dict, clock) -> bool:
 
 
 def reject_conflicting_timing_estimates(game: Game, data: dict, prov: dict) -> None:
-    """A wiki release day may disprove a guess, never establish an official clock.
+    """A published release day may disprove a guess, never establish an official clock.
 
     Preserve every official/override value. Drop only estimates when the estimated
     maintenance's local end day disagrees; derived pre-install guesses share that bad
@@ -2145,6 +2193,10 @@ def reject_conflicting_timing_estimates(game: Game, data: dict, prov: dict) -> N
     conflict = key in estimated and timing_estimate_conflicts(game, data, data.get(key))
     start, pre = data.get("maint_start_ts"), data.get("preinstall_ts")
     invalid_pre = type(start) is int and type(pre) is int and pre >= start
+    day = release_day(data)
+    if day and type(pre) is int and TS_MIN <= pre <= TS_MAX and game.cadence:
+        invalid_pre |= datetime.fromtimestamp(pre, game.cadence.tz).date().isoformat() > day
+    invalid_pre |= bool(data.get("release_date_conflict"))
     for key in ("maint_start_ts", "maint_end_ts", "preinstall_ts"):
         if not conflict and not (key == "preinstall_ts" and invalid_pre):
             continue
@@ -2998,6 +3050,9 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
         elif hold_ts:
             data.pop("endfield_regional_hold_ts", None)
 
+    reviewed_day = override.get("release_date_notice")
+    if isinstance(reviewed_day, dict) and reviewed_day.get("reviewed") is True:
+        apply_release_notice(game, data, prov, reviewed_day, now)
     program_items = []
     for e in sorted(extracts, key=lambda x: x.item.published_ts):
         # NTE's validated listing supplies a calendar day, not a publication
@@ -3010,7 +3065,12 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
         if e.kind == "maintenance" and src == "nte" and not e.item.published_ts and ts in ambiguous_days:
             f = {k: v for k, v in f.items() if k not in (
                 "preinstall_ts", "maint_start_ts", "maint_end_ts", "maint_postponed", "maint_extended")}
-        if e.kind == "program":
+        if (e.kind == "release" and e.item.official and e.item.game == game.key
+                and isinstance(f.get("release_date_notice"), dict)
+                and f["release_date_notice"].get("url") == e.item.url
+                and f["release_date_notice"].get("published_ts") == e.item.published_ts):
+            apply_release_notice(game, data, prov, f["release_date_notice"], now)
+        elif e.kind == "program":
             # Collected only. The announcement is decided ONCE, below, from a single post -- see
             # announcement_locked(). Merging every program post's fields here is what let a later
             # post overwrite the card's air time, link and key art.
@@ -3714,6 +3774,7 @@ async def _sync_mirror(ctx, game: Game, ver: str, record: dict, data: dict, now:
 # is deliberately silent: a banner filling in, a guessed maintenance time being replaced by the
 # official one and a corrected key art all read identically. Order is the order they matter in.
 CARD_FIELDS = (("program_ts", "livestream time"), ("banners", "banners"),
+               ("release_date", "published release day"), ("release_date_conflict", "release-day conflict"),
                ("banners_display", "display names"), ("endfield_chartered_count", "Chartered inventory"),
                ("preinstall_ts", "pre-install"), ("preinstall_available", "pre-install availability"),
                ("maint_start_ts", "maintenance start"),

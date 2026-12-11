@@ -95,6 +95,15 @@
   },
 
   "wuwa": {
+    "4.0": {
+      "_why": "Reviewed historical publisher release-DAY evidence, not a maintenance/pre-install override. The official Wuthering_Waves post explicitly says Chapter of the Year arrives on December 22nd (UTC+8). Retained because the Nov 18 post has aged out of ordinary intake and Version/4.0 is missing from the configured wiki. Later published official date notices supersede this seed normally.",
+      "release_date_notice": {
+        "reviewed": true,
+        "day": "2026-12-22",
+        "url": "https://x.com/Wuthering_Waves/status/2122891293177393403",
+        "published_ts": 1794971700
+      }
+    },
     "3.7": {
       "_why": "2026-10-09: Phase 1 was locked on two names (Chisa, Iuno) without Hsin, and a locked phase never grows. Hsin is in the hub (As Full as Tonight, Forever, 2026-09-30) and on game8's 3.7 page (archives/616859, Phase 1 = Hsin, Chisa, Iuno), so the phase is pinned to all three. Phase 2 is left to the sources.",
       "banners": {

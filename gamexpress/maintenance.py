@@ -997,7 +997,15 @@ def resolve_version_plans(
     # Missing/non-integer timestamps are not evidence for this prospective path.
     inputs = (it for it in (items or []) if game.key != "silverpalace"
               or (type(it.published_ts) is int and 0 < it.published_ts <= now))
-    all_extracts = [e for it in inputs if (e := schedule.extract(game, it)) is not None]
+    all_extracts = []
+    for it in inputs:
+        primary = schedule.extract(game, it)
+        if primary:
+            all_extracts.append(primary)
+        notice = schedule.releaseday.extract(game, it)
+        if notice:
+            all_extracts.append(schedule.Extract(item=it, kind="release", version=notice.pop("version"),
+                                                 fields={"release_date_notice": notice}))
     if game.key == "endfield":
         schedule.assign_endfield_identities(game, all_extracts, schedule_records, game_overrides, maint_vers)
     elif game.key == "silverpalace":
@@ -1036,6 +1044,7 @@ def resolve_version_plans(
 
     lead_h = schedule.observed_lead_h(schedule_records) if game.cadence is not None else None
 
+    release_evidence: dict[str, dict] = {}
     for ver in sorted(candidate_versions, key=version_key):
         existing_rec = copy.deepcopy((schedule_records or {}).get(ver) or {})
         ov = copy.deepcopy((game_overrides or {}).get(ver) or {})
@@ -1094,6 +1103,11 @@ def resolve_version_plans(
                 schedule_hold = 0
             if saved_hold or schedule_hold:
                 official_seed_data["endfield_regional_hold_ts"] = max(saved_hold, schedule_hold)
+        for key in ("release_date", "release_date_source", "release_date_conflict", "wiki_release_date"):
+            if raw_prev_data.get(key):
+                official_seed_data[key] = copy.deepcopy(raw_prev_data[key])
+        if raw_prev_prov.get("release_date"):
+            official_seed_prov["release_date"] = list(raw_prev_prov["release_date"])
         official_rec = {"data": official_seed_data, "prov": official_seed_prov}
 
         # Merge official items ONLY onto official provenance so prior rank-100 overrides can never
@@ -1101,6 +1115,10 @@ def resolve_version_plans(
         merged_official = schedule.merge(
             game, ver, ver_extracts, official_rec, {}, {}, now, [], lead_h=lead_h
         )
+        notice = ov.get("release_date_notice") if isinstance(ov, dict) else None
+        if isinstance(notice, dict) and notice.get("reviewed") is True:
+            schedule.apply_release_notice(game, merged_official, official_rec["prov"], notice, now)
+        release_evidence[ver] = merged_official
         ov = _endfield_reviewed_launch_media(game, ver, merged_official, raw_prev_data,
                                              persisted_vstate, game_overrides or {}, ov, now)
         est_fields = set(merged_official.get("estimated") or [])
@@ -1394,7 +1412,7 @@ def resolve_version_plans(
     # This planner has its own cadence fallback, independent of the schedule merge;
     # never let that fallback resurrect the very dates the card rejected.
     for ver, plan in plans.items():
-        evidence = ((schedule_records or {}).get(ver) or {}).get("data") or {}
+        evidence = release_evidence.get(ver) or ((schedule_records or {}).get(ver) or {}).get("data") or {}
         clock = plan.get("maint_end_ts") or plan.get("maint_start_ts")
         if (plan.get("maint_provenance") == "estimated"
                 and schedule.timing_estimate_conflicts(game, evidence, clock)):
@@ -1404,8 +1422,12 @@ def resolve_version_plans(
                 plan.update(preinstall_ts=None, preinstall_estimated=False,
                             preinstall_provenance="", preinstall_source="")
         pre, start = plan.get("preinstall_ts"), plan.get("maint_start_ts")
-        if (plan.get("preinstall_provenance") == "estimated"
-                and type(pre) is int and type(start) is int and pre >= start):
+        day = schedule.release_day(evidence)
+        invalid_pre = type(pre) is int and type(start) is int and pre >= start
+        if day and type(pre) is int and schedule.TS_MIN <= pre <= schedule.TS_MAX and game.cadence:
+            invalid_pre |= datetime.fromtimestamp(pre, game.cadence.tz).date().isoformat() > day
+        invalid_pre |= bool(evidence.get("release_date_conflict"))
+        if plan.get("preinstall_provenance") == "estimated" and invalid_pre:
             plan.update(preinstall_ts=None, preinstall_estimated=False,
                         preinstall_provenance="", preinstall_source="")
     return plans

@@ -30462,5 +30462,240 @@ def test_calendar_duration_correction_retracts_only_its_own_overlay_not_wiki_met
     assert out["banners_availability"] == {"whole_version": ["Whole"]}
 
 
+# Day-only release announcements are evidence against guesses, never exact update clocks.
+def _wuwa_release_item():
+    return Item(**json.loads((FIX / "releaseday" / "wuwa_4_0.json").read_text()))
+
+
+def test_reviewed_wuwa_release_day_matches_captured_official_post_without_inventing_hours():
+    from gamexpress.sources import releaseday
+
+    item = _wuwa_release_item()
+    notice = releaseday.extract(GAMES["wuwa"], item)
+    assert notice == {"version": "4.0", "day": "2026-12-22", "url": item.url, "published_ts": item.published_ts}
+    seed = load_overrides()["wuwa"]["4.0"]["release_date_notice"]
+    assert seed["reviewed"] is True
+    assert {k: seed[k] for k in ("day", "url", "published_ts")} == {k: notice[k] for k in ("day", "url", "published_ts")}
+    parts = schedule.extract_all(GAMES["wuwa"], item)
+    assert len(parts) == 1 and parts[0].kind == "release" and parts[0].version == "4.0"
+    assert set(parts[0].fields) == {"release_date_notice"}
+
+
+def test_release_day_parser_covers_four_games_without_promotional_or_timezone_guessing():
+    from gamexpress.sources import releaseday
+
+    ref = 1794971700
+    for key in ("genshin", "starrail", "wuwa", "zzz"):
+        game = GAMES[key]
+        url = f"https://x.com/{game.x_accounts[0]}/status/2122891293177393403"
+        for day in ("December 22nd", "December 22, 2026", "22 December 2026", "2026/12/22", "2026-12-22"):
+            text = f'Version 10.0 "New Chapter" officially launches on {day} (UTC+8)!'
+            item = Item("x", key, "2122891293177393403", url, "", text, ref)
+            assert releaseday.extract(game, item)["day"] == "2026-12-22", (key, day)
+        for text in (
+            "Version 10.0 Special Broadcast arrives on December 22nd (UTC+8)",
+            "Version 10.0 pre-download launches on December 22nd (UTC+8)",
+            "Version 10.0 character arrives on December 22nd (UTC+8)",
+            "Version 10.0 event launches on December 22nd (UTC+8)",
+            "Version 10.0 trailer releases on December 22nd (UTC+8)",
+            "Version 10.0 is not coming on December 22nd (UTC+8)",
+            "Version 10.0 is expected to launch on December 22nd (UTC+8)",
+            "Version 10.0 launches on December 22nd (UTC+8), unconfirmed",
+            "Version 10.0 launches on December 22nd (UTC+8) or December 23rd (UTC+8)",
+            "Version 10.0 launches on December 22nd (UTC+8)?",
+            "Version 10.0 launches on December 22nd (UTC-5)",
+            "Version 10.0 launches on December 22nd",
+            "Version 10.0 launches on February 30, 2027 (UTC+8)",
+            "Version 10.0 launches on December 22, 2028 (UTC+8)",
+            "Version 10.0 launches on December 22nd (UTC+8)\nVersion 10.1 launches on December 23rd (UTC+8)",
+            "Version 10.0 launches on December 22nd (UTC+8)\nVersion 10.0 launches on December 23rd (UTC+8)",
+        ):
+            item = Item("x", key, "2122891293177393403", url, "", text, ref)
+            assert releaseday.extract(game, item) is None, (key, text)
+        for bad_url in (url.replace(game.x_accounts[0], "FanAccount"), url.replace("https:", "http:"),
+                        url.replace("x.com/", "x.com.evil.example/"), url + "?redirect=1", url + "#fragment"):
+            item = Item("x", key, "2122891293177393403", bad_url, "", "Version 10.0 launches on December 22nd (UTC+8)", ref)
+            assert releaseday.extract(game, item) is None
+    item = _wuwa_release_item()
+    item.official = False
+    assert releaseday.extract(GAMES["wuwa"], item) is None
+    item.official = True
+    item.game = "starrail"
+    assert releaseday.extract(GAMES["wuwa"], item) is None
+
+
+def test_release_day_missing_year_rollover_uses_publication_not_wall_clock():
+    from gamexpress.sources import releaseday
+
+    item = _wuwa_release_item()
+    item.published_ts = int(datetime(2026, 12, 20, tzinfo=timezone.utc).timestamp())
+    item.text = "Version 4.0 launches on January 2nd (UTC+8)!"
+    assert releaseday.extract(GAMES["wuwa"], item)["day"] == "2027-01-02"
+
+
+def test_wuwa_release_day_repairs_legacy_card_with_missing_wiki_without_guessing_new_hours():
+    now = 1797008000
+    game = GAMES["wuwa"]
+    notice = load_overrides()["wuwa"]["4.0"]
+    wrong = {"preinstall_ts": 1797904800, "maint_start_ts": 1798056000, "maint_end_ts": 1798081200}
+    record = {"data": {**wrong, "version": "4.0", "estimated": list(wrong), "estimate_sources": ["version cadence"]},
+              "prov": {k: [schedule.PRIORITY["pattern"], now - 100] for k in wrong}}
+    for _ in range(2):
+        data = schedule.merge(game, "4.0", [], record, notice, {}, now, wiki=None)
+        assert data["release_date"] == "2026-12-22" and data["release_date_source"] == notice["release_date_notice"]["url"]
+        assert not any(k in data for k in wrong)
+        assert not any(k in (data.get("estimated") or []) for k in wrong)
+        block = cards.maintenance_block(game, data)
+        assert "Release date (official): 2026-12-22 (UTC+8)" in block
+        assert "Pre-Install: TBA" in block and "Maintenance: TBA" in block
+        assert "2026-12-24" not in block
+        record["data"] = json.loads(json.dumps(data))
+        now += 300
+
+
+def test_official_release_day_outranks_wiki_and_later_official_posts_supersede_reviewed_seed():
+    item, game, now = _wuwa_release_item(), GAMES["wuwa"], 1797008000
+    old = load_overrides()["wuwa"]["4.0"]
+    record = {}
+    first = schedule.merge(game, "4.0", [], record, old, {}, now, wiki={"release_date": "2026-12-24"})
+    assert schedule.release_day(first) == "2026-12-22"
+    record["data"] = first
+    item.text = "Version 4.0 launches on December 23rd (UTC+8)!"
+    item.published_ts += 86400
+    item.url = "https://x.com/Wuthering_Waves/status/2122891293177393404"
+    parts = schedule.extract_all(game, item)
+    updated = schedule.merge(game, "4.0", parts, record, old, {}, now, wiki={"release_date": "2026-12-24"})
+    assert schedule.release_day(updated) == "2026-12-23"
+    record["data"] = updated
+    replay = schedule.merge(game, "4.0", [], record, old, {}, now + 300)
+    assert schedule.release_day(replay) == "2026-12-23"
+
+
+def test_conflicting_official_release_days_hold_across_replays_until_later_notice():
+    game, data, prov, now = GAMES["wuwa"], {}, {}, 1797008000
+    seed = load_overrides()["wuwa"]["4.0"]["release_date_notice"]
+    schedule.apply_release_notice(game, data, prov, seed, now)
+    clash = dict(seed, day="2026-12-23", url=seed["url"].replace("3403", "3404"))
+    schedule.apply_release_notice(game, data, prov, clash, now)
+    assert data["release_date_conflict"] and schedule.release_day(data) is None
+    for notice in (seed, clash, seed):
+        schedule.apply_release_notice(game, data, prov, notice, now)
+        assert data["release_date_conflict"]
+    assert schedule.timing_estimate_conflicts(game, data, 1798056000)
+    assert "conflicting official announcements" in cards.maintenance_block(game, data)
+    schedule.apply_release_notice(game, data, prov, dict(clash, published_ts=seed["published_ts"] + 86400), now)
+    assert not data.get("release_date_conflict") and schedule.release_day(data) == "2026-12-23"
+
+
+def test_release_day_rejects_malformed_future_and_unreviewed_config_notices():
+    import copy
+
+    game, now = GAMES["wuwa"], 1797008000
+    seed = load_overrides()["wuwa"]["4.0"]["release_date_notice"]
+    for change in ({"day": "2026-02-30"}, {"day": "2026-12-22\n"}, {"day": 22},
+                   {"url": "https://x.com/FanAccount/status/2122891293177393403"},
+                   {"published_ts": True}, {"published_ts": now + 1}, {"published_ts": "1794971700"}):
+        data, prov = {}, {}
+        schedule.apply_release_notice(game, data, prov, dict(seed, **change), now)
+        assert not data and not prov, change
+    for reviewed in (False, None, "true"):
+        ov = {"release_date_notice": dict(seed, reviewed=reviewed)}
+        data = schedule.merge(game, "4.0", [], {}, ov, {}, now)
+        assert "release_date" not in data
+    # Notice processing never mutates the configuration object.
+    before = copy.deepcopy(seed)
+    schedule.merge(game, "4.0", [], {}, {"release_date_notice": seed}, {}, now)
+    assert seed == before
+
+
+def test_release_day_guard_is_shared_by_standalone_feature4_and_keeps_real_clocks_authoritative():
+    from gamexpress import maintenance
+
+    now, game = 1797008000, GAMES["wuwa"]
+    override = load_overrides()["wuwa"]["4.0"]
+    for records, items, overrides in (({}, [], {"4.0": override}),
+                                      ({}, [_wuwa_release_item()], {}),
+                                      ({"4.0": {"data": {"release_date": "2026-12-22", "release_date_source": override["release_date_notice"]["url"]},
+                                                 "prov": {"release_date": [40, 1794971700]}}}, [], {})):
+        plans = maintenance.resolve_version_plans(game, records, items, {"live": "3.8"}, overrides, now)
+        assert not plans["4.0"].get("maint_start_ts") and not plans["4.0"].get("preinstall_ts")
+        assert not plans["4.0"].get("live_ts")
+    fields = {"preinstall_ts": 1797904800, "maint_start_ts": 1798056000, "maint_end_ts": 1798081200}
+    records = {"4.0": {"data": {**fields, "release_date": "2026-12-22"},
+                       "prov": {k: [50, now - 100] for k in fields}}}
+    plans = maintenance.resolve_version_plans(game, records, [], {"live": "3.8"}, {"4.0": override}, now)
+    assert all(plans["4.0"][k] == v for k, v in fields.items())
+    assert plans["4.0"]["maint_provenance"] == plans["4.0"]["preinstall_provenance"] == "official"
+
+
+def test_release_day_correction_edits_existing_primary_and_mirror_once_even_with_wiki_disabled():
+    with tempfile.TemporaryDirectory() as tmp:
+        mirror = "https://discord.com/api/webhooks/987654321/mirror-token"
+        ctx, rec = _quiet_schedule_ctx(Path(tmp) / "state.json", key="wuwa", version="4.0",
+                                      GACHA_WIKI="0", DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA=mirror)
+        ctx.now = 1797008000
+        ctx.overrides = {"wuwa": {"4.0": load_overrides()["wuwa"]["4.0"]}}
+        wrong = {"preinstall_ts": 1797904800, "maint_start_ts": 1798056000, "maint_end_ts": 1798081200}
+        rec["data"].update(wrong, estimated=list(wrong))
+        rec["prov"].update({k: [schedule.PRIORITY["pattern"], ctx.now - 100] for k in wrong})
+        rec.update(mirror_message_id="123456789012345679", mirror_webhook_fp=webhook_fingerprint(mirror), mirror_hash="old")
+        asyncio.run(schedule.run(ctx))
+        assert len(ctx.webhook.sent) == 2 and all(s["method"] == "PATCH" for s in ctx.webhook.sent)
+        for sent in ctx.webhook.sent:
+            text = json.dumps(sent["payload"], ensure_ascii=False)
+            assert "Release date (official): 2026-12-22 (UTC+8)" in text and "Maintenance: TBA" in text
+            assert sent["payload"]["allowed_mentions"] == {"parse": []}
+            assert cards.validate_payload(sent["payload"]) == []
+        assert rec["message_id"] == "123456789012345678" and rec["mirror_message_id"] == "123456789012345679"
+        ctx.state.save()
+        ctx.state = State.load(ctx.settings.state_path)
+        ctx.now += 300
+        asyncio.run(schedule.run(ctx))
+        assert len(ctx.webhook.sent) == 2 and not ctx.errors and not ctx.warnings
+
+
+
+def test_release_only_notice_never_creates_schedule_card_or_guesses_unnumbered_identity():
+    from gamexpress.sources import releaseday
+
+    item = _wuwa_release_item()
+    item.text = item.text.replace(" #Gordia", "")
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, _ = _quiet_schedule_ctx(Path(tmp) / "state.json", key="wuwa", version="4.0", GACHA_WIKI="0")
+        ctx.now = item.published_ts + 3600
+        ctx.state.schedule_records("wuwa").clear()
+        ctx.items = {"wuwa": [item]}
+        ctx.overrides = {}
+        asyncio.run(schedule.run(ctx))
+        record = ctx.state.schedule_records("wuwa")["4.0"]
+        assert record["data"]["release_date"] == "2026-12-22"
+        assert not record["data"].get("program_seen")
+        assert "program_ts" in record["data"].get("estimated", [])  # existing cadence remains only a guess
+        assert not record.get("message_id") and not ctx.webhook.sent and not ctx.errors
+        item.text = "Wuthering Waves arrives on December 22nd (UTC+8)!"
+        assert releaseday.extract(GAMES["wuwa"], item) is None
+        assert schedule.extract_all(GAMES["wuwa"], item) == []
+
+
+def test_release_day_site_intake_matches_source_kind_and_preserves_explicit_override_clocks():
+    from gamexpress.sources import releaseday
+
+    now = 1797008000
+    for key in ("genshin", "starrail", "zzz", "wuwa"):
+        game = GAMES[key]
+        source = "kuro" if key == "wuwa" else "news"
+        url = "https://" + releaseday.HOSTS[key] + "/en-us/news/123456"
+        item = Item(source, key, "123456", url, "", "Version 10.0 launches on December 22nd (UTC+8)", 1794971700)
+        notice = releaseday.extract(game, item)
+        assert notice and notice["day"] == "2026-12-22"
+        record = {}
+        override = {"preinstall_ts": 1797904800, "maint_start_ts": 1798056000, "maint_end_ts": 1798081200}
+        data = schedule.merge(game, "10.0", schedule.extract_all(game, item), record, override, {}, now)
+        assert schedule.release_day(data) == "2026-12-22"
+        assert all(data[k] == v for k, v in override.items())
+        item.source = "x"
+        assert releaseday.extract(game, item) is None
+
+
 if __name__ == "__main__":
     sys.exit(main())
