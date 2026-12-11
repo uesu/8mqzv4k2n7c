@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48761060377:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6756,7 +6755,7 @@
       "KHTQ9H12ZRJO": {
         "first_seen": 1796391040,
         "gate": "redeem-validated",
-        "last_seen": 1796940633,
+        "last_seen": 1796983836,
         "message_id": "1579611163141087363",
         "msg_codes": [
           "KHTQ9H12ZRJO"
@@ -7488,7 +7487,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "only prydwen",
-        "last_seen": 1796940633,
+        "last_seen": 1796983836,
         "rewards": [
           "Witch's Blessing Avatar Frame ×1"
         ],
@@ -7596,7 +7595,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "only prydwen",
-        "last_seen": 1796940633,
+        "last_seen": 1796983836,
         "rewards": [
           "Annulith ×50",
           "Rising Hunter Guide ×5",
@@ -10166,12 +10165,12 @@
         ],
         "47757006": [
           1796983250,
-          0,
+          1,
           "ae3be30728a14ab8"
         ],
         "47757008": [
           1796983250,
-          0,
+          1,
           "48d2ab2fe9009229"
         ]
       },
@@ -12626,7 +12625,7 @@
               "Astra Yao"
             ]
           },
-          "banners_checked_ts": 1796973034,
+          "banners_checked_ts": 1796983836,
           "banners_search_ts": 1796983250,
           "calendar_ts": 1796983250,
           "estimate_sources": [
