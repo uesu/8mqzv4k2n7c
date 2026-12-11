@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48889580920:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7683,6 +7682,7 @@
           "Stellar Jade ×60"
         ],
         "sources": [
+          "codehub",
           "ennead",
           "seria"
         ],
@@ -7725,6 +7725,7 @@
           "Refined Aether ×4"
         ],
         "sources": [
+          "codehub",
           "ennead",
           "hoyolab",
           "ogc",
@@ -7833,6 +7834,7 @@
           "Traveler's Guide ×5"
         ],
         "sources": [
+          "codehub",
           "ennead",
           "hoyolab",
           "ogc",
@@ -8082,6 +8084,7 @@
           "Credit ×50000"
         ],
         "sources": [
+          "codehub",
           "ennead",
           "hoyolab",
           "ogc",
@@ -8362,6 +8365,7 @@
           "Stellar Jade ×60"
         ],
         "sources": [
+          "codehub",
           "ennead",
           "seria"
         ],
