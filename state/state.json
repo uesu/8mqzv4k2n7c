@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48792668038:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10945,12 +10944,12 @@
         ],
         "47759010": [
           1796994047,
-          1,
+          2,
           "3303e7c4a6f6e9aa"
         ],
         "47759078": [
           1796994047,
-          1,
+          2,
           "ae853f76ec7dbce2"
         ],
         "47759133": [
@@ -10960,7 +10959,7 @@
         ],
         "47759282": [
           1796995234,
-          0,
+          1,
           "a8425df518705dfd"
         ]
       },
@@ -11266,7 +11265,7 @@
         ],
         "5881": [
           1796994047,
-          1,
+          2,
           "5e5669488a8bc57e"
         ]
       },
@@ -14824,6 +14823,16 @@
         "9I-krqdWybY": {
           "first_seen_ts": 1796904087,
           "published_ts": 1796904003,
+          "status": "seeded"
+        },
+        "ABblmR1EKyw": {
+          "first_seen_ts": 1796995887,
+          "published_ts": 1796995514,
+          "status": "seeded"
+        },
+        "AuxQjRhzqb0": {
+          "first_seen_ts": 1796995887,
+          "published_ts": 1796995809,
           "status": "seeded"
         },
         "BlQbFWpPeJU": {
