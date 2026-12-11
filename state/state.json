@@ -6050,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48682146188:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7454,7 +7453,8 @@
           "gachafeed",
           "prydwen"
         ],
-        "status": "seeded"
+        "status": "seeded",
+        "valid_until": 1797206340
       },
       "CRAZYPUKALAND": {
         "durable": true,
