@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48776759126:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7750,6 +7749,19 @@
           "ogc"
         ],
         "status": "seeded"
+      },
+      "7SLDDQTSZESF": {
+        "first_seen": 1796989829,
+        "gate": "only ennead",
+        "last_seen": 1796989829,
+        "rewards": [
+          "Stellar Jade ×100",
+          "Traveler's Guide ×5"
+        ],
+        "sources": [
+          "ennead"
+        ],
+        "status": "pending"
       },
       "8SMSVJWJM7ZT": {
         "first_seen": 1790323430,
@@ -10692,8 +10704,8 @@
     },
     "starrail": {
       "cursor": [
-        1796960404,
-        "47753871"
+        1796989808,
+        "47758005"
       ],
       "floor": 1794391206,
       "paused": false,
@@ -10707,6 +10719,16 @@
           1796960430,
           2,
           "003678d76e2e1772"
+        ],
+        "47758004": [
+          1796989829,
+          0,
+          "649546751e660fd3"
+        ],
+        "47758005": [
+          1796989829,
+          0,
+          "639ad103a6cf9d22"
         ]
       },
       "records": {
@@ -10886,6 +10908,21 @@
           ],
           "status": "posted",
           "ts": 1796960404
+        },
+        "47758004": {
+          "messages": [
+            "1580914763561570507",
+            "1580914768481624140"
+          ],
+          "status": "posted",
+          "ts": 1796989805
+        },
+        "47758005": {
+          "messages": [
+            "1580914790057115720"
+          ],
+          "status": "posted",
+          "ts": 1796989808
         }
       },
       "route": "d6cfe8654063c7ee"
