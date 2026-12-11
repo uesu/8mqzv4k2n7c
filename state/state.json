@@ -6102,7 +6102,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48730114842:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6655,7 +6654,7 @@
       "GS73XOQOTQ": {
         "first_seen": 1796856633,
         "gate": "2 independent sources",
-        "last_seen": 1796927441,
+        "last_seen": 1796971236,
         "message_id": "1580471835626053713",
         "msg_codes": [
           "GS73XOQOTQ"
