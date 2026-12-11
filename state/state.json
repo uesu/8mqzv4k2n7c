@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48844313193:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7654,7 +7653,7 @@
       "SILVERPALACE1214": {
         "durable": true,
         "first_seen": 1796882446,
-        "last_seen": 1796969429,
+        "last_seen": 1797012634,
         "rewards": "Reactor Crystal ×1600",
         "sources": [
           "gachafeed",
