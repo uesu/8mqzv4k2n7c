@@ -6050,7 +6050,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48686505532:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12573,7 +12572,7 @@
               "Astra Yao"
             ]
           },
-          "banners_checked_ts": 1796893840,
+          "banners_checked_ts": 1796950845,
           "banners_search_ts": 1796949633,
           "calendar_ts": 1796949633,
           "estimate_sources": [
