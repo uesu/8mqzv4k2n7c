@@ -5866,19 +5866,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "161",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "1fd77aad7350b6ed6c306357b2b090d9b69deaebf6052cbae6350a44681dc180"
-      },
+      "partial": null,
       "pending": [
-        {
-          "date": "2026-12-11",
-          "id": "161",
-          "title": "Fair Play Statement"
-        },
         {
           "date": "2026-12-11",
           "id": "196",
@@ -5923,6 +5912,12 @@
             "1576234104377053207"
           ],
           "signature": "b86bfe1979972c0c9dd28ea82f630dcf0f850c1194611aa7c56a59b95cf59fea"
+        },
+        "161": {
+          "messages": [
+            "1580766539899084851"
+          ],
+          "signature": "1fd77aad7350b6ed6c306357b2b090d9b69deaebf6052cbae6350a44681dc180"
         },
         "22": {
           "messages": [
