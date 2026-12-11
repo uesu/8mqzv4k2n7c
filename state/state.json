@@ -5866,19 +5866,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "196",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "deb79bd2094d9b55bedcc220c1f1e8e7d68e131f357b274f0857d409fb928d13"
-      },
+      "partial": null,
       "pending": [
-        {
-          "date": "2026-12-11",
-          "id": "196",
-          "title": "Silver Palace: PlayStation®5 FAQ"
-        },
         {
           "date": "2026-12-11",
           "id": "244",
@@ -5924,6 +5913,12 @@
             "1580766539899084851"
           ],
           "signature": "1fd77aad7350b6ed6c306357b2b090d9b69deaebf6052cbae6350a44681dc180"
+        },
+        "196": {
+          "messages": [
+            "1580766584387928105"
+          ],
+          "signature": "deb79bd2094d9b55bedcc220c1f1e8e7d68e131f357b274f0857d409fb928d13"
         },
         "22": {
           "messages": [
