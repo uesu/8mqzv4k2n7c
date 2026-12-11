@@ -2982,6 +2982,64 @@ def test_endfield_mirror_real_runner_outage_hash_failure_and_peer_replay():
             assert peer.maintenance_record("endfield")["observed_background_posts"] == \
                    ctx.state.maintenance_record("endfield")["observed_background_posts"]
 
+def test_four_game_future_version_quiet_runner_waits_for_evidence_then_posts_live_once():
+    """No banner refresh, elapsed estimate, or empty gateway answer is a reopening.
+
+    Constructed version 10.0 cases exercise the actual Feature 4 runner; external
+    media/status/transport boundaries are mocked, not real Discord or live APIs.
+    """
+    start, now = 1800000000, 1800000000 + 6 * 3600
+    for key in ("genshin", "starrail", "wuwa", "zzz"):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            ctx = make_ctx(path, now=now, ONLY="maintenance", MAINTENANCE_GAMES=key,
+                           **{f"DISCORD_WEBHOOK_MAINTENANCE_{key.upper()}": HOOK})
+            ctx.games = [GAMES[key]]
+            ctx.versions = {key: {"live": "10.0", "live_tag": "10.0.0"}}
+            ctx.items = {key: []}
+            ctx.fetcher = _Fetcher()
+            ctx.state.schedule_records(key)["10.0"] = {
+                "status": "posted", "data": {"version": "10.0", "maint_start_ts": start,
+                    "maint_end_ts": start + 5 * 3600, "banners": {"phase1": ["Alpha"]}},
+                "prov": {"maint_start_ts": [50, start - 86400], "maint_end_ts": [50, start - 86400]}}
+            rec = ctx.state.maintenance_record(key)
+            rec.update(seeded_at=start - 86400, versions={"10.0": {
+                "preload": {"status": "seeded", "ts": start - 86400},
+                "maintenance": {"status": "posted", "ts": start, "posted_at": start,
+                    "end_ts": start + 5 * 3600, "provenance": "official", "message_id": "maint-original",
+                    "media_tier": 5, "media_url": ""}}})
+            ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [SendResult(True, 200, "live-new")])
+            with (patch.object(launcher_mod, "hoyoplay_basic_info", AsyncMock(return_value={})),
+                  patch.object(launcher_mod, "hoyoplay_maintenance_status", AsyncMock(return_value=False)),
+                  patch.object(maintenance.kuro, "live_notice_ts", AsyncMock(return_value=None)),
+                  patch.object(maintenance.kuro, "launcher_media", AsyncMock(return_value={})),
+                  patch.object(maintenance.kuro, "launcher_slides", AsyncMock(return_value=[])),
+                  patch.object(maintenance, "resolve_launch_media", AsyncMock(return_value=(5, None)))):
+                asyncio.run(maintenance.run(ctx))
+                assert not ctx.webhook.sends and not ctx.webhook.edits, key
+                ctx.state.save()
+                ctx.state = type(ctx.state).load(path)
+                ctx.now += 300
+                asyncio.run(maintenance.run(ctx))
+                assert not ctx.webhook.sends and not ctx.webhook.edits, key
+                assert "live" not in ctx.state.maintenance_record(key)["versions"]["10.0"], key
+                ctx.items[key] = [Item("kuro" if key == "wuwa" else "hoyolab", key, "completion",
+                    "https://example.com/official-completion", "Version 10.0 Update Maintenance Completed",
+                    "The Version 10.0 update maintenance has been completed.", ctx.now)]
+                asyncio.run(maintenance.run(ctx))
+                assert len(ctx.webhook.sends) == 1 and "Servers Live" in _flat(ctx.webhook.sends[0]), key
+                assert validate_payload(ctx.webhook.sends[0]) == [], key
+                state = ctx.state.maintenance_record(key)["versions"]["10.0"]
+                assert state["live"]["message_id"] == "live-new" and state["live"]["provenance"] == "official", key
+                assert len(ctx.webhook.edits) == 1 and ctx.webhook.edits[0][0] == "maint-original", key
+                assert state["maintenance"]["end_actual"] is True, key
+                ctx.state.save()
+                ctx.state = type(ctx.state).load(path)
+                asyncio.run(maintenance.run(ctx))
+                assert len(ctx.webhook.sends) == 1 and len(ctx.webhook.edits) == 1, key
+                assert not ctx.errors and not ctx.warnings, key
+
+
 
 if __name__ == "__main__":
     failures = 0

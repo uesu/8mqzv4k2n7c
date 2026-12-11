@@ -543,8 +543,8 @@ def revisions_url(game_key: str, titles: list[str]) -> str:
 def _wikitext_of(payload: Any) -> str:
     if isinstance(payload, dict):
         parse = payload.get("parse")
-        if isinstance(parse, dict):
-            return str(parse.get("wikitext") or "")
+        if isinstance(parse, dict) and isinstance(parse.get("wikitext"), str):
+            return parse["wikitext"]
     return ""
 
 
@@ -599,7 +599,29 @@ async def fetch_lineup(fetcher, game_key: str, version: str,
             rev = await fetcher.get_json(revisions_url(game_key, titles),
                                          source=f"gachawiki:{game_key}", headers=headers,
                                          retries=1)
+            # A missing page in a successful response is known absence. A
+            # failed/malformed revisions response is not: returning a partial
+            # lineup would let apply_gacha_wiki withdraw previously read pools.
+            if (not isinstance(rev, dict) or rev.get("error")
+                    or not isinstance(rev.get("query"), dict)
+                    or not isinstance(rev["query"].get("pages"), list)
+                    or not rev["query"]["pages"]):
+                log.warning("%s wiki: banner pages response unavailable or malformed", game_key)
+                return None
+            for page in rev["query"]["pages"]:
+                if not isinstance(page, dict):
+                    return None
+                if page.get("ns") != 0 or "missing" in page or "invalid" in page:
+                    continue
+                revisions = page.get("revisions")
+                if not isinstance(revisions, list) or not revisions or not isinstance(revisions[0], dict):
+                    return None
+                slots = revisions[0].get("slots")
+                main = slots.get("main") if isinstance(slots, dict) else None
+                if not isinstance(main, dict) or not isinstance(main.get("content"), str):
+                    return None  # hidden/omitted content is not proof the pool was withdrawn
             pages = _revisions_of(rev)
         except Exception as e:                                  # noqa: BLE001
             log.warning("%s wiki: banner pages request failed: %s", game_key, e)
+            return None
     return build_lineup(game_key, wikitext, pages, four_star_count, four_star_summary)

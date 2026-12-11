@@ -1,0 +1,29 @@
+{{Version
+|title       = The Finality of the Day
+|version     = 3.4
+|date        = December 2, 2026
+}}
+==Confirmed Details==
+===Playable Agents===
+* {{Intro/Agent/Full|Sunbringer}}
+* {{Intro/Agent/Full|Robin}}
+* {{Intro/Agent/Full|Kafka}}
+===W-Engines===
+* {{Intro/W-Engine/Full|Dragonfire Mirage}}
+* {{Intro/W-Engine/Full|Iridescent Starsong}}
+* {{Intro/W-Engine/Full|Requiem Araneae}}
+===Signal Searches===
+====Exclusive Channels====
+* Lasting the whole version:
+** [[Burning Night Into Day/2026-12-02|Burning Night Into Day]] (Sunbringer)
+** [[Radiant Timbre/2026-12-02|Radiant Timbre]] (Robin)
+* Starting in the second half:
+** [[Final Act's Nocturne/2027-01-01|Final Act's Nocturne]] (Kafka)
+** [[Sworn to Noble Courage/2027-01-01|Sword to Noble Courage]] ([[Alice Thymefield]])
+====W-Engine Channels====
+* Lasting the whole version:
+** [[Dragonfire Mirage/2026-12-02|"Dragonfire Mirage" Signal Search]]
+** [[Iridescent Starsong/2026-12-02|"Iridescent Starsong" Signal Search]]
+* Starting in the second half:
+** [[Requiem Araneae/2027-01-01|"Requiem Araneae" Signal Search]]
+** [[Practiced Perfection/2027-01-01|"Practiced Perfection" Signal Search]]

@@ -3263,6 +3263,12 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
     # banner feed: fill empty banner phases from hub.json, and from the official calendar (names only)
     if banner_feed or calendar:
         rel_ts = data_release_ts(data)
+        if calendar and wiki and not any(
+                data.get(k) and k not in (data.get("estimated") or [])
+                for k in ("maint_start_ts", "maint_end_ts")):
+            # Names can agree while the cadence date is wrong. Use that agreement
+            # only to associate banner phases; never promote it to maintenance.
+            rel_ts = calendarfeed.phase1_anchor(calendar, version, wiki.get("phase1") or []) or rel_ts
         lineup = banner_feed_for(banner_feed, rel_ts) if (banner_feed and rel_ts) else {}
         cal = calendarfeed.lineup(calendar, rel_ts, game.four_star_count) if calendar else {}
         apply_banner_feed(data, prov, lineup, now, calendar=cal)
@@ -3371,6 +3377,24 @@ async def run(ctx) -> None:
 
             await gather_banner_search(ctx, game, records, by_version)
             await gather_calendar(ctx, game, records, by_version)
+            # Wiki refreshes have their own clock, not the official timeline's. A
+            # quiet tick (or a calendar read just before the wiki becomes due)
+            # must not starve a posted card's enrichment until another post lands.
+            # Enqueue existing editable cards only: never create historical/test
+            # posts, revive retired cards, or broaden official intake lookback.
+            if (s.gacha_wiki and s.edit_on_update and not s.test_mode and ctx.fetcher is not None
+                    and game.key in gachawiki.WIKIS):
+                live = live_info.get("live")
+                for ver, rec in records.items():
+                    data = rec.get("data") or {}
+                    start = data.get("maint_start_ts")
+                    if (rec.get("status") not in ("posted", "live") or rec.get("card_retired")
+                            or not valid_version_identity(game, ver)
+                            or (live and version_key(ver) < version_key(live))
+                            or (start and ctx.now > int(start) + CARD_FREEZE_D * 86400)):
+                        continue
+                    if wiki_recheck_due(game, data, ctx.now):
+                        by_version.setdefault(ver, [])
             bootstrapped = ctx.state.is_bootstrapped("schedule", game.key)
             est = (ctx.estimates.get(game.key) or {}) if s.countdown_estimates else {}
             media = (ctx.media.get(game.key) or {}) if s.program_media else {}

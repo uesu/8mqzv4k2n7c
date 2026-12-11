@@ -1,0 +1,19 @@
+{{Version
+|title    = The World She Loves
+|version  = 7.3
+|date     = 2026-12-16
+}}
+==New Content==
+;New Characters
+* [[File:Anastasya Icon.png|35x35px]] "Frostcrown Revival" [[Anastasya]] (5-Star {{Cryo}} Bow)
+* [[File:Danica Icon.png|35x35px]] "Winter Palace's Attendant Shadow" [[Danica]] (5-Star {{Electro}} Claymore)
+;Event Wishes
+* Phase I
+** [[Darkest Night Turns to Dawn/2026-12-16|Darkest Night Turns to Dawn]]
+** [[In the Pale Star's Service/2026-12-16|In the Pale Star's Service]]
+* Phase II
+** [[Angel's Reverie/7.3|Angel's Reverie]]
+** [[The Northerly Wind's Song of Triumph/7.3|The Northerly Wind's Song of Triumph]]
+;New Weapons
+* [[Silverdawn]] (5-Star Bow)
+* [[Torrents of Spring]] (5-Star Claymore)

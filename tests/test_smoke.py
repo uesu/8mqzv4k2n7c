@@ -29793,6 +29793,360 @@ def test_default_off_preserves_established_game_code_card_after_expiry():
         assert not enabled.webhook.sent
         assert "expired_at" not in enabled.state.code_records("wuwa")["WAKINGMOON"]
 
+# Feature 1 post-broadcast refresh: quiet timelines must not starve due wiki reads.
+def _quiet_schedule_ctx(path, key="starrail", version="4.8", **env):
+    ctx = make_ctx(path, now=1796999555, versions={key: {"live": "4.7" if key == "starrail" else "3.8"}},
+                   BANNER_SEARCH="0", BANNER_CALENDAR="0", COUNTDOWN_ESTIMATES="0", PROGRAM_MEDIA="0",
+                   PING_ROLE_ID="", **env)
+    ctx.games = [GAMES[key]]
+    ctx.fetcher = object()  # real network methods are replaced at the reader boundary below
+    ctx.state.mark_bootstrapped("schedule", key)
+    data = {"version": version, "program_seen": True, "program_ts": ctx.now - 12000,
+            "program_name": "Special Program", "source_url": "https://www.hoyolab.com/article/47713469",
+            "title_url": "https://www.hoyolab.com/article/47713469",
+            "maint_start_ts": ctx.now + 20 * 86400, "preinstall_ts": ctx.now + 17 * 86400,
+            "banners": {"confirmed": ["Ellen", "Astra Yao"]},
+            "banners_checked_ts": ctx.now - schedule.WIKI_INCOMPLETE_H * 3600}
+    record = {"status": "posted", "message_id": "123456789012345678", "data": data,
+              "webhook_fp": webhook_fingerprint(HOOK), "prov": {},
+              "payload_hash": schedule.stable_hash(schedule.schedule_payload(
+                  GAMES[key], data, ctx.settings, ctx.settings.ping("schedule", key))["components"])}
+    ctx.state.schedule_records(key)[version] = record
+    return ctx, record
+
+
+def test_quiet_schedule_tick_refreshes_due_wiki_and_edits_same_card_once():
+    from unittest.mock import AsyncMock, patch
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, rec = _quiet_schedule_ctx(Path(tmp) / "state.json")
+        # Excerpt-derived roster: live HSR wiki Version/4.8, checked 2026-12-11.
+        wiki = {"phase1": ["Ellen", "Astra Yao", "Robin • Summeretto"],
+                "phase2": ["Aventurine • Waveflair"],
+                "reruns": ["Robin • Summeretto", "Aventurine • Waveflair"]}
+        reader = AsyncMock(return_value=wiki)
+        with patch.object(gachawiki, "fetch_lineup", reader):
+            asyncio.run(schedule.run(ctx))
+            assert reader.await_count == 1  # no official items and no calendar enqueue
+            assert rec["data"]["banners"]["phase1"] == wiki["phase1"]
+            assert "confirmed" not in rec["data"]["banners"]
+            assert rec["data"]["banners_checked_ts"] == ctx.now
+            assert len(ctx.webhook.sent) == 1 and ctx.webhook.sent[0]["method"] == "PATCH"
+            assert "Robin" in json.dumps(ctx.webhook.sent[0]["payload"], ensure_ascii=False)
+            assert ctx.webhook.sent[0]["payload"]["allowed_mentions"] == {"parse": []}
+            assert rec["message_id"] == "123456789012345678"
+            assert not ctx.errors and not ctx.warnings
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            ctx.now += 300
+            asyncio.run(schedule.run(ctx))
+            assert reader.await_count == 1 and len(ctx.webhook.sent) == 1
+
+
+def test_quiet_wiki_refresh_does_not_revisit_history_retired_or_test_cards():
+    from unittest.mock import AsyncMock, patch
+
+    cases = ("old", "frozen", "retired", "unposted", "test", "disabled", "no_edits", "not_due", "settled")
+    for case in cases:
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, rec = _quiet_schedule_ctx(Path(tmp) / "state.json")
+            if case == "old":
+                ctx.versions["starrail"]["live"] = "4.9"
+            elif case == "frozen":
+                rec["data"]["maint_start_ts"] = ctx.now - (schedule.CARD_FREEZE_D + 1) * 86400
+            elif case == "retired":
+                rec["card_retired"] = ctx.now - 1
+            elif case == "unposted":
+                rec["status"] = "seeded"
+            elif case == "test":
+                ctx.settings.test_mode = True
+            elif case == "disabled":
+                ctx.settings.gacha_wiki = False
+            elif case == "no_edits":
+                ctx.settings.edit_on_update = False
+            elif case == "not_due":
+                rec["data"]["banners_checked_ts"] = ctx.now - 60
+            else:
+                rec["data"]["banners"] = {k: ["Name"] for k in schedule.BANNER_KEYS}
+                rec["data"]["banners_settled"] = list(schedule.BANNER_KEYS)
+            reader = AsyncMock(return_value={"phase1": ["Never Apply"]})
+            with patch.object(gachawiki, "fetch_lineup", reader):
+                asyncio.run(schedule.run(ctx))
+            assert reader.await_count == 0 and not ctx.webhook.sent, case
+            assert not ctx.errors and not ctx.warnings, case
+
+
+def test_quiet_wiki_outage_keeps_names_and_throttles_retry():
+    from unittest.mock import AsyncMock, patch
+
+    for result in (None, RuntimeError("synthetic source outage")):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, rec = _quiet_schedule_ctx(Path(tmp) / "state.json", key="wuwa", version="4.0")
+            before = json.loads(json.dumps(rec["data"]["banners"]))
+            reader = AsyncMock(side_effect=result) if isinstance(result, Exception) else AsyncMock(return_value=result)
+            with patch.object(gachawiki, "fetch_lineup", reader):
+                asyncio.run(schedule.run(ctx))
+                assert reader.await_count == 1
+                assert rec["data"]["banners"] == before
+                assert rec["data"]["banners_checked_ts"] == ctx.now
+                ctx.now += 300
+                asyncio.run(schedule.run(ctx))
+                assert reader.await_count == 1
+            assert not ctx.webhook.sent and not ctx.errors
+
+
+def test_wiki_pool_outage_is_not_a_successful_empty_roster():
+    """A failed second HTTP read cannot withdraw the last known 4-star/special lists."""
+    from unittest.mock import AsyncMock
+
+    version = {"parse": {"wikitext": _wiki("version_zzz_3_2.wiki")}}
+    for response in (None, {}, {"error": {"code": "maxlag"}}, {"query": {"pages": {}}},
+                     {"query": {"pages": []}}, RuntimeError("synthetic pool outage")):
+        fetcher = types.SimpleNamespace(get_json=AsyncMock(side_effect=[version, response]))
+        out = asyncio.run(gachawiki.fetch_lineup(fetcher, "zzz", "3.2", 2))
+        assert out is None, response
+        assert fetcher.get_json.await_count == 2
+        rec = {"data": {"banners": {"phase1_4": ["Lucy", "Piper"]}},
+               "prov": {"b_phase1_4": [schedule.PRIORITY["gachawiki"], 1]}}
+        schedule.apply_gacha_wiki(GAMES["zzz"], rec["data"], rec["prov"], out, 1796999555)
+        assert rec["data"]["banners"] == {"phase1_4": ["Lucy", "Piper"]}
+
+
+def test_explicitly_missing_wiki_pool_pages_still_allow_version_roster():
+    from unittest.mock import AsyncMock
+
+    fetcher = types.SimpleNamespace(get_json=AsyncMock(side_effect=[
+        {"parse": {"wikitext": _wiki("version_zzz_3_2.wiki")}},
+        {"query": {"pages": [{"ns": 0, "title": "Bloodmoon Rising/2026-09-09", "missing": True}]}}
+    ]))
+    out = asyncio.run(gachawiki.fetch_lineup(fetcher, "zzz", "3.2", 2))
+    assert out is not None
+    assert out["phase1"] == ["Claret", "Nangong Yu"]
+    assert "phase1_4" not in out
+    assert fetcher.get_json.await_count == 2
+
+
+def test_hsr_wiki_calendar_agreement_splits_names_despite_stale_maintenance_estimate():
+    """Captured API fields, 2026-12-11: estimate Dec 28, banners start Dec 23.
+
+    Corroboration is for internal phase association only, never maintenance timing.
+    """
+    import copy
+
+    start, now = 1797991200, 1796999555
+    four = ["Natasha", "Pela", "Hanya"]
+    phase1 = ["Ellen", "Astra Yao", "Robin • Summeretto"]
+    phase2 = ["Aventurine • Waveflair"]
+    cal = [{"version": "4.8", "featured": phase1[:2], "featured4": four, "startsAt": start},
+           {"version": "4.8", "featured": phase1[2:], "featured4": four, "startsAt": start},
+           {"version": "4.8", "featured": phase2, "featured4": four, "startsAt": 1799838000}]
+    wiki = {"phase1": phase1, "phase2": phase2, "reruns": phase1[2:] + phase2}
+    rec = {"data": {"version": "4.8", "maint_start_ts": 1798408800, "maint_end_ts": 1798426800, "preinstall_ts": 1798178400,
+                    "estimated": ["maint_start_ts", "maint_end_ts"]}, "prov": {}}
+    original = copy.deepcopy((rec["data"], cal, wiki))
+    out = schedule.merge(GAMES["starrail"], "4.8", [], rec, {}, {}, now, wiki=wiki, calendar=cal)
+    assert out["banners"]["phase1"] == phase1 and out["banners"]["phase2"] == phase2
+    assert out["banners"].get("phase1_4") == four and out["banners"]["phase2_4"] == four
+    assert out["maint_start_ts"] == original[0]["maint_start_ts"]
+    assert out["maint_end_ts"] == original[0]["maint_end_ts"]
+    assert out["estimated"] == original[0]["estimated"]
+    assert cal == original[1] and wiki == original[2]
+    # Never use roster agreement to move a real official maintenance anchor.
+    rec["data"]["estimated"] = []
+    out = schedule.merge(GAMES["starrail"], "4.8", [], rec, {}, {}, now, wiki=wiki, calendar=cal)
+    assert "phase1_4" not in out["banners"]
+
+
+def test_calendar_phase_anchor_requires_exact_version_complete_roster_and_one_start():
+    rows = [{"version": "4.8", "featured": ["Ellen"], "startsAt": 1797991200},
+            {"version": "4.8", "featured": ["Astra Yao"], "startsAt": 1797991200}]
+    anchor = calendarfeed.phase1_anchor
+    assert anchor(rows, "4.8", ["Ellen", "Astra Yao"]) == 1797991200
+    assert anchor(rows, "4.9", ["Ellen", "Astra Yao"]) is None
+    assert anchor(rows, "4.8", ["Ellen", "Astra Yao", "Robin"]) is None
+    assert anchor(rows, "4.8", []) is None
+    assert anchor([rows[0], dict(rows[1], startsAt=1799838000)], "4.8", ["Ellen", "Astra Yao"]) is None
+    assert anchor([dict(rows[0], startsAt=True)], "4.8", ["Ellen"]) is None
+    assert anchor([dict(rows[0], startsAt=0)], "4.8", ["Ellen"]) is None
+    assert anchor([dict(rows[0], startsAt="not-a-time")], "4.8", ["Ellen"]) is None
+
+
+def test_hsr_48_version_excerpt_yields_names_without_missing_pools_or_light_cones():
+    """Trimmed Version/4.8 API excerpt: dated Phase I pages explicitly missing.
+
+    Source: honkai-star-rail.fandom.com/api.php?action=parse&page=Version%2F4.8
+    The missing-pool response is reconstructed from the observed missing pages.
+    """
+    from unittest.mock import AsyncMock
+
+    wiki = _wiki("version_starrail_4_8.wiki")
+    titles = ["Let Sleeping Sharks Lie/2026-12-23", "The Greatest Glow/2026-12-23",
+              "Summer Chorus/2026-12-23"]
+    reader = AsyncMock(side_effect=[{"parse": {"wikitext": wiki}},
+                                   {"query": {"pages": [{"ns": 0, "title": t, "missing": True}
+                                                        for t in titles]}}])
+    out = asyncio.run(gachawiki.fetch_lineup(types.SimpleNamespace(get_json=reader), "starrail", "4.8", 3))
+    assert out["phase1"] == ["Ellen", "Astra Yao", "Robin • Summeretto"]
+    assert out["phase2"] == ["Aventurine • Waveflair"]
+    assert out["reruns"] == ["Robin • Summeretto", "Aventurine • Waveflair"]
+    assert not any(k in out for k in ("phase1_4", "phase2_4", "confirmed", "special"))
+    assert "No Shifts" not in json.dumps(out) and "Shine Bright" not in json.dumps(out)
+    assert reader.await_count == 2
+    assert reader.call_args_list[1].args[0] == gachawiki.revisions_url("starrail", titles)
+
+
+def test_wiki_malformed_content_is_unavailable_not_a_roster_withdrawal():
+    from unittest.mock import AsyncMock
+
+    version = {"parse": {"wikitext": _wiki("version_zzz_3_2.wiki")}}
+    for page in ({"ns": 0, "title": "Bloodmoon Rising/2026-09-09"},
+                 {"ns": 0, "revisions": [{"slots": {"main": {"texthidden": True}}}]},
+                 {"ns": 0, "revisions": [{"slots": {"main": {"content": {"bad": "shape"}}}}]},
+                 "not a page"):
+        fetcher = types.SimpleNamespace(get_json=AsyncMock(side_effect=[version, {"query": {"pages": [page]}}]))
+        assert asyncio.run(gachawiki.fetch_lineup(fetcher, "zzz", "3.2", 2)) is None, page
+    for text in ({"*": "unexpected formatversion=1"}, ["not wikitext"], 42):
+        fetcher = types.SimpleNamespace(get_json=AsyncMock(return_value={"parse": {"wikitext": text}}))
+        assert asyncio.run(gachawiki.fetch_lineup(fetcher, "zzz", "3.2", 2)) is None
+        assert fetcher.get_json.await_count == 1
+
+
+def test_calendar_anchor_rejects_additional_phase_one_names_and_other_version_rows():
+    rows = [{"version": "9.9", "featured": ["Alpha"], "startsAt": 1800000000},
+            {"version": "9.9", "featured": ["Beta"], "startsAt": 1800000000}]
+    assert calendarfeed.phase1_anchor(rows, "9.9", ["Alpha"]) is None
+    assert calendarfeed.phase1_anchor(rows, "9.9", ["Alpha", "Beta"]) == 1800000000
+    assert calendarfeed.phase1_anchor(rows + [dict(rows[1], version="10.0", startsAt=1801000000)],
+                                      "9.9", ["Alpha", "Beta"]) == 1800000000
+
+
+def test_quiet_refresh_edits_each_banner_game_and_future_major_version_without_reposting():
+    from unittest.mock import AsyncMock, patch
+
+    roster = {"phase1": ["Alpha"], "phase2": ["Beta"], "reruns": ["Beta"]}
+    for key in ("genshin", "starrail", "wuwa", "zzz"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, rec = _quiet_schedule_ctx(Path(tmp) / "state.json", key=key, version="10.0")
+            ctx.versions[key] = {"live": "9.9"}
+            before_ts = rec["data"]["maint_start_ts"]
+            reader = AsyncMock(return_value=roster)
+            with patch.object(gachawiki, "fetch_lineup", reader):
+                asyncio.run(schedule.run(ctx))
+                assert reader.await_count == 1, key
+                assert reader.call_args.args[1:3] == (key, "10.0")
+                assert rec["data"]["banners"]["phase1"] == ["Alpha"]
+                assert rec["data"]["maint_start_ts"] == before_ts
+                assert len(ctx.webhook.sent) == 1 and ctx.webhook.sent[0]["method"] == "PATCH", key
+                assert cards.validate_payload(ctx.webhook.sent[0]["payload"]) == []
+                assert rec["message_id"] == "123456789012345678"
+                ctx.state.save()
+                ctx.state = State.load(ctx.settings.state_path)
+                ctx.now += 300
+                asyncio.run(schedule.run(ctx))
+                assert reader.await_count == 1 and len(ctx.webhook.sent) == 1, key
+                assert not ctx.errors and not ctx.warnings, key
+
+
+def test_genshin_73_source_excerpt_keeps_unknown_rateups_tba_then_fills_real_pool():
+    from unittest.mock import AsyncMock
+
+    # Trimmed live Version/7.3 excerpt; pools below reconstruct only the observed
+    # featured fields (not the unrelated standard character/weapon inventories).
+    names = ["Anastasya", "Danica", "Nicole", "Varka"]
+    titles = ["Darkest Night Turns to Dawn/2026-12-16", "In the Pale Star's Service/2026-12-16",
+              "Angel's Reverie/7.3", "The Northerly Wind's Song of Triumph/7.3"]
+    pages = [{"ns": 0, "title": t, "revisions": [{"slots": {"main": {"content":
+              "{{Wish Pool\n|character_5_F = " + n + "\n|character_4_F = Unknown Character; Unknown Character; Unknown Character\n}}"}}}]}
+             for t, n in zip(titles, names)]
+    reader = AsyncMock(side_effect=[{"parse": {"wikitext": _wiki("version_genshin_7_3.wiki")}},
+                                   {"query": {"pages": pages}}])
+    out = asyncio.run(gachawiki.fetch_lineup(types.SimpleNamespace(get_json=reader), "genshin", "7.3", 3))
+    assert out["phase1"] == names[:2] and out["phase2"] == names[2:]
+    assert out["reruns"] == names[2:]
+    assert "phase1_4" not in out and "phase2_4" not in out
+    assert "Silverdawn" not in json.dumps(out) and "Unknown" not in json.dumps(out)
+    assert reader.await_count == 2 and reader.call_args.args[0] == gachawiki.revisions_url("genshin", titles)
+    # Simulated later publisher/wiki update, not a claim these rateups exist today.
+    decoded = {p["title"]: p["revisions"][0]["slots"]["main"]["content"].replace(
+        "Unknown Character; Unknown Character; Unknown Character", "Barbara; Bennett; Sucrose") for p in pages}
+    later = gachawiki.build_lineup("genshin", _wiki("version_genshin_7_3.wiki"), decoded, 3)
+    assert later["phase1_4"] == later["phase2_4"] == ["Barbara", "Bennett", "Sucrose"]
+
+
+def test_zzz_34_source_excerpt_reads_whole_version_second_half_without_engines():
+    out = gachawiki.build_lineup("zzz", _wiki("version_zzz_3_4.wiki"), {}, 2)
+    assert out["phase1"] == ["Sunbringer", "Robin"]
+    assert out["phase2"] == ["Kafka", "Alice Thymefield"]
+    assert out["reruns"] == ["Alice Thymefield"]
+    assert "phase1_4" not in out and "phase2_4" not in out
+    assert "Dragonfire" not in json.dumps(out) and "Requiem" not in json.dumps(out)
+
+
+def test_banner_refresh_never_promotes_names_or_wiki_dates_to_feature4_timing():
+    import copy
+
+    from gamexpress import maintenance
+
+    start, now = 1800000000, 1799990000
+    for key in ("genshin", "starrail", "wuwa", "zzz"):
+        rec = {"data": {"version": "10.0", "preinstall_ts": start - 86400,
+                        "maint_start_ts": start, "maint_end_ts": start + 5 * 3600,
+                        "estimated": ["preinstall_ts", "maint_start_ts", "maint_end_ts"]},
+               "prov": {k: [schedule.PRIORITY["countdown"], now - 600]
+                        for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts")}}
+        rec_before = copy.deepcopy(rec)
+        info = {"live": "9.9"}
+        baseline = maintenance.resolve_version_plans(GAMES[key], {"10.0": rec}, [], info, {}, now)
+        schedule.apply_gacha_wiki(GAMES[key], rec["data"], rec["prov"],
+                                  {"phase1": ["Alpha"], "phase2": ["Beta"], "reruns": ["Beta"]}, now)
+        plan = maintenance.resolve_version_plans(GAMES[key], {"10.0": rec}, [], info, {}, now)
+        assert plan == baseline, key
+        assert plan["10.0"]["maint_provenance"] == "estimated", key
+        assert plan["10.0"]["maint_start_ts"] == rec_before["data"]["maint_start_ts"], key
+        assert not plan["10.0"].get("live_ts"), key
+        # An actual official timing seed still outranks cadence, without needing
+        # any wiki, banner calendar or new programme post on the current tick.
+        rec["data"].pop("estimated")
+        rec["prov"].update({k: [50, now] for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts")})
+        plan = maintenance.resolve_version_plans(GAMES[key], {"10.0": rec}, [], info, {}, now)
+        assert plan["10.0"]["maint_provenance"] == "official", key
+        assert plan["10.0"]["maint_end_ts"] == start + 5 * 3600, key
+        assert not plan["10.0"].get("live_ts"), key
+
+
+def test_codes_four_games_receipts_survive_outage_restart_and_same_code_next_version():
+    # Constructed transport/source matrix. Redemption codes are deduped by game +
+    # code, not version; banner/schedule changes must never reopen old receipts.
+    for key in ("genshin", "starrail", "wuwa", "zzz"):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, source2 = f"ogc:{key}", f"reddit:{key}"
+            active_hits = {source: [CodeHit("TESTFUTURE10", "ogc")],
+                           source2: [CodeHit("TESTFUTURE10", "reddit")]}
+            ctx = make_ctx(Path(tmp) / "state.json", now=1800000000,
+                           **{f"DISCORD_WEBHOOK_CODES_{key.upper()}": HOOK})
+            game = replace(GAMES[key], codes={"sources": [source, source2], "min_sources": 2})
+            ctx.games = [game]
+            ctx.state.mark_bootstrapped("codes", key)
+            ctx.code_sources = FakeCodeSources(active_hits)
+            asyncio.run(codeposter.run(ctx))
+            rec = ctx.state.code_records(key)["TESTFUTURE10"]
+            assert rec["status"] == "posted" and rec["message_id"], key
+            assert rec["msg_codes"] == ["TESTFUTURE10"], key
+            assert len(ctx.webhook.sent) == 1 and ctx.webhook.sent[0]["method"] == "POST", key
+            assert "TESTFUTURE10" in json.dumps(ctx.webhook.sent[0]["payload"])
+            assert cards.validate_payload(ctx.webhook.sent[0]["payload"]) == [], key
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            ctx.now += 300
+            ctx.code_sources = FakeCodeSources({source: None, source2: None})
+            asyncio.run(codeposter.run(ctx))
+            ctx.versions[key] = {"live": "10.1"}
+            ctx.code_sources = FakeCodeSources(active_hits)
+            asyncio.run(codeposter.run(ctx))
+            assert len(ctx.webhook.sent) == 1 and not ctx.errors, key
+            assert ctx.state.code_records(key)["TESTFUTURE10"]["message_id"] == rec["message_id"], key
+
+
 
 if __name__ == "__main__":
     sys.exit(main())

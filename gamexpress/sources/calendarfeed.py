@@ -80,6 +80,41 @@ def parse_banners(data: dict) -> list[dict]:
     return out
 
 
+def phase1_anchor(banners: list[dict], version: str, names: list[str]) -> int | None:
+    """Internal phase anchor only when the wiki's full phase-I roster agrees.
+
+    A cadence estimate can be days late. Do not let it hide calendar phase I,
+    but do not infer a release from the calendar's earliest (possibly phase-II)
+    row either. Require the exact version, complete roster and one shared start.
+    This timestamp must never be written as a maintenance/pre-install time.
+    """
+    expected = {n.casefold() for n in names if isinstance(n, str) and n}
+    if not expected:
+        return None
+    found: set[str] = set()
+    starts: set[int] = set()
+    for row in banners:
+        if not isinstance(row, dict) or row.get("version") != version:
+            continue
+        people = {n.casefold() for n in (row.get("featured") or []) if isinstance(n, str) and n}
+        if not people or not people <= expected:
+            continue
+        start = row.get("startsAt")
+        if type(start) is not int or start <= 0:
+            return None
+        found.update(people)
+        starts.add(start)
+    if found != expected or len(starts) != 1:
+        return None
+    anchor = next(iter(starts))
+    # Matching a subset is not corroboration: another character at the same
+    # phase-I start means the wiki roster is still incomplete or disagrees.
+    rows = [r for r in banners if isinstance(r, dict) and r.get("version") == version
+            and type(r.get("startsAt")) is int and r["startsAt"] > 0]
+    phase1 = banner_feed_for(rows, anchor).get("phase1") or []
+    return anchor if {n.casefold() for n in phase1} == expected else None
+
+
 def lineup(banners: list[dict], release_ts: int | None, four_star_count: int | None) -> dict[str, list[str]]:
     """One version's calendar banners -> {phase1, phase2, phase1_4, phase2_4}. Only the keys with names
     are returned. A 4★ list with any count other than `four_star_count` is dropped (TBA, as the wiki)."""

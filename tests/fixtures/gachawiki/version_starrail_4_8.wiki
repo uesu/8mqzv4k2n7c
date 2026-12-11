@@ -1,0 +1,20 @@
+{{Version Infobox
+|version      = 4.8
+|release_date = 2026-12-23
+}}
+==Released Content==
+===Characters===
+* {{Character Intro|Ellen}}
+* {{Character Intro|Astra Yao}}
+===Warps===
+* Character Event Warps:
+** [[Let Sleeping Sharks Lie/2026-12-23|Let Sleeping Sharks Lie]] ([[Ellen]]) - Phase 1
+** [[The Greatest Glow/2026-12-23|The Greatest Glow]] ([[Astra Yao]]) - Phase 1
+** [[Summer Chorus/2026-12-23|Summer Chorus]] ([[Robin • Summeretto]]) - Phase 1
+** [[Over the Gilded Tides/2027-01-XX|Over the Gilded Tides]] ([[Aventurine • Waveflair]]) - Phase 2
+* Light Cone Event Warps:
+** [[Brilliant Fixation/2026-12-23 1|Brilliant Fixation]] ([[No Shifts on Rainy Days]]) - Phase 1
+** [[Brilliant Fixation/2026-12-23 2|Brilliant Fixation]] ([[Shine Bright Like Her]]) - Phase 1
+** [[Bygone Reminiscence/2026-12-23|Bygone Reminiscence]] ([[Rise and Sing]]) - Phase 1
+** [[Bygone Reminiscence/2027-01-XX|Bygone Reminiscence]] ([[Summer Rides the Surf]]) - Phase 2
+===Outfit===
