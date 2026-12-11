@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48778310370:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6245,7 +6244,7 @@
       "ANASTASYA": {
         "first_seen": 1796422638,
         "gate": "redeem-validated",
-        "last_seen": 1796946637,
+        "last_seen": 1796990447,
         "message_id": "1578535787631480875",
         "msg_codes": [
           "ANASTASYA"
@@ -7459,7 +7458,7 @@
       "YSUQJBOHAYII": {
         "first_seen": 1796422638,
         "gate": "only ennead",
-        "last_seen": 1796946637,
+        "last_seen": 1796990447,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
@@ -7673,6 +7672,33 @@
         ],
         "status": "seeded"
       },
+      "4A5DU8BBHXT3": {
+        "first_seen": 1796990447,
+        "gate": "redeem-validated",
+        "last_seen": 1796990447,
+        "message_id": "1580917325740122193",
+        "msg_codes": [
+          "4A5DU8BBHXT3",
+          "7SLDDQTSZESF",
+          "HT4DV8SBYFTB"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796990447,
+        "rewards": [
+          "Stellar Jade ×100",
+          "Refined Aether ×4"
+        ],
+        "sources": [
+          "ennead",
+          "ogc",
+          "seria"
+        ],
+        "status": "posted",
+        "webhook_fp": "6f8f20d42db3"
+      },
       "4T28RJM4MS3B": {
         "first_seen": 1790323430,
         "last_seen": 1791276018,
@@ -7753,16 +7779,30 @@
       },
       "7SLDDQTSZESF": {
         "first_seen": 1796989829,
-        "gate": "only ennead",
-        "last_seen": 1796989829,
+        "gate": "redeem-validated",
+        "last_seen": 1796990447,
+        "message_id": "1580917325740122193",
+        "msg_codes": [
+          "4A5DU8BBHXT3",
+          "7SLDDQTSZESF",
+          "HT4DV8SBYFTB"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796990447,
         "rewards": [
           "Stellar Jade ×100",
           "Traveler's Guide ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "ogc",
+          "seria"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "6f8f20d42db3"
       },
       "8SMSVJWJM7ZT": {
         "first_seen": 1790323430,
@@ -7985,16 +8025,30 @@
       },
       "HT4DV8SBYFTB": {
         "first_seen": 1796989232,
-        "gate": "only ennead",
-        "last_seen": 1796989232,
+        "gate": "redeem-validated",
+        "last_seen": 1796990447,
+        "message_id": "1580917325740122193",
+        "msg_codes": [
+          "4A5DU8BBHXT3",
+          "7SLDDQTSZESF",
+          "HT4DV8SBYFTB"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796990447,
         "rewards": [
           "Stellar Jade ×100",
           "Credit ×50000"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "ogc",
+          "seria"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "6f8f20d42db3"
       },
       "IFYOUAREREADINGTHIS": {
         "first_seen": 1790323430,
@@ -8495,6 +8549,20 @@
         ],
         "status": "seeded"
       },
+      "CHAPTEROFTHEYEAR": {
+        "first_seen": 1796990447,
+        "gate": "only ogc",
+        "last_seen": 1796990447,
+        "rewards": [
+          "Astrite ×100",
+          "Premium Enclosure Tank II ×2",
+          "Shell Credit ×40000"
+        ],
+        "sources": [
+          "ogc"
+        ],
+        "status": "pending"
+      },
       "CRUMBLEDCITY": {
         "first_seen": 1790323430,
         "last_seen": 1790992827,
@@ -8712,6 +8780,20 @@
           "codehub"
         ],
         "status": "seeded"
+      },
+      "NEWFEDERATION": {
+        "first_seen": 1796990447,
+        "gate": "only ogc",
+        "last_seen": 1796990447,
+        "rewards": [
+          "Advanced Revival Inhaler ×2",
+          "Astrite ×100",
+          "Premium Resonance Potion ×3"
+        ],
+        "sources": [
+          "ogc"
+        ],
+        "status": "pending"
       },
       "NOMATTERTHECOST": {
         "first_seen": 1790323430,
@@ -9269,7 +9351,7 @@
       "RETURN2ZZZ": {
         "first_seen": 1796362239,
         "gate": "redeem-validated",
-        "last_seen": 1796946637,
+        "last_seen": 1796990447,
         "message_id": "1578282418174038017",
         "msg_codes": [
           "RETURN2ZZZ"
@@ -10705,8 +10787,8 @@
     },
     "starrail": {
       "cursor": [
-        1796989808,
-        "47758005"
+        1796990405,
+        "47758139"
       ],
       "floor": 1794391206,
       "paused": false,
@@ -10723,13 +10805,18 @@
         ],
         "47758004": [
           1796989829,
-          0,
+          1,
           "649546751e660fd3"
         ],
         "47758005": [
           1796989829,
-          0,
+          1,
           "639ad103a6cf9d22"
+        ],
+        "47758139": [
+          1796990447,
+          0,
+          "6b9c7e080629b8b7"
         ]
       },
       "records": {
@@ -10924,6 +11011,13 @@
           ],
           "status": "posted",
           "ts": 1796989808
+        },
+        "47758139": {
+          "messages": [
+            "1580917365250461841"
+          ],
+          "status": "posted",
+          "ts": 1796990405
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -10933,19 +11027,9 @@
         1796205600,
         "5813"
       ],
-      "floor": 1794394800,
+      "floor": 1794398400,
       "paused": false,
       "records": {
-        "5769": {
-          "messages": [
-            "1570222053234180279",
-            "1570222072985157664",
-            "1570222085668737045",
-            "1570222106304843839"
-          ],
-          "status": "posted",
-          "ts": 1794398400
-        },
         "5783": {
           "messages": [
             "1570259464685228054"
