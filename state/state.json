@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48840642241:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12428,7 +12427,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1797000032
+          "ts": 1797011427
         },
         "data": {
           "announcement_locked": true,
@@ -12449,8 +12448,8 @@
             ]
           },
           "banners_checked_ts": 1797002430,
-          "banners_search_ts": 1797000032,
-          "calendar_ts": 1797000032,
+          "banners_search_ts": 1797011427,
+          "calendar_ts": 1797011427,
           "estimate_sources": [
             "version cadence"
           ],
@@ -13546,10 +13545,22 @@
           "announcement_source": "x",
           "announcement_ts": 1796353259,
           "banners_checked_ts": 1797003044,
-          "banners_search_ts": 1797000032,
+          "banners_search_ts": 1797011427,
+          "estimate_sources": [
+            "official release day + version cadence",
+            "version cadence"
+          ],
+          "estimated": [
+            "preinstall_ts",
+            "maint_start_ts",
+            "maint_end_ts"
+          ],
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
           ],
+          "maint_end_ts": 1797908400,
+          "maint_start_ts": 1797883200,
+          "preinstall_ts": 1797732000,
           "program_name": "Special Broadcast",
           "program_seen": true,
           "program_ts": 1796986800,
@@ -13574,12 +13585,24 @@
         ],
         "first_seen": 1796353832,
         "message_id": "1578247133868593313",
-        "mirror_hash": "65b5fefe90ac654e",
+        "mirror_hash": "abe35d37d2f633cb",
         "mirror_message_id": "1578247138742112340",
         "mirror_webhook_fp": "a85deaa1f0fb",
-        "payload_hash": "b281b5a9785441a9",
+        "payload_hash": "dda3ac62ac462006",
         "posted_at": 1796353832,
         "prov": {
+          "maint_end_ts": [
+            9,
+            1797011427
+          ],
+          "maint_start_ts": [
+            9,
+            1797011427
+          ],
+          "preinstall_ts": [
+            9,
+            1797011427
+          ],
           "program_name": [
             40,
             1796353259
@@ -13598,7 +13621,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797009037,
+        "updated_at": 1797011427,
         "webhook_fp": "19991534cf6d"
       }
     },
