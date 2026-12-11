@@ -5249,7 +5249,7 @@ def test_a_complete_but_unconfirmed_block_is_rechecked_every_six_hours_and_a_set
     incomplete = {"banners": dict(full["banners"], reruns=[]), "banners_checked_ts": now - 60}
     assert not schedule.wiki_recheck_due(game, incomplete, now)                 # still TBA: read hourly, not per run
     assert schedule.wiki_recheck_due(game, dict(incomplete, banners_checked_ts=now - schedule.WIKI_INCOMPLETE_H * 3600), now)
-    settled = dict(full, banners_settled=list(schedule.BANNER_KEYS))
+    settled = dict(full, banners_settled=list(schedule.BANNER_KEYS), banner_details_revision=1)
     assert not schedule.wiki_recheck_due(game, dict(settled, banners_checked_ts=0), now)
 
 
@@ -14173,7 +14173,16 @@ def test_single_holiday_lead_outlier_does_not_skew_predicted_preload():
     single = {"4.6": {"preinstall_offset_h": 88.0}}
     assert schedule.observed_lead_h(single) is None
     two = {"4.6": {"preinstall_offset_h": 88.0}, "4.7": {"preinstall_offset_h": 40.0}}
-    assert schedule.observed_lead_h(two) == 64.0
+    assert schedule.observed_lead_h(two) is None  # day-shift conflict: do not invent a 64h midpoint
+    guess = schedule.predict_cycle(GAMES["starrail"], {
+        "4.6": {**two["4.6"], "data": {"maint_start_ts": 1790546400}},
+        "4.7": {**two["4.7"], "data": {"maint_start_ts": 1794348000}},
+    }, 1796999555, lead_h=schedule.observed_lead_h(two))
+    assert guess["preinstall_ts"] == 1797832800  # Dec 21 14:00 UTC+8; still estimated
+    assert guess["maint_start_ts"] == 1797976800
+    for a, b, expected in ((40, 64, None), (64, 40, None), (42, 44, 43.0), (40, 40, 40.0)):
+        assert schedule.observed_lead_h({"a": {"preinstall_offset_h": a},
+                                         "b": {"preinstall_offset_h": b}}) == expected
     three = {**two, "4.8": {"preinstall_offset_h": 40.0}}
     assert schedule.observed_lead_h(three) == 40.0
 
@@ -30146,6 +30155,311 @@ def test_codes_four_games_receipts_survive_outage_restart_and_same_code_next_ver
             assert len(ctx.webhook.sent) == 1 and not ctx.errors, key
             assert ctx.state.code_records(key)["TESTFUTURE10"]["message_id"] == rec["message_id"], key
 
+
+
+# Whole-version availability: captured excerpts plus explicitly constructed boundary cases.
+def _hsr48_duration_lineup():
+    ellen = _wiki("banner_starrail_ellen_4_8.wiki")
+    return gachawiki.build_lineup("starrail", _wiki("version_starrail_4_8.wiki"), {
+        "Let Sleeping Sharks Lie/2026-12-23": ellen,
+        "The Greatest Glow/2026-12-23": ellen.replace("Ellen", "Astra Yao"),
+    }, 3)
+
+
+def test_whole_version_hsr48_details_reach_both_rendered_phases_without_changing_locks():
+    import copy
+
+    wiki = _hsr48_duration_lineup()
+    wiki.update(phase1_4=["Natasha", "Pela", "Hanya"], phase2_4=["Natasha", "Pela", "Hanya"])
+    rec = {"data": {"banners": {k: wiki[k] for k in schedule.BANNER_KEYS},
+                    "banners_settled": list(schedule.BANNER_KEYS)}, "prov": {}}
+    before = copy.deepcopy(rec["data"])
+    schedule.apply_gacha_wiki(GAMES["starrail"], rec["data"], rec["prov"], wiki, 1796999555)
+    assert rec["data"]["banners"] == before["banners"]
+    assert rec["data"]["banners_settled"] == before["banners_settled"]
+    block = cards.banners_block(GAMES["starrail"], dict(rec["data"], version="4.8"))
+    assert "※ Throughout Version 4.8: Ellen, Astra Yao" in block
+    assert "Available in Phase I: Ellen, Astra Yao, Robin • Summeretto" in block
+    assert "Available in Phase II: Ellen, Astra Yao, Aventurine • Waveflair" in block
+    assert block.count("4 Star Characters: Natasha, Pela, Hanya") == 2
+    assert wiki["reruns"] == ["Robin • Summeretto", "Aventurine • Waveflair"]
+
+
+def test_hsr47_aha_is_whole_version_not_a_rerun_or_light_cone():
+    wiki = gachawiki.build_lineup("starrail", _wiki("version_starrail_4_7.wiki"), {
+        "A Comedy of Stars/2026-11-11": _wiki("banner_starrail_aha_4_7.wiki")}, 3)
+    assert wiki["availability"] == {"whole_version": ["Aeon ★ Aha"],
+                                    "whole_version_4": ["Asta", "Lynx", "Yukong"]}
+    assert "Aeon ★ Aha" not in wiki["reruns"]
+    assert wiki["phase2"] == ["Acheron", "Dan Heng • Imbibitor Lunae", "Jing Yuan"]
+    block = cards.banners_block(GAMES["starrail"], {"version": "4.7", "banners": wiki,
+                                      "banners_availability": wiki["availability"]})
+    assert "Available in Phase II: Aeon ★ Aha, Acheron, Dan Heng • Imbibitor Lunae, Jing Yuan" in block
+    assert "Upon the First Echo" not in block
+
+
+def test_zzz_whole_version_marker_keeps_new_and_rerun_classifications_separate():
+    wiki = gachawiki.build_lineup("zzz", _wiki("version_zzz_3_4.wiki"), {}, 2)
+    assert wiki["availability"]["whole_version"] == ["Sunbringer", "Robin"]
+    assert wiki["reruns"] == ["Alice Thymefield"]
+    block = cards.banners_block(GAMES["zzz"], {"version": "3.4", "banners": wiki,
+                                    "banners_availability": wiki["availability"]})
+    assert "Throughout Version 3.4: Sunbringer, Robin" in block
+    assert "Available in Phase II: Sunbringer, Robin, Kafka, Alice Thymefield" in block
+    assert "Dragonfire" not in block and "Requiem" not in block
+    assert "TBA" in block  # no invented A-rank pools
+
+
+def test_duration_does_not_infer_whole_version_from_start_phase_or_collaboration_kind():
+    for key, fixture, count in (("genshin", "version_genshin_7_3.wiki", 3),
+                                 ("starrail", "version_starrail_4_8.wiki", 3),
+                                 ("wuwa", "version_wuwa_3_7.wiki", 3)):
+        wiki = gachawiki.build_lineup(key, _wiki(fixture), {}, count)
+        assert not wiki.get("availability", {}).get("whole_version"), key
+        block = cards.banners_block(GAMES[key], {"version": "10.0", "banners": wiki})
+        assert "Throughout Version" not in block and "First Half/Phase:" in block
+    special = gachawiki.build_lineup("wuwa", _WW_38_LIVE, {}, 3)
+    assert special["special"]["Starpath Reverbs II"] == ["Camellya", "Roccia", "Phoebe", "Brant"]
+    assert not special.get("availability", {}).get("whole_version")
+
+
+def test_calendar_duration_requires_valid_endpoints_and_an_observed_second_phase():
+    import copy
+
+    from gamexpress.sources import bannerfeed
+
+    start, day = 1797991200, 86400
+    rows = [{"featured": ["Whole"], "featured4": ["a", "b", "c"], "startsAt": start, "endsAt": start + 40 * day},
+            {"featured": ["First"], "startsAt": start, "endsAt": start + 21 * day - 60},
+            {"featured": ["Second"], "startsAt": start + 21 * day, "endsAt": start + 40 * day}]
+    for offset in (-60, 0, 60):
+        mine = copy.deepcopy(rows)
+        mine[0]["endsAt"] += offset
+        assert bannerfeed.banner_feed_for(mine, start)["whole_version"] == ["Whole"]
+        assert calendarfeed.lineup(mine, start, 3)["whole_version"] == ["Whole"]
+    assert "whole_version" not in bannerfeed.banner_feed_for(rows[:2], start)
+    for end in (0, None, "bad", start - 1, start + 22 * day, start + 60 * day):
+        mine = copy.deepcopy(rows)
+        mine[0]["endsAt"] = end
+        assert not bannerfeed.banner_feed_for(mine, start).get("whole_version"), end
+    assert bannerfeed.banner_feed_for([None, {}, {"startsAt": "bad", "featured": ["X"]},
+                                      {"startsAt": start, "featured": "not a roster"}], start) == {}
+
+
+def test_duration_outages_preserve_metadata_complete_reads_can_retract_it_and_override_is_safe():
+    import copy
+
+    wiki = _hsr48_duration_lineup()
+    data, prov = {"banners": {"phase1": wiki["phase1"], "phase2": wiki["phase2"]}}, {}
+    schedule.apply_gacha_wiki(GAMES["starrail"], data, prov, wiki, 1796999555)
+    known = copy.deepcopy(data["banners_availability"])
+    text = _wiki("version_starrail_4_8.wiki")
+    stub_pages = {r.page: "{{Stub}}" for r in gachawiki.parse_version_page("starrail", text).banners}
+    stub = gachawiki.build_lineup("starrail", text, stub_pages, 3)
+    assert "availability" not in stub  # a successful HTTP stub is not a verified duration retraction
+    for partial in (None, {"phase1": wiki["phase1"]}):
+        schedule.apply_gacha_wiki(GAMES["starrail"], data, prov, partial, 1796999855)
+        assert data["banners_availability"] == known
+    data["banners"] = {"phase1": ["Human override"], "phase2": ["Other"]}
+    block = cards.banners_block(GAMES["starrail"], data)
+    assert "Throughout" not in block and "Ellen" not in block and "Astra" not in block
+    schedule.apply_gacha_wiki(GAMES["starrail"], data, prov,
+                             {"availability": {"whole_version": [], "whole_version_4": []}}, 1797000000)
+    assert data["banners_availability"] == {"whole_version": [], "whole_version_4": []}
+
+
+def test_duration_legacy_settled_card_has_one_throttled_upgrade_read_not_a_per_tick_loop():
+    from unittest.mock import AsyncMock, patch
+
+    wiki = _hsr48_duration_lineup()
+    wiki["details_revision"] = 1
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, rec = _quiet_schedule_ctx(Path(tmp) / "state.json")
+        rec["data"]["banners_checked_ts"] = ctx.now - schedule.WIKI_RECHECK_H * 3600
+        rec["data"].update(banners={k: wiki.get(k, ["a", "b", "c"]) for k in schedule.BANNER_KEYS},
+                           banners_settled=list(schedule.BANNER_KEYS))
+        reader = AsyncMock(return_value=wiki)
+        with patch.object(gachawiki, "fetch_lineup", reader):
+            asyncio.run(schedule.run(ctx))
+            assert reader.await_count == 1
+            assert len(ctx.webhook.sent) == 1 and ctx.webhook.sent[0]["method"] == "PATCH"
+            sent = ctx.webhook.sent[0]["payload"]
+            assert "Available in Phase II: Ellen, Astra Yao, Aventurine" in json.dumps(sent, ensure_ascii=False)
+            assert sent["allowed_mentions"] == {"parse": []} and cards.validate_payload(sent) == []
+            assert rec["message_id"] == "123456789012345678"
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            ctx.now += 300
+            asyncio.run(schedule.run(ctx))
+            assert reader.await_count == 1 and len(ctx.webhook.sent) == 1
+            assert not ctx.errors and not ctx.warnings
+
+
+def test_release_day_fetch_is_not_a_maintenance_clock_and_missing_details_retry():
+    from unittest.mock import AsyncMock
+
+    text = _wiki("version_starrail_4_8.wiki")
+    titles = [b.page for b in gachawiki.parse_version_page("starrail", text).banners]
+    # Reconstructed response envelopes; only the two collab pools are capture-derived.
+    ellen = _wiki("banner_starrail_ellen_4_8.wiki")
+    pages = [{"ns": 0, "title": title, "revisions": [{"slots": {"main": {"content":
+             ellen.replace("Ellen", "Astra Yao") if i == 1 else ellen}}}]} for i, title in enumerate(titles)]
+    for day, expected in (("2026-12-23", "2026-12-23"), ("2026-99-99", None)):
+        reader = AsyncMock(side_effect=[{"parse": {"wikitext": text.replace("2026-12-23\n", day + "\n")}},
+                                       {"query": {"pages": pages}}])
+        out = asyncio.run(gachawiki.fetch_lineup(types.SimpleNamespace(get_json=reader), "starrail", "4.8", 3))
+        assert out.get("release_date") == expected and out["details_revision"] == 1
+        assert not any(k in out for k in ("maint_start_ts", "maint_end_ts", "preinstall_ts"))
+        assert reader.await_count == 2
+    reader = AsyncMock(side_effect=[{"parse": {"wikitext": text}},
+                                   {"query": {"pages": [{"ns": 0, "title": t, "missing": True} for t in titles]}}])
+    out = asyncio.run(gachawiki.fetch_lineup(types.SimpleNamespace(get_json=reader), "starrail", "4.8", 3))
+    assert "details_revision" not in out and out["release_date"] == "2026-12-23"
+
+
+def test_release_date_conflicts_reject_estimates_across_four_games_but_never_official_or_overrides():
+    import copy
+
+    start = int(datetime(2026, 12, 28, 6, tzinfo=timezone(timedelta(hours=8))).timestamp())
+    fields = {"maint_start_ts": start, "maint_end_ts": start + 5 * 3600, "preinstall_ts": start - 64 * 3600}
+    for key in ("genshin", "starrail", "wuwa", "zzz"):
+        for rank in (schedule.PRIORITY["pattern"], schedule.PRIORITY["countdown"],
+                     schedule.PRIORITY["hoyolab"], schedule.PRIORITY["override"]):
+            data = dict(fields, estimated=list(fields), wiki_release_date="2026-12-23")
+            prov = {k: [rank, 1] for k in fields}
+            schedule.reject_conflicting_timing_estimates(GAMES[key], data, prov)
+            if rank <= max(schedule.PRIORITY["pattern"], schedule.PRIORITY["countdown"]):
+                assert not any(k in data for k in fields), (key, rank)
+                assert "estimated" not in data and not prov
+                assert "exact update times TBA" in cards.maintenance_block(GAMES[key], data)
+            else:
+                assert all(data[k] == v for k, v in fields.items()), (key, rank)
+        for day in (None, "unknown", "2026-99-99", "2026-12-28"):
+            data = dict(fields, estimated=list(fields), wiki_release_date=day)
+            before = copy.deepcopy(data)
+            schedule.reject_conflicting_timing_estimates(GAMES[key], data, {})
+            assert data == before, key
+        data = dict(fields, wiki_release_date="2026-12-23")  # genuine clocks never rejected
+        schedule.reject_conflicting_timing_estimates(GAMES[key], data, {})
+        assert all(data[k] == v for k, v in fields.items())
+
+
+def test_hsr48_bad_cadence_does_not_return_after_merge_restart_or_feature4_fallback():
+    from unittest.mock import patch
+
+    from gamexpress import maintenance
+
+    now, wrong = 1796999555, 1798408800  # observed production shape: Dec 28 UTC+8 maintenance
+    rec = {"data": {"version": "4.8", "wiki_release_date": "2026-12-23",
+                    "maint_start_ts": wrong, "maint_end_ts": wrong + 18000,
+                    "preinstall_ts": wrong - 64 * 3600,
+                    "estimated": ["maint_start_ts", "maint_end_ts", "preinstall_ts"]},
+           "prov": {k: [schedule.PRIORITY["pattern"], now - 600]
+                    for k in ("maint_start_ts", "maint_end_ts", "preinstall_ts")}}
+    # Constructed wrong predictor verifies the guard independently of today's fitted model.
+    guess = dict(schedule.predict_cycle(GAMES["starrail"], {}, now),
+                 version="4.8", maint_start_ts=wrong, maint_end_ts=wrong + 18000,
+                 preinstall_ts=wrong - 64 * 3600)
+    with patch.object(schedule, "predict_cycle", return_value=guess):
+        for _ in range(2):
+            data = schedule.merge(GAMES["starrail"], "4.8", [], rec, {}, {}, now)
+            rec["data"] = data
+            assert not data.get("maint_start_ts") and not data.get("preinstall_ts")
+            plan = maintenance.resolve_version_plans(GAMES["starrail"], {"4.8": rec}, [], {"live": "4.7"}, {}, now)
+            assert not plan["4.8"].get("maint_start_ts") and not plan["4.8"].get("preinstall_ts")
+            assert not plan["4.8"].get("live_ts")
+            rec = json.loads(json.dumps(rec))
+            now += 300
+    # Human exact clocks take precedence even when the wiki's day disagrees.
+    override = {"maint_start_ts": wrong, "maint_end_ts": wrong + 18000, "preinstall_ts": wrong - 86400}
+    data = schedule.merge(GAMES["starrail"], "4.8", [], rec, override, {}, now)
+    assert all(data[k] == v for k, v in override.items())
+    rec["data"] = data
+    plan = maintenance.resolve_version_plans(GAMES["starrail"], {"4.8": rec}, [], {"live": "4.7"}, {"4.8": override}, now)
+    assert plan["4.8"]["maint_start_ts"] == wrong and plan["4.8"]["maint_provenance"] == "override"
+
+
+def test_hsr48_cadence_weekday_tie_uses_configured_wednesday_not_shifted_monday():
+    # Observed production starts only; reconstructed record envelopes, no live state mutation.
+    records = {"4.6": {"data": {"maint_start_ts": 1790546400}},
+               "4.7": {"data": {"maint_start_ts": 1794348000}}}
+    game = GAMES["starrail"]
+    guess = schedule.predict_cycle(game, records, 1796999555)
+    assert guess["version"] == "4.8" and guess["learned"] and guess["cadence_days"] == 44
+    assert guess["maint_start_ts"] == 1797976800  # Dec 23 06:00 UTC+8, still an estimate
+    assert guess["maint_end_ts"] == 1797994800
+    assert schedule._modal_weekday(list(reversed(schedule.observed_starts(records))), game.cadence.tz, 2) == 2
+    data = schedule.merge(game, "4.8", [], {}, {}, {}, 1796999555, records=records,
+                          wiki={"release_date": "2026-12-23"})
+    assert data["maint_start_ts"] == 1797976800
+    assert {"maint_start_ts", "maint_end_ts", "preinstall_ts"} <= set(data["estimated"])
+
+
+def test_duration_overlay_never_hides_unknown_second_phase_or_overrules_four_star_corrections():
+    data = {"version": "10.0", "banners": {"phase1": ["Whole"], "phase1_4": ["a", "b", "c"]},
+            "banners_availability": {"whole_version": ["Whole"], "whole_version_4": ["a", "b", "c"]}}
+    block = cards.banners_block(GAMES["starrail"], data)
+    assert "Available in Phase II: Whole; additional banners: TBA" in block
+    assert block.endswith("4 Star Characters: TBA")
+    data["banners"].update(phase1_4=["d", "e", "f"], phase2=["Second"], phase2_4=["g", "h", "i"])
+    block = cards.banners_block(GAMES["starrail"], data)
+    assert "whole-version banners" not in block
+    assert block.endswith("4 Star Characters: g, h, i")
+    assert "a, b, c" not in block
+
+
+def test_estimated_preinstall_cannot_fall_after_known_maintenance_start():
+    from gamexpress import maintenance
+
+    now, start = 1796999555, 1797976800
+    fields = {"preinstall_ts": start + 86400, "maint_start_ts": start, "maint_end_ts": start + 18000}
+    for key in ("genshin", "starrail", "wuwa", "zzz"):
+        data = dict(fields, estimated=["preinstall_ts"], wiki_release_date="2026-12-23")
+        prov = {"preinstall_ts": [schedule.PRIORITY["countdown"], now],
+                "maint_start_ts": [schedule.PRIORITY["hoyolab"], now],
+                "maint_end_ts": [schedule.PRIORITY["hoyolab"], now]}
+        # Planner must apply the same boundary even on an unrepaired legacy card.
+        plans = maintenance.resolve_version_plans(GAMES[key], {"10.0": {"data": data, "prov": prov}},
+                                                  [], {"live": "9.9"}, {}, now)
+        assert plans["10.0"]["maint_start_ts"] == start
+        assert not plans["10.0"].get("preinstall_ts"), key
+        schedule.reject_conflicting_timing_estimates(GAMES[key], data, prov)
+        assert "preinstall_ts" not in data and data["maint_start_ts"] == start
+
+
+def test_whole_version_detail_note_is_generic_in_every_supported_wiki_dialect():
+    # Synthetic future cases exercise all four adapters, not claims about published banners.
+    cases = (("genshin", "version_genshin_7_3.wiki", "Wish"),
+             ("starrail", "version_starrail_4_8.wiki", "Warp"),
+             ("wuwa", "version_wuwa_3_7.wiki", "Convene"),
+             ("zzz", "version_zzz_3_2.wiki", "Signal Search"))
+    for key, fixture, label in cases:
+        text = _wiki(fixture)
+        dialect = gachawiki.WIKIS[key]
+        title = gachawiki.parse_version_page(key, text).banners[0].page
+        pool = ("{{" + dialect.pool_template + "\n|" + dialect.five_field + " = Future Whole\n|"
+                + dialect.four_field + " = a;b" + (";c" if key != "zzz" else "") + "\n}}\n"
+                + "* This " + label + " runs for the entire duration of Version 10.0 instead of the standard half-patch duration.")
+        wiki = gachawiki.build_lineup(key, text, {title: pool}, 2 if key == "zzz" else 3)
+        assert wiki["availability"]["whole_version"] == ["Future Whole"], key
+        assert wiki["phase1"][0] == "Future Whole", key
+
+
+def test_calendar_duration_correction_retracts_only_its_own_overlay_not_wiki_metadata():
+    import copy
+
+    start, now = 1797991200, 1796999555
+    calendar = [{"version": "4.8", "featured": ["Whole"], "startsAt": start, "endsAt": start + 21 * 86400 - 60},
+                {"version": "4.8", "featured": ["Second"], "startsAt": start + 21 * 86400, "endsAt": start + 40 * 86400}]
+    record = {"data": {"maint_end_ts": start, "banners": {"phase1": ["Whole"], "phase2": ["Second"]},
+                       "banners_availability": {"whole_version": ["Whole"]},
+                       "banners_availability_source": "calendar"}, "prov": {}}
+    wiki_owned = copy.deepcopy(record)
+    wiki_owned["data"]["banners_availability_source"] = "wiki"
+    out = schedule.merge(GAMES["starrail"], "4.8", [], record, {}, {}, now, calendar=calendar)
+    assert out["banners_availability"] == {"whole_version": []}
+    out = schedule.merge(GAMES["starrail"], "4.8", [], wiki_owned, {}, {}, now, calendar=calendar)
+    assert out["banners_availability"] == {"whole_version": ["Whole"]}
 
 
 if __name__ == "__main__":

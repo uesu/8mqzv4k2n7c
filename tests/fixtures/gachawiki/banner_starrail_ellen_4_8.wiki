@@ -1,0 +1,14 @@
+{{Warp
+|type              = Character Event
+|time_start        = 2026-12-23 11:00:00
+|time_start_offset = GMT+8
+|time_end          = 2027-02-01 3:59:59
+|time_end_offset   = GMT+8
+}}
+==Notes==
+* This Warp runs for the entire duration of Version 4.8 instead of the standard half-patch duration.
+==Item Pool==
+{{Warp Pool
+|character_5_F = Ellen
+|character_4_F = Natasha; Pela; Hanya
+}}

@@ -36,6 +36,7 @@ import html
 import logging
 import re
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -217,6 +218,8 @@ class BannerRef:
     phase: int = 0
     kind: str = ""                        # the kind the Version page states ('Chronicled Wish', 'Collaboration')
 
+    whole_version: bool = False
+
     @property
     def title(self) -> str:
         """The banner's name: the page title without its date / version suffix."""
@@ -317,6 +320,7 @@ def parse_version_page(game_key: str, wikitext: str) -> VersionPage:
     d = WIKIS[game_key]
     page = VersionPage(debuts=parse_debuts(game_key, wikitext))
     phase = 0
+    whole_version = False
     undated: list[BannerRef] = []           # WuWa only: phase decided after the whole list is read
     last: BannerRef | None = None
     for raw in _section_lines(wikitext, d.banner_section, d.section_stop):
@@ -325,14 +329,17 @@ def parse_version_page(game_key: str, wikitext: str) -> VersionPage:
             continue
         m = _PHASE_MARK.match(line)
         if m:
+            whole_version = False
             token = m.group(1).upper()
             phase = _ROMAN.get(token) or (int(token) if token.isdigit() else 0)
             continue
         if _WHOLE_VERSION.match(line):
-            # ZZZ 3.1: Remielle ran the whole version, which makes it the phase-1 banner.
+            # Start phase and duration are independent.
+            whole_version = True
             phase = 1
             continue
         if _SECOND_HALF.match(line):
+            whole_version = False
             phase = 2
             continue
         if not line.startswith("*"):
@@ -351,6 +358,7 @@ def parse_version_page(game_key: str, wikitext: str) -> VersionPage:
         if ref is None:
             continue
         last = ref
+        ref.whole_version = whole_version
         # WuWa names ONE 5★ per featured convene, so a convene the Version page credits to
         # several resonators is a Reverb Convene (3.5 'Starpath Reverbs': six, 3.8 'Starpath
         # Reverbs II': four) even before its own page exists to say so.
@@ -422,7 +430,10 @@ def parse_banner_page(game_key: str, wikitext: str) -> dict:
         return {}
     return {"five": split_names(fields.get(d.five_field, "")),
             "four": split_names(fields.get(d.four_field, "")),
-            "kind": kind}
+            "kind": kind,
+            "whole_version": bool(re.search(
+                r"(?im)^\*\s*This (?:Warp|Wish|Signal Search|Convene) runs for the entire duration "
+                r"of Version \d+\.\d+ instead of the standard half-patch duration\.", wikitext))}
 
 
 def _is_debut(name: str, debuts: list[str]) -> bool:
@@ -474,6 +485,19 @@ def build_lineup(game_key: str, version_wikitext: str, pages: dict[str, str],
         return out
 
     out: dict = {}
+    whole: list[str] = []
+    whole_four: list[str] = []
+    for ref in vp.banners:
+        pool = pools.get(ref.page) or {}
+        if ref.whole_version or pool.get("whole_version"):
+            whole.extend(pool.get("five") or ref.names)
+            four = pool.get("four") or []
+            if four and (not four_star_count or len(four) == four_star_count):
+                whole_four.extend(four)
+    # Only a complete detail read can retract an earlier duration reading.
+    if whole or all(pools.get(ref.page, {}).get("five") for ref in vp.banners):
+        out["availability"] = {"whole_version": list(dict.fromkeys(whole)),
+                               "whole_version_4": list(dict.fromkeys(whole_four))}
     featured: list[str] = []
     four_by_phase: dict[int, list[str]] = {1: [], 2: []}
     for phase in (1, 2):
@@ -624,4 +648,22 @@ async def fetch_lineup(fetcher, game_key: str, version: str,
         except Exception as e:                                  # noqa: BLE001
             log.warning("%s wiki: banner pages request failed: %s", game_key, e)
             return None
-    return build_lineup(game_key, wikitext, pages, four_star_count, four_star_summary)
+    out = build_lineup(game_key, wikitext, pages, four_star_count, four_star_summary)
+    # A day is NOT a maintenance clock. Used only to reject contradictory estimates.
+    field_name = "release_date" if game_key == "starrail" else "date"
+    match = re.search(r"(?m)^\|\s*" + field_name + r"\s*=([^\n]+)", wikitext)
+    if match:
+        value = match.group(1).strip()
+        iso = re.match(r"\d{4}-\d{2}-\d{2}(?=\s|$)", value)
+        if iso:
+            value = iso.group(0)
+        for fmt in ("%Y-%m-%d", "%B %d, %Y"):
+            try:
+                out["release_date"] = datetime.strptime(value, fmt).date().isoformat()
+                break
+            except ValueError:
+                pass
+    if vp.banners and all(ref.whole_version or parse_banner_page(
+            game_key, pages.get(ref.page, "")).get("five") for ref in vp.banners):
+        out["details_revision"] = 1
+    return out

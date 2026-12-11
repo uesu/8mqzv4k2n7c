@@ -1,0 +1,14 @@
+{{Version Infobox
+|version      = 4.7
+|release_date = 2026-11-11
+}}
+==Released Content==
+===Characters===
+* {{Character Intro|Aeon ★ Aha}}
+===Warps===
+* Character Event Warps:
+** [[A Comedy of Stars/2026-11-11|A Comedy of Stars]] ([[Aeon ★ Aha]]) - Phase 1
+** [[Indelible Coterie/2026-11-11|Indelible Coterie]] ([[Silver Wolf LV.999]], [[Sparxie]], [[Yao Guang]]) - Phase 1
+** [[Indelible Coterie/2026-12-02|Indelible Coterie]] ([[Acheron]], [[Dan Heng • Imbibitor Lunae]], [[Jing Yuan]]) - Phase 2
+* Light Cone Event Warps:
+** [[Brilliant Fixation/2026-11-11|Brilliant Fixation]] ([[Upon the First Echo of "Aha"]]) - Phase 1

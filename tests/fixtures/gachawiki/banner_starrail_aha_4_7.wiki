@@ -1,0 +1,13 @@
+{{Warp
+|type              = Character Event
+|time_start        = 2026-11-11 11:00:00
+|time_start_offset = GMT+8
+|time_end          = 2026-12-22 15:00:00
+}}
+==Notes==
+* This Warp runs for the entire duration of Version 4.7 instead of the standard half-patch duration.
+==Item Pool==
+{{Warp Pool
+|character_5_F = Aeon ★ Aha
+|character_4_F = Asta; Lynx; Yukong
+}}

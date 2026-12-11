@@ -86,6 +86,9 @@ def banner_feed_for(banners: list[dict], release_ts: int | None) -> dict[str, li
     """
     if not isinstance(banners, list) or not banners or not release_ts:
         return {}
+    banners = [dict(b, featured=[n for n in b["featured"] if isinstance(n, str) and n])
+               for b in banners if isinstance(b, dict) and type(b.get("startsAt")) is int
+               and b["startsAt"] > 0 and isinstance(b.get("featured"), list)]
     p1: list[str] = []
     p2: list[str] = []
     for b in banners:
@@ -106,6 +109,22 @@ def banner_feed_for(banners: list[dict], release_ts: int | None) -> dict[str, li
         res["phase1"] = p1
     if p2:
         res["phase2"] = p2
+    # Duration requires an observed phase-II window, not an assumed 21-day midpoint.
+    # Require coverage to the latest phase-II end (one minute endpoint tolerance).
+    later = [b for b in banners if release_ts + 7 * 86400 < b["startsAt"] <= release_ts + 35 * 86400]
+    second = [b for b in banners if isinstance(b, dict)
+              and type(b.get("startsAt")) is int
+              and release_ts + 7 * 86400 < b["startsAt"] <= release_ts + 35 * 86400
+              and type(b.get("endsAt")) is int and b["endsAt"] > b["startsAt"]]
+    if second and len(second) == len(later):
+        end = max(b["endsAt"] for b in second)
+        whole = [n for b in banners if isinstance(b, dict)
+                 and type(b.get("startsAt")) is int and abs(b["startsAt"] - release_ts) <= 3 * 86400
+                 and type(b.get("endsAt")) is int and abs(b["endsAt"] - end) <= 60
+                 for n in b.get("featured", []) if isinstance(n, str) and n]
+        first = [b for b in banners if abs(b["startsAt"] - release_ts) <= 3 * 86400]
+        if whole or (first and all(type(b.get("endsAt")) is int and b["endsAt"] > b["startsAt"] for b in first)):
+            res["whole_version"] = list(dict.fromkeys(whole))
     # Every banner NAME this game is running. The hub is the only source that tells a banner's
     # title apart from the character featured on it, so callers use this as a reject-list.
     titles = [str(b.get("title")) for b in banners if b.get("title")]

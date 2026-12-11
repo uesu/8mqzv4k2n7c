@@ -347,6 +347,22 @@ def banners_block(game: Game, d: dict) -> str:
     heading = f"**[{heading}]({game.card.banners_url})**" if game.card.banners_url else f"**{heading}**"
     lines = [heading]
     notes: list[str] = []
+    availability = d.get("banners_availability") or {}
+    # Validate against current roster at render time: stale metadata cannot introduce
+    # characters after an official correction or human override. Stored phase locks stay intact.
+    whole = availability.get("whole_version") or []
+    shown_phase1 = {names([n], disp).casefold() for n in (b.get("phase1") or [])}
+    if any(names([n], disp).casefold() not in shown_phase1 for n in whole):
+        whole = []  # a stale partial match cannot carry an old four-star pool forward
+    whole_four = availability.get("whole_version_4") or []
+    shown_four = {names([n], disp).casefold() for n in (b.get("phase1_4") or [])}
+    if any(names([n], disp).casefold() not in shown_four for n in whole_four):
+        whole_four = []  # phase-I official/override four-stars outrank wiki duration metadata
+    if whole:
+        notes.append(f"※ Throughout Version {v}: {names(whole, disp)}")
+        if whole_four:
+            notes.append(f"- {game.card.four_star_label} (whole-version banners): "
+                         f"{names(whole_four, disp)}")
     # The early tier: the wiki knows WHO debuts in this version but no phase split exists yet
     # (the livestream has not aired). The line disappears by itself the moment real phase data
     # lands, because `confirmed` is not part of the banner key set.
@@ -418,10 +434,22 @@ def banners_block(game: Game, d: dict) -> str:
                       f"✦ Second Chartered Headhunting: {names(b.get('phase2'), disp)}"]
     else:
         four = game.card.four_star_label
-        lines += ["", f"✦ First Half/Phase: {names(b.get('phase1'), disp)}",
+        first, second = "First Half/Phase", "Second Half/Phase"
+        p2, p2_four = b.get("phase2"), b.get("phase2_4")
+        if whole:
+            first, second = "Available in Phase I", "Available in Phase II"
+            p2 = list(dict.fromkeys(whole + (p2 or [])))
+            # Never turn an unknown phase-II pool into a complete roster using
+            # only the whole-version banner's four-stars.
+            if p2_four:
+                p2_four = list(dict.fromkeys(whole_four + p2_four))
+        second_names = names(p2, disp)
+        if whole and not b.get("phase2"):
+            second_names += f"; additional banners: {TBA}"
+        lines += ["", f"✦ {first}: {names(b.get('phase1'), disp)}",
                   f"- {four}: {names(b.get('phase1_4'), disp)}", "",
-                  f"✦ Second Half/Phase: {names(b.get('phase2'), disp)}",
-                  f"- {four}: {names(b.get('phase2_4'), disp)}"]
+                  f"✦ {second}: {second_names}",
+                  f"- {four}: {names(p2_four, disp)}"]
     return "\n".join(lines)
 
 
@@ -480,6 +508,8 @@ def maintenance_block(game: Game, d: dict) -> str:
     if held:
         reason = "conflicting same-day official notices" if game.key == "nte" else "regional windows disagree or are incomplete"
         lines.append(f"-# Timing held: {reason}")
+    if d.get("wiki_release_date") and not start and not end:
+        lines.append(f"-# Release date (wiki): {d['wiki_release_date']}; exact update times TBA")
     if d.get("compensation"):
         lines.append(f"✦ Compensation: {d['compensation']}")
     return "\n".join(lines)

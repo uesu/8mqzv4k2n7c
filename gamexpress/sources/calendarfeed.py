@@ -124,7 +124,7 @@ def lineup(banners: list[dict], release_ts: int | None, four_star_count: int | N
              "title": ""} for b in banners if isinstance(b, dict) and b.get("featured") and b.get("startsAt")]
     four = [{"featured": b.get("featured4") or [], "startsAt": b["startsAt"], "endsAt": b.get("endsAt", 0),
              "title": ""} for b in banners if isinstance(b, dict) and b.get("featured4") and b.get("startsAt")]
-    out = {k: v for k, v in banner_feed_for(five, release_ts).items() if k in ("phase1", "phase2")}
+    out = {k: v for k, v in banner_feed_for(five, release_ts).items() if k in ("phase1", "phase2", "whole_version")}
     four_split = banner_feed_for(four, release_ts)
     for k in ("phase1", "phase2"):
         names = four_split.get(k)

@@ -1390,6 +1390,24 @@ def resolve_version_plans(
                     existing["maint_provenance"] = "estimated"
                     existing["maint_source"] = "version cadence"
 
+    # A schedule's published release day can disprove timing estimates here too.
+    # This planner has its own cadence fallback, independent of the schedule merge;
+    # never let that fallback resurrect the very dates the card rejected.
+    for ver, plan in plans.items():
+        evidence = ((schedule_records or {}).get(ver) or {}).get("data") or {}
+        clock = plan.get("maint_end_ts") or plan.get("maint_start_ts")
+        if (plan.get("maint_provenance") == "estimated"
+                and schedule.timing_estimate_conflicts(game, evidence, clock)):
+            plan.update(maint_start_ts=None, maint_end_ts=None, maint_estimated=False,
+                        maint_provenance="", maint_source="")
+            if plan.get("preinstall_provenance") == "estimated":
+                plan.update(preinstall_ts=None, preinstall_estimated=False,
+                            preinstall_provenance="", preinstall_source="")
+        pre, start = plan.get("preinstall_ts"), plan.get("maint_start_ts")
+        if (plan.get("preinstall_provenance") == "estimated"
+                and type(pre) is int and type(start) is int and pre >= start):
+            plan.update(preinstall_ts=None, preinstall_estimated=False,
+                        preinstall_provenance="", preinstall_source="")
     return plans
 
 

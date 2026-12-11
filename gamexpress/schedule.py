@@ -1855,8 +1855,9 @@ def observed_lead_h(records: dict) -> float | None:
 
     State is long-lived and human-editable, so malformed values, non-finite numbers and implausible
     outliers are ignored. ``statistics.median`` deliberately averages the two middle values for an
-    even-sized history; unlike a mean, one bad-but-still-plausible edge value cannot drag every
-    later version towards it.
+    even-sized history. With only two observations a whole-day disagreement cannot
+    distinguish the normal lead from a shifted patch: retain the corpus fallback
+    rather than invent a midpoint neither notice supports.
     """
     values: list[float] = []
     for record in (records or {}).values():
@@ -1867,6 +1868,8 @@ def observed_lead_h(records: dict) -> float | None:
             continue
         if math.isfinite(hours) and 0 < hours <= MAX_LEAD_H:
             values.append(hours)
+    if len(values) == 2 and abs(values[0] - values[1]) >= 24:
+        return None
     return float(median(values)) if len(values) >= SPECULATE_MIN_HISTORY else None
 
 
@@ -1968,7 +1971,11 @@ def observed_cadence_days(starts: list[tuple[str, int]]) -> float | None:
 
 def _modal_weekday(starts: list[tuple[str, int]], tz, fallback: int) -> int:
     days = [datetime.fromtimestamp(ts, tz).weekday() for _v, ts in starts]
-    return max(set(days), key=days.count) if days else fallback
+    counts = {day: days.count(day) for day in set(days)}
+    winners = [day for day, count in counts.items() if count == max(counts.values())] if counts else []
+    # A one-off shifted patch is not a new weekly schedule. Ties provide no
+    # evidence to replace the configured weekday (and set order is not evidence).
+    return winners[0] if len(winners) == 1 else fallback
 
 
 def next_version(latest: str) -> tuple[str, str]:
@@ -2110,6 +2117,41 @@ def derive_cycle(game: Game, version: str, data: dict, prov: dict, now: int, rec
         sources.append("version cadence")
     data["estimate_sources"] = sources[:3]
     return written
+
+
+def timing_estimate_conflicts(game: Game, data: dict, clock) -> bool:
+    """Compare a guessed update clock with a published release DAY, never infer hours."""
+    cadence = getattr(game, "cadence", None)
+    day = data.get("wiki_release_date")
+    if not cadence or not isinstance(day, str) or type(clock) is not int or not TS_MIN <= clock <= TS_MAX:
+        return False
+    try:
+        release = datetime.strptime(day, "%Y-%m-%d").date()
+    except ValueError:
+        return False
+    return datetime.fromtimestamp(clock, cadence.tz).date() != release
+
+
+def reject_conflicting_timing_estimates(game: Game, data: dict, prov: dict) -> None:
+    """A wiki release day may disprove a guess, never establish an official clock.
+
+    Preserve every official/override value. Drop only estimates when the estimated
+    maintenance's local end day disagrees; derived pre-install guesses share that bad
+    anchor. Repeated merges recheck fresh countdown/cadence guesses, so they cannot
+    reintroduce the conflict. Missing/invalid evidence never clears known values.
+    """
+    estimated = set(data.get("estimated") or [])
+    key = "maint_end_ts" if data.get("maint_end_ts") else "maint_start_ts"
+    conflict = key in estimated and timing_estimate_conflicts(game, data, data.get(key))
+    start, pre = data.get("maint_start_ts"), data.get("preinstall_ts")
+    invalid_pre = type(start) is int and type(pre) is int and pre >= start
+    for key in ("maint_start_ts", "maint_end_ts", "preinstall_ts"):
+        if not conflict and not (key == "preinstall_ts" and invalid_pre):
+            continue
+        if key in estimated and prov.get(key, [0])[0] <= max(PRIORITY["pattern"], PRIORITY["countdown"]):
+            data.pop(key, None)
+            prov.pop(key, None)
+            _unmark_estimated(data, key)
 
 
 def program_settled(data: dict, now: int, fresh_h: float = PROGRAM_FRESH_H) -> bool:
@@ -2371,9 +2413,10 @@ def wiki_recheck_due(game: Game, data: dict, now: int) -> bool:
 
     An incomplete banner block (still TBA) is read at most every WIKI_INCOMPLETE_H hours, and a
     complete block with an unconfirmed name at most every WIKI_RECHECK_H hours. The wiki only has to
-    confirm a name once. A settled block is never read again. Before this throttle an incomplete block
+    confirm a name once. Legacy settled blocks get one duration-detail upgrade, subject to the
+    same throttle; fully read details restore the zero-request settled path. Before this an incomplete block
     was read on every five-minute run, which is 288 requests a day for one version."""
-    if banner_block_settled(game, data):
+    if banner_block_settled(game, data) and data.get("banner_details_revision") == 1:
         return False
     interval = WIKI_RECHECK_H if banner_block_complete(game, data) else WIKI_INCOMPLETE_H
     return now - int(data.get("banners_checked_ts") or 0) >= interval * 3600
@@ -2455,6 +2498,13 @@ def apply_gacha_wiki(game: Game, data: dict, prov: dict, wiki: dict | None, now:
     # Stamp every read the wiki actually answered. The throttle (wiki_recheck_due) needs it, and a
     # read happens at most once per WIKI_INCOMPLETE_H, so this writes the state file that rarely.
     data["banners_checked_ts"] = now
+    if wiki.get("details_revision") == 1:
+        data["banner_details_revision"] = 1
+    if wiki.get("release_date"):
+        data["wiki_release_date"] = wiki["release_date"]
+    if isinstance(wiki.get("availability"), dict):
+        data["banners_availability"] = wiki["availability"]
+        data["banners_availability_source"] = "wiki"
     banners = dict(data.get("banners") or {})
     changed = False
     for key in list(BANNER_KEYS) + ["four_star", "confirmed"]:
@@ -3272,6 +3322,10 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
         lineup = banner_feed_for(banner_feed, rel_ts) if (banner_feed and rel_ts) else {}
         cal = calendarfeed.lineup(calendar, rel_ts, game.four_star_count) if calendar else {}
         apply_banner_feed(data, prov, lineup, now, calendar=cal)
+        duration = cal if "whole_version" in cal else lineup
+        if "whole_version" in duration and data.get("banners_availability_source") != "wiki":
+            data["banners_availability"] = {"whole_version": duration["whole_version"]}
+            data["banners_availability_source"] = "calendar" if duration is cal else "feed"
 
     # the game's own wiki: fill whatever is still TBA (phases, 4★, re-runs, the early tier)
     apply_gacha_wiki(game, data, prov, wiki, now)
@@ -3334,6 +3388,7 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
     # so a version nobody has dated yet still gets a complete, visibly-estimated set of times.
     derive_cycle(game, version, data, prov, now, records if records is not None else {}, lead_h)
     derive_preinstall(game, data, prov, now, lead_h)
+    reject_conflicting_timing_estimates(game, data, prov)
     record["prov"] = prov
     return data
 
