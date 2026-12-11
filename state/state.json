@@ -4092,6 +4092,7 @@
     "codes-source:endfield:c0b51466c0698bc59a2686a92dcd129f0fa4ee6ab243855feaaef6561391d187": 1796127630,
     "codes-source:nte:4e2179c87fd1e3162948fcc016f1a8244da17c819a09f23996455c624216c764": 1796127630,
     "codes-source:nte:4fd086b8d595e7b330acb87fdad4c1519e0800edcb3cbc34542b0342a815bb45": 1796817647,
+    "codes-source:nte:e43b080efedc61859dd1733ed60ba9a62122e7b5a021a4d6b31e9e37e564cf99": 1797009037,
     "codes-source:nte:f0cff02b90f7e5755a7d1779c181a5b9f6c2a83df8830d2137fb891726e55225": 1796853033,
     "codes-source:silverpalace:17169a335a841236903ee4c2e9a060fa96d2410ab7cfe9e973142cf415dda223": 1796882446,
     "codes-source:silverpalace:9e38d353767ae9052f106ee5cde715a8e944c7ab51b52885afecce2b601b4c2e": 1796882446,
@@ -6122,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48833210699:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7509,11 +7509,14 @@
       },
       "CALLELYMS": {
         "durable": true,
+        "expiry_disputed": true,
         "first_seen": 1796127630,
         "gate": "expired 2026-11-30 (valid-until date in gachafeed)",
-        "last_seen": 1796127630,
-        "rewards": null,
-        "sources": [],
+        "last_seen": 1797009037,
+        "rewards": "30 Annulith · 20,000 Fons",
+        "sources": [
+          "ntebuild"
+        ],
         "status": "rejected",
         "valid_until": 1796054340
       },
@@ -7524,6 +7527,7 @@
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed",
+          "ntebuild",
           "prydwen"
         ],
         "status": "seeded",
@@ -7541,6 +7545,7 @@
         ],
         "sources": [
           "gachafeed",
+          "ntebuild",
           "ogc",
           "prydwen"
         ],
@@ -7560,11 +7565,12 @@
       "FINALE1223": {
         "durable": true,
         "first_seen": 1796819437,
-        "gate": "only gachafeed, ogc, prydwen",
+        "gate": "only gachafeed, ntebuild, ogc, prydwen",
         "last_seen": 1796992839,
         "rewards": "Annulith ×100, Elite Hunter Guide ×2, Chaotic Dye ×2, Beetle Coins ×12,000",
         "sources": [
           "gachafeed",
+          "ntebuild",
           "ogc",
           "prydwen"
         ],
@@ -7620,11 +7626,12 @@
       "RVRomance": {
         "durable": true,
         "first_seen": 1796819437,
-        "gate": "only gachafeed, ogc, prydwen",
+        "gate": "only gachafeed, ntebuild, ogc, prydwen",
         "last_seen": 1796992839,
         "rewards": "Annulith ×100, Senior Hunter Guide ×5, Colorless Dye ×5, Beetle Coins ×6,000",
         "sources": [
           "gachafeed",
+          "ntebuild",
           "ogc",
           "prydwen"
         ],
@@ -13539,23 +13546,14 @@
           "announcement_ts": 1796353259,
           "banners_checked_ts": 1797003044,
           "banners_search_ts": 1797000032,
-          "estimate_sources": [
-            "version cadence"
-          ],
-          "estimated": [
-            "preinstall_ts",
-            "maint_start_ts",
-            "maint_end_ts"
-          ],
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
           ],
-          "maint_end_ts": 1798081200,
-          "maint_start_ts": 1798056000,
-          "preinstall_ts": 1797904800,
           "program_name": "Special Broadcast",
           "program_seen": true,
           "program_ts": 1796986800,
+          "release_date": "2026-12-22",
+          "release_date_source": "https://x.com/Wuthering_Waves/status/2131373443975119286",
           "source_label": "X Post",
           "source_links": [
             [
@@ -13575,24 +13573,12 @@
         ],
         "first_seen": 1796353832,
         "message_id": "1578247133868593313",
-        "mirror_hash": "677b71d9b7187b51",
+        "mirror_hash": "65b5fefe90ac654e",
         "mirror_message_id": "1578247138742112340",
         "mirror_webhook_fp": "a85deaa1f0fb",
-        "payload_hash": "3bdafd7e76d95413",
+        "payload_hash": "b281b5a9785441a9",
         "posted_at": 1796353832,
         "prov": {
-          "maint_end_ts": [
-            9,
-            1797006652
-          ],
-          "maint_start_ts": [
-            9,
-            1797006652
-          ],
-          "preinstall_ts": [
-            9,
-            1797006652
-          ],
           "program_name": [
             40,
             1796353259
@@ -13601,13 +13587,17 @@
             40,
             1796353259
           ],
+          "release_date": [
+            40,
+            1796994002
+          ],
           "youtube_video": [
             40,
             1796353259
           ]
         },
         "status": "posted",
-        "updated_at": 1797006652,
+        "updated_at": 1797009037,
         "webhook_fp": "19991534cf6d"
       }
     },
