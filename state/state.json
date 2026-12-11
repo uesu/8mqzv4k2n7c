@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48784533724:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7520,7 +7519,7 @@
       "COMEBACK": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1796949633,
+        "last_seen": 1796992839,
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed",
@@ -7561,7 +7560,7 @@
         "durable": true,
         "first_seen": 1796819437,
         "gate": "only gachafeed, ogc, prydwen",
-        "last_seen": 1796949633,
+        "last_seen": 1796992839,
         "rewards": "Annulith ×100, Elite Hunter Guide ×2, Chaotic Dye ×2, Beetle Coins ×12,000",
         "sources": [
           "gachafeed",
@@ -7621,7 +7620,7 @@
         "durable": true,
         "first_seen": 1796819437,
         "gate": "only gachafeed, ogc, prydwen",
-        "last_seen": 1796949633,
+        "last_seen": 1796992839,
         "rewards": "Annulith ×100, Senior Hunter Guide ×5, Colorless Dye ×5, Beetle Coins ×6,000",
         "sources": [
           "gachafeed",
@@ -10835,8 +10834,8 @@
     },
     "starrail": {
       "cursor": [
-        1796991906,
-        "47758570"
+        1796992806,
+        "47758810"
       ],
       "floor": 1794391206,
       "paused": false,
@@ -10868,12 +10867,12 @@
         ],
         "47758192": [
           1796991027,
-          1,
+          2,
           "c655d1ec5b0145d4"
         ],
         "47758283": [
           1796991027,
-          1,
+          2,
           "7b7b548db81020df"
         ],
         "47758481": [
@@ -10883,8 +10882,18 @@
         ],
         "47758570": [
           1796992235,
-          0,
+          1,
           "9894daa4ac462fc2"
+        ],
+        "47758731": [
+          1796992839,
+          0,
+          "3513430ddc9c65a0"
+        ],
+        "47758810": [
+          1796992839,
+          0,
+          "c2cad6c5b49f289a"
         ]
       },
       "records": {
@@ -11114,6 +11123,20 @@
           ],
           "status": "posted",
           "ts": 1796991906
+        },
+        "47758731": {
+          "messages": [
+            "1580927376928546826"
+          ],
+          "status": "posted",
+          "ts": 1796992505
+        },
+        "47758810": {
+          "messages": [
+            "1580927382133678224"
+          ],
+          "status": "posted",
+          "ts": 1796992806
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -15761,7 +15784,7 @@
             "saw_live": true,
             "scheduled_end_ts": 1797001200,
             "scheduled_start_ts": 1796986800,
-            "status": "active"
+            "status": "completed"
           },
           "first_seen_ts": 1796872871,
           "message_id": "1580899732770000896",
