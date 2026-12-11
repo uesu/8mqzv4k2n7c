@@ -6092,7 +6092,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48705009114:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10511,16 +10510,9 @@
         1795572003,
         "47557745"
       ],
-      "floor": 1794362701,
+      "floor": 1794366676,
       "paused": false,
       "records": {
-        "47395763": {
-          "messages": [
-            "1569914787528441867"
-          ],
-          "status": "posted",
-          "ts": 1794366676
-        },
         "47424978": {
           "messages": [
             "1570649696928669757"
