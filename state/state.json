@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48799460730:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6416,7 +6415,7 @@
       "CRYOARCHONAFS": {
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1796954458,
+        "last_seen": 1796998230,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -7297,7 +7296,7 @@
       "THEHEADMAID": {
         "first_seen": 1796388034,
         "gate": "redeem-validated",
-        "last_seen": 1796954458,
+        "last_seen": 1796998230,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -14950,6 +14949,11 @@
         },
         "Xm385Elcfys": {
           "published_ts": 1786151315,
+          "status": "seeded"
+        },
+        "ZHLq_LMLjhU": {
+          "first_seen_ts": 1796998288,
+          "published_ts": 1796998217,
           "status": "seeded"
         },
         "_cN9qw1Wgx0": {
