@@ -2092,6 +2092,10 @@ def derive_cycle(game: Game, version: str, data: dict, prov: dict, now: int, rec
     guess = predict_cycle(game, records, now, lead_h=lead_h)
     if not guess:
         return []
+    # A known official day changes the anchor, not the estimated hour authority.
+    # Apply before comparing clocks so an unchanged anchored record never churns
+    # provenance by first writing the unanchored weekly guess and then fixing it.
+    guess.update(release_pattern(game, data, now, lead_h))
     # Only speculate FORWARD. The prediction is "one cadence after the newest real maintenance",
     # so it belongs to a version newer than that anchor. Without this check a card for the anchor
     # version itself — announced by a livestream post, with its maintenance not yet published —
@@ -2163,6 +2167,62 @@ def release_day(data: dict) -> str | None:
         return datetime.strptime(value, "%Y-%m-%d").date().isoformat()
     except ValueError:
         return None
+
+
+def release_pattern(game: Game, data: dict, now: int, lead_h: float | None = None) -> dict:
+    """Anchor configured pattern HOURS to an official day, never mark them official.
+
+    The publisher may shift release weekday/cycle length. Use its retained day instead
+    of snapping it back to the normal weekday. Wiki/banner dates alone cannot anchor
+    hours; conflicts, stale days and games without an established cadence stay unknown.
+    """
+    day = release_day(data)
+    cadence = game.cadence
+    if (not cadence or data.get("maint_postponed") or not data.get("release_date") or not day
+            or not releaseday.source_kind(game, data.get("release_date_source"))):
+        return {}
+    start = datetime.strptime(day, "%Y-%m-%d").replace(
+        hour=cadence.maint_time[0], minute=cadence.maint_time[1], tzinfo=cadence.tz)
+    start_ts = int(start.timestamp())
+    end_ts = int(start_ts + cadence.maint_hours * 3600)
+    if not (TS_MIN <= start_ts < end_ts <= TS_MAX and now - 86400 <= end_ts
+            and start_ts <= now + SPECULATE_MAX_AHEAD_D * 86400
+            and datetime.fromtimestamp(end_ts, cadence.tz).date() == start.date()):
+        return {}
+    result = {"maint_start_ts": start_ts, "maint_end_ts": end_ts}
+    try:
+        hours = float(lead_h) if lead_h is not None else float(PREINSTALL_LEAD_H[game.key])
+    except (KeyError, TypeError, ValueError):
+        hours = 0
+    if math.isfinite(hours) and 0 < hours <= MAX_LEAD_H:
+        result["preinstall_ts"] = int(round(start_ts - hours * 3600))
+    return result
+
+
+def derive_release_pattern(game: Game, data: dict, prov: dict, now: int,
+                           lead_h: float | None = None) -> None:
+    """Replace only missing/low-rank guessed clocks; retain all actual clock authority."""
+    guess = release_pattern(game, data, now, lead_h)
+    estimated = set(data.get("estimated") or [])
+    def writable(key):
+        return not data.get(key) or (key in estimated and prov.get(key, [0])[0] <= PRIORITY["countdown"])
+    if not guess or not all(writable(k) for k in ("maint_start_ts", "maint_end_ts")):
+        return
+    clock = data.get("maint_end_ts") or data.get("maint_start_ts")
+    if (clock and not timing_estimate_conflicts(game, data, clock)
+            and any(prov.get(k, [0])[0] == PRIORITY["countdown"] for k in ("maint_start_ts", "maint_end_ts"))):
+        return  # a non-conflicting external estimate still outranks generic pattern hours
+    for key, value in guess.items():
+        if not writable(key):
+            continue
+        if data.get(key) != value or prov.get(key, [0])[0] != PRIORITY["pattern"]:
+            data[key] = value
+            prov[key] = [PRIORITY["pattern"], now]
+        estimated.add(key)
+    data["estimated"] = sorted(estimated, key=lambda k: ESTIMATED_KEYS.index(k) if k in ESTIMATED_KEYS else 99)
+    sources = list(data.get("estimate_sources") or [])
+    label = "official release day + version cadence"
+    data["estimate_sources"] = [label] + [s for s in sources if s != label][:2]
 
 
 def timing_estimate_conflicts(game: Game, data: dict, clock) -> bool:
@@ -3447,6 +3507,7 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
     # Order matters: derive_cycle may supply the maintenance start that derive_preinstall needs,
     # so a version nobody has dated yet still gets a complete, visibly-estimated set of times.
     derive_cycle(game, version, data, prov, now, records if records is not None else {}, lead_h)
+    derive_release_pattern(game, data, prov, now, lead_h)
     derive_preinstall(game, data, prov, now, lead_h)
     reject_conflicting_timing_estimates(game, data, prov)
     record["prov"] = prov

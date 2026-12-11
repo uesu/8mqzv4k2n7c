@@ -30533,7 +30533,7 @@ def test_release_day_missing_year_rollover_uses_publication_not_wall_clock():
     assert releaseday.extract(GAMES["wuwa"], item)["day"] == "2027-01-02"
 
 
-def test_wuwa_release_day_repairs_legacy_card_with_missing_wiki_without_guessing_new_hours():
+def test_wuwa_release_day_repairs_legacy_card_with_missing_wiki_using_labelled_pattern_hours():
     now = 1797008000
     game = GAMES["wuwa"]
     notice = load_overrides()["wuwa"]["4.0"]
@@ -30543,11 +30543,13 @@ def test_wuwa_release_day_repairs_legacy_card_with_missing_wiki_without_guessing
     for _ in range(2):
         data = schedule.merge(game, "4.0", [], record, notice, {}, now, wiki=None)
         assert data["release_date"] == "2026-12-22" and data["release_date_source"] == notice["release_date_notice"]["url"]
-        assert not any(k in data for k in wrong)
-        assert not any(k in (data.get("estimated") or []) for k in wrong)
+        assert {k: data[k] for k in wrong} == {"preinstall_ts": 1797732000, "maint_start_ts": 1797883200, "maint_end_ts": 1797908400}
+        assert set(wrong) <= set(data["estimated"])
+        assert all(record["prov"][k][0] == schedule.PRIORITY["pattern"] for k in wrong)
         block = cards.maintenance_block(game, data)
-        assert "Release date (official): 2026-12-22 (UTC+8)" in block
-        assert "Pre-Install: TBA" in block and "Maintenance: TBA" in block
+        assert "Release date" not in block
+        assert "Pre-Install: <t:1797732000:F>" in block
+        assert "Maintenance: <t:1797883200:f> to <t:1797908400:t>" in block
         assert "2026-12-24" not in block
         record["data"] = json.loads(json.dumps(data))
         now += 300
@@ -30582,7 +30584,8 @@ def test_conflicting_official_release_days_hold_across_replays_until_later_notic
         schedule.apply_release_notice(game, data, prov, notice, now)
         assert data["release_date_conflict"]
     assert schedule.timing_estimate_conflicts(game, data, 1798056000)
-    assert "conflicting official announcements" in cards.maintenance_block(game, data)
+    assert cards.maintenance_block(game, data).endswith("✦ Maintenance: TBA")
+    assert schedule.release_pattern(game, data, now) == {}
     schedule.apply_release_notice(game, data, prov, dict(clash, published_ts=seed["published_ts"] + 86400), now)
     assert not data.get("release_date_conflict") and schedule.release_day(data) == "2026-12-23"
 
@@ -30618,7 +30621,11 @@ def test_release_day_guard_is_shared_by_standalone_feature4_and_keeps_real_clock
                                       ({"4.0": {"data": {"release_date": "2026-12-22", "release_date_source": override["release_date_notice"]["url"]},
                                                  "prov": {"release_date": [40, 1794971700]}}}, [], {})):
         plans = maintenance.resolve_version_plans(game, records, items, {"live": "3.8"}, overrides, now)
-        assert not plans["4.0"].get("maint_start_ts") and not plans["4.0"].get("preinstall_ts")
+        assert plans["4.0"]["maint_start_ts"] == 1797883200
+        assert plans["4.0"]["maint_end_ts"] == 1797908400
+        assert plans["4.0"]["preinstall_ts"] == 1797732000
+        assert plans["4.0"]["maint_provenance"] == plans["4.0"]["preinstall_provenance"] == "estimated"
+        assert plans["4.0"]["maint_estimated"] and plans["4.0"]["preinstall_estimated"]
         assert not plans["4.0"].get("live_ts")
     fields = {"preinstall_ts": 1797904800, "maint_start_ts": 1798056000, "maint_end_ts": 1798081200}
     records = {"4.0": {"data": {**fields, "release_date": "2026-12-22"},
@@ -30643,7 +30650,10 @@ def test_release_day_correction_edits_existing_primary_and_mirror_once_even_with
         assert len(ctx.webhook.sent) == 2 and all(s["method"] == "PATCH" for s in ctx.webhook.sent)
         for sent in ctx.webhook.sent:
             text = json.dumps(sent["payload"], ensure_ascii=False)
-            assert "Release date (official): 2026-12-22 (UTC+8)" in text and "Maintenance: TBA" in text
+            assert "Release date" not in text
+            assert "Pre-Install: <t:1797732000:F>" in text
+            assert "Maintenance: <t:1797883200:f> to <t:1797908400:t>" in text
+            assert "official release day + version cadence" in text and "estimated" in text
             assert sent["payload"]["allowed_mentions"] == {"parse": []}
             assert cards.validate_payload(sent["payload"]) == []
         assert rec["message_id"] == "123456789012345678" and rec["mirror_message_id"] == "123456789012345679"
@@ -30695,6 +30705,140 @@ def test_release_day_site_intake_matches_source_kind_and_preserves_explicit_over
         assert all(data[k] == v for k, v in override.items())
         item.source = "x"
         assert releaseday.extract(game, item) is None
+
+
+
+# Requested old-format restoration. Source fields observed in posted WuWa4.0;
+# reconstructed record/transport envelopes use dummy routes and IDs, never live writes.
+def test_wuwa_posted_card_restores_requested_timestamps_without_touching_program_media_or_old_version():
+    import copy
+
+    with tempfile.TemporaryDirectory() as tmp:
+        mirror = "https://discord.com/api/webhooks/987654321/mirror-token"
+        ctx, rec = _quiet_schedule_ctx(Path(tmp) / "state.json", key="wuwa", version="4.0",
+                                      GACHA_WIKI="0", DISCORD_WEBHOOK_SCHEDULE_MIRROR_WUWA=mirror)
+        ctx.now = 1797010000
+        ctx.overrides = {"wuwa": {"4.0": load_overrides()["wuwa"]["4.0"]}}
+        rec["data"] = {"version": "4.0", "program_name": "Special Broadcast", "program_seen": True,
+                       "program_ts": 1796986800, "announcement_locked": True,
+                       "announcement_source": "x", "announcement_ts": 1796353259,
+                       "source_url": "https://x.com/Wuthering_Waves/status/2128685973097886168",
+                       "title_url": "https://x.com/Wuthering_Waves/status/2128685973097886168",
+                       "source_label": "X Post", "youtube_video": "https://www.youtube.com/watch?v=Kb8wSnPD7FE",
+                       "images": ["https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"],
+                       "release_date": "2026-12-22", "release_date_source": _wuwa_release_item().url}
+        rec["prov"] = {k: [40, 1796353259] for k in ("program_ts", "program_name", "youtube_video")}
+        rec["prov"]["release_date"] = [40, 1794971700]
+        rec.update(mirror_message_id="123456789012345679", mirror_webhook_fp=webhook_fingerprint(mirror), mirror_hash="old")
+        old = {"data": {"version": "3.8", "maint_start_ts": 1794427200, "maint_end_ts": 1794452400,
+                        "preinstall_ts": 1794276000, "banners": {"phase1": ["Lily", "Sigrika", "Qiuyuan"]}},
+               "preinstall_offset_h": 42.0, "status": "posted", "message_id": "123456789012345670"}
+        ctx.state.schedule_records("wuwa")["3.8"] = copy.deepcopy(old)
+        protected = copy.deepcopy(rec["data"])
+        asyncio.run(schedule.run(ctx))
+        assert len(ctx.webhook.sent) == 2 and all(x["method"] == "PATCH" for x in ctx.webhook.sent)
+        for sent in ctx.webhook.sent:
+            text = json.dumps(sent["payload"], ensure_ascii=False)
+            assert "✦ Pre-Install: <t:1797732000:F>" in text
+            assert "✦ Maintenance: <t:1797883200:f> to <t:1797908400:t>" in text
+            assert "Release date" not in text and "🕒" in text and "estimated from" in text
+            assert "First Half/Phase: TBA" in text and "Second Half/Phase: TBA" in text
+            assert protected["images"][0] in text and protected["youtube_video"] in text
+            assert sent["payload"]["allowed_mentions"] == {"parse": []}
+            assert cards.validate_payload(sent["payload"]) == []
+        assert all(rec["data"][k] == v for k, v in protected.items())
+        assert ctx.state.schedule_records("wuwa")["3.8"] == old
+        assert rec["message_id"] == "123456789012345678" and rec["mirror_message_id"] == "123456789012345679"
+        prov = copy.deepcopy(rec["prov"])
+        ctx.state.save()
+        ctx.state = State.load(ctx.settings.state_path)
+        ctx.now += 300
+        asyncio.run(schedule.run(ctx))
+        assert len(ctx.webhook.sent) == 2 and not ctx.errors and not ctx.warnings
+        assert ctx.state.schedule_records("wuwa")["4.0"]["prov"] == prov
+
+
+def test_official_day_anchors_future_versions_generically_and_never_claims_official_hours_or_live():
+    from gamexpress import maintenance
+
+    now = 1797010000
+    for key in ("genshin", "starrail", "zzz", "wuwa"):
+        game = GAMES[key]
+        item = Item("x", key, "2122891293177393403", f"https://x.com/{game.x_accounts[0]}/status/2122891293177393403",
+                    "", "Version 10.0 launches on December 22nd (UTC+8)!", 1794971700)
+        rec = {}
+        data = schedule.merge(game, "10.0", schedule.extract_all(game, item), rec, {}, {}, now)
+        expected_start = int(datetime(2026, 12, 22, *game.cadence.maint_time, tzinfo=game.cadence.tz).timestamp())
+        assert data["maint_start_ts"] == expected_start
+        assert data["maint_end_ts"] == expected_start + int(game.cadence.maint_hours * 3600)
+        assert data["preinstall_ts"] == expected_start - schedule.PREINSTALL_LEAD_H[key] * 3600
+        assert {"preinstall_ts", "maint_start_ts", "maint_end_ts"} <= set(data["estimated"])
+        assert all(rec["prov"][k][0] == schedule.PRIORITY["pattern"] for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts"))
+        plans = maintenance.resolve_version_plans(game, {}, [item], {"live": "9.9"}, {}, now)
+        plan = plans["10.0"]
+        assert all(plan[k] == data[k] for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts"))
+        assert plan["maint_estimated"] and plan["preinstall_estimated"]
+        assert plan["maint_provenance"] == plan["preinstall_provenance"] == "estimated"
+        assert not plan.get("live_ts")
+        # Newer confirmed day changes the date without treating new hours as official.
+        item.text = item.text.replace("22nd", "23rd")
+        item.published_ts += 86400
+        rec["data"] = data
+        shifted = schedule.merge(game, "10.0", schedule.extract_all(game, item), rec, {}, {}, now)
+        assert shifted["maint_start_ts"] == expected_start + 86400
+        assert "maint_start_ts" in shifted["estimated"]
+
+
+def test_release_pattern_preserves_real_clocks_observations_and_nonconflicting_countdown():
+    import copy
+
+    from gamexpress import maintenance
+
+    game, now = GAMES["wuwa"], 1797010000
+    ov = load_overrides()["wuwa"]["4.0"]
+    # These intentionally differ from standard hours, but are on the same official day.
+    fields = {"maint_start_ts": 1797886800, "maint_end_ts": 1797912000, "preinstall_ts": 1797735600}
+    for rank in (schedule.PRIORITY["countdown"], schedule.PRIORITY["launcher"], 40, 50, 100):
+        data = dict(fields, release_date="2026-12-22", release_date_source=_wuwa_release_item().url,
+                    estimated=list(fields) if rank <= 10 else [])
+        rec = {"data": data, "prov": {k: [rank, now - 500] for k in fields}}
+        before = copy.deepcopy(rec)
+        out = schedule.merge(game, "4.0", [], rec, ov, {}, now)
+        assert all(out[k] == v for k, v in fields.items()), rank
+        if rank == schedule.PRIORITY["countdown"]:
+            plans = maintenance.resolve_version_plans(game, {"4.0": before}, [], {"live": "3.8"}, {"4.0": ov}, now)
+            assert all(plans["4.0"][k] == v for k, v in fields.items())
+    # Observed launcher preinstall is not retimed when maintenance is pattern-anchored.
+    rec = {"data": {"preinstall_ts": fields["preinstall_ts"]},
+           "prov": {"preinstall_ts": [schedule.PRIORITY["launcher"], now - 500]}}
+    out = schedule.merge(game, "4.0", [], rec, ov, {}, now)
+    assert out["preinstall_ts"] == fields["preinstall_ts"] and "preinstall_ts" not in out["estimated"]
+    plans = maintenance.resolve_version_plans(game, {}, [], {"live": "3.8"}, {"4.0": ov}, now,
+                                              maintenance_versions={"4.0": {"observed_preinstall_ts": fields["preinstall_ts"]}})
+    assert plans["4.0"]["preinstall_ts"] == fields["preinstall_ts"]
+    assert plans["4.0"]["preinstall_provenance"] == "observed"
+
+
+def test_release_pattern_declines_unknown_stale_conflicting_and_non_cadence_evidence():
+    import copy
+
+    game, now = GAMES["wuwa"], 1797010000
+    data = {"release_date": "2026-12-22", "release_date_source": _wuwa_release_item().url}
+    for change in ({"release_date": "2026-02-30"}, {"release_date": "2026-11-01"},
+                   {"release_date": "2027-12-22"}, {"release_date_conflict": True},
+                   {"maint_postponed": True}, {"release_date_source": "https://example.com/news/1"}):
+        assert schedule.release_pattern(game, dict(data, **change), now) == {}, change
+    assert schedule.release_pattern(replace(game, cadence=None), data, now) == {}
+    assert schedule.release_pattern(game, {"wiki_release_date": "2026-12-22"}, now) == {}
+    for lead in (float("nan"), float("inf"), -1, 0, "bad"):
+        guess = schedule.release_pattern(game, data, now, lead)
+        assert set(guess) == {"maint_start_ts", "maint_end_ts"}
+    # Never rewrite a timestamp with real provenance just because its estimate flag is stale.
+    protected = dict(data, maint_start_ts=1798056000, maint_end_ts=1798081200,
+                     estimated=["maint_start_ts", "maint_end_ts"])
+    before = copy.deepcopy(protected)
+    schedule.derive_release_pattern(game, protected, {k: [50, now] for k in ("maint_start_ts", "maint_end_ts")}, now)
+    assert protected == before
 
 
 if __name__ == "__main__":

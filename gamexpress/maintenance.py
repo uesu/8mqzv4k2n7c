@@ -1413,6 +1413,23 @@ def resolve_version_plans(
     # never let that fallback resurrect the very dates the card rejected.
     for ver, plan in plans.items():
         evidence = release_evidence.get(ver) or ((schedule_records or {}).get(ver) or {}).get("data") or {}
+        # The day is official, the hours remain pattern estimates. Apply the same
+        # release-day anchor as Feature 1 after all independent cadence fallbacks.
+        ov = plan.get("override") or {}
+        guess = schedule.release_pattern(game, evidence, now, lead_h)
+        clock = plan.get("maint_end_ts") or plan.get("maint_start_ts")
+        if (guess and not plan.get("postponed")
+                and (not clock or schedule.timing_estimate_conflicts(game, evidence, clock))
+                and plan.get("maint_provenance") in ("", "estimated")
+                and not any(k in ov for k in ("maint_start_ts", "maint_end_ts"))):
+            plan.update(maint_start_ts=guess["maint_start_ts"], maint_end_ts=guess["maint_end_ts"],
+                        maint_estimated=True, maint_provenance="estimated",
+                        maint_source="official release day + version cadence")
+            if (guess.get("preinstall_ts") and "preinstall_ts" not in ov
+                    and plan.get("preinstall_provenance") in ("", "estimated")):
+                plan.update(preinstall_ts=guess["preinstall_ts"], preinstall_estimated=True,
+                            preinstall_observed=False, preinstall_provenance="estimated",
+                            preinstall_source="official release day + version cadence")
         clock = plan.get("maint_end_ts") or plan.get("maint_start_ts")
         if (plan.get("maint_provenance") == "estimated"
                 and schedule.timing_estimate_conflicts(game, evidence, clock)):

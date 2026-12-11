@@ -455,11 +455,6 @@ def banners_block(game: Game, d: dict) -> str:
 
 def maintenance_block(game: Game, d: dict) -> str:
     lines = [f"**{game.card.maintenance_heading}**", ""]
-    official_day = d.get("release_date")
-    if d.get("release_date_conflict"):
-        lines.append("✦ Release date: TBA (conflicting official announcements)")
-    elif official_day:
-        lines.append(f"✦ Release date (official): {official_day} (UTC+8)")
     pre, start, end = d.get("preinstall_ts"), d.get("maint_start_ts"), d.get("maint_end_ts")
     held = ((game.key == "nte" and bool(d.get("nte_timing_hold_day"))) or
             (game.key == "endfield" and bool(d.get("endfield_regional_hold_ts"))))
@@ -480,8 +475,6 @@ def maintenance_block(game: Game, d: dict) -> str:
                        else "Availability announced; start time unconfirmed")
     else:
         pre_display = None
-    if official_day and not pre_display and not held:
-        lines.append(f"✦ Pre-Install: {TBA}")
     if game.card.maintenance_style == "range":
         if pre_display:
             lines.append(f"✦ Pre-Install: {pre_display}")
@@ -515,7 +508,7 @@ def maintenance_block(game: Game, d: dict) -> str:
     if held:
         reason = "conflicting same-day official notices" if game.key == "nte" else "regional windows disagree or are incomplete"
         lines.append(f"-# Timing held: {reason}")
-    if d.get("wiki_release_date") and not official_day and not d.get("release_date_conflict") and not start and not end:
+    if d.get("wiki_release_date") and not d.get("release_date") and not d.get("release_date_conflict") and not start and not end:
         lines.append(f"-# Release date (wiki): {d['wiki_release_date']}; exact update times TBA")
     if d.get("compensation"):
         lines.append(f"✦ Compensation: {d['compensation']}")
