@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48812348670:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12433,7 +12432,7 @@
               "Varka"
             ]
           },
-          "banners_checked_ts": 1796611828,
+          "banners_checked_ts": 1797002430,
           "banners_search_ts": 1797000032,
           "calendar_ts": 1797000032,
           "estimate_sources": [
@@ -13073,9 +13072,15 @@
           "announcement_source": "hoyolab",
           "announcement_ts": 1796637603,
           "banners": {
-            "confirmed": [
+            "phase1": [
               "Ellen",
-              "Astra Yao"
+              "Astra Yao",
+              "Robin • Summeretto"
+            ],
+            "phase1_4": [
+              "Natasha",
+              "Pela",
+              "Hanya"
             ],
             "phase2": [
               "Aventurine • Waveflair"
@@ -13084,10 +13089,20 @@
               "Natasha",
               "Pela",
               "Hanya"
+            ],
+            "reruns": [
+              "Robin • Summeretto",
+              "Aventurine • Waveflair"
             ]
           },
-          "banners_checked_ts": 1796983836,
+          "banners_checked_ts": 1797002430,
           "banners_search_ts": 1796994628,
+          "banners_settled": [
+            "phase1",
+            "phase1_4",
+            "phase2",
+            "reruns"
+          ],
           "calendar_ts": 1796994628,
           "estimate_sources": [
             "version cadence"
@@ -13126,17 +13141,26 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "9051dbff45e4a267",
+        "mirror_hash": "ae3c0f7106138d93",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "fd6733b6a5ceccfd",
+        "payload_hash": "6d881c4a7dc07616",
         "posted_at": 1796637648,
         "prov": {
-          "b_confirmed": [
-            6,
-            1796659839
+          "b_phase1": [
+            5,
+            1797002430
           ],
-          "b_confirmed_by": [
+          "b_phase1_4": [
+            5,
+            1797002430
+          ],
+          "b_phase1_4_by": [
+            "calendar",
+            "wiki"
+          ],
+          "b_phase1_by": [
+            "calendar",
             "wiki"
           ],
           "b_phase2": [
@@ -13151,7 +13175,15 @@
             "calendar"
           ],
           "b_phase2_by": [
-            "calendar"
+            "calendar",
+            "wiki"
+          ],
+          "b_reruns": [
+            6,
+            1797002430
+          ],
+          "b_reruns_by": [
+            "wiki"
           ],
           "maint_end_ts": [
             9,
@@ -13183,7 +13215,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1796994628,
+        "updated_at": 1797002430,
         "webhook_fp": "19991534cf6d"
       }
     },
@@ -13357,7 +13389,7 @@
               ]
             }
           },
-          "banners_checked_ts": 1796181038,
+          "banners_checked_ts": 1797002430,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
