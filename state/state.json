@@ -6122,7 +6122,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48794302124:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7327,7 +7326,7 @@
       "THEWORLDSHELOVES": {
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1796952645,
+        "last_seen": 1796996431,
         "message_id": "1578388119885971640",
         "msg_codes": [
           "THEWORLDSHELOVES"
@@ -7659,15 +7658,27 @@
     "starrail": {
       "2026HYFXOXO": {
         "first_seen": 1796995234,
-        "gate": "only ennead",
-        "last_seen": 1796995234,
+        "gate": "redeem-validated",
+        "last_seen": 1796996431,
+        "message_id": "1580942432437010448",
+        "msg_codes": [
+          "2026HYFXOXO",
+          "REDVELVETFR1"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796996431,
         "rewards": [
           "Stellar Jade ×60"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "seria"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "6f8f20d42db3"
       },
       "2TKRKAR6YG2X": {
         "first_seen": 1790323430,
@@ -8326,15 +8337,27 @@
       },
       "REDVELVETFR1": {
         "first_seen": 1796995234,
-        "gate": "only ennead",
-        "last_seen": 1796995234,
+        "gate": "redeem-validated",
+        "last_seen": 1796996431,
+        "message_id": "1580942432437010448",
+        "msg_codes": [
+          "2026HYFXOXO",
+          "REDVELVETFR1"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1796996431,
         "rewards": [
           "Stellar Jade ×60"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "seria"
         ],
-        "status": "pending"
+        "status": "posted",
+        "webhook_fp": "6f8f20d42db3"
       },
       "RT4BPNA8FBS3": {
         "expired_at": 1792632628,
@@ -10955,7 +10978,7 @@
         ],
         "47759133": [
           1796994628,
-          1,
+          2,
           "79ae540abdf5f27f"
         ],
         "47759282": [
@@ -14869,6 +14892,11 @@
           "published_ts": 1796644800,
           "status": "seeded"
         },
+        "Nvx-M2id_zo": {
+          "first_seen_ts": 1796996486,
+          "published_ts": 1796996129,
+          "status": "seeded"
+        },
         "Qc5_-sJ1Ajs": {
           "published_ts": 1784084435,
           "status": "seeded"
@@ -14915,6 +14943,11 @@
         },
         "_cN9qw1Wgx0": {
           "published_ts": 1784983507,
+          "status": "seeded"
+        },
+        "c3dVOhgDQV0": {
+          "first_seen_ts": 1796996486,
+          "published_ts": 1796996404,
           "status": "seeded"
         },
         "cvNLWBCvzd4": {
@@ -15822,6 +15855,13 @@
           "first_seen_ts": 1796712665,
           "published_ts": 1793678407,
           "status": "seeded"
+        },
+        "ggYdKKfA_WY": {
+          "first_seen_ts": 1796996485,
+          "message_id": "1580942588037300264",
+          "posted_ts": 1796996485,
+          "published_ts": 1796996115,
+          "status": "posted"
         },
         "gqo0QqR8Cpw": {
           "published_ts": 1794448824,
