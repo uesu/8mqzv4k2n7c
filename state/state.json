@@ -5866,23 +5866,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "244",
-        "inflight": true,
-        "messages": [
-          "1580766633750954081",
-          "1580766664662982678"
-        ],
-        "pages": 3,
-        "signature": "9404853aacde32bdf6e0ba764535fd84f3b7cb2cbd0019256a9b96e2adad2190"
-      },
-      "pending": [
-        {
-          "date": "2026-12-11",
-          "id": "244",
-          "title": "Silver Palace Global Launch FAQs"
-        }
-      ],
+      "partial": null,
+      "pending": [],
       "posted": {
         "1": {
           "messages": [
@@ -5948,6 +5933,14 @@
             "1576226841461792862"
           ],
           "signature": "3e8cfc7b223ee03fec5473ded9eb2cfb6656000e3ab96cd18f0bb57fe4a7c56c"
+        },
+        "244": {
+          "messages": [
+            "1580766633750954081",
+            "1580766664662982678",
+            "1580766693607743671"
+          ],
+          "signature": "9404853aacde32bdf6e0ba764535fd84f3b7cb2cbd0019256a9b96e2adad2190"
         },
         "32": {
           "messages": [
