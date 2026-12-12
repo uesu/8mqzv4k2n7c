@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48908644175:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7538,7 +7537,7 @@
       "COMEBACK": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1796992839,
+        "last_seen": 1797036629,
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed",
@@ -7581,7 +7580,7 @@
         "durable": true,
         "first_seen": 1796819437,
         "gate": "only gachafeed, ntebuild, ogc, prydwen",
-        "last_seen": 1796992839,
+        "last_seen": 1797036629,
         "rewards": "Annulith ×100, Elite Hunter Guide ×2, Chaotic Dye ×2, Beetle Coins ×12,000",
         "sources": [
           "gachafeed",
@@ -7642,7 +7641,7 @@
         "durable": true,
         "first_seen": 1796819437,
         "gate": "only gachafeed, ntebuild, ogc, prydwen",
-        "last_seen": 1796992839,
+        "last_seen": 1797036629,
         "rewards": "Annulith ×100, Senior Hunter Guide ×5, Colorless Dye ×5, Beetle Coins ×6,000",
         "sources": [
           "gachafeed",
