@@ -6143,7 +6143,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48935643313:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7547,7 +7546,7 @@
         "expiry_disputed": true,
         "first_seen": 1796127630,
         "gate": "expired 2026-11-30 (valid-until date in gachafeed)",
-        "last_seen": 1797009037,
+        "last_seen": 1797052827,
         "rewards": "30 Annulith · 20,000 Fons",
         "sources": [
           "ntebuild"
@@ -12347,10 +12346,10 @@
         ],
         "first_seen": 1792555239,
         "message_id": "1562314671103418552",
-        "mirror_hash": "3008be8cbd1a4572",
+        "mirror_hash": "0e89820f989f2a89",
         "mirror_message_id": "1562314676023332895",
         "mirror_webhook_fp": "ee502f83bdf4",
-        "payload_hash": "d1061b6ef8f619d3",
+        "payload_hash": "d307e324afd5e186",
         "posted_at": 1792555239,
         "preinstall_offset_h": 42.832,
         "prov": {
@@ -12425,7 +12424,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1795075236,
+        "updated_at": 1797052827,
         "webhook_fp": "19991534cf6d"
       },
       "7.3": {
@@ -12580,10 +12579,10 @@
         },
         "first_seen": 1796296800,
         "message_id": "1578007949727637625",
-        "mirror_hash": "cc117f99a12a4e9f",
+        "mirror_hash": "27fe684342f42af2",
         "mirror_message_id": "1578007954148556851",
         "mirror_webhook_fp": "d650e0524658",
-        "payload_hash": "77c42aaa968011f2",
+        "payload_hash": "a4aba76a75921511",
         "posted_at": 1796296800,
         "prov": {
           "program_name": [
@@ -12600,7 +12599,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1796353248,
+        "updated_at": 1797052827,
         "webhook_fp": "19991534cf6d"
       }
     },
@@ -12972,10 +12971,10 @@
         ],
         "first_seen": 1793008837,
         "message_id": "1564217196715057163",
-        "mirror_hash": "b34cdca56847d83a",
+        "mirror_hash": "ce459cb672d8254f",
         "mirror_message_id": "1564217201806942302",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "52a865b9fd115fc7",
+        "payload_hash": "cc05bc760c0cebee",
         "posted_at": 1793008837,
         "preinstall_offset_h": 40.0,
         "prov": {
@@ -13054,7 +13053,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797006652,
+        "updated_at": 1797052827,
         "webhook_fp": "19991534cf6d"
       },
       "4.8": {
@@ -13195,10 +13194,10 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "6445542284ce1834",
+        "mirror_hash": "08cfe665897d5ee8",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "c9e9bf7c07e311a6",
+        "payload_hash": "e67ccc2d79937a09",
         "posted_at": 1796637648,
         "prov": {
           "b_phase1": [
@@ -13270,7 +13269,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797024036,
+        "updated_at": 1797052827,
         "webhook_fp": "19991534cf6d"
       }
     },
@@ -13942,10 +13941,10 @@
         ],
         "first_seen": 1794801633,
         "message_id": "1571736727951773787",
-        "mirror_hash": "a6b432f678f92261",
+        "mirror_hash": "686563807e137b70",
         "mirror_message_id": "1571736737644810295",
         "mirror_webhook_fp": "db5f4f8a75a5",
-        "payload_hash": "4ee0773468a6c7d4",
+        "payload_hash": "f48c2c39196eb391",
         "posted_at": 1794801633,
         "preinstall_offset_h": 42.0,
         "prov": {
@@ -14016,7 +14015,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797013838,
+        "updated_at": 1797052827,
         "webhook_fp": "19991534cf6d"
       }
     }
