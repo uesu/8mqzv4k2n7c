@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48916449081:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10927,7 +10926,7 @@
         1796994907,
         "47759282"
       ],
-      "floor": 1794391206,
+      "floor": 1794448804,
       "paused": false,
       "rechecks": {
         "47743977": [
@@ -11017,13 +11016,6 @@
         ]
       },
       "records": {
-        "47412533": {
-          "messages": [
-            "1570256995381026978"
-          ],
-          "status": "posted",
-          "ts": 1794448804
-        },
         "47413033": {
           "messages": [
             "1570277085556252824"
@@ -11308,7 +11300,7 @@
         1796994000,
         "5881"
       ],
-      "floor": 1794398400,
+      "floor": 1794448800,
       "paused": false,
       "rechecks": {
         "5878": [
@@ -11323,13 +11315,6 @@
         ]
       },
       "records": {
-        "5783": {
-          "messages": [
-            "1570259464685228054"
-          ],
-          "status": "posted",
-          "ts": 1794448800
-        },
         "5786": {
           "messages": [
             "1570355160948146196"
@@ -15656,6 +15641,13 @@
           "published_ts": 1784084411,
           "status": "seeded"
         },
+        "Pc28JZs8caY": {
+          "first_seen_ts": 1797040878,
+          "message_id": "1581128785481302026",
+          "posted_ts": 1797040878,
+          "published_ts": 1797040812,
+          "status": "posted"
+        },
         "Q_HizzbGSnI": {
           "first_seen_ts": 1796712661,
           "published_ts": 1784170822,
@@ -16386,6 +16378,13 @@
         "pm_SW-Gk2PM": {
           "published_ts": 1795233907,
           "status": "seeded"
+        },
+        "r4zF_ZmYZSs": {
+          "first_seen_ts": 1797040880,
+          "message_id": "1581128793123192912",
+          "posted_ts": 1797040880,
+          "published_ts": 1797040823,
+          "status": "posted"
         },
         "rqG4JM9oevE": {
           "first_seen_ts": 1796712667,
