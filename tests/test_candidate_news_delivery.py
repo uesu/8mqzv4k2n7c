@@ -5026,6 +5026,529 @@ class SharedRunGuardTests(unittest.TestCase):
             self.assertFalse(asyncio.run(writer2.open()))
             asyncio.run(writer2.close())
 
+    def _no_send_api_fixture(self):
+        workflow = (ROOT / ".github/workflows/game_express.yml").read_text()
+        skipped = [
+            "LIVE · monitor run", "LIVE · persist state and report repository outcome",
+            "DRY RUN · build what the live run would post (nothing is posted or saved)",
+            "TEST · webhooks — is every secret there and pointing at the right channel?",
+            "TEST · codes — the REAL codes on the live sources, to each game's codes channel",
+            "TEST · codes for games that are not live yet (example codes — nothing real to fetch)",
+            "TEST · schedule — the REAL announcement card (link, key art, livestream + maintenance times, banners)",
+        ]
+        run = {"id": 123, "run_attempt": 1, "status": "completed", "conclusion": "failure",
+               "event": "workflow_dispatch", "path": ".github/workflows/game_express.yml",
+               "head_branch": "main", "head_sha": "1" * 40, "repository": {"full_name": "fixture/prod"}}
+        steps = [{"name": name, "status": "completed", "conclusion": "skipped"} for name in skipped]
+        steps += [{"name": "Guard shared live run before posting", "status": "completed", "conclusion": "failure"},
+                  {"name": "Check live state storage", "status": "completed", "conclusion": "success"}]
+        return {
+            "run": run,
+            "workflow": {"encoding": "base64", "content": base64.b64encode(workflow.encode()).decode()},
+            "jobs": {"total_count": 1, "jobs": [{"name": "monitor", "run_id": 123, "run_attempt": 1, "head_sha": "1" * 40, "status": "completed",
+                                                   "conclusion": "failure", "steps": steps}]},
+        }
+
+    def test_no_send_http_boundary_is_bounded_and_does_not_forward_credentials(self):
+        from gamexpress import shared_run_recovery as protocol
+
+        self.assertIsNone(protocol._NoRedirect().redirect_request(None, None, 302, "redirect", {}, "https://elsewhere.invalid"))
+        for body, valid in ((b'{"safe":true}', True), (b'{"id":1,"id":2}', False), (b"x" * (1024 * 1024 + 1), False)):
+            with self.subTest(valid=valid, size=len(body)), patch.object(protocol, "build_opener") as opener:
+                opener.return_value.open.return_value = io.BytesIO(body)
+                if valid:
+                    self.assertEqual(protocol._read_json("repos/fixture/prod/actions/runs/123", "fake-secret"), {"safe": True})
+                else:
+                    with self.assertRaises(ValueError):
+                        protocol._read_json("repos/fixture/prod/actions/runs/123", "fake-secret")
+                request = opener.return_value.open.call_args.args[0]
+                self.assertEqual(request.full_url, "https://api.github.com/repos/fixture/prod/actions/runs/123")
+                self.assertEqual(request.get_header("Authorization"), "Bearer fake-secret")
+                self.assertEqual(opener.return_value.open.call_args.kwargs, {"timeout": 8})
+                opener.return_value.open.assert_called_once()
+
+    def test_no_send_proof_requires_exact_terminal_attempt_workflow_and_all_send_steps(self):
+        from gamexpress import shared_run_recovery as protocol
+
+        def run_case(case):
+            data = self._no_send_api_fixture()
+            job = data["jobs"]["jobs"][0]
+            run = data["run"]
+            if case == "running":
+                run["status"] = "in_progress"
+            elif case == "success":
+                run["conclusion"] = "success"
+            elif case == "wrong-run":
+                run["id"] = 124
+            elif case == "wrong-attempt":
+                run["run_attempt"] = 2
+            elif case == "wrong-repo":
+                run["repository"]["full_name"] = "fixture/other"
+            elif case == "pr-event":
+                run["event"] = "pull_request"
+            elif case == "wrong-branch":
+                run["head_branch"] = "other"
+            elif case == "wrong-path":
+                run["path"] = ".github/workflows/private_delivery.yml"
+            elif case == "bad-sha":
+                run["head_sha"] = "../main"
+            elif case == "unknown-protocol":
+                data["workflow"]["content"] = base64.b64encode(b"unreviewed workflow").decode()
+            elif case == "previous-protocol":
+                prior = base64.b64decode(data["workflow"]["content"]).decode()
+                prior = prior.replace("        env:\n          ACTIONS_READ_TOKEN: ${{ github.token }}\n        run: python -m gamexpress.candidate_news_checkpoint begin",
+                                      "        run: python -m gamexpress.candidate_news_checkpoint begin")
+                prior = prior.replace("  actions: read\n", "").replace("          ACTIONS_READ_TOKEN: ${{ github.token }}\n", "")
+                self.assertEqual(recovery._shared_monitor_protocol(prior),
+                    "925dad1bce137aaf943dbb66b3483659b6bd7d1f7b917d425bffc20f0d389774")
+                data["workflow"]["content"] = base64.b64encode(prior.encode()).decode()
+            elif case == "boolean-count":
+                data["jobs"]["total_count"] = True
+            elif case == "bad-base64":
+                data["workflow"]["content"] = "!!!!"
+            elif case == "multiple-jobs":
+                data["jobs"]["jobs"].append(copy.deepcopy(job))
+                data["jobs"]["total_count"] = 2
+            elif case == "incomplete-jobs":
+                data["jobs"]["total_count"] = 2
+            elif case == "wrong-job-run":
+                job["run_id"] = 124
+            elif case == "wrong-job-attempt":
+                job["run_attempt"] = 2
+            elif case == "wrong-job-sha":
+                job["head_sha"] = "2" * 40
+            elif case == "active-job":
+                job["status"] = "in_progress"
+            elif case == "missing-step":
+                job["steps"].pop(0)
+            elif case == "duplicate-step":
+                job["steps"].append(copy.deepcopy(job["steps"][0]))
+            elif case == "live-started":
+                job["steps"][0]["conclusion"] = "failure"
+            elif case == "test-sent":
+                job["steps"][3]["conclusion"] = "success"
+            elif case == "dryrun-started":
+                job["steps"][2]["conclusion"] = "success"
+            elif case == "incomplete-step":
+                job["steps"][0]["status"] = "in_progress"
+            elif case == "preflight-failed":
+                job["steps"][-1]["conclusion"] = "failure"
+            elif case == "guard-skipped":
+                job["steps"][-2]["conclusion"] = "skipped"
+            elif case in ("cancelled", "timed_out"):
+                run["conclusion"] = job["conclusion"] = case
+                job["steps"][-2]["conclusion"] = case
+            elif case == "guard-completed":
+                job["steps"][-2]["conclusion"] = "success"
+            calls = []
+            def read(path, token):
+                calls.append(path)
+                self.assertEqual(token, "secret-must-not-log")
+                self.assertTrue(path.startswith("repos/fixture/prod/"))
+                if case == "api-unavailable":
+                    raise OSError("secret-must-not-log")
+                key = "workflow" if "/contents/" in path else "jobs" if "/jobs?" in path else "run"
+                return copy.deepcopy(data[key])
+            with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+                proof = protocol.prove_no_send("fixture/prod", "main", "123:1", "a" * 40,
+                                              "" if case == "no-credential" else "secret-must-not-log", read_json=read)
+            safe = case in ("valid", "cancelled", "timed_out", "guard-completed", "previous-protocol")
+            self.assertEqual(proof is not None, safe)
+            self.assertNotIn("secret-must-not-log", out.getvalue() + err.getvalue())
+            self.assertLessEqual(len(calls), 3)
+            if safe:
+                self.assertEqual((proof.token, proof.expected_head, proof.branch), ("123:1", "a" * 40, "main"))
+                self.assertEqual(len(calls), 3)
+                self.assertEqual(calls[0], "repos/fixture/prod/actions/runs/123/attempts/1")
+                self.assertEqual(calls[2], "repos/fixture/prod/actions/runs/123/attempts/1/jobs?per_page=100")
+            if case == "no-credential":
+                self.assertFalse(calls)
+        for case in ("valid", "cancelled", "timed_out", "guard-completed", "previous-protocol", "boolean-count", "running", "success", "wrong-run",
+                     "wrong-attempt", "wrong-repo", "pr-event", "wrong-branch", "wrong-path", "bad-sha",
+                     "unknown-protocol", "bad-base64", "multiple-jobs", "incomplete-jobs", "wrong-job-run",
+                     "wrong-job-attempt", "wrong-job-sha", "active-job", "missing-step", "duplicate-step", "live-started", "test-sent", "dryrun-started",
+                     "incomplete-step", "preflight-failed", "guard-skipped", "api-unavailable", "no-credential"):
+            with self.subTest(case=case):
+                run_case(case)
+
+    def test_automatic_no_send_recovery_preserves_all_state_and_refuses_competing_writers(self):
+        for case in ("recover", "live-started", "api-unavailable", "dirty", "race", "no-hold", "lost-response", "inflight"):
+            with self.subTest(case=case):
+                self._check_automatic_no_send_recovery(case)
+
+    def _check_automatic_no_send_recovery(self, case):
+        from gamexpress import shared_run_recovery as protocol
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root, remote = base / "root", base / "remote.git"
+            root.mkdir()
+            def git(where, *args):
+                return subprocess.run(["git", *args], cwd=where, check=True, capture_output=True).stdout
+            git(base, "init", "--bare", str(remote))
+            git(root, "init", "-b", "main")
+            git(root, "config", "user.name", "Test")
+            git(root, "config", "user.email", "test@example.invalid")
+            (root / "state").mkdir()
+            initial = prepare_shared_state(json.dumps({"schema": 1, "codes": {"retired": {"receipt": "1"}},
+                "schedule": {"future_game": {"message_id": "2"}}, "news": {"keep": "3"},
+                "youtube": {"old_channel": {"receipt": "4"}}}),
+                json.dumps(initialized_ledger(INITIAL_ROUTES)), INITIAL_ROUTES)
+            if case != "no-hold":
+                initial["candidate_news_monitor_hold"] = "123:1"
+            if case == "inflight":
+                record = delivery.ingest("silverpalace", INITIAL_ROUTES["silverpalace"],
+                    initial["candidate_news"]["silverpalace"], [row("901")])
+                record["partial"] = {"id": "901", "signature": "a" * 64, "pages": 1, "messages": [], "inflight": True}
+                initial["candidate_news"]["silverpalace"] = record
+            path = root / "state/state.json"
+            path.write_text(json.dumps(initial))
+            git(root, "add", "state")
+            git(root, "commit", "-m", "seed")
+            git(root, "remote", "add", "origin", str(remote))
+            git(root, "push", "origin", "HEAD:refs/heads/main")
+            before = git(root, "rev-parse", "HEAD")
+            if case == "dirty":
+                path.write_text("local work must survive")
+            data = self._no_send_api_fixture()
+            if case == "live-started":
+                data["jobs"]["jobs"][0]["steps"][0]["conclusion"] = "failure"
+            reads, pushes = [], []
+            def read(endpoint, token):
+                reads.append(endpoint)
+                if case == "api-unavailable":
+                    raise OSError("secret-must-not-log")
+                return copy.deepcopy(data["workflow" if "/contents/" in endpoint else "jobs" if "/jobs?" in endpoint else "run"])
+            original = checkpoint_module.ExperimentalSharedHoldRelease._git
+            def boundary(writer, where, *args):
+                if args[:3] == ("remote", "get-url", "origin"):
+                    return subprocess.CompletedProcess(args, 0, b"https://github.com/fixture/prod.git\n", b"")
+                if args[0] == "push":
+                    pushes.append(args)
+                    if case == "race":
+                        other = base / "other"
+                        git(base, "clone", "-b", "main", str(remote), str(other))
+                        git(other, "config", "user.name", "Other")
+                        git(other, "config", "user.email", "other@example.invalid")
+                        updated = copy.deepcopy(initial)
+                        updated["codes"]["raced"] = {"receipt": "new"}
+                        (other / "state/state.json").write_text(json.dumps(updated))
+                        git(other, "add", "state")
+                        git(other, "commit", "-m", "concurrent ledger update")
+                        git(other, "push", "origin", "HEAD:refs/heads/main")
+                    result = original(writer, where, *args)
+                    if case == "lost-response":
+                        self.assertEqual(result.returncode, 0)
+                        return subprocess.CompletedProcess(args, 1, b"", b"secret-must-not-log")
+                    return result
+                return original(writer, where, *args)
+            settings = load_settings({"STATE_PATH": str(path)})
+            with (patch.object(protocol, "_read_json", side_effect=read),
+                  patch.object(checkpoint_module.ExperimentalSharedHoldRelease, "_git", boundary)):
+                if case in ("recover", "lost-response"):
+                    # Actual monitor preflight performs safe automatic recovery;
+                    # no operator pause/attestation or Discord transport is involved.
+                    with patch.object(runner, "authoritative_branch", return_value="main"), patch.dict(os.environ, {
+                        "GITHUB_REPOSITORY": "fixture/prod", "ACTIONS_READ_TOKEN": "fake-credential",
+                    }):
+                        self.assertEqual(monitor_preflight(root, settings), "shared")
+                else:
+                    self.assertFalse(checkpoint_module.recover_abandoned_monitor(root, "main",
+                        repository="fixture/prod", api_token="fake-credential"))
+            after = json.loads(git(root, "--git-dir", str(remote), "show", "main:state/state.json"))
+            expected = copy.deepcopy(initial)
+            if case in ("recover", "lost-response"):
+                del expected["candidate_news_monitor_hold"]
+            if case == "race":
+                expected["codes"]["raced"] = {"receipt": "new"}
+            self.assertEqual(after, expected)
+            self.assertEqual(len(pushes), 1 if case in ("recover", "lost-response", "race") else 0)
+            if case in ("recover", "lost-response"):
+                self.assertEqual(json.loads(path.read_text()), expected)
+                self.assertTrue(runner._checkout_is_current(root, "main"))
+                with patch.object(protocol, "_read_json", side_effect=AssertionError("healthy run must not read Actions")), \
+                        patch.object(runner, "authoritative_branch", return_value="main"):
+                    self.assertEqual(monitor_preflight(root, settings), "shared")
+            elif case == "dirty":
+                self.assertEqual(path.read_text(), "local work must survive")
+            elif case != "lost-response":
+                self.assertEqual(git(root, "rev-parse", "HEAD"), before)
+            if case in ("no-hold", "inflight"):
+                self.assertFalse(reads)
+
+
+    def test_no_send_recovery_and_new_game_enrollment_sync_atomically_without_reset_or_dryrun_writes(self):
+        for mode in ("no-send", "possibly-sent", "code-ref"):
+            with self.subTest(mode=mode):
+                self._check_recovery_sync_pipeline(mode)
+
+    def _check_recovery_sync_pipeline(self, mode):
+        import importlib.util
+
+        from gamexpress import shared_run_recovery as protocol
+
+        spec = importlib.util.spec_from_file_location("no_send_sync", ROOT / ".github/scripts/sync_prod.py")
+        sync = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sync)
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            seed, remote, src = base / "seed", base / "remote.git", base / "source"
+            seed.mkdir()
+            def git(where, *args):
+                return subprocess.run(["git", *args], cwd=where, check=True, capture_output=True, text=True).stdout.strip()
+            git(base, "init", "--bare", str(remote))
+            git(seed, "init", "-b", "main")
+            git(seed, "config", "user.name", "Test")
+            git(seed, "config", "user.email", "test@example.invalid")
+            git(seed, "remote", "add", "origin", str(remote))
+            initial = initialized_ledger(INITIAL_ROUTES) | {"candidate_news_storage": "shared-v1",
+                "candidate_news_monitor_hold": "123:1", "codes": {"retired_game": {"receipt": "keep"}},
+                "schedule": {"future_game": {"message_id": "keep"}}}
+            initial["candidate_news"].pop("nte")
+            initial["candidate_news"].pop("burnnorblaze")
+            (seed / "state").mkdir()
+            (seed / "state/state.json").write_text(json.dumps(initial))
+            git(seed, "add", ".")
+            git(seed, "commit", "-m", "old registry with abandoned hold")
+            git(seed, "push", "origin", "main")
+            before = git(seed, "rev-parse", "HEAD")
+            (src / "gamexpress").mkdir(parents=True)
+            (src / "gamexpress/reviewed.py").write_text("# reviewed lifecycle-aware runtime\n")
+            data = self._no_send_api_fixture()
+            data["run"]["repository"]["full_name"] = sync.DEFAULT_TARGET_REPOS[0]
+            if mode == "possibly-sent":
+                data["jobs"]["jobs"][0]["steps"][0]["conclusion"] = "failure"
+            reads, releases, deployments = [], [], []
+            def read(endpoint, token):
+                reads.append(endpoint)
+                return copy.deepcopy(data["workflow" if "/contents/" in endpoint else "jobs" if "/jobs?" in endpoint else "run"])
+            original_git = sync._run_git
+            def sync_git(args, **kwargs):
+                args = list(args)
+                if args[0] == "clone":
+                    args[-2] = str(remote)  # network boundary only
+                if args[0] == "push":
+                    deployments.append(args)
+                return original_git(args, **kwargs)
+            original_release = checkpoint_module.ExperimentalSharedHoldRelease._git
+            def release_git(writer, where, *args):
+                if args[:3] == ("remote", "get-url", "origin"):
+                    return subprocess.CompletedProcess(args, 0,
+                        ("https://github.com/" + sync.DEFAULT_TARGET_REPOS[0] + ".git\n").encode(), b"")
+                if args[0] == "push":
+                    releases.append(args)
+                return original_release(writer, where, *args)
+            def lifecycle(clone, **kwargs):
+                return sync.stage_candidate_lifecycle(clone, INITIAL_ROUTES, delivery.SOURCES)
+            kwargs = {"src_root": src, "target_repo": sync.DEFAULT_TARGET_REPOS[0], "token": "fixture-unused",
+                      "source_repo": sync.DEFAULT_SOURCE_REPO, "recover_abandoned": True, "source_sha": "1" * 40}
+            with (patch.object(protocol, "_read_json", side_effect=read),
+                  patch.object(checkpoint_module.ExperimentalSharedHoldRelease, "_git", release_git),
+                  patch.object(sync, "_run_git", side_effect=sync_git),
+                  patch.object(sync, "SHARED_MONITOR_WAIT_ATTEMPTS", 1),
+                  patch.object(sync, "stage_reviewed_lifecycle", side_effect=lifecycle),
+                  patch.dict(os.environ, {"GITHUB_REPOSITORY": sync.DEFAULT_SOURCE_REPO,
+                                         "GITHUB_REF": "refs/heads/code" if mode == "code-ref" else "refs/heads/main"}),
+                  contextlib.redirect_stdout(io.StringIO())):
+                # A held dry-run must never recover, request privileged evidence or push.
+                with self.assertRaisesRegex(RuntimeError, "No deployment was pushed"):
+                    sync.sync_remote_repo(**kwargs, dry_run=True)
+                self.assertFalse(reads or releases or deployments)
+                if mode != "no-send":
+                    with self.assertRaisesRegex(RuntimeError, "No deployment was pushed"):
+                        sync.sync_remote_repo(**kwargs)
+                else:
+                    self.assertEqual(sync.sync_remote_repo(**kwargs)["status"], "synced")
+                    self.assertEqual(sync.sync_remote_repo(**kwargs)["status"], "up-to-date")
+            actual = json.loads(git(seed, "--git-dir", str(remote), "show", "main:state/state.json"))
+            if mode != "no-send":
+                if mode == "code-ref":
+                    self.assertFalse(reads)
+                self.assertEqual(actual, initial)
+                self.assertEqual(git(seed, "--git-dir", str(remote), "rev-parse", "main"), before)
+                self.assertFalse(releases or deployments)
+            else:
+                expected = copy.deepcopy(initial)
+                del expected["candidate_news_monitor_hold"]
+                # Recovery commit removes only the hold, then a separate atomic
+                # deployment adds never-recorded sources beside their runtime.
+                recovered = json.loads(git(seed, "--git-dir", str(remote), "show", "main^:state/state.json"))
+                self.assertEqual(recovered, expected)
+                for source in ("nte", "burnnorblaze"):
+                    expected["candidate_news"][source] = empty_record(source, INITIAL_ROUTES[source])
+                self.assertEqual(actual, expected)
+                self.assertEqual(len(releases), 1)
+                self.assertEqual(len(deployments), 1)
+                paths = git(seed, "--git-dir", str(remote), "diff-tree", "--no-commit-id", "--name-only", "-r", "main").splitlines()
+                self.assertEqual(paths, ["gamexpress/reviewed.py", "state/state.json"])
+                self.assertEqual(len(reads), 3)  # subsequent healthy sync has no evidence overhead
+
+
+    def test_guard_confirmation_retries_only_exact_owned_commit_without_repeating_push(self):
+        """Real local remotes: recover pre-send ambiguity, never another writer's hold."""
+        cases = {
+            "healthy": True, "lost_response": True, "accepted_timeout": True,
+            "first_read": True, "last_read": True, "read_exception": True, "ff_once": True,
+            "reads_exhausted": False, "rejected_push": False, "advanced_remote": False,
+            "dirty_checkout": False, "staged_checkout": False, "branch_changed": False,
+            "cleanup": False, "existing_hold": False, "invalid_token": False,
+            "ff_exhausted": False, "foreign_checkout": False, "cancelled": False,
+        }
+        for case, expected in cases.items():
+            with self.subTest(case=case):
+                self._check_guard_confirmation_case(case, expected)
+
+    def _check_guard_confirmation_case(self, case, expected):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root, remote = base / "root", base / "remote.git"
+            root.mkdir()
+            def git(where, *args):
+                return subprocess.run(["git", *args], cwd=where, check=True, capture_output=True).stdout
+            git(base, "init", "--bare", str(remote))
+            git(root, "init", "-b", "test")
+            git(root, "config", "user.name", "Test")
+            git(root, "config", "user.email", "test@example.invalid")
+            (root / "state").mkdir()
+            initial = prepare_shared_state('{"schema":1,"codes":{}}',
+                json.dumps(initialized_ledger(INITIAL_ROUTES)), INITIAL_ROUTES)
+            if case == "existing_hold":
+                initial["candidate_news_monitor_hold"] = "122:1"
+            (root / "state/state.json").write_text(json.dumps(initial))
+            git(root, "add", "state")
+            git(root, "commit", "-m", "initial")
+            git(root, "remote", "add", "origin", str(remote))
+            git(root, "push", "origin", "HEAD:refs/heads/test")
+            parent = git(root, "rev-parse", "HEAD")
+            guard = checkpoint_module.ExperimentalSharedRunGuard(root, "test")
+            actual_git = guard._git
+            pushes, reads, merges, injected = [], [], [], []
+            secret_error = "https://user:secret@example.invalid/private"
+            def boundary(where, *args):
+                if args[0] == "push":
+                    pushes.append(args)
+                    if case == "rejected_push":
+                        injected.append(case)
+                        return subprocess.CompletedProcess(args, 1, b"", secret_error.encode())
+                    result = actual_git(where, *args)
+                    assert result.returncode == 0
+                    if case == "cancelled":
+                        injected.append(case)
+                        raise asyncio.CancelledError()
+                    if case in ("lost_response", "accepted_timeout"):
+                        injected.append(case)
+                        if case == "accepted_timeout":
+                            raise subprocess.TimeoutExpired(secret_error, 30)
+                        return subprocess.CompletedProcess(args, 1, result.stdout, secret_error.encode())
+                    if case == "advanced_remote":
+                        # Another writer advances the actual remote after our accepted push.
+                        other = base / "other"
+                        git(base, "clone", "-b", "test", str(remote), str(other))
+                        git(other, "config", "user.name", "Other")
+                        git(other, "config", "user.email", "other@example.invalid")
+                        path = other / "state/state.json"
+                        foreign = json.loads(path.read_text())
+                        foreign["candidate_news_monitor_hold"] = "999:1"
+                        path.write_text(json.dumps(foreign))
+                        git(other, "add", "state")
+                        git(other, "commit", "-m", "other writer")
+                        git(other, "push", "origin", "HEAD:refs/heads/test")
+                        injected.append(case)
+                    if case in ("dirty_checkout", "staged_checkout"):
+                        (root / "state/state.json").write_text("dirty must survive")
+                        if case == "staged_checkout":
+                            git(root, "add", "state")
+                        injected.append(case)
+                    if case == "foreign_checkout":
+                        (root / "foreign.txt").write_text("unrelated local commit")
+                        git(root, "add", "foreign.txt")
+                        git(root, "commit", "-m", "local writer")
+                        injected.append(case)
+                    if case == "branch_changed":
+                        # Model a detached checkout, not a switch to another branch.
+                        git(root, "checkout", "--detach", "HEAD")
+                        injected.append(case)
+                    return result
+                if pushes and args[0] == "ls-remote":
+                    reads.append(args)
+                    fail = (case == "reads_exhausted"
+                            or (case in ("first_read", "read_exception") and len(reads) == 1)
+                            or (case == "last_read" and len(reads) == 2))
+                    if fail:
+                        injected.append(case)
+                        if case == "read_exception":
+                            raise OSError(secret_error)
+                        return subprocess.CompletedProcess(args, 1, b"", secret_error.encode())
+                if pushes and args[:2] == ("merge", "--ff-only"):
+                    merges.append(args)
+                    if case == "ff_exhausted" or (case == "ff_once" and len(merges) == 1):
+                        injected.append(case)
+                        return subprocess.CompletedProcess(args, 1, b"", secret_error.encode())
+                if args[:2] == ("worktree", "remove") and case == "cleanup":
+                    injected.append(case)
+                    raise OSError(secret_error)
+                return actual_git(where, *args)
+            guard._git = boundary
+            with patch.object(checkpoint_module, "sleep") as sleep, contextlib.redirect_stdout(io.StringIO()) as log:
+                if case == "cancelled":
+                    with self.assertRaises(asyncio.CancelledError):
+                        asyncio.run(guard.begin("123:1"))
+                    ok = False
+                    guard._close()  # test cleanup only, never release the committed hold
+                else:
+                    ok = asyncio.run(guard.begin("bad" if case == "invalid_token" else "123:1"))
+            self.assertEqual(ok, expected)
+            if case != "cancelled":
+                self.assertEqual(guard.poisoned, not expected)
+            self.assertNotIn(secret_error, log.getvalue())
+            if case == "cancelled":
+                self.assertNotIn("confirmed", log.getvalue())
+            else:
+                self.assertIn("result=" + ("confirmed" if expected else "held"), log.getvalue())
+                self.assertIn("phase=", log.getvalue())
+            self.assertLessEqual(sleep.call_count, 2)
+            self.assertLessEqual(len(reads), 6)
+            self.assertEqual(len(pushes), 0 if case in ("existing_hold", "invalid_token") else 1)
+            self.assertEqual(bool(injected), case not in ("healthy", "existing_hold", "invalid_token"))
+            saved = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
+            if case in ("rejected_push", "invalid_token", "existing_hold"):
+                self.assertEqual(saved, initial)
+            else:
+                self.assertEqual(saved.pop("candidate_news_monitor_hold"), "999:1" if case == "advanced_remote" else "123:1")
+                self.assertEqual(saved, initial)
+            if case == "reads_exhausted":
+                self.assertEqual(len(reads), 3)
+            if case == "ff_exhausted":
+                self.assertEqual(len(merges), 3)
+            if case in ("advanced_remote", "rejected_push"):
+                self.assertEqual(len(reads), 1)  # known mismatch is never retried
+                self.assertEqual(git(root, "rev-parse", "HEAD"), parent)
+            if case in ("dirty_checkout", "staged_checkout"):
+                self.assertEqual((root / "state/state.json").read_text(), "dirty must survive")
+            if not expected and case not in ("rejected_push", "invalid_token"):
+                fresh = base / "restart"
+                git(base, "clone", "-b", "test", str(remote), str(fresh))
+                restart = load_settings({"STATE_PATH": str(fresh / "state/state.json")})
+                with patch.object(runner, "authoritative_branch", return_value="test"), self.assertRaises(ValueError):
+                    monitor_preflight(fresh, restart)
+            if expected:
+                # The actual CLI gate authorizes exactly this run once confirmed,
+                # refuses a different run token and a fresh monitor preflight,
+                # and publication removes the hold while retaining all records.
+                settings = load_settings({"STATE_PATH": str(root / "state/state.json")})
+                with patch.object(runner, "authoritative_branch", return_value="test"), patch.dict(os.environ, {
+                    "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1",
+                }):
+                    checkpoint_module.verify_monitor_run(root, settings)
+                    with self.assertRaises(ValueError):
+                        monitor_preflight(root, settings)
+                    with patch.dict(os.environ, {"GITHUB_RUN_ID": "124"}), self.assertRaises(ValueError):
+                        checkpoint_module.verify_monitor_run(root, settings)
+                    self.assertEqual(asyncio.run(publish_monitor_state(root, settings, run_succeeded=True)), "pushed")
+                final = json.loads(git(root, "--git-dir", str(remote), "show", "test:state/state.json"))
+                self.assertEqual(final, initial)
+
+
     def test_shared_monitor_hold_crash_failed_publish_and_ambiguous_begin(self):
         """Offline bare remote: uncertain Git outcomes never authorize a fresh monitor."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -5051,13 +5574,18 @@ class SharedRunGuardTests(unittest.TestCase):
             settings = load_settings({"STATE_PATH": str(root / "state/state.json")})
             token = {"GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1"}
 
-            # A hold push accepted by the remote but reported failed prevents posting.
+            # An accepted push with unavailable confirmation still prevents posting.
             guard = checkpoint_module.ExperimentalSharedRunGuard(root, "test")
             actual_git = guard._git
+            push_accepted = False
             def lost_response(where, *args):
+                nonlocal push_accepted
+                if push_accepted and args[0] == "ls-remote":
+                    return subprocess.CompletedProcess(args, 1, b"", b"unavailable")
                 result = actual_git(where, *args)
                 if args and args[0] == "push":
                     assert result.returncode == 0
+                    push_accepted = True
                     return subprocess.CompletedProcess(result.args, 1, result.stdout, result.stderr)
                 return result
             guard._git = lost_response

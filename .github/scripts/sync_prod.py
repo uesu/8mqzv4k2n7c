@@ -16,7 +16,8 @@ Safety guarantees:
      commit while a sync is in flight, the push retry fetches the new remote tip, resets to
      `FETCH_HEAD`, and re-applies the deterministic tree sync on top of the fresh state.
      A committed shared-monitor hold blocks deployment, including after a push race;
-     bounded waits never clear a hold or change production state.
+     bounded waits never clear an unproven hold. Main-only execution-aware recovery
+     may separately CAS-remove an authenticated terminal no-send hold, preserving all other state.
   5. Workflow-scope fallback: a rejected monitor-workflow update blocks the whole deployment,
      preserving its runtime/protocol pairing. For other workflow-only changes, a token lacking
      `workflow` permission may still push non-workflow updates, with the skipped files named.
@@ -514,16 +515,23 @@ def _committed_monitor_held(clone_dir: Path, token: str = "") -> bool:
         raise RuntimeError("Production sync held: committed state/hold is malformed; inspect before retry.") from None
 
 
-def _wait_for_shared_monitor(clone_dir: Path, token: str = "") -> None:
+def _wait_for_shared_monitor(clone_dir: Path, token: str = "", *, recovery_repository="", branch="main") -> None:
     for attempt in range(SHARED_MONITOR_WAIT_ATTEMPTS):
         if not _committed_monitor_held(clone_dir, token):
             return
+        if attempt == 0 and recovery_repository and token:
+            sys.path.insert(0, str(ROOT))
+            from gamexpress.candidate_news_checkpoint import recover_abandoned_monitor
+
+            if recover_abandoned_monitor(clone_dir, branch, repository=recovery_repository, api_token=token):
+                print("Production sync recovered a proven terminal no-send hold; all receipts retained.")
+                return
         if attempt + 1 == SHARED_MONITOR_WAIT_ATTEMPTS:
             raise RuntimeError(
                 "Production sync held: shared monitor hold did not clear within the bounded wait. "
                 "No deployment was pushed; inspect run/delivery evidence before retry."
             )
-        print("Production sync waiting for the committed shared monitor hold; no state changes or release.")
+        print("Production sync waiting for the committed shared monitor hold; no unproven release.")
         time.sleep(SHARED_MONITOR_WAIT_SECONDS)
         # The temporary branch clone has no operator work to preserve. Refresh
         # from its original branch, not a moving caller-supplied ref or stale tip.
@@ -543,6 +551,7 @@ def sync_remote_repo(
     skip_ci: bool = False,
     dry_run: bool = False,
     strict_auth: bool = False,
+    recover_abandoned: bool = False,
 ) -> dict[str, object]:
     """Clone `target_repo`, apply `sync_tree`, and push atomically with retry on race."""
     if target_repo.strip().lower() == source_repo.strip().lower():
@@ -601,7 +610,11 @@ def sync_remote_repo(
         skipped_workflows: list[str] = []
 
         for attempt in range(1, 6):
-            _wait_for_shared_monitor(clone_dir, token)
+            recovery_repository = (target_repo if recover_abandoned and not dry_run and branch == "main"
+                                   and source_repo == DEFAULT_SOURCE_REPO and target_repo in DEFAULT_TARGET_REPOS
+                                   and os.environ.get("GITHUB_REPOSITORY") == DEFAULT_SOURCE_REPO
+                                   and os.environ.get("GITHUB_REF") == "refs/heads/main" else "")
+            _wait_for_shared_monitor(clone_dir, token, recovery_repository=recovery_repository, branch=branch)
             sync_tree(src_root, clone_dir, include_workflows=include_workflows)
             staged = _stage_and_verify(clone_dir, token=token)
             staged += stage_reviewed_lifecycle(
@@ -768,6 +781,7 @@ def main() -> int:
             skip_ci=skip_ci,
             dry_run=dry_run,
             strict_auth=strict_auth,
+            recover_abandoned=True,
         )
         results.append(res)
 

@@ -101,6 +101,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   monitor:
@@ -309,12 +310,16 @@ jobs:
         id: state_mode
         if: inputs.mode == 'live'
         env:
+          ACTIONS_READ_TOKEN: ${{ github.token }}
           ONLY: ${{ inputs.only != 'all' && inputs.only || '' }}
           GAME: ${{ inputs.game }}
         run: python -m gamexpress.candidate_news_checkpoint preflight >> "$GITHUB_OUTPUT"
 
       - name: Guard shared live run before posting
+        id: shared_guard
         if: inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared'
+        env:
+          ACTIONS_READ_TOKEN: ${{ github.token }}
         run: python -m gamexpress.candidate_news_checkpoint begin
 
       - name: LIVE · monitor run
@@ -390,7 +395,7 @@ jobs:
           exit 1
 
       - name: Preserve held shared-state evidence
-        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && (steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held')
+        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && (steps.shared_guard.outcome == 'failure' || steps.shared_guard.outcome == 'cancelled' || (steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held'))
         run: |
           set -euo pipefail
           evidence="$RUNNER_TEMP/shared-state-held"
@@ -404,11 +409,12 @@ jobs:
             cp config/program_announcements.json "$evidence/program_announcements.json"
           fi
           git rev-parse HEAD > "$evidence/base-head.txt"
+          printf '%s\n' "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" > "$evidence/run-token.txt"
           printf '%s\n' "$GITHUB_REF" > "$evidence/base-ref.txt"
           echo "Held evidence may be stale: inspect remote and Discord before any replay or restoration."
 
       - name: Upload held shared-state evidence
-        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && (steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held')
+        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && (steps.shared_guard.outcome == 'failure' || steps.shared_guard.outcome == 'cancelled' || (steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held'))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shared-state-held-${{ github.run_id }}-${{ github.run_attempt }}

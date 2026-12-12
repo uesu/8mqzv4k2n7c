@@ -25747,6 +25747,11 @@ def test_shared_state_failure_evidence_is_bounded_and_never_blindly_restored():
         assert "steps.state_mode.outputs.mode == 'shared'" in step['if']
         assert "(steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held')" in step['if']
         assert "inputs.mode == 'live'" in step['if']
+        assert "steps.shared_guard.outcome == 'failure'" in step['if']
+        assert "steps.shared_guard.outcome == 'cancelled'" in step['if']
+    guard = next(s for s in steps if s.get("id") == "shared_guard")
+    assert guard["run"] == "python -m gamexpress.candidate_news_checkpoint begin"
+    assert capture["if"] == upload["if"]
     assert upload['uses'].startswith('actions/upload-artifact@')
     assert upload['with']['retention-days'] == '7'
     assert upload['with']['if-no-files-found'] == 'error'
@@ -25763,7 +25768,8 @@ def test_shared_state_failure_evidence_is_bounded_and_never_blindly_restored():
         git.write_text('#!/bin/sh\nprintf "synthetic-base-head\\n"\n')
         git.chmod(0o755)
         env = {**os.environ, 'PATH': str(root / 'bin') + ':' + os.environ['PATH'],
-               'RUNNER_TEMP': str(root), 'GITHUB_REF': 'refs/heads/test'}
+               'RUNNER_TEMP': str(root), 'GITHUB_REF': 'refs/heads/test',
+               'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1'}
         result = subprocess.run(['bash', '-e', '-c', capture['run']], cwd=root, env=env, capture_output=True)
         assert result.returncode == 0
         folder = root / 'shared-state-held'
@@ -25771,6 +25777,7 @@ def test_shared_state_failure_evidence_is_bounded_and_never_blindly_restored():
         assert (folder / 'program_announcements.json').read_text() == '{"synthetic":"seed"}'
         assert (folder / 'base-head.txt').read_text().strip() == 'synthetic-base-head'
         assert (folder / 'base-ref.txt').read_text().strip() == 'refs/heads/test'
+        assert (folder / 'run-token.txt').read_text().strip() == '123:1'
         assert b'inspect remote and Discord' in result.stdout
         (root / 'state/state.json').unlink()
         (root / 'state/state.json').symlink_to(root / 'config/program_announcements.json')

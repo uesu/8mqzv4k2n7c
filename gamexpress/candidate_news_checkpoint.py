@@ -20,6 +20,7 @@ import secrets
 import subprocess
 import zlib
 from pathlib import Path
+from time import sleep
 
 from .candidate_news_delivery import MAX_SHARED_IDS, SOURCES, _validate
 
@@ -979,6 +980,47 @@ class ExperimentalSharedGitLedger(IsolatedGitLedger):
     OLD_LEDGER = "state/candidate_news.json"
     max_ids = MAX_SHARED_IDS
 
+    # Retry only verification/local FF of this invocation's immutable commit.
+    # This helper never repeats a write or chooses a different commit.
+    CONFIRM_ATTEMPTS = 3
+
+    def _confirm_exact_commit(self, parent, final):
+        for attempt in range(self.CONFIRM_ATTEMPTS):
+            if attempt:
+                sleep(0.25 * attempt)
+            try:
+                self.phase = "confirm-remote-before-checkout"
+                remote = self._remote()
+                if remote is None:
+                    continue
+                if remote != final:
+                    return False
+                self.phase = "checkout-inspect"
+                current = self._git(self.root, "symbolic-ref", "--quiet", "--short", "HEAD")
+                head = self._head(self.root)
+                if (current.returncode or current.stdout.strip() != self.branch.encode()
+                        or head not in (parent, final)
+                        or self._git(self.root, "diff", "--quiet").returncode
+                        or self._git(self.root, "diff", "--cached", "--quiet").returncode):
+                    return False
+                self.phase = "checkout-fast-forward"
+                if head != final and self._git(self.root, "merge", "--ff-only", final.decode()).returncode:
+                    continue
+                self.phase = "confirm-checkout"
+                if self._head(self.root) != final:
+                    return False
+                self.phase = "confirm-remote-after-checkout"
+                remote = self._remote()
+                if remote == final:
+                    return True
+                if remote is not None:
+                    return False
+            except (OSError, subprocess.SubprocessError):
+                # An unavailable read/FF is not proof of rejection or acceptance.
+                # Every attempt starts again with exact remote + clean checkout checks.
+                continue
+        return False
+
     def _parse(self, content):
         return _parse_shared_state(content)
 
@@ -1280,13 +1322,15 @@ class ExperimentalCandidateSourceAddition(IsolatedGitLedger):
 class ExperimentalSharedRunGuard(ExperimentalSharedGitLedger):
     """Durably hold the shared ledger before any ordinary feature can post.
 
-    A crash, failed or ambiguous push leaves a hold requiring operator review.
-    Only a successful guarded publisher can clear it with the ordinary snapshot.
+    A crash or unresolved Git outcome leaves a hold requiring operator review.
+    Only this invocation's exact prepared commit can resolve a lost push response;
+    only a successful guarded publisher clears it with the ordinary snapshot.
     """
 
     def _begin(self, token):
         import tempfile
 
+        self.phase = "preflight"
         try:
             if (self.poisoned or self.worktree is not None or not _valid_run_token(token)
                     or not isinstance(self.branch, str) or not self.branch):
@@ -1319,6 +1363,7 @@ class ExperimentalSharedRunGuard(ExperimentalSharedGitLedger):
             stored[_SHARED_RUN_HOLD] = token
             text = self._serialize_checkpoint_state(stored)
             self._parse(text)
+            self.phase = "prepare"
             self._temp = tempfile.TemporaryDirectory(prefix="shared-monitor-hold-")
             self.worktree = Path(self._temp.name) / "worktree"
             if self._git(self.root, "worktree", "add", "--detach", "--quiet", str(self.worktree), head.decode()).returncode:
@@ -1333,22 +1378,31 @@ class ExperimentalSharedRunGuard(ExperimentalSharedGitLedger):
                          "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit", "-m",
                          f"auto: hold shared monitor {secrets.token_hex(16)} [skip ci]").returncode:
                 return False
-            if self._git(self.worktree, "push", "origin", f"HEAD:refs/heads/{self.branch}").returncode:
-                return False
             final = self._head(self.worktree)
-            if not final or self._remote() != final:
+            if not final:
                 return False
-            if self._git(self.root, "merge", "--ff-only", final.decode()).returncode:
-                return False
-            return self._head(self.root) == final and self._remote() == final
+            self.phase = "push"
+            try:
+                # Even a timeout/nonzero exit can follow an accepted push. Resolve
+                # by reading the exact commit, never by repeating the write.
+                self._git(self.worktree, "push", "origin", f"HEAD:refs/heads/{self.branch}")
+            except (OSError, subprocess.SubprocessError):
+                pass
+            return self._confirm_exact_commit(head, final)
         except (OSError, ValueError, TypeError, UnicodeError, subprocess.SubprocessError):
             return False
 
     async def begin(self, token):
         ok = await asyncio.to_thread(self._begin, token)
+        try:
+            await asyncio.to_thread(self._close)
+        except (OSError, subprocess.SubprocessError):
+            self.phase = "cleanup"
+            ok = False
         if not ok:
             self.poisoned = True
-        await asyncio.to_thread(self._close)
+        # Fixed vocabulary only: Git/HTTP exceptions may contain credentials.
+        print(f"Shared monitor guard: phase={self.phase} result={'confirmed' if ok else 'held'}")
         return ok
 
 
@@ -1357,15 +1411,22 @@ class ExperimentalSharedHoldRelease(ExperimentalSharedGitLedger):
 
     This cannot discover missing ordinary deliveries. The operator must first
     reconcile ordinary state against Discord and any available run artifact, and
-    commit that reviewed state with all writers paused. No blind release is safe.
+    commit that reviewed state with all writers paused. The sole unattended
+    exception is authenticated terminal no-send proof, bound to the exact CAS
+    head/token. It does not assert a scheduler pause. No blind release is safe.
     """
 
-    def _release(self, expected_head, token, writers_paused, evidence_verified):
+    def _release(self, expected_head, token, writers_paused, evidence_verified, no_send_proof=None):
         import tempfile
 
+        from .shared_run_recovery import NoSendProof
+
+        automatic = (isinstance(no_send_proof, NoSendProof) and no_send_proof.token == token
+                     and no_send_proof.expected_head == expected_head and no_send_proof.branch == self.branch)
         try:
-            if (self.poisoned or self.worktree is not None or writers_paused is not True
-                    or evidence_verified is not True or not _valid_run_token(token)
+            if (self.poisoned or self.worktree is not None
+                    or not (automatic or (writers_paused is True and evidence_verified is True))
+                    or not _valid_run_token(token)
                     or not isinstance(expected_head, str) or not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", expected_head)):
                 return False
             current = self._git(self.root, "symbolic-ref", "--quiet", "--short", "HEAD")
@@ -1383,7 +1444,15 @@ class ExperimentalSharedHoldRelease(ExperimentalSharedGitLedger):
                     or tree.returncode or not tree.stdout.startswith(b"100644 blob ") or old.returncode or old.stdout
                     or blob.returncode or path.read_bytes() != blob.stdout):
                 return False
-            expanded = self._parse(blob.stdout)
+            # Recovery removes only the hold. A reviewed new adapter may not be
+            # enrolled yet; the lifecycle planner must still verify its complete
+            # history and stage enrollment atomically with the new runtime.
+            raw = _strict_json(blob.stdout)
+            records = raw.get("candidate_news") if isinstance(raw, dict) else None
+            if automatic and (not isinstance(records, dict) or not records or not set(records) <= SOURCES):
+                return False
+            expected_sources = set(records) if automatic else None
+            expanded = _parse_shared_state(blob.stdout, expected_sources=expected_sources)
             if (expanded.get(_SHARED_RUN_HOLD) != token
                     or any(record["partial"] and record["partial"]["inflight"]
                            for record in expanded["candidate_news"].values())):
@@ -1391,7 +1460,7 @@ class ExperimentalSharedHoldRelease(ExperimentalSharedGitLedger):
             stored = _strict_json(blob.stdout)
             del stored[_SHARED_RUN_HOLD]
             text = self._serialize_checkpoint_state(stored)
-            self._parse(text)
+            _parse_shared_state(text, expected_sources=expected_sources)
             self._temp = tempfile.TemporaryDirectory(prefix="shared-monitor-release-")
             self.worktree = Path(self._temp.name) / "worktree"
             if self._git(self.root, "worktree", "add", "--detach", "--quiet", str(self.worktree), expected_head).returncode:
@@ -1404,11 +1473,23 @@ class ExperimentalSharedHoldRelease(ExperimentalSharedGitLedger):
                 return False
             commit = self._git(self.worktree, "-c", "user.name=github-actions[bot]", "-c",
                                "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit", "-m",
-                               f"auto: release reviewed monitor hold {secrets.token_hex(16)} [skip ci]")
-            if commit.returncode or self._git(self.worktree, "push", "origin", f"HEAD:refs/heads/{self.branch}").returncode:
+                               f"auto: release {'proven no-send' if automatic else 'reviewed'} monitor hold {token} {secrets.token_hex(16)} [skip ci]")
+            if commit.returncode:
                 return False
             final = self._head(self.worktree)
-            return bool(final and self._remote() == final)
+            if not final:
+                return False
+            try:
+                pushed = self._git(self.worktree, "push", "origin", f"HEAD:refs/heads/{self.branch}")
+            except (OSError, subprocess.SubprocessError):
+                if not automatic:
+                    raise
+                pushed = None
+            if automatic:
+                # The release itself can lose its push response too. Resolve only
+                # this exact commit by reads/clean FF, never repeat its write.
+                return self._confirm_exact_commit(head, final)
+            return bool(pushed is not None and not pushed.returncode and self._remote() == final)
         except (OSError, ValueError, TypeError, KeyError, UnicodeError, subprocess.SubprocessError):
             return False
 
@@ -1636,7 +1717,49 @@ def _primary_checkout_current(root, branch, check_current):
         return False
 
 
-def monitor_preflight(root, settings):
+def recover_abandoned_monitor(root, branch, *, repository, api_token):
+    """CAS-release only a terminal, authenticated, proven no-send run.
+
+    Unlike attended recovery this needs no scheduler pause: the owning attempt
+    cannot resume, and concurrent replacement/state writes make the push fail.
+    The normal path has no hold and performs no API requests or extra commits.
+    """
+    from urllib.parse import urlsplit
+
+    from .shared_run_recovery import prove_no_send
+
+    release = ExperimentalSharedHoldRelease(Path(root), branch)
+    try:
+        origin = release._git(release.root, "remote", "get-url", "origin")
+        parts = urlsplit(origin.stdout.decode().strip())
+        if (origin.returncode or parts.scheme != "https" or parts.hostname != "github.com"
+                or parts.port not in (None, 443) or parts.query or parts.fragment
+                or parts.path.removeprefix("/").removesuffix(".git").lower() != repository.lower()):
+            return False
+        head = release._head(release.root)
+        blob = release._git(release.root, "show", "HEAD:state/state.json")
+        if not head or blob.returncode:
+            return False
+        raw = _strict_json(blob.stdout)
+        records = raw.get("candidate_news") if isinstance(raw, dict) else None
+        if not isinstance(records, dict) or not records or not set(records) <= SOURCES:
+            return False
+        state = _parse_shared_state(blob.stdout, expected_sources=set(records))
+        token = state.get(_SHARED_RUN_HOLD)
+        if token is None or any(record["partial"] and record["partial"]["inflight"]
+                                for record in state["candidate_news"].values()):
+            return False
+        proof = prove_no_send(repository, branch, token, head.decode(), api_token)
+        if proof is None:
+            return False
+        return release._release(head.decode(), token, False, False, no_send_proof=proof)
+    except (OSError, ValueError, TypeError, UnicodeError, subprocess.SubprocessError):
+        return False
+    finally:
+        release._close()
+
+
+def monitor_preflight(root, settings, *, allow_recovery=True):
     """Fail before live features if a shared checkout cannot be trusted."""
     from .candidate_news_runner import _checkout_is_current, authoritative_branch
 
@@ -1647,7 +1770,12 @@ def monitor_preflight(root, settings):
             raise ValueError("shared primary authority unavailable or stale")
         value = _strict_json((Path(root) / "state/state.json").read_bytes())
         if _SHARED_RUN_HOLD in value:
-            raise ValueError("previous shared monitor run requires reconciliation")
+            if not allow_recovery or not recover_abandoned_monitor(root, branch,
+                    repository=os.environ.get("GITHUB_REPOSITORY", ""),
+                    api_token=os.environ.get("ACTIONS_READ_TOKEN", "")):
+                raise ValueError("previous shared monitor run requires reconciliation")
+            # Re-enter all original authority/path checks after the CAS release.
+            return monitor_preflight(root, settings, allow_recovery=False)
     elif (settings.news_enabled and "news" in settings.features
           and settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1"
           and settings.news_games & SOURCES
