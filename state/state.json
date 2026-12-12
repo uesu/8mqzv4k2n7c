@@ -6153,7 +6153,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48973469711:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6290,7 +6289,7 @@
         ],
         "first_seen": 1796422638,
         "gate": "redeem-validated",
-        "last_seen": 1797034234,
+        "last_seen": 1797078027,
         "message_id": "1578535787631480875",
         "msg_codes": [
           "ANASTASYA"
@@ -8031,7 +8030,7 @@
         ],
         "first_seen": 1796990447,
         "gate": "redeem-validated",
-        "last_seen": 1797034234,
+        "last_seen": 1797078027,
         "message_id": "1580917325740122193",
         "msg_codes": [
           "4A5DU8BBHXT3",
@@ -8156,7 +8155,7 @@
         ],
         "first_seen": 1796989829,
         "gate": "redeem-validated",
-        "last_seen": 1797034234,
+        "last_seen": 1797078027,
         "message_id": "1580917325740122193",
         "msg_codes": [
           "4A5DU8BBHXT3",
@@ -8438,7 +8437,7 @@
         ],
         "first_seen": 1796989232,
         "gate": "redeem-validated",
-        "last_seen": 1797034234,
+        "last_seen": 1797078027,
         "message_id": "1580917325740122193",
         "msg_codes": [
           "4A5DU8BBHXT3",
@@ -9046,7 +9045,7 @@
         ],
         "first_seen": 1796990447,
         "gate": "2 independent sources",
-        "last_seen": 1797034234,
+        "last_seen": 1797078027,
         "message_id": "1580919760311422987",
         "msg_codes": [
           "CHAPTEROFTHEYEAR",
@@ -9327,7 +9326,7 @@
         ],
         "first_seen": 1796990447,
         "gate": "2 independent sources",
-        "last_seen": 1797034234,
+        "last_seen": 1797078027,
         "message_id": "1580919760311422987",
         "msg_codes": [
           "CHAPTEROFTHEYEAR",
@@ -9978,7 +9977,7 @@
         ],
         "first_seen": 1796362239,
         "gate": "redeem-validated",
-        "last_seen": 1797034234,
+        "last_seen": 1797078027,
         "message_id": "1578282418174038017",
         "msg_codes": [
           "RETURN2ZZZ"
