@@ -699,7 +699,10 @@ def extract_maintenance(item: Item) -> dict:
     # NTE has no per-version pre-install stage (verified across the complete official
     # listing scan): its patches go straight from maintenance to live, and the operator
     # directed that NTE be maintenance-only. Do not extract pre-install evidence for it.
-    if item.game not in ("endfield", "nte") and "preinstall_ts" not in f and item.published_ts and \
+    # Silver Palace's launch notice confirms availability by publication but gives
+    # only the future server-opening clock. As with Endfield, publication is not
+    # evidence of the exact preload start. Explicit preload clocks above still work.
+    if item.game not in ("endfield", "nte", "silverpalace") and "preinstall_ts" not in f and item.published_ts and \
             PRE_WORDS.search(f"{item.title or ''}\n{text[:400]}") and \
             re.search(r"now\s+(?:available|open)|has\s+(?:begun|started)|is\s+now\s+live", text, re.I):
         f["preinstall_ts"] = int(item.published_ts)      # "Pre-installation is now available"

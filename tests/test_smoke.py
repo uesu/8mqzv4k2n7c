@@ -262,7 +262,7 @@ def test_reference_card_text_is_exact():
     body = "\n".join(c["content"] for c in box["components"] if c["type"] == 10)
     for line in ("## [Honkai: Star Rail Version 4.6 Special Program](https://x.com/honkaistarrail/status/2099440781115211916) <:ananta1:1558340472525693018>",
                  "<t:1789903800:F> or <t:1789903800:R>", "**Version 4.6 Banners (STC)**",
-                 "✦ First Half/Phase: Pearl", "- 4 Star Characters: TBA", "**Maintenance Details (STC)**",
+                 "✦ Phase I: Pearl", "- 4 Star Characters: TBA", "**Maintenance Details (STC)**",
                  "✦ Pre-Install: <t:1790229600:F>", "✦ Start: <t:1790546400:F>", "✦ End: <t:1790564400:F>"):
         assert line in body, line
     ww = "\n".join(c["content"] for c in _render("wuwa")["components"][0]["components"] if c["type"] == 10)
@@ -511,7 +511,7 @@ def test_overrides_edit_card():
         ctx = make_ctx(sp, items={"wuwa": [ww]}, overrides=ov, now=1789300600)
         asyncio.run(schedule.run(ctx))
         assert [x["method"] for x in ctx.webhook.sent] == ["PATCH"]
-        assert "✦ First Half/Phase: Hsin" in json.dumps(ctx.webhook.sent[0]["payload"], ensure_ascii=False)
+        assert "✦ Phase I: Hsin" in json.dumps(ctx.webhook.sent[0]["payload"], ensure_ascii=False)
 
 
 def test_stale_announcements_are_not_posted():
@@ -4050,14 +4050,14 @@ def test_special_banner_line_on_the_card_and_in_the_merge():
     card = cards.banners_block(g, {"version": "3.8", "banners": {
         "phase1": ["Lily", "Sigrika", "Qiuyuan"], "phase2": ["Yangyang: Xuanling", "Suisui", "Hiyuki"],
         "special": {"Starpath Reverbs II": ["Camellya", "Roccia", "Phoebe", "Brant"]}}})
-    assert "※ Starpath Reverbs II: Camellya, Roccia, Phoebe, Brant\n\n✦ First Half/Phase: Lily, Sigrika, Qiuyuan" in card
-    assert "✦ Second Half/Phase: Yangyang: Xuanling, Suisui, Hiyuki" in card
+    assert "※ Starpath Reverbs II: Camellya, Roccia, Phoebe, Brant\n\n✦ Phase I: Lily, Sigrika, Qiuyuan" in card
+    assert "✦ Phase II: Yangyang: Xuanling, Suisui, Hiyuki" in card
     assert "※ 4 Star Characters" not in card
     gi = cards.banners_block(GAMES["genshin"], {"version": "7.2", "banners": {
         "phase1": ["Mitya", "Furina"], "phase2": ["Zibai", "Linnea"],
         "special": {"Chronicled Wish": ["Varesa", "Chasca", "Xilonen", "Mualani", "Kinich"]}}})
     assert "※ Chronicled Wish: Varesa, Chasca, Xilonen, Mualani, Kinich" in gi
-    assert "Second Half/Phase: Zibai, Linnea\n" in gi
+    assert "Phase II: Zibai, Linnea\n" in gi
     assert "※" not in cards.banners_block(GAMES["genshin"], {"version": "7.2", "banners": {"special": {}}})
     # the edit summary names the key
     assert schedule.banner_change_detail({}, {"special": {"X": ["A"]}}, {"b_special_by": ["wiki"]}) == "special ← wiki"
@@ -4147,8 +4147,8 @@ def test_wiki_display_names_render_full_forms_without_touching_stored_data():
     assert data["banners_display"] == {"Phoenix": "Phoenix Reffaella", "Velina": "Velina Airgid",
                                        "Severian": "Severian Lowell", "Norma": "Norma Hollowell"}
     card = cards.banners_block(game, {"version": "3.3", **data})
-    assert "✦ First Half/Phase: Phoenix Reffaella, Velina Airgid" in card
-    assert "✦ Second Half/Phase: Severian Lowell, Norma Hollowell" in card
+    assert "✦ Phase I: Phoenix Reffaella, Velina Airgid" in card
+    assert "✦ Phase II: Severian Lowell, Norma Hollowell" in card
     assert "※ Re-runs:" not in card
     # names the map does not hold render exactly as stored (the 4★ line, from the calendar)
     assert "- 4 Star Characters (Default): Seth, Manato" in card
@@ -4200,7 +4200,7 @@ def test_wuwa_four_star_summary_is_silent_while_it_has_nothing_to_add():
     empty = cards.banners_block(game, {"version": "3.8", "banners": dict(base)})
     assert "※ 4 Star Characters" not in empty
     assert empty.count("- 4 Star Characters: TBA") == 2
-    assert empty.startswith("**Version 3.8 Banners (STC)**\n\n✦ First Half/Phase: Lily, Sigrika, Qiuyuan")
+    assert empty.startswith("**Version 3.8 Banners (STC)**\n\n✦ Phase I: Lily, Sigrika, Qiuyuan")
     # an explicitly empty roster is the same as none
     assert "※ 4 Star Characters" not in cards.banners_block(
         game, {"version": "3.8", "banners": dict(base, four_star=[])})
@@ -4310,9 +4310,9 @@ def test_gachawiki_lineup_reaches_the_rendered_card():
               "prov": {"b_phase2": [schedule.PRIORITY["hoyolab"], 1]}}
     data = schedule.merge(game, "7.1", [], record, {}, {}, 1790000000, wiki=wiki)
     block_text = cards.banners_block(game, data)
-    assert "✦ First Half/Phase: Vesna, Vodyanitsa" in block_text
+    assert "✦ Phase I: Vesna, Vodyanitsa" in block_text
     assert "- 4 Star Characters: Bennett, Xingqiu, Sucrose" in block_text
-    assert "✦ Second Half/Phase: Official Phase 2" in block_text    # official is never replaced
+    assert "✦ Phase II: Official Phase 2" in block_text    # official is never replaced
     assert "※ Re-runs:" not in block_text
     assert "※ Confirmed:" not in block_text                          # phases exist -> no early line
 
@@ -18277,8 +18277,8 @@ def test_reddit_2026_10_24_fleet_video_rewrite_and_nitter_reserve_pacing():
     assert "[[Furina]]" not in rendered_gi72 and "[[" not in rendered_gi72 and "]]" not in rendered_gi72
     assert "※ Re-runs:" not in rendered_gi72
     assert "\n\n\n" not in rendered_gi72
-    assert "✦ First Half/Phase: Mitya, Furina & Valeriy\n- 4 Star Characters: TBA" in rendered_gi72
-    assert "✦ Second Half/Phase: Zibai, Linnea\n- 4 Star Characters: TBA" in rendered_gi72
+    assert "✦ Phase I: Mitya, Furina & Valeriy\n- 4 Star Characters: TBA" in rendered_gi72
+    assert "✦ Phase II: Zibai, Linnea\n- 4 Star Characters: TBA" in rendered_gi72
 
 
 def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_seeds():
@@ -30179,8 +30179,8 @@ def test_whole_version_hsr48_details_reach_both_rendered_phases_without_changing
     assert rec["data"]["banners_settled"] == before["banners_settled"]
     block = cards.banners_block(GAMES["starrail"], dict(rec["data"], version="4.8"))
     assert "※ Throughout Version 4.8: Ellen, Astra Yao" in block
-    assert "Available in Phase I: Ellen, Astra Yao, Robin • Summeretto" in block
-    assert "Available in Phase II: Ellen, Astra Yao, Aventurine • Waveflair" in block
+    assert "Phase I: Ellen, Astra Yao, Robin • Summeretto" in block
+    assert "Phase II: Ellen, Astra Yao, Aventurine • Waveflair" in block
     assert block.count("4 Star Characters: Natasha, Pela, Hanya") == 2
     assert wiki["reruns"] == ["Robin • Summeretto", "Aventurine • Waveflair"]
 
@@ -30194,7 +30194,7 @@ def test_hsr47_aha_is_whole_version_not_a_rerun_or_light_cone():
     assert wiki["phase2"] == ["Acheron", "Dan Heng • Imbibitor Lunae", "Jing Yuan"]
     block = cards.banners_block(GAMES["starrail"], {"version": "4.7", "banners": wiki,
                                       "banners_availability": wiki["availability"]})
-    assert "Available in Phase II: Aeon ★ Aha, Acheron, Dan Heng • Imbibitor Lunae, Jing Yuan" in block
+    assert "Phase II: Aeon ★ Aha, Acheron, Dan Heng • Imbibitor Lunae, Jing Yuan" in block
     assert "Upon the First Echo" not in block
 
 
@@ -30205,7 +30205,7 @@ def test_zzz_whole_version_marker_keeps_new_and_rerun_classifications_separate()
     block = cards.banners_block(GAMES["zzz"], {"version": "3.4", "banners": wiki,
                                     "banners_availability": wiki["availability"]})
     assert "Throughout Version 3.4: Sunbringer, Robin" in block
-    assert "Available in Phase II: Sunbringer, Robin, Kafka, Alice Thymefield" in block
+    assert "Phase II: Sunbringer, Robin, Kafka, Alice Thymefield" in block
     assert "Dragonfire" not in block and "Requiem" not in block
     assert "TBA" in block  # no invented A-rank pools
 
@@ -30217,7 +30217,7 @@ def test_duration_does_not_infer_whole_version_from_start_phase_or_collaboration
         wiki = gachawiki.build_lineup(key, _wiki(fixture), {}, count)
         assert not wiki.get("availability", {}).get("whole_version"), key
         block = cards.banners_block(GAMES[key], {"version": "10.0", "banners": wiki})
-        assert "Throughout Version" not in block and "First Half/Phase:" in block
+        assert "Throughout Version" not in block and "Phase I:" in block
     special = gachawiki.build_lineup("wuwa", _WW_38_LIVE, {}, 3)
     assert special["special"]["Starpath Reverbs II"] == ["Camellya", "Roccia", "Phoebe", "Brant"]
     assert not special.get("availability", {}).get("whole_version")
@@ -30284,7 +30284,7 @@ def test_duration_legacy_settled_card_has_one_throttled_upgrade_read_not_a_per_t
             assert reader.await_count == 1
             assert len(ctx.webhook.sent) == 1 and ctx.webhook.sent[0]["method"] == "PATCH"
             sent = ctx.webhook.sent[0]["payload"]
-            assert "Available in Phase II: Ellen, Astra Yao, Aventurine" in json.dumps(sent, ensure_ascii=False)
+            assert "Phase II: Ellen, Astra Yao, Aventurine" in json.dumps(sent, ensure_ascii=False)
             assert sent["allowed_mentions"] == {"parse": []} and cards.validate_payload(sent) == []
             assert rec["message_id"] == "123456789012345678"
             ctx.state.save()
@@ -30399,7 +30399,7 @@ def test_duration_overlay_never_hides_unknown_second_phase_or_overrules_four_sta
     data = {"version": "10.0", "banners": {"phase1": ["Whole"], "phase1_4": ["a", "b", "c"]},
             "banners_availability": {"whole_version": ["Whole"], "whole_version_4": ["a", "b", "c"]}}
     block = cards.banners_block(GAMES["starrail"], data)
-    assert "Available in Phase II: Whole; additional banners: TBA" in block
+    assert "Phase II: Whole; additional banners: TBA" in block
     assert block.endswith("4 Star Characters: TBA")
     data["banners"].update(phase1_4=["d", "e", "f"], phase2=["Second"], phase2_4=["g", "h", "i"])
     block = cards.banners_block(GAMES["starrail"], data)
@@ -30742,7 +30742,7 @@ def test_wuwa_posted_card_restores_requested_timestamps_without_touching_program
             assert "✦ Pre-Install: <t:1797732000:F>" in text
             assert "✦ Maintenance: <t:1797883200:f> to <t:1797908400:t>" in text
             assert "Release date" not in text and "🕒" in text and "estimated from" in text
-            assert "First Half/Phase: TBA" in text and "Second Half/Phase: TBA" in text
+            assert "Phase I: TBA" in text and "Phase II: TBA" in text
             assert protected["images"][0] in text and protected["youtube_video"] in text
             assert sent["payload"]["allowed_mentions"] == {"parse": []}
             assert cards.validate_payload(sent["payload"]) == []
@@ -30839,6 +30839,72 @@ def test_release_pattern_declines_unknown_stale_conflicting_and_non_cadence_evid
     before = copy.deepcopy(protected)
     schedule.derive_release_pattern(game, protected, {k: [50, now] for k in ("maint_start_ts", "maint_end_ts")}, now)
     assert protected == before
+
+
+def test_phase_labels_are_render_only_across_current_and_future_eligible_games():
+    import copy
+
+    data = {"version": "10.0", "banners": {"phase1": ["Whole"], "phase2": ["Later"],
+            "phase1_4": ["a", "b", "c"], "special": {"Special Convene": ["Separate"]}},
+            "banners_settled": ["phase1", "phase2"], "estimated": ["maint_start_ts"]}
+    for key in ("genshin", "starrail", "zzz", "wuwa", "hna", "burnnorblaze"):
+        # BNB stays disabled/news-only in real config; exercise a future eligible renderer only.
+        game = GAMES[key]
+        for overlay in ({}, {"whole_version": ["Whole"]}):
+            current = dict(data, banners_availability=overlay)
+            before = copy.deepcopy(current)
+            block = cards.banners_block(game, current)
+            assert "✦ Phase I: Whole" in block, key
+            assert "✦ Phase II: " + ("Whole, Later" if overlay else "Later") in block, key
+            assert "Half/Phase" not in block and "Available in Phase" not in block
+            assert "※ Special Convene: Separate" in block
+            assert ("※ Throughout Version 10.0: Whole" in block) == bool(overlay)
+            assert current == before, key
+    endfield = cards.banners_block(GAMES["endfield"], data)
+    assert "First Chartered Headhunting: Whole" in endfield
+    assert "Second Chartered Headhunting: Later" in endfield
+    assert "✦ Phase I:" not in endfield
+    assert not GAMES["burnnorblaze"].enabled and not GAMES["burnnorblaze"].card.show_banners
+
+
+def test_hsr_official_version_end_is_not_the_current_maintenance_end():
+    notices = json.loads((FIX / "cadence" / "hsr_official_windows.json").read_text())["notices"]
+    for row in notices:
+        start, end = at8(row["start"]), at8(row["version_end"])
+        assert end - start == row["elapsed_days"] * 86400
+        item = Item("news", "starrail", row["version"], row["url"], row["title"], row["text"], start - 86400)
+        fields = schedule.extract_maintenance(item)
+        assert fields["maint_start_ts"] == start, row["version"]
+        assert fields["maint_end_ts"] == start + 5 * 3600, row["version"]
+        assert fields["maint_end_ts"] != end
+    two = next(r for r in notices if r["version"] == "2.0")
+    assert two["declared_weeks"] == 7 and two["elapsed_days"] == 50
+
+
+def test_hsr_complete_release_day_intervals_and_prior_only_slot_replay():
+    rows = json.loads((FIX / "cadence" / "hsr_release_history.json").read_text())["releases"]
+    assert len(rows) == 33 and rows[0]["version"] == "1.0" and rows[-1]["version"] == "4.8"
+    gaps = {a["version"]: (at8(b["day"] + " 06:00") - at8(a["day"] + " 06:00")) // 86400
+            for a, b in zip(rows, rows[1:])}
+    assert {v: d for v, d in gaps.items() if d != 42} == {
+        "1.4": 35, "1.6": 41, "2.0": 50, "2.4": 41, "2.5": 43, "3.8": 58,
+        "4.0": 40, "4.1": 28, "4.2": 40, "4.3": 44, "4.5": 33, "4.6": 44}
+    assert "4.8" not in gaps and gaps["4.7"] == 42
+    assert sum(d == 42 for d in gaps.values()) == 20
+    # Day-only wiki rows are synthetic slots for this replay, not promoted runtime evidence.
+    # Do not feed the target or any later row into its own prediction.
+    exact = near = total = 0
+    for i in range(schedule.SPECULATE_MIN_HISTORY, len(rows)):
+        records = {r["version"]: {"data": {"maint_start_ts": at8(r["day"] + " 06:00")}}
+                   for r in rows[:i]}
+        last = at8(rows[i - 1]["day"] + " 06:00")
+        guess = schedule.predict_cycle(GAMES["starrail"], records, last + 86400)
+        assert guess and guess["anchor_ts"] == last
+        error = abs(guess["maint_start_ts"] - at8(rows[i]["day"] + " 06:00"))
+        exact += error == 0
+        near += error <= 3 * 86400
+        total += 1
+    assert (exact, near, total) == (23, 26, 31)  # measured synthetic-slot replay, not live accuracy
 
 
 if __name__ == "__main__":

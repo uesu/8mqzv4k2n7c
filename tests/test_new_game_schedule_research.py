@@ -5840,6 +5840,63 @@ def test_reviewed_servers_live_authorization_and_honest_live_note():
 
 
 
+def test_silver_published_preload_availability_is_not_an_exact_clock_or_maintenance():
+    from test_smoke import HOOK, make_ctx
+
+    from gamexpress.timeparse import find_datetimes
+
+    capture = json.loads((ROOT / "tests/fixtures/silverpalace/launch_predownload_2131214891998761461.json").read_text())
+    capture.pop("_provenance")
+    post = Item(**capture)
+    game = GAMES["silverpalace"]
+    opening = ts("2026-12-14T03:00:00")
+    # The published launch clock IS readable, but is neither downtime nor a preload clock.
+    assert {d.ts for d in find_datetimes(post.full, post.published_ts)} == {opening}
+    fields = schedule.extract_maintenance(post)
+    assert not {"preinstall_ts", "maint_start_ts", "maint_end_ts", "maint_completed_ts"} & fields.keys()
+    assert schedule.extract(game, post) is None
+    # Exercise both actual consumers with fake routes/state: no fresh card and no silent edit
+    # to an established launch preview just because this notice was published.
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", items={game.key: [post]}, now=post.published_ts + 60,
+                       DISCORD_WEBHOOK_SCHEDULE=HOOK, MAINTENANCE_GAMES=game.key,
+                       DISCORD_WEBHOOK_MAINTENANCE_SILVERPALACE=HOOK)
+        ctx.games = [game]
+        rec = {"message_id": "123456789012345678", "status": "posted",
+               "data": {"version": schedule.SILVER_LAUNCH_ID, "program_ts": ts("2026-12-05T11:00:00"),
+                        "announcement_locked": True}, "prov": {}}
+        ctx.state.schedule_records(game.key)[schedule.SILVER_LAUNCH_ID] = copy.deepcopy(rec)
+        assert schedule.version_extracts(ctx, game) == {}
+        plans = maintenance.resolve_version_plans(game, ctx.state.schedule_records(game.key), [post], {}, {}, ctx.now)
+        assert not any(p.get(k) for p in plans.values()
+                       for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts", "live_ts"))
+        asyncio.run(schedule.run(ctx))
+        asyncio.run(maintenance.run(ctx))
+        assert not ctx.webhook.sent
+        retained = ctx.state.schedule_records(game.key)[schedule.SILVER_LAUNCH_ID]
+        assert retained["message_id"] == rec["message_id"]
+        assert retained["data"]["program_ts"] == rec["data"]["program_ts"]
+        assert "preinstall_ts" not in retained["data"]
+
+
+def test_silver_explicit_preload_clock_remains_usable_without_changing_hoyo_fallback():
+    # Prospective explicit publisher wording is synthetic, not a new historical notice.
+    post = item("silverpalace", "Official Launch Version Pre-Download Notice",
+                "Pre-download begins on December 11, 2026 at 10:00 (UTC+8).",
+                published="2026-12-10T02:00:00")
+    fields = schedule.extract_maintenance(post)
+    assert fields["preinstall_ts"] == ts("2026-12-11T02:00:00")
+    assert "maint_start_ts" not in fields and "maint_end_ts" not in fields
+    e = schedule.extract(GAMES["silverpalace"], post)
+    assert e and e.fields["preinstall_ts"] == fields["preinstall_ts"]
+    schedule.assign_silver_launch_identity(GAMES["silverpalace"], [e])
+    assert e.version == schedule.SILVER_LAUNCH_ID
+    # Preserve the established HoYoverse publication fallback, deliberately not generalized.
+    hoyo = item("genshin", "Version 7.3 Pre-Installation Notice",
+                "Pre-installation is now available.", published="2026-12-11T02:00:00")
+    assert schedule.extract_maintenance(hoyo)["preinstall_ts"] == hoyo.published_ts
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):
         if name.startswith("test_") and callable(fn):

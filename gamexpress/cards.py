@@ -434,10 +434,11 @@ def banners_block(game: Game, d: dict) -> str:
                       f"✦ Second Chartered Headhunting: {names(b.get('phase2'), disp)}"]
     else:
         four = game.card.four_star_label
-        first, second = "First Half/Phase", "Second Half/Phase"
+        # Presentation only: phases need not be equal halves. Keep these labels
+        # stable whether or not a whole-version availability overlay is known.
+        first, second = "Phase I", "Phase II"
         p2, p2_four = b.get("phase2"), b.get("phase2_4")
         if whole:
-            first, second = "Available in Phase I", "Available in Phase II"
             p2 = list(dict.fromkeys(whole + (p2 or [])))
             # Never turn an unknown phase-II pool into a complete roster using
             # only the whole-version banner's four-stars.

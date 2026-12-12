@@ -1,0 +1,45 @@
+{
+  "_provenance": "Trimmed official article excerpts fetched during the phase-label follow-up. Window start is maintenance start, not server reopening. The declared week count is retained verbatim; exact elapsed days are calculated from published dates, never rounded to weeks. These are offline research fixtures, not runtime timing seeds.",
+  "notices": [
+    {
+      "version": "1.4",
+      "url": "https://hsr.hoyoverse.com/en-us/news/113250",
+      "title": "Version 1.4 Update and Maintenance Notice",
+      "text": "Update Time\nBegins at 2023/10/11 06:00:00 (UTC+8) . The update will take approximately 5 hours.\nVersion 1.4 will last for 5 weeks and will end at 2023/11/15 06:00:00 (UTC+8)",
+      "start": "2023-10-11 06:00",
+      "version_end": "2023-11-15 06:00",
+      "elapsed_days": 35,
+      "declared_weeks": 5
+    },
+    {
+      "version": "2.0",
+      "url": "https://hsr.hoyoverse.com/en-us/news/122291",
+      "title": "Version 2.0 Update and Maintenance Notice",
+      "text": "Update Time\nBegins at 2024/02/06 06:00:00(UTC+8) . The update will take approximately 5 hours.\nVersion 2.0 will last for 7 weeks and will end at 2024/03/27 06:00:00(UTC+8)",
+      "start": "2024-02-06 06:00",
+      "version_end": "2024-03-27 06:00",
+      "elapsed_days": 50,
+      "declared_weeks": 7
+    },
+    {
+      "version": "4.1",
+      "url": "https://hsr.hoyoverse.com/en-us/news/163273",
+      "title": "Version 4.1 \"Unraveled for Daybreak\" Update Details",
+      "text": "Update and Compensation Details\nVersion 4.1 will run from after the Version 4.1 update until 2026/04/22 06:00 (UTC+8).\nUpdate Time\nBegins at 2026/03/25 06:00 (UTC+8). The update will take approximately 5 hours.",
+      "start": "2026-03-25 06:00",
+      "version_end": "2026-04-22 06:00",
+      "elapsed_days": 28,
+      "declared_weeks": null
+    },
+    {
+      "version": "4.7",
+      "url": "https://hsr.hoyoverse.com/en-us/news/167246",
+      "title": "Version 4.7 \"Now, Lay Laughter to All Stars\" Update Details",
+      "text": "Update and Compensation Details\nVersion 4.7 will run from after the Version 4.7 update until 2026/12/23 06:00 (UTC+8).\nUpdate Time\nBegins at 2026/11/11 06:00 (UTC+8). The update will take approximately 5 hours.",
+      "start": "2026-11-11 06:00",
+      "version_end": "2026-12-23 06:00",
+      "elapsed_days": 42,
+      "declared_weeks": null
+    }
+  ]
+}
