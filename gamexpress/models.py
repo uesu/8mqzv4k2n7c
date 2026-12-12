@@ -184,3 +184,4 @@ class CodeHit:
     expires_at: int | None = None    # explicit "valid until" time given by the source (unix seconds)
     origin: str = ""                 # known upstream family for copied or explicitly attributed evidence
     expiry_unconfirmed: bool = False # source's expired label may mean disappearance, not confirmed expiry
+    expires_on: str = ""            # source's day-only end (YYYY-MM-DD); never render as an exact expiry clock

@@ -1002,7 +1002,7 @@ def parse_gachafeed(page: str, game: str, now: float | None = None) -> list[Code
     The site is community evidence, never an official/validator vote. Unknown/malformed
     markup is unreachable rather than an empty successful baseline.
     """
-    if game not in GACHAFEED_GAMES or not isinstance(page, str):
+    if game not in GACHAFEED_GAMES or not isinstance(page, str) or len(page) > 2 * 1024 * 1024:
         return None
     section = re.search(r'<section\b[^>]*\bdata-codes=["\']' + game + r'["\'][^>]*>(.*?)</section>',
                         page, re.I | re.S)
@@ -1055,6 +1055,8 @@ def parse_gachafeed(page: str, game: str, now: float | None = None) -> list[Code
 
 def parse_ntebuild(page: str, now: float | None = None) -> list[CodeHit] | None:
     """Conservative structured tracker: an old or inconsistent verification date is not current evidence."""
+    if not isinstance(page, str) or len(page) > 2 * 1024 * 1024:
+        return None
     now = time.time() if now is None else now
     candidates = []
     for script in re.findall(r'<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
@@ -1094,7 +1096,27 @@ def parse_ntebuild(page: str, now: float | None = None) -> list[CodeHit] | None:
         seen.add(code)
         description = str(item.get("description") or "")
         reward = re.search(r"^Rewards:\s*(.*?)\.(?:\s|$)", description)
-        hits.append(CodeHit(code, "ntebuild", reward.group(1) if reward else None, url=NTEBUILD))
+        end_day = ""
+        if "→" in description:
+            window = re.search(r"([A-Za-z]{3} \d{1,2}, \d{4}) → ([A-Za-z]{3} \d{1,2}, \d{4})", description)
+            if not window:
+                return None
+            try:
+                start, end = [datetime.strptime(v, "%b %d, %Y").date() for v in window.groups()]
+            except ValueError:
+                return None
+            if end < start:
+                return None
+            # No timezone/clock is published. Use this report only on days fully
+            # inside the window in ALL civil timezones (UTC-12 through UTC+14).
+            # This conservative eligibility bound is not a claimed expiry time.
+            earliest = datetime.fromtimestamp(now - 12 * 3600, timezone.utc).date()
+            latest = datetime.fromtimestamp(now + 14 * 3600, timezone.utc).date()
+            if earliest < start or latest >= end:
+                continue
+            end_day = end.isoformat()
+        hits.append(CodeHit(code, "ntebuild", reward.group(1) if reward else None,
+                            url=NTEBUILD, expires_on=end_day))
     return hits
 
 

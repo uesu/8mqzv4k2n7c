@@ -210,6 +210,7 @@
         "sources": ["ogc-case:endfield", "gachafeed:endfield", "prydwen:endfield", "reddit-case:Endfield", "endfield-news", "x"],
         "min_sources": 2,
         "seed_source": "ogc-case:endfield",
+        "reviewed_trackers": ["ogc", "gachafeed", "prydwen"],
         "always_seed_silently": true,
         "redeem_hint": "Redeem in-game: Settings → Platform & Account → Exchange Code. Unlock Mail to claim rewards. Availability may vary by region or platform; supplies may be limited."
       },
@@ -246,6 +247,7 @@
         "sources": ["ogc-case:nte", "gachafeed:nte", "ntebuild:nte", "prydwen:nte", "fandom-nte:Redemption_Codes", "reddit-case:NevernessToEverness", "x"],
         "min_sources": 2,
         "seed_source": "gachafeed:nte",
+        "reviewed_trackers": ["gachafeed", "ntebuild", "prydwen"],
         "always_seed_silently": true,
         "redeem_hint": "Redeem in-game via the phone menu after the opening episode; claim rewards from in-game mail. Availability may vary by region or platform; supplies may be limited."
       },

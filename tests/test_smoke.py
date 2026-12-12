@@ -28946,7 +28946,8 @@ def test_code_only_unproven_trackers_and_ambiguous_delivery_hold():
     from gamexpress.discord import SendResult
 
     with tempfile.TemporaryDirectory() as tmp:
-        game = replace(GAMES["nte"], codes={**GAMES["nte"].codes, "codes_only": True, "ready": True})
+        game = replace(GAMES["nte"], codes={**GAMES["nte"].codes, "codes_only": True, "ready": True,
+                                                              "reviewed_trackers": []})
         table = {"gachafeed:nte": [CodeHit("Baseline1", "gachafeed")]}
         ctx = make_ctx(Path(tmp) / "state.json", codes_table=table, DISCORD_WEBHOOK_CODES_NTE=HOOK)
         ctx.games = [game]
@@ -31123,6 +31124,215 @@ def test_render_only_does_not_retry_normal_pipeline_edits_in_same_tick():
         assert ctx.webhook.edit.await_count == 2  # one normal attempt for each side, no reconciliation retry
         ctx.webhook.send.assert_not_awaited()
         assert rec["payload_hash"] == rec["mirror_hash"] == "pre-renderer-change"
+
+# Reviewed publisher agreement does not claim official/independent/validator status.
+def test_reviewed_tracker_gate_is_explicit_distinct_current_and_not_a_global_threshold_change():
+    approved = frozenset({"gachafeed", "ntebuild", "prydwen"})
+    cases = [([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ntebuild")], True),
+             ([CodeHit("CaseCode1", "gachafeed")] * 3, False),
+             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ogc")], False),
+             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ntebuild", origin="gachafeed")], False),
+             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("caseCode1", "ntebuild")], False),
+             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ntebuild", expired=True)], False),
+             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ntebuild", expires_at=1)], False)]
+    for hits, expected in cases:
+        info = codeposter.group_hits(hits, 1789300000, codes_only=True)["CaseCode1"]
+        ok, why = codeposter.gate(info, 2, guarded=True, reviewed_trackers=approved)
+        assert ok == expected
+        if expected:
+            assert "reviewed tracker agreement" in why and "independence unverified" in why
+            assert not info["verified"] and not (info["sources"] & codeposter.OFFICIAL)
+            assert not codeposter.gate(info, 2, guarded=True)[0]
+            assert not codeposter.gate(info, 2, reviewed_trackers=approved)[0]
+            assert not codeposter.gate(info, 3, guarded=True, reviewed_trackers=approved)[0]
+    assert GAMES["nte"].codes["reviewed_trackers"] == ["gachafeed", "ntebuild", "prydwen"]
+    assert GAMES["endfield"].codes["reviewed_trackers"] == ["ogc", "gachafeed", "prydwen"]
+    for key, game in GAMES.items():
+        if key not in {"nte", "endfield"}:
+            assert not game.codes.get("reviewed_trackers"), key
+
+
+def _reviewed_tracker_ctx(path, key):
+    game = GAMES[key]
+    first, second = (("gachafeed:nte", "gachafeed"), ("ntebuild:nte", "ntebuild")) if key == "nte" else (
+        ("ogc-case:endfield", "ogc"), ("gachafeed:endfield", "gachafeed"))
+    table = {first[0]: [CodeHit("BaselineSeed", first[1])], second[0]: []}
+    ctx = make_ctx(path, codes_table=table, **{f"DISCORD_WEBHOOK_CODES_{key.upper()}": HOOK})
+    ctx.games = [game]
+    asyncio.run(codeposter.run(ctx))
+    assert not ctx.webhook.sent and ctx.state.is_bootstrapped("codes", key)
+    return ctx, table, first, second
+
+
+def test_reviewed_tracker_pending_candidate_posts_once_with_exact_case_rewards_and_retained_state():
+    from unittest.mock import AsyncMock
+
+    for key in ("nte", "endfield"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+            deadline = ctx.now + 3600
+            rewards = "Annulith ×100" if key == "nte" else "Oroberyl ×150"
+            table[first[0]].append(CodeHit("NewMixedCode1", first[1], rewards, expires_at=deadline))
+            asyncio.run(codeposter.run(ctx))
+            assert ctx.state.code_records(key)["NewMixedCode1"]["status"] == "pending"
+            table[second[0]] = [CodeHit("NewMixedCode1", second[1], rewards, expires_at=deadline)]
+            ctx.webhook.send = AsyncMock(wraps=ctx.webhook.send)
+            asyncio.run(codeposter.run(ctx))
+            ctx.webhook.send.assert_awaited_once()
+            assert ctx.webhook.send.await_args.kwargs == {"stop_on_ambiguous": True}
+            row = ctx.webhook.sent[0]
+            assert row["method"] == "POST" and row["fp"] == webhook_fingerprint(HOOK)
+            body = json.dumps(row["payload"], ensure_ascii=False)
+            assert "NewMixedCode1" in body and "NEWMIXEDCODE1" not in body
+            assert rewards in body and "BaselineSeed" not in body
+            assert not cards.validate_payload(row["payload"])
+            rec = ctx.state.code_records(key)["NewMixedCode1"]
+            assert rec["status"] == "posted" and rec["message_id"] == "dry-run"
+            assert rec["valid_until"] == rec["card_valid_until"] == deadline
+            assert "reviewed tracker agreement" in rec["gate"]
+            assert ctx.state.code_records(key)["BaselineSeed"]["status"] == "seeded"
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            ctx.now += 300
+            asyncio.run(codeposter.run(ctx))
+            assert ctx.webhook.send.await_count == 1
+            assert not ctx.errors and not ctx.warnings
+
+
+def test_reviewed_tracker_outage_absence_and_history_never_supply_an_extra_vote():
+    for key in ("nte", "endfield"):
+        for result in (None, []):
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+                table[first[0]].append(CodeHit("NewCaseCode1", first[1]))
+                asyncio.run(codeposter.run(ctx))
+                table[first[0]] = result
+                table[second[0]] = [CodeHit("NewCaseCode1", second[1])]
+                asyncio.run(codeposter.run(ctx))
+                assert not ctx.webhook.sent
+                assert ctx.state.code_records(key)["NewCaseCode1"]["status"] == "pending"
+                # Original bootstrap snapshot remains historical even after two reports.
+                table[first[0]] = [CodeHit("BaselineSeed", first[1])]
+                table[second[0]] = [CodeHit("BaselineSeed", second[1])]
+                asyncio.run(codeposter.run(ctx))
+                assert not ctx.webhook.sent
+                assert ctx.state.code_records(key)["BaselineSeed"]["status"] == "seeded"
+                assert not ctx.errors and not ctx.warnings
+
+
+def test_reviewed_tracker_expiry_and_retained_terminal_states_do_not_get_replayed():
+    for key in ("nte", "endfield"):
+        for status in ("rejected", "ambiguous", "posted", "pending"):
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+                rec = {"status": status, "first_seen": ctx.now - 100, "valid_until": ctx.now - 1,
+                       "durable": True, "sources": [first[1]]}
+                ctx.state.code_records(key)["KnownCode123"] = rec
+                table[first[0]] = [CodeHit("KnownCode123", first[1])]
+                table[second[0]] = [CodeHit("KnownCode123", second[1])]
+                asyncio.run(codeposter.run(ctx))
+                assert not ctx.webhook.sent
+                assert rec["status"] == ("rejected" if status == "pending" else status)
+                assert rec["valid_until"] == ctx.now - 1
+
+
+def test_reviewed_tracker_ambiguous_post_is_never_blindly_repeated():
+    from unittest.mock import AsyncMock
+
+    for key in ("nte", "endfield"):
+        for response in (SendResult(False, 0, ambiguous=True), SendResult(True, 200, message_id=None)):
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+                table[first[0]].append(CodeHit("NewCaseCode1", first[1]))
+                table[second[0]] = [CodeHit("NewCaseCode1", second[1])]
+                ctx.webhook.send = AsyncMock(return_value=response)
+                asyncio.run(codeposter.run(ctx))
+                assert ctx.state.code_records(key)["NewCaseCode1"]["status"] == "ambiguous"
+                ctx.state.save()
+                ctx.state = State.load(ctx.settings.state_path)
+                asyncio.run(codeposter.run(ctx))
+                assert ctx.webhook.send.await_count == 1
+
+
+def test_reviewed_tracker_disagreement_preserves_existing_tba_policy_without_counting_expired_votes():
+    for key in ("nte", "endfield"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+            table[first[0]].append(CodeHit("NewCaseCode1", first[1]))
+            table[second[0]] = [CodeHit("NewCaseCode1", second[1], expired=True)]
+            asyncio.run(codeposter.run(ctx))
+            assert not ctx.webhook.sent  # expired report is not a second positive report
+            table[second[0]].append(CodeHit("NewCaseCode1", second[1]))
+            asyncio.run(codeposter.run(ctx))
+            rec = ctx.state.code_records(key)["NewCaseCode1"]
+            assert len(ctx.webhook.sent) == 1 and rec["status"] == "posted" and rec["expiry_disputed"]
+            assert "Expiry: TBA" in json.dumps(ctx.webhook.sent[0]["payload"])
+            assert "card_valid_until" not in rec
+
+
+def test_reviewed_tracker_prefetch_remains_deduplicated_and_parsers_bounded():
+    from unittest.mock import AsyncMock
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json")
+        ctx.games = [GAMES["nte"], GAMES["nte"], GAMES["endfield"]]
+        ctx.code_sources.fetch = AsyncMock(return_value=[])
+        result = asyncio.run(codeposter.prefetch(ctx))
+        expected = {sp for g in ctx.games for sp in g.codes["sources"] if sp != "x"}
+        assert set(result) == expected
+        assert ctx.code_sources.fetch.await_count == len(expected)
+    for oversized in (None, "x" * (2 * 1024 * 1024 + 1)):
+        assert csrc.parse_gachafeed(oversized, "nte") is None
+        assert csrc.parse_ntebuild(oversized) is None
+
+def test_reviewed_tracker_real_captured_json_preserves_case_rewards_and_conflicting_expiry_days():
+    captured = fx("codes/reviewed_tracker_capture.json")
+    now = at8("2026-12-12 12:00")
+    build_page = '<script type="application/ld+json">' + json.dumps({"@graph": [captured["ntebuild_item_list"]]}) + '</script>'
+    feed_page = '<section data-codes="nte"><script type="application/json">' + json.dumps(captured["gachafeed_rows"]) + '</script></section>'
+    build = csrc.parse_ntebuild(build_page, now)
+    feed = csrc.parse_gachafeed(feed_page, "nte", now)
+    assert [h.code for h in build] == ["CRAZYPUKALAND", "RVRomance", "FINALE1223", "CALLELYMS", "COMEBACK"]
+    assert build[1].expires_on == "2026-12-13" and build[1].expires_at is None
+    assert "100 Annulith" in build[1].rewards and not build[1].verified
+    info = codeposter.group_hits(build + feed, now, codes_only=True)["RVRomance"]
+    assert info["expiry_disputed"]
+    assert codeposter.gate(info, 2, guarded=True, reviewed_trackers=frozenset(GAMES["nte"].codes["reviewed_trackers"]))[0]
+    # A day-only end is not used as an active vote on its boundary day, and
+    # does not invent an exact midnight expiry or an in-game validation result.
+    later = csrc.parse_ntebuild(build_page, at8("2026-12-13 12:00"))
+    assert [h.code for h in later] == ["CALLELYMS", "COMEBACK"]
+    assert csrc.parse_ntebuild(build_page, at8("2026-12-20 12:00")) is None
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", "nte")
+        ctx.now = now
+        table[first[0]], table[second[0]] = feed, build
+        # Explicit pending records are eligible, but a policy deployment must
+        # not force-play an unknown historical snapshot as newly discovered.
+        for code in ("RVRomance", "FINALE1223"):
+            ctx.state.code_records("nte")[code] = {"status": "pending", "first_seen": now - 100, "sources": ["gachafeed"]}
+        asyncio.run(codeposter.run(ctx))
+        for code in ("RVRomance", "FINALE1223"):
+            rec = ctx.state.code_records("nte")[code]
+            assert rec["status"] == "posted" and rec["expiry_disputed"]
+            assert "card_valid_until" not in rec
+        body = json.dumps(ctx.webhook.sent[0]["payload"], ensure_ascii=False)
+        assert "RVRomance" in body and "FINALE1223" in body and "Expiry: TBA" in body
+        assert "BLACKBIRDHERE" not in body and "NTEGIFT" not in body
+
+
+def test_reviewed_tracker_ntebuild_bad_or_outside_day_windows_do_not_vote():
+    def parse(window, now):
+        listing = {"@graph": [{"@type": "ItemList", "name": "Current NTE Redeem Codes, verified Dec 11, 2026",
+                               "numberOfItems": 1, "itemListElement": [{"item": {"name": "CaseCode1",
+                               "description": f"Rewards: Annulith ×100. {window}. Tested."}}]}]}
+        return csrc.parse_ntebuild('<script type="application/ld+json">' + json.dumps(listing) + '</script>', now)
+    now = at8("2026-12-12 12:00")
+    for window in ("Dec 15, 2026 → Dec 13, 2026", "Dec 9, 2026 → nonsense", "Dec 31, 2026 → Feb 30, 2027"):
+        assert parse(window, now) is None
+    assert parse("Dec 13, 2026 → Dec 15, 2026", now) == []
+    assert parse("Dec 9, 2026 → Dec 11, 2026", now) == []
+    assert parse("Dec 9, 2026 → Dec 13, 2026", now)[0].expires_on == "2026-12-13"
 
 
 if __name__ == "__main__":

@@ -1,0 +1,248 @@
+{
+  "evidence": "Trimmed JSON excerpts from actual read-only codes-research run 48941266072, check150526557508; not full HTML, screenshots or in-game redemption proof.",
+  "ntebuild_url": "https://www.ntebuild.com/codes",
+  "gachafeed_url": "https://gachafeed.moe/nte/codes/",
+  "ntebuild_item_list": {
+    "@type": "ItemList",
+    "name": "Current NTE Redeem Codes, verified Dec 11, 2026",
+    "numberOfItems": 5,
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "item": {
+          "@type": "Thing",
+          "name": "CRAZYPUKALAND",
+          "description": "Rewards: 100 Annulith · 5 Rising Hunter Guides · 5 Light Dye · 4,000 Beetle Coins. Dec 9, 2026 → Dec 13, 2026. Tested and working as of Dec 11, 2026."
+        }
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "item": {
+          "@type": "Thing",
+          "name": "RVRomance",
+          "description": "Rewards: 100 Annulith · 5 Senior Hunter Guides · 5 Colorless Dye · 6,000 Beetle Coins. Dec 9, 2026 → Dec 13, 2026. Tested and working as of Dec 11, 2026."
+        }
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "item": {
+          "@type": "Thing",
+          "name": "FINALE1223",
+          "description": "Rewards: 100 Annulith · 2 Elite Hunter Guides · 2 Chaotic Dye · 12,000 Beetle Coins. Dec 9, 2026 → Dec 13, 2026. Tested and working as of Dec 11, 2026."
+        }
+      },
+      {
+        "@type": "ListItem",
+        "position": 4,
+        "item": {
+          "@type": "Thing",
+          "name": "CALLELYMS",
+          "description": "Rewards: 30 Annulith · 20,000 Fons. Since Nov 11, 2026 , no end date (TBA). Tested and working as of Dec 11, 2026."
+        }
+      },
+      {
+        "@type": "ListItem",
+        "position": 5,
+        "item": {
+          "@type": "Thing",
+          "name": "COMEBACK",
+          "description": "Rewards: 1 Fabricated Dice. No end date announced (TBA). Tested and working as of Dec 11, 2026."
+        }
+      }
+    ]
+  },
+  "gachafeed_rows": [
+    {
+      "game": "nte",
+      "code": "CRAZYPUKALAND",
+      "firstSeenAt": "2026-12-09T12:24:03.000Z",
+      "lastSeenAt": "2026-12-11T00:24:43.000Z",
+      "sources": [
+        "x-fan",
+        "discord",
+        "manual"
+      ],
+      "status": "active",
+      "reports": 0,
+      "expiresAt": "2026-12-14T07:59:00.000Z",
+      "rewards": "Annulith ×100, Rising Hunter Guide ×5, Light Dye ×5, Beetle Coins ×4,000"
+    },
+    {
+      "game": "nte",
+      "code": "RVRomance",
+      "firstSeenAt": "2026-12-09T12:23:03.000Z",
+      "lastSeenAt": "2026-12-11T00:23:43.000Z",
+      "sources": [
+        "x-fan",
+        "discord",
+        "manual"
+      ],
+      "status": "active",
+      "reports": 0,
+      "expiresAt": "2026-12-14T07:59:00.000Z",
+      "rewards": "Annulith ×100, Senior Hunter Guide ×5, Colorless Dye ×5, Beetle Coins ×6,000"
+    },
+    {
+      "game": "nte",
+      "code": "FINALE1223",
+      "expiresAt": "2026-12-14T07:59:00.000Z",
+      "firstSeenAt": "2026-12-09T12:23:03.000Z",
+      "lastSeenAt": "2026-12-11T00:23:43.000Z",
+      "sources": [
+        "x-fan",
+        "discord",
+        "manual"
+      ],
+      "status": "active",
+      "reports": 0,
+      "rewards": "Annulith ×100, Elite Hunter Guide ×2, Chaotic Dye ×2, Beetle Coins ×12,000"
+    },
+    {
+      "game": "nte",
+      "code": "COMEBACK",
+      "rewards": "Fabricated Dice ×1",
+      "firstSeenAt": "2026-10-02T23:18:49.000Z",
+      "lastSeenAt": "2026-12-10T23:49:43.000Z",
+      "sources": [
+        "manual",
+        "x-fan"
+      ],
+      "status": "active",
+      "reports": 0,
+      "expiresAt": "2026-12-13T23:59:00.000Z"
+    },
+    {
+      "game": "nte",
+      "code": "CALLELYMS",
+      "expiresAt": "2026-11-30T15:59:00.000Z",
+      "firstSeenAt": "2026-11-11T13:07:43.446Z",
+      "lastSeenAt": "2026-11-11T13:07:43.446Z",
+      "sources": [
+        "discord"
+      ],
+      "status": "expired",
+      "reports": 0,
+      "expiredReason": "date"
+    },
+    {
+      "game": "nte",
+      "code": "INVALIDNUMBER",
+      "firstSeenAt": "2026-10-28T12:17:43.446Z",
+      "lastSeenAt": "2026-11-02T07:17:43.446Z",
+      "sources": [
+        "manual",
+        "discord"
+      ],
+      "status": "expired",
+      "reports": 0,
+      "expiresAt": "2026-11-01T15:59:00.000Z",
+      "rewards": "Annulith ×100, Rising Hunter Guide ×5, Light Dye ×5, Beetle Coin ×4,000",
+      "expiredReason": "date"
+    },
+    {
+      "game": "nte",
+      "code": "HIOLDFRIEND",
+      "firstSeenAt": "2026-10-28T12:17:43.446Z",
+      "lastSeenAt": "2026-11-02T07:17:43.446Z",
+      "sources": [
+        "manual",
+        "discord"
+      ],
+      "status": "expired",
+      "reports": 0,
+      "expiresAt": "2026-11-01T15:59:00.000Z",
+      "rewards": "Annulith ×100, Senior Hunter Guide ×5, Colorless Dye ×5, Beetle Coin ×6,000",
+      "expiredReason": "date"
+    },
+    {
+      "game": "nte",
+      "code": "EXENORESPONSE",
+      "firstSeenAt": "2026-10-28T12:17:43.446Z",
+      "lastSeenAt": "2026-11-02T07:17:43.446Z",
+      "sources": [
+        "manual",
+        "discord"
+      ],
+      "status": "expired",
+      "reports": 0,
+      "expiresAt": "2026-11-01T15:59:00.000Z",
+      "rewards": "Annulith ×100, Elite Hunter Guide ×2, Chaotic Dye ×2, Beetle Coin ×12,000",
+      "expiredReason": "date"
+    },
+    {
+      "game": "nte",
+      "code": "NTENIGHT1021",
+      "expiresAt": "2026-11-11T15:59:00.000Z",
+      "firstSeenAt": "2026-10-21T12:31:43.446Z",
+      "lastSeenAt": "2026-10-28T11:47:43.446Z",
+      "sources": [
+        "x-codes",
+        "discord"
+      ],
+      "status": "expired",
+      "reports": 0,
+      "expiredReason": "date"
+    },
+    {
+      "game": "nte",
+      "code": "NTEGIFT",
+      "rewards": "Annulith ×50, Rising Hunter Guide ×5, Light Dye ×5",
+      "firstSeenAt": "2026-10-02T23:18:49.000Z",
+      "lastSeenAt": "2026-12-10T23:49:43.000Z",
+      "sources": [
+        "manual",
+        "x-fan"
+      ],
+      "status": "expired",
+      "reports": 0,
+      "expiredReason": "source",
+      "expiresAt": "2026-12-13T23:59:00.000Z"
+    },
+    {
+      "game": "nte",
+      "code": "BLACKBIRDHERE",
+      "rewards": "Blackbird Avatar Frame",
+      "firstSeenAt": "2026-10-02T23:18:49.000Z",
+      "lastSeenAt": "2026-12-10T23:49:43.000Z",
+      "sources": [
+        "manual"
+      ],
+      "status": "expired",
+      "reports": 0,
+      "expiresAt": "2026-11-10T21:59:00.000Z",
+      "expiredReason": "source"
+    },
+    {
+      "game": "nte",
+      "code": "WONDERLOGGIFT",
+      "rewards": "Annulith ×30, Senior Hunter Guide ×3, Fons ×20,000",
+      "expiresAt": "2026-10-20T23:59:00.000Z",
+      "firstSeenAt": "2026-10-02T23:18:49.000Z",
+      "lastSeenAt": "2026-10-20T23:35:43.446Z",
+      "sources": [
+        "manual",
+        "x-codes"
+      ],
+      "status": "expired",
+      "reports": 0,
+      "expiredReason": "date"
+    },
+    {
+      "game": "nte",
+      "code": "BLACKBIRDINNTE",
+      "rewards": "Heterogeneous Unit ×20, Beetle Coins ×30,000, Fons ×10,000",
+      "expiresAt": "2026-10-20T23:59:00.000Z",
+      "firstSeenAt": "2026-10-02T23:18:49.000Z",
+      "lastSeenAt": "2026-10-20T23:35:43.446Z",
+      "sources": [
+        "manual"
+      ],
+      "status": "expired",
+      "reports": 0,
+      "expiredReason": "date"
+    }
+  ]
+}

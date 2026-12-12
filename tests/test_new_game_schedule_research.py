@@ -427,7 +427,10 @@ def test_full_feature_games_keep_guarded_code_discovery_and_dedup():
         for key, seed, tracker in (("nte", "gachafeed:nte", "gachafeed"),
                                    ("endfield", "ogc-case:endfield", "ogc")):
             other = "ogc-case:nte" if key == "nte" else "gachafeed:endfield"
+            # Isolate the original independent-family gate and official X path.
+            # Reviewed publisher agreement is covered by test_reviewed_tracker_*.
             game = replace(GAMES[key], enabled=True, codes={**GAMES[key].codes, "codes_only": False,
+                                                          "reviewed_trackers": [],
                                                           "ready": True, "sources": [seed, other, "x"]})
             now = ts("2026-11-23T00:00:00")
             program = item(key, "", "Version Preview Special Program announcement", published="2026-11-22T23:00:00")

@@ -102,10 +102,10 @@ def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: boo
     now = time.time() if now is None else now
     grouped: dict[str, dict] = {}
     for h in hits:
-        g = grouped.setdefault(h.code, {"sources": set(), "families": set(), "expired_by": set(),
+        g = grouped.setdefault(h.code, {"sources": set(), "families": set(), "uncopied_sources": set(), "expired_by": set(),
                                         "confirmed_expired_by": set(), "hard_expired_by": set(),
                                         "expired_until": None, "valid_until": None,
-                                        "verified": False, "rewards": {}, "urls": []})
+                                        "verified": False, "rewards": {}, "urls": [], "expiry_days": set(), "expiry_clock_days": set()})
         if h.expired or (codes_only and type(h.expires_at) is int and h.expires_at > 0 and h.expires_at <= now):
             g["expired_by"].add(h.source)
             if not codes_only or not h.expiry_unconfirmed:
@@ -116,11 +116,16 @@ def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: boo
                 g["expired_until"] = min(filter(None, (g["expired_until"], h.expires_at)))
             continue
         g["sources"].add(h.source)
+        if not h.origin:
+            g["uncopied_sources"].add(h.source)
         if codes_only and h.source in {"ogc", "gachafeed", "ntebuild", "prydwen", "fandom"}:
             g["families"].add("unverified-trackers")
         else:
             g["families"].add(h.origin or family(h.source))
+        if h.expires_on:
+            g["expiry_days"].add(h.expires_on)
         if h.expires_at:
+            g["expiry_clock_days"].add(time.strftime("%Y-%m-%d", time.gmtime(h.expires_at)))
             g["valid_until"] = min(filter(None, (g["valid_until"], h.expires_at)))
         g["verified"] = g["verified"] or h.verified
         if h.rewards:
@@ -128,6 +133,10 @@ def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: boo
         if h.url:
             g["urls"].append(h.url)
     for g in grouped.values():
+        if g["expiry_days"] and len(g["expiry_days"] | g["expiry_clock_days"]) > 1:
+            # A day-only tracker and an exact-clock source disagree. Retain TBA
+            # rather than presenting either end as an agreed precise deadline.
+            g["expiry_disputed"] = True
         if (codes_only and "reddit" in g["families"] and "unverified-trackers" in g["families"]
                 and not g["sources"] & {"ogc", "gachafeed", "ntebuild", "prydwen", "fandom"}):
             # Cited and uncited posts from Reddit alone cannot become two witnesses.
@@ -136,7 +145,8 @@ def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: boo
     return grouped
 
 
-def gate(info: dict, min_sources: int, *, guarded: bool = False) -> tuple[bool, str]:
+def gate(info: dict, min_sources: int, *, guarded: bool = False,
+         reviewed_trackers: frozenset[str] = frozenset()) -> tuple[bool, str]:
     """(post?, reason). Guarded games hold current active/expired disagreements."""
     if info.get("hard_expired_by"):
         when = time.strftime("%Y-%m-%d", time.gmtime(info["expired_until"])) if info.get("expired_until") else "?"
@@ -149,6 +159,12 @@ def gate(info: dict, min_sources: int, *, guarded: bool = False) -> tuple[bool, 
         return True, "redeem-validated"
     if info["expired_by"]:
         return False, f"listed as expired by {', '.join(sorted(info['expired_by']))}"
+    # A separately reviewed publisher-agreement policy is NOT proof of independent
+    # provenance, official authority or in-game validation. Only current, active,
+    # uncopied reports qualify; never use retained witnesses from a prior tick.
+    votes = reviewed_trackers & info["sources"] & info.get("uncopied_sources", set())
+    if guarded and len(votes) >= max(2, min_sources):
+        return True, f"reviewed tracker agreement ({', '.join(sorted(votes))}; independence unverified)"
     if len(info["families"]) >= min_sources:
         return True, f"{len(info['families'])} independent sources"
     return False, f"only {', '.join(sorted(info['sources']))}"
@@ -471,7 +487,8 @@ async def run(ctx) -> None:
                 continue
             else:
                 eval_info = info
-            ok, why = gate(eval_info, min_sources, guarded=strict)
+            ok, why = gate(eval_info, min_sources, guarded=strict,
+                           reviewed_trackers=frozenset(game.codes.get("reviewed_trackers", ())))
             if strict and not relaxed_expiry and rec and rec.get("status") == "pending":
                 # A transient tracker outage must not erase a previously observed
                 # disagreement. A successful fresh answer clears its own vote only
