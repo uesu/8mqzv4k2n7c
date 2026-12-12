@@ -13,10 +13,9 @@ Three distinct jobs, each matched to the route shape upstream actually serves:
     `1xbd2nm`, 2026-10-21), that same-author comment body is merged onto the post automatically.
   * community code corroboration (`reddit:<Subreddit>` in `game.codes["sources"]`) — extracts
     explicit redemption-code mentions from recent subreddit posts as unverified
-    `CodeHit(code, "reddit", None)`. Because `family("reddit") == "reddit"`, a community post
-    never bypasses `CODES_MIN_SOURCES` on its own; it acts strictly as an independent witness
-    alongside `fandom`, `seria`, `humbao`, `ennead`/`ogc`, or `wuthering.gg` (including pre-launch
-    games `hna` and `ananta` that otherwise have only one community wiki source).
+    `CodeHit(code, "reddit", None)`. One parsed active report can qualify under
+    Feature 2's source-neutral admission; freshness, removal, shape and expiry checks
+    remain. Family/citation metadata describes provenance, not extra votes or code truth.
   * single-post media / text resolution (`resolve_post`) — dual-path Redlib `/comments/<id>/`
     first (skipping pre-#592 listing-only tail hosts), then the `Discordbot/2.0` rich-embed
     proxy chain (`www.vxreddit.com` -> `embedez.com` -> `embeddit.deltandy.me`), then the

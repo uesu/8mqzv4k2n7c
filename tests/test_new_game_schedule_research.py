@@ -427,10 +427,8 @@ def test_full_feature_games_keep_guarded_code_discovery_and_dedup():
         for key, seed, tracker in (("nte", "gachafeed:nte", "gachafeed"),
                                    ("endfield", "ogc-case:endfield", "ogc")):
             other = "ogc-case:nte" if key == "nte" else "gachafeed:endfield"
-            # Isolate the original independent-family gate and official X path.
-            # Reviewed publisher agreement is covered by test_reviewed_tracker_*.
+            # Source-neutral discovery must preserve the separate official X path.
             game = replace(GAMES[key], enabled=True, codes={**GAMES[key].codes, "codes_only": False,
-                                                          "reviewed_trackers": [],
                                                           "ready": True, "sources": [seed, other, "x"]})
             now = ts("2026-11-23T00:00:00")
             program = item(key, "", "Version Preview Special Program announcement", published="2026-11-22T23:00:00")
@@ -470,13 +468,13 @@ def test_full_feature_games_keep_guarded_code_discovery_and_dedup():
                 ctx.code_sources.table[seed].append(CodeHit("Shared123", tracker))
                 ctx.code_sources.table[other] = [CodeHit("Shared123", other_tracker)]
                 await codeposter.run(ctx)
-                assert ctx.state.code_records(key)["Shared123"]["status"] == "pending"
-                assert len(ctx.webhook.sent) == 1  # copied/uncorroborated trackers are one family
+                assert ctx.state.code_records(key)["Shared123"]["status"] == "posted"
+                assert len(ctx.webhook.sent) == 2  # one report qualifies
                 ctx.now = rec["valid_until"] + 1
                 ctx.code_social_items.clear()
                 ctx.code_sources.table = {seed: None}
                 await codeposter.run(ctx)
-                assert "expired_at" not in rec and len(ctx.webhook.sent) == 1
+                assert "expired_at" not in rec and len(ctx.webhook.sent) == 2
                 not_ready = replace(game, codes={**game.codes, "ready": False})
                 ctx.code_games = [not_ready]
                 await runner.gather_code_only_social(ctx)
@@ -525,9 +523,12 @@ def test_guarded_official_news_code_provenance_and_publication_time():
 
 
 def test_guarded_code_deadlines_survive_outage_and_cannot_be_extended():
+    from unittest.mock import AsyncMock
+
     from test_smoke import HOOK, make_ctx
 
     from gamexpress import codeposter
+    from gamexpress.discord import SendResult
     from gamexpress.models import CodeHit
     from gamexpress.state import State
 
@@ -546,6 +547,7 @@ def test_guarded_code_deadlines_survive_outage_and_cannot_be_extended():
                 assert records["Baseline1"]["valid_until"] == ctx.now + 20 and records["Baseline1"]["durable"]
                 ctx.code_sources.table[seed].extend([CodeHit("Pending12", tracker, expires_at=ctx.now + 10),
                                                     CodeHit("Outage123", tracker, expires_at=ctx.now + 10)])
+                ctx.webhook.send = AsyncMock(return_value=SendResult(False, 429))  # known failure, not a quorum hold
                 asyncio.run(codeposter.run(ctx))
                 assert records["Pending12"]["status"] == "pending" and records["Pending12"]["valid_until"] == ctx.now + 10
                 assert records["Outage123"]["status"] == "pending" and records["Outage123"]["valid_until"] == ctx.now + 10
@@ -613,7 +615,9 @@ def test_guarded_posted_expiry_and_bounded_durable_code_ledger():
         assert ctx.state.is_bootstrapped("codes", key) and not ctx.webhook.sent
         ctx.code_sources.table[seed] += [CodeHit("NewCode12", "ogc"), CodeHit("NewCode34", "ogc")]
         asyncio.run(codeposter.run(ctx))
-        assert len(ctx.state.code_records(key)) == 2 and not ctx.webhook.sent
+        assert len(ctx.state.code_records(key)) == 2
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST"]
+        assert "NewCode34" not in ctx.state.code_records(key)
         assert any("ledger full" in w for w in ctx.warnings)
 
     # The runner protects configured guarded games even while disabled and retains marked
@@ -2724,7 +2728,7 @@ def test_guarded_code_disagreement_posts_tba_and_survives_outage():
                 assert len(ctx.webhook.sent) == 1
     info = codeposter.group_hits([CodeHit("NewCase12", "x", verified=True),
                                   CodeHit("NewCase12", "ogc", expired=True)])["NewCase12"]
-    assert codeposter.gate(info, 2) == (True, "official")
+    assert not codeposter.gate(info)[0]
 
 
 def test_guarded_seed_disagreement_does_not_block_or_backfill():
@@ -2892,7 +2896,7 @@ def test_prydwen_nte_fresh_cards_are_tracker_evidence_and_conflicts_hold():
     assert reddit._CANDIDATE_TRACKER_CITATION.search("Source: Prydwen")
     grouped = codeposter.group_hits([hits[0], CodeHit("BLACKBIRDHERE", "gachafeed")], now, codes_only=True)
     assert grouped["BLACKBIRDHERE"]["families"] == {"unverified-trackers"}
-    assert not codeposter.gate(grouped["BLACKBIRDHERE"], 2, guarded=True)[0]
+    assert codeposter.gate(grouped['BLACKBIRDHERE'], guarded=True)[0]
 
     class Fetcher:
         async def get_text(self, url, **kw):
@@ -2987,7 +2991,7 @@ def test_guarded_source_snapshot_peer_merge_keeps_seeded_history():
         assert reloaded.code_records("nte")["OldCode123"]["durable"] is True
 
 
-def test_guarded_two_parsed_empty_tracker_snapshots_seed_without_active_codes():
+def test_guarded_one_parsed_empty_tracker_snapshot_seeds_without_active_codes():
     from test_smoke import HOOK, make_ctx
 
     from gamexpress import codeposter
@@ -3001,13 +3005,13 @@ def test_guarded_two_parsed_empty_tracker_snapshots_seed_without_active_codes():
         ctx = make_ctx(Path(tmp) / "state.json", codes_table=table, DISCORD_WEBHOOK_NEWS_NTE=HOOK)
         ctx.games, ctx.code_games = [], [game]
         asyncio.run(codeposter.run(ctx))
-        assert not ctx.state.is_bootstrapped("codes", "nte") and not ctx.webhook.sent
+        assert ctx.state.is_bootstrapped("codes", "nte") and not ctx.webhook.sent
         table[other] = []
         asyncio.run(codeposter.run(ctx))
         assert ctx.state.is_bootstrapped("codes", "nte") and not ctx.webhook.sent
         assert any("silently seeded an empty code snapshot" in line for line in ctx.report)
         assert codeposter.guarded_tracker_marker("nte", preferred) in ctx.state.data["bootstrapped"]
-        assert codeposter.guarded_tracker_marker("nte", other) in ctx.state.data["bootstrapped"]
+        assert codeposter.guarded_tracker_marker("nte", other) not in ctx.state.data["bootstrapped"]  # delayed empty source is not history proof
         table[preferred] = [CodeHit("FreshCode123", "gachafeed")]
         table["reddit-case:nte"] = [CodeHit("FreshCode123", "reddit")]
         asyncio.run(codeposter.run(ctx))
@@ -3159,22 +3163,22 @@ def test_endfield_prydwen_and_silverpalace_gachafeed_prydwen_code_pipeline():
         assert ctx.state.is_bootstrapped("codes", "silverpalace") and not ctx.webhook.sent
         assert ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "seeded"
 
-        # Gachafeed + Prydwen alone remain 1 tracker family ("unverified-trackers") -> held pending.
+        # Tracker family is descriptive; their active reports qualify without waiting.
         new_gf = replace(sp_gf[0], code="SILVERLAUNCH99")
         new_pr = replace(sp_pr[0], code="SILVERLAUNCH99")
         table["gachafeed:silverpalace"].append(new_gf)
         table["prydwen:silverpalace"].append(new_pr)
         asyncio.run(codeposter.run(ctx))
-        assert not ctx.webhook.sent
-        assert ctx.state.code_records("silverpalace")["SILVERLAUNCH99"]["status"] == "pending"
+        assert len(ctx.webhook.sent) == 1
+        assert ctx.state.code_records("silverpalace")["SILVERLAUNCH99"]["status"] == "posted"
 
-        # Independent uncited Reddit witness completes 2 families -> posts cleanly with Prydwen + Gachafeed labels.
+        # Later Reddit report enriches the existing card; its distinct code posts once too.
         table["reddit-case:SilverPalaceOfficial"] = red_hits + [
             replace(red_hits[0], code="SILVERLAUNCH99")
         ]
         asyncio.run(codeposter.run(ctx))
-        assert len(ctx.webhook.sent) == 1
-        sent_payload = ctx.webhook.sent[0]["payload"]
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH", "POST"]
+        sent_payload = ctx.webhook.sent[1]["payload"]
         sent_json = json.dumps(sent_payload, ensure_ascii=False)
         assert "SILVERLAUNCH99" in sent_json
         assert "Gachafeed, Prydwen, Reddit" in sent_json
@@ -3193,8 +3197,8 @@ def test_endfield_prydwen_and_silverpalace_gachafeed_prydwen_code_pipeline():
             ]
         }
         asyncio.run(codeposter.run(ctx))
-        assert len(ctx.webhook.sent) == 2
-        second_json = json.dumps(ctx.webhook.sent[1]["payload"], ensure_ascii=False)
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH", "POST", "POST"]
+        second_json = json.dumps(ctx.webhook.sent[3]["payload"], ensure_ascii=False)
         assert "SILVEROFFICIAL1" in second_json and "Expiry: TBA" in second_json
         assert "Silver Palace official news" in second_json
 

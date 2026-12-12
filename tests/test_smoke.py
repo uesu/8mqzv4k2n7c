@@ -539,15 +539,15 @@ def test_codes_gate_pending_and_no_duplicates():
         asyncio.run(codeposter.run(ctx))
         assert len(ctx.webhook.sent) == 1
         flat = json.dumps(ctx.webhook.sent[0]["payload"])
-        assert "ZZZNEW33" in flat and "ONLYONESRC" not in flat
-        assert ctx.state.code_records("zzz")["ONLYONESRC"]["status"] == "pending"
+        assert "ZZZNEW33" in flat and "ONLYONESRC" in flat
+        assert ctx.state.code_records("zzz")["ONLYONESRC"]["status"] == "posted"
         ctx.state.save()
         table["fandom:zenless-zone-zero/Redemption_Code"] = [CodeHit("ONLYONESRC", "fandom", None)]
         ctx = make_ctx(sp, codes_table=table)
         ctx.games = [GAMES["zzz"]]
         asyncio.run(codeposter.run(ctx))                     # second independent source -> posted
         assert len(ctx.webhook.sent) == 1 and "ONLYONESRC" in json.dumps(ctx.webhook.sent[0]["payload"])
-        assert "ZZZNEW33" not in json.dumps(ctx.webhook.sent[0]["payload"])   # never twice
+        assert ctx.webhook.sent[0]["method"] == "PATCH"  # same owned batch, not a second POST
 
 
 def test_identical_rerun_changes_nothing():
@@ -1082,17 +1082,17 @@ def test_new_code_sources_parsers():
     assert csrc.family("ogc") == csrc.family("ennead") != csrc.family("fandom")
 
 
-def test_code_gate_families_and_expired_veto():
+def test_code_gate_single_report_and_expired_veto():
     H = CodeHit
-    g = lambda *hits: codeposter.gate(codeposter.group_hits(list(hits))["NEWCODE1"], 2)  # noqa: E731
-    assert g(H("NEWCODE1", "ogc"), H("NEWCODE1", "ennead"))[0] is False        # same family = 1 source
+    g = lambda *hits: codeposter.gate(codeposter.group_hits(list(hits))['NEWCODE1'])  # noqa: E731
+    assert g(H("NEWCODE1", "ogc"), H("NEWCODE1", "ennead"))[0] is True         # one current report is sufficient
     assert g(H("NEWCODE1", "ogc"), H("NEWCODE1", "fandom"))[0] is True
     ok, why = g(H("NEWCODE1", "ogc"), H("NEWCODE1", "fandom"), H("NEWCODE1", "wuthering.gg", expired=True))
     assert ok is False and "expired" in why                                     # any expired flag -> hold
-    assert g(H("NEWCODE1", "seria", verified=True), H("NEWCODE1", "ennead", expired=True))[0] is True
+    assert g(H("NEWCODE1", "seria", verified=True), H("NEWCODE1", "ennead", expired=True))[0] is False
     assert g(H("NEWCODE1", "humbao", verified=True), H("NEWCODE1", "seria", expired=True))[0] is False
-    assert g(H("NEWCODE1", "x", verified=True), H("NEWCODE1", "seria", expired=True))[0] is True   # official wins
-    assert g(H("NEWCODE1", "kuro", verified=True))[1] == "official"
+    assert g(H("NEWCODE1", "x", verified=True), H("NEWCODE1", "seria", expired=True))[0] is False   # no admission tier overrides expired evidence
+    assert g(H("NEWCODE1", "kuro", verified=True))[1] == "active source report (redemption unverified)"
 
 
 def test_posted_code_card_is_edited_when_code_expires():
@@ -1531,16 +1531,16 @@ def test_ogc_reward_cleanup():
 
 def test_aggregator_copies_count_as_their_upstream():
     H = CodeHit
-    g = lambda *hits: codeposter.gate(codeposter.group_hits(list(hits), LIVE_NOW)["NEWCODE1"], 2)
-    assert g(H("NEWCODE1", "fandom"), H("NEWCODE1", "codehub", origin="fandom"))[0] is False   # same source twice
+    g = lambda *hits: codeposter.gate(codeposter.group_hits(list(hits), LIVE_NOW)['NEWCODE1'])
+    assert g(H("NEWCODE1", "fandom"), H("NEWCODE1", "codehub", origin="fandom"))[0] is True    # copies are attribution, not a quorum
     assert g(H("NEWCODE1", "ogc"), H("NEWCODE1", "codehub", origin="fandom"))[0] is True
     hub = csrc.parse_codehub(fx("codehub_live_trimmed.json"), "honkai-star-rail")
     assert [(h.code, h.origin) for h in hub] == [("MALSV2F247FP", "seria")]
     results = {"seria:hkrpg": [H("OMEGA", "seria", verified=True)], "codehub:honkai-star-rail": hub}
-    kept = codeposter.drop_stale_copies([h for r in results.values() for h in r], results)
-    assert [h.code for h in kept] == ["OMEGA"]                 # seria dropped it -> PromoGacha's copy is stale
+    info = codeposter.group_hits([h for r in results.values() for h in r], LIVE_NOW)
+    assert codeposter.gate(info["MALSV2F247FP"])[0]  # absence is not an expired report
     results["seria:hkrpg"] = None                               # seria down: the copy is the best we have
-    assert [h.code for h in codeposter.drop_stale_copies(hub, results)] == ["MALSV2F247FP"]
+    assert codeposter.gate(codeposter.group_hits(hub, LIVE_NOW)["MALSV2F247FP"])[0]
 
 
 # =========================================================================== fandom code pages
@@ -1604,12 +1604,12 @@ def test_an_aggregator_copy_is_never_a_second_independent_source():
     assert origins == {"GS71XAVWDS": "ennead", "EPIC2026": "fandom",
                        "DUGODWKRHAKDNJ": "seria", "YOAL3V36XHS7": "ennead"}
 
-    # and the gate sees ONE family, not two, when ogc and its codehub copy are the only sources
+    # Family metadata still records the shared upstream; admission no longer counts it.
     hits = [CodeHit("GS71XAVWDS", "ogc", None),
             next(h for h in csrc.parse_codehub(hub, "genshin") if h.code == "GS71XAVWDS")]
     info = codeposter.group_hits(hits, LIVE_NOW)["GS71XAVWDS"]
     assert info["families"] == {"ennead"}
-    assert codeposter.gate(info, 2)[0] is False
+    assert codeposter.gate(info)[0] is True
 
 
 def test_valid_until_date_beats_every_other_source():
@@ -1617,10 +1617,10 @@ def test_valid_until_date_beats_every_other_source():
     dead = H("NEWCODE1", "fandom", None, expired=True, expires_at=LIVE_NOW - 3600)
     info = codeposter.group_hits([H("NEWCODE1", "ogc"), H("NEWCODE1", "humbao", verified=True),
                                   H("NEWCODE1", "x", verified=True), dead], LIVE_NOW)["NEWCODE1"]
-    ok, why = codeposter.gate(info, 2)
+    ok, why = codeposter.gate(info)
     assert ok is False and why.startswith("expired 2026-09-25")
     alive = H("NEWCODE1", "fandom", None, expires_at=LIVE_NOW + 86400)          # a future date is fine
-    assert codeposter.gate(codeposter.group_hits([H("NEWCODE1", "ogc"), alive], LIVE_NOW)["NEWCODE1"], 2)[0] is True
+    assert codeposter.gate(codeposter.group_hits([H('NEWCODE1', 'ogc'), alive], LIVE_NOW)['NEWCODE1'])[0] is True
 
 
 def test_live_2026_09_25_expired_livestream_codes_are_not_posted():
@@ -1649,8 +1649,8 @@ def test_live_2026_09_25_expired_livestream_codes_are_not_posted():
             assert dead not in posted, dead
         assert "WUTHERINGGIFT" in posted and "OMEGA" in posted
         assert ctx.state.code_records("starrail")["7S4AD2X35NE3"]["status"] == "rejected"
-        assert any(r.startswith("🧊 HSR: 1 code(s) ignored — already expired") for r in ctx.report)
-        assert any(r.startswith("⏳ HSR: ") and "NSJR3B97ZZ5X (only fandom)" in r for r in ctx.report)
+        assert any(r.startswith("🧊 HSR: 2 code(s) ignored — already expired") for r in ctx.report)
+        assert ctx.state.code_records("starrail")["NSJR3B97ZZ5X"]["status"] == "posted"
         assert not any("pending (listed as expired" in r for r in ctx.report)        # no more 100-line summaries
 
 
@@ -1675,7 +1675,8 @@ def test_posted_code_is_struck_when_its_valid_until_date_passes():
         ctx = make_ctx(sp, codes_table=table, now=t0 + 2 * 86400, CODES_MARK_EXPIRED="1")
         ctx.games = [GAMES["starrail"]]
         asyncio.run(codeposter.run(ctx))
-        assert not ctx.webhook.sent
+        assert [x["method"] for x in ctx.webhook.sent] == ["PATCH"]
+        assert "~~LIVE4610~~" not in json.dumps(ctx.webhook.sent[0]["payload"])
         assert "expired_at" not in ctx.state.code_records("starrail")["LIVE4610"]
 
 
@@ -14574,9 +14575,9 @@ def test_fandom_wuwa_wikitable_cited_multiline_and_template_codes_unblock_pendin
         ]),
         now=1792625500,
     )
-    assert codeposter.gate(grouped["KEEPONSHINING"], 2) == (True, "2 independent sources")
-    assert codeposter.gate(grouped["STARRYSTAGE2"], 2) == (True, "2 independent sources")
-    assert codeposter.gate(grouped["OLDWWCODE"], 2)[0] is False
+    assert codeposter.gate(grouped['KEEPONSHINING']) == (True, "active source report (redemption unverified)")
+    assert codeposter.gate(grouped['STARRYSTAGE2']) == (True, "active source report (redemption unverified)")
+    assert codeposter.gate(grouped['OLDWWCODE'])[0] is False
 
 
 def test_news_malformed_cms_img_src_renders_cleanly_across_default_timestamps_and_expand_full():
@@ -15388,7 +15389,7 @@ def test_redlib_html_parser_merges_author_comment_and_rewrites_redd_it_media():
     assert not any("catsarch.com" in u and u.endswith(".rss") for u in probed)
 
 
-def test_reddit_official_vs_community_code_corroboration_and_program_backup():
+def test_reddit_single_report_source_enrichment_and_program_backup():
     """Community subreddit posts cannot self-confirm codes; paired with a second family they post;
     official Reddit serves as `find_program` fallback when X/HoYoLAB/news miss, and upgrades to X."""
     from unittest.mock import AsyncMock, patch
@@ -15447,15 +15448,16 @@ def test_reddit_official_vs_community_code_corroboration_and_program_backup():
             BOOTSTRAP_POST="1",
             DISCORD_WEBHOOK_CODES_ANANTA=HOOK,
         )
+        ctx.games = [GAMES["ananta"]]
         lone_f = _LoneRedditFetcher()
         ctx.reddit = RedditClient(lone_f, ctx.settings)
         ctx.code_sources = CodeSources(lone_f, reddit=ctx.reddit)
         asyncio.run(codeposter.run(ctx))
-        # Lone community Reddit mention MUST stay pending — never posted alone!
-        assert ctx.webhook.sent == []
-        assert ctx.state.code_records("ananta")["ANANTA2027GIFT"]["status"] == "pending"
+        # One parsed community Reddit report now qualifies without waiting.
+        assert len(ctx.webhook.sent) == 1
+        assert ctx.state.code_records("ananta")["ANANTA2027GIFT"]["status"] == "posted"
 
-        # Add Fandom as the second independent community witness -> posts cleanly!
+        # A later Fandom report enriches the same card without a duplicate POST!
         class _CorroboratedFetcher(_LoneRedditFetcher):
             async def get_json(self, url, **kw):
                 if "fandom.com/api.php" in url:
@@ -15466,7 +15468,7 @@ def test_reddit_official_vs_community_code_corroboration_and_program_backup():
         ctx.reddit = RedditClient(corr_f, ctx.settings)
         ctx.code_sources = CodeSources(corr_f, reddit=ctx.reddit)
         asyncio.run(codeposter.run(ctx))
-        assert len(ctx.webhook.sent) == 1
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH"]
         assert "ANANTA2027GIFT" in json.dumps(ctx.webhook.sent[0])
 
         # `find_program`: X first when present; official Reddit backup when X/HoYoLAB/newspage miss;
@@ -16902,8 +16904,8 @@ def test_hotfix_monitor_764_765_none_extracts_runner_isolation_ananta_hna_and_st
 
     off_hits = codeposter.official_hits_from_items([ananta_reddit_code_item])
     assert len(off_hits) == 1 and off_hits[0].source == "reddit_official" and off_hits[0].verified is True
-    ok_off, why_off = codeposter.gate(codeposter.group_hits(off_hits)["ANANTALAUNCH10"], 2)
-    assert ok_off is True and why_off == "official"
+    ok_off, why_off = codeposter.gate(codeposter.group_hits(off_hits)['ANANTALAUNCH10'])
+    assert ok_off is True and why_off == "active source report (redemption unverified)"
     ananta_card_json = json.dumps(
         cards.codes_payloads(
             GAMES["ananta"],
@@ -16915,10 +16917,10 @@ def test_hotfix_monitor_764_765_none_extracts_runner_isolation_ananta_hna_and_st
     )
     assert "Official Reddit" in ananta_card_json and "HoYoLAB" not in ananta_card_json
 
-    # Community Reddit hit (`source='reddit'`, `verified=False`) MUST STILL NEVER self-confirm!
+    # An unverified parsed community report now qualifies without a second source.
     comm_hits = [CodeHit("ANANTACOMM99", "reddit", None, verified=False)]
-    ok_comm, _why_comm = codeposter.gate(codeposter.group_hits(comm_hits)["ANANTACOMM99"], 2)
-    assert ok_comm is False
+    ok_comm, _why_comm = codeposter.gate(codeposter.group_hits(comm_hits)['ANANTACOMM99'])
+    assert ok_comm is True
 
     # NetEase / ANANTA CDN hosts pass URL policy inside Fetcher._news_media_prefix
     png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x10\x00\x00\x00\x10"
@@ -17448,11 +17450,8 @@ def test_audit_fix_6_cards_button_512_guard_codeposter_pending_outage_and_peer_s
     assert len(rendered_news) == 1 and cards.validate_payload(rendered_news[0]) == []
 
     # 2) Feature 2 (`codeposter.run`):
-    #    a) Same-family addition (`ennead` -> `ennead, ogc`, live `OKTCHX26J57Q` case) keeps `status == "pending"`
-    #       AND updates `rec["gate"]` cleanly to `"only ennead, ogc"`.
-    #    b) Transient `None` outage on first witness (`wuthering.gg` 503 on Poll 2) still corroborates cleanly when
-    #       second independent family (`ogc`) reports active AND preserves Poll 1 `rewards`!
-    #    c) Upstream answering HTTP 200 WITHOUT the code is NOT revived across polls!
+    #    First reports post immediately. Later same-family/outage reports only enrich sources;
+    #    retained rewards survive, no prior source is revived as eligibility evidence.
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "state.json"
         ctx = make_ctx(path, now=1792700000, DISCORD_WEBHOOK_CODES_GENSHIN=HOOK, DISCORD_WEBHOOK_CODES_WUWA=HOOK)
@@ -17473,8 +17472,8 @@ def test_audit_fix_6_cards_button_512_guard_codeposter_pending_outage_and_peer_s
         }
         ctx.code_sources = types.SimpleNamespace(fetch=lambda sp: asyncio.sleep(0, result=poll1.get(sp, [])))
         asyncio.run(codeposter.run(ctx))
-        assert ctx.state.code_records("genshin")["OKTCHX26J57Q"]["gate"] == "only ennead"
-        assert ctx.state.code_records("wuwa")["WUWA38LIVE"]["status"] == "pending"
+        assert ctx.state.code_records("genshin")["OKTCHX26J57Q"]["gate"] == "active source report (redemption unverified)"
+        assert ctx.state.code_records("wuwa")["WUWA38LIVE"]["status"] == "posted"
 
         # Poll 2a: `ogc:genshin` joins (`same family`), `wuthering.gg` answers `[]` (dropped `STALEGONE`!).
         ctx.now = 1792700300
@@ -17482,18 +17481,18 @@ def test_audit_fix_6_cards_button_512_guard_codeposter_pending_outage_and_peer_s
             "ennead:genshin": [models.CodeHit("OKTCHX26J57Q", "ennead", ["Mora ×10,000"])],
             "ogc:genshin": [models.CodeHit("OKTCHX26J57Q", "ogc", ["Mora ×10,000"])],
             "wuthering.gg": [models.CodeHit("WUWA38LIVE", "wuthering.gg", ["Astrite ×100"])],
-            "ogc:wuwa": [models.CodeHit("STALEGONE", "ogc", None)],  # wuthering.gg answered WITHOUT STALEGONE -> stays pending!
+            "ogc:wuwa": [models.CodeHit("STALEGONE", "ogc", None)],  # later reporter enriches an already-posted code
         }
         ctx.code_sources = types.SimpleNamespace(fetch=lambda sp: asyncio.sleep(0, result=poll2a.get(sp, [])))
         asyncio.run(codeposter.run(ctx))
-        assert ctx.state.code_records("genshin")["OKTCHX26J57Q"]["status"] == "pending"
-        assert ctx.state.code_records("genshin")["OKTCHX26J57Q"]["gate"] == "only ennead, ogc"
-        assert ctx.state.code_records("wuwa")["STALEGONE"]["status"] == "pending"
+        assert ctx.state.code_records("genshin")["OKTCHX26J57Q"]["status"] == "posted"
+        assert ctx.state.code_records("genshin")["OKTCHX26J57Q"]["gate"] == "active source report (redemption unverified)"
+        assert ctx.state.code_records("wuwa")["STALEGONE"]["status"] == "posted"
 
         # Poll 2b: `wuthering.gg` temporarily 503s (`None`) right when `ogc:wuwa` reports `WUWA38LIVE` (rewards=None):
-        #          corroborates across `wuthering.gg + ogc` AND preserves `"Astrite ×100"` on the posted Discord card!
+        #          attribution enriches silently AND preserves `"Astrite ×100"` on the posted Discord card!
         ctx.now = 1792700600
-        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww-code-msg-1")])
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
         poll2b = {
             "wuthering.gg": None,
             "ogc:wuwa": [models.CodeHit("WUWA38LIVE", "ogc", None)],
@@ -17504,7 +17503,9 @@ def test_audit_fix_6_cards_button_512_guard_codeposter_pending_outage_and_peer_s
         assert ww_posted["status"] == "posted"
         assert ww_posted["rewards"] == ["Astrite ×100"]
         assert ww_posted["sources"] == ["ogc", "wuthering.gg"]
-        assert "Astrite ×100" in json.dumps(ctx.webhook.sends[0], ensure_ascii=False)
+        assert not ctx.webhook.sends  # source-only PATCH, no duplicate POST
+        assert ctx.webhook.edits
+        assert "Astrite ×100" in json.dumps(ctx.webhook.edits[0], ensure_ascii=False)
 
         # 3) Standby failover (`State.merge_peer(..., include_maintenance=True)`) imports `seen_media`!
         standby = State(Path(directory) / "standby.json")
@@ -28908,7 +28909,7 @@ def test_code_only_seed_gate_case_and_expiry():
             asyncio.run(codeposter.run(ctx))
             assert not ctx.state.is_bootstrapped("codes", key) and not ctx.webhook.sent
             ctx.settings.env[route] = HOOK
-            table[seed] = []
+            table[seed] = None
             asyncio.run(codeposter.run(ctx))
             assert not ctx.state.is_bootstrapped("codes", key) and not ctx.webhook.sent
             assert any("empty or unreachable" in line for line in ctx.report)
@@ -28921,33 +28922,32 @@ def test_code_only_seed_gate_case_and_expiry():
             assert ctx.state.code_records(key)["Baseline1"]["status"] == "seeded"
             table[seed].append(CodeHit("NewCode123", source, expires_at=ctx.now + 20))
             asyncio.run(codeposter.run(ctx))
-            assert ctx.state.code_records(key)["NewCode123"]["status"] == "pending"
+            assert ctx.state.code_records(key)["NewCode123"]["status"] == "posted"
             table[seed] = None
             table[other] = [CodeHit("NewCode123", other_source)]
             asyncio.run(codeposter.run(ctx))
-            assert not ctx.webhook.sent  # no stale witness on an unreachable source
+            assert sum(x["method"] == "POST" for x in ctx.webhook.sent) == 1  # fresh single report already posted
             table[seed] = [CodeHit("NewCode123", source, expires_at=ctx.now + 20)]
             asyncio.run(codeposter.run(ctx))
-            assert len(ctx.webhook.sent) == 1
+            assert sum(x["method"] == "POST" for x in ctx.webhook.sent) == 1
             from gamexpress.discord import webhook_fingerprint
             assert ctx.webhook.sent[0]["fp"] == webhook_fingerprint(HOOK)
             assert ctx.state.code_records(key)["NewCode123"]["valid_until"] == ctx.now + 20
             asyncio.run(codeposter.run(ctx))
-            assert len(ctx.webhook.sent) == 1
+            assert sum(x["method"] == "POST" for x in ctx.webhook.sent) == 1
             ctx.now += 21
             table[seed] = None
             table[other] = None
             asyncio.run(codeposter.run(ctx))
-            assert len(ctx.webhook.sent) == 1
+            assert sum(x["method"] == "POST" for x in ctx.webhook.sent) == 1
             assert "expired_at" not in ctx.state.code_records(key)["NewCode123"]
 
 
-def test_code_only_unproven_trackers_and_ambiguous_delivery_hold():
+def test_code_only_reports_post_and_ambiguous_delivery_holds():
     from gamexpress.discord import SendResult
 
     with tempfile.TemporaryDirectory() as tmp:
-        game = replace(GAMES["nte"], codes={**GAMES["nte"].codes, "codes_only": True, "ready": True,
-                                                              "reviewed_trackers": []})
+        game = replace(GAMES["nte"], codes={**GAMES["nte"].codes, "codes_only": True, "ready": True})
         table = {"gachafeed:nte": [CodeHit("Baseline1", "gachafeed")]}
         ctx = make_ctx(Path(tmp) / "state.json", codes_table=table, DISCORD_WEBHOOK_CODES_NTE=HOOK)
         ctx.games = [game]
@@ -28957,12 +28957,12 @@ def test_code_only_unproven_trackers_and_ambiguous_delivery_hold():
         table["ogc-case:nte"] = [CodeHit("NewCode123", "ogc")]
         table["fandom-nte:Redemption_Codes"] = [CodeHit("NewCode123", "fandom")]
         asyncio.run(codeposter.run(ctx))
-        assert ctx.state.code_records("nte")["NewCode123"]["status"] == "pending"
-        assert not ctx.webhook.sent
+        assert ctx.state.code_records("nte")["NewCode123"]["status"] == "posted"
+        assert len(ctx.webhook.sent) == 1
         # An independently verified witness is hypothetical; exercise uncertain Discord response.
         game = replace(game, codes={**game.codes, "sources": [*game.codes["sources"], "independent:test"]})
         ctx.games = [game]
-        table["independent:test"] = [CodeHit("NewCode123", "independent")]
+        table["independent:test"] = []
 
         class Uncertain:
             calls = 0
@@ -28973,8 +28973,9 @@ def test_code_only_unproven_trackers_and_ambiguous_delivery_hold():
                 return SendResult(False, 0, ambiguous=True)
 
         ctx.webhook = Uncertain()
+        table["gachafeed:nte"].append(CodeHit("Uncertain12", "gachafeed"))
         asyncio.run(codeposter.run(ctx))
-        assert ctx.state.code_records("nte")["NewCode123"]["status"] == "ambiguous"
+        assert ctx.state.code_records("nte")["Uncertain12"]["status"] == "ambiguous"
         asyncio.run(codeposter.run(ctx))
         assert ctx.webhook.calls == 1
 
@@ -29317,7 +29318,7 @@ def test_gachafeed_undated_expiry_is_a_hold_not_confirmed_card_expiry():
     assert len(uncertain) == 1 and uncertain[0].expired and uncertain[0].expiry_unconfirmed
     info = codeposter.group_hits(uncertain + [CodeHit("Synthetic111", "reddit")], now, codes_only=True)["Synthetic111"]
     assert info["expired_by"] == {"gachafeed"} and not info["confirmed_expired_by"]
-    assert not codeposter.gate(info, 2, guarded=True)[0]  # a disputed candidate cannot post
+    assert not codeposter.gate(info, guarded=True)[0]  # a disputed candidate cannot post
     dated = feed("expired", "date", "2026-11-01T15:59:00Z")
     assert dated[0].expired and not dated[0].expiry_unconfirmed
     with tempfile.TemporaryDirectory() as tmp:
@@ -29426,7 +29427,7 @@ def test_feature2_new_source_parsers_are_bounded_and_case_sensitive():
     assert csrc.parse_ogc([{"code": "NTE-Kokushi"}], preserve_case=True) == []
     # A game-specific list and its own upstream/aggregator must not become two votes.
     info = codeposter.group_hits([CodeHit("NTEKokushi", "ogc"), CodeHit("NTEKokushi", "ennead")], now)
-    assert not codeposter.gate(info["NTEKokushi"], 2)[0]
+    assert codeposter.gate(info['NTEKokushi'])[0]
 
 
 
@@ -31125,34 +31126,23 @@ def test_render_only_does_not_retry_normal_pipeline_edits_in_same_tick():
         ctx.webhook.send.assert_not_awaited()
         assert rec["payload_hash"] == rec["mirror_hash"] == "pre-renderer-change"
 
-# Reviewed publisher agreement does not claim official/independent/validator status.
-def test_reviewed_tracker_gate_is_explicit_distinct_current_and_not_a_global_threshold_change():
-    approved = frozenset({"gachafeed", "ntebuild", "prydwen"})
-    cases = [([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ntebuild")], True),
-             ([CodeHit("CaseCode1", "gachafeed")] * 3, False),
-             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ogc")], False),
-             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ntebuild", origin="gachafeed")], False),
-             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("caseCode1", "ntebuild")], False),
-             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ntebuild", expired=True)], False),
-             ([CodeHit("CaseCode1", "gachafeed"), CodeHit("CaseCode1", "ntebuild", expires_at=1)], False)]
-    for hits, expected in cases:
-        info = codeposter.group_hits(hits, 1789300000, codes_only=True)["CaseCode1"]
-        ok, why = codeposter.gate(info, 2, guarded=True, reviewed_trackers=approved)
-        assert ok == expected
-        if expected:
-            assert "reviewed tracker agreement" in why and "independence unverified" in why
-            assert not info["verified"] and not (info["sources"] & codeposter.OFFICIAL)
-            assert not codeposter.gate(info, 2, guarded=True)[0]
-            assert not codeposter.gate(info, 2, reviewed_trackers=approved)[0]
-            assert not codeposter.gate(info, 3, guarded=True, reviewed_trackers=approved)[0]
-    assert GAMES["nte"].codes["reviewed_trackers"] == ["gachafeed", "ntebuild", "prydwen"]
-    assert GAMES["endfield"].codes["reviewed_trackers"] == ["ogc", "gachafeed", "prydwen"]
-    for key, game in GAMES.items():
-        if key not in {"nte", "endfield"}:
-            assert not game.codes.get("reviewed_trackers"), key
+# Admission is source-neutral; diagnostics must never become a quorum again.
+def test_first_source_gate_has_no_quorum_family_or_validator_ranking():
+    for source in ("reddit", "gachafeed", "ntebuild", "prydwen", "ogc", "fandom", "codehub", "x", "future"):
+        hits = [CodeHit("CaseCode1", source, origin="copied-publisher")]
+        for guarded in (False, True):
+            info = codeposter.group_hits(hits, 1789300000, codes_only=guarded)["CaseCode1"]
+            assert codeposter.gate(info, guarded=guarded) == (True, "active source report (redemption unverified)")
+            info["sources"].clear()
+            assert not codeposter.gate(info, guarded=guarded)[0]
+    for expired in (CodeHit("CaseCode1", "ntebuild", expired=True),
+                    CodeHit("CaseCode1", "ntebuild", expires_at=1)):
+        info = codeposter.group_hits([CodeHit("CaseCode1", "gachafeed"), expired], 1789300000, codes_only=True)["CaseCode1"]
+        assert not codeposter.gate(info, guarded=True)[0]
+    assert all(not g.codes.get("reviewed_trackers") and not g.codes.get("min_sources") for g in GAMES.values())
 
 
-def _reviewed_tracker_ctx(path, key):
+def _code_source_ctx(path, key):
     game = GAMES[key]
     first, second = (("gachafeed:nte", "gachafeed"), ("ntebuild:nte", "ntebuild")) if key == "nte" else (
         ("ogc-case:endfield", "ogc"), ("gachafeed:endfield", "gachafeed"))
@@ -31164,18 +31154,15 @@ def _reviewed_tracker_ctx(path, key):
     return ctx, table, first, second
 
 
-def test_reviewed_tracker_pending_candidate_posts_once_with_exact_case_rewards_and_retained_state():
+def test_first_source_candidate_posts_once_with_exact_case_rewards_and_retained_state():
     from unittest.mock import AsyncMock
 
     for key in ("nte", "endfield"):
         with tempfile.TemporaryDirectory() as tmp:
-            ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+            ctx, table, first, second = _code_source_ctx(Path(tmp) / "state.json", key)
             deadline = ctx.now + 3600
             rewards = "Annulith ×100" if key == "nte" else "Oroberyl ×150"
             table[first[0]].append(CodeHit("NewMixedCode1", first[1], rewards, expires_at=deadline))
-            asyncio.run(codeposter.run(ctx))
-            assert ctx.state.code_records(key)["NewMixedCode1"]["status"] == "pending"
-            table[second[0]] = [CodeHit("NewMixedCode1", second[1], rewards, expires_at=deadline)]
             ctx.webhook.send = AsyncMock(wraps=ctx.webhook.send)
             asyncio.run(codeposter.run(ctx))
             ctx.webhook.send.assert_awaited_once()
@@ -31189,7 +31176,7 @@ def test_reviewed_tracker_pending_candidate_posts_once_with_exact_case_rewards_a
             rec = ctx.state.code_records(key)["NewMixedCode1"]
             assert rec["status"] == "posted" and rec["message_id"] == "dry-run"
             assert rec["valid_until"] == rec["card_valid_until"] == deadline
-            assert "reviewed tracker agreement" in rec["gate"]
+            assert "active source report" in rec["gate"]
             assert ctx.state.code_records(key)["BaselineSeed"]["status"] == "seeded"
             ctx.state.save()
             ctx.state = State.load(ctx.settings.state_path)
@@ -31199,32 +31186,32 @@ def test_reviewed_tracker_pending_candidate_posts_once_with_exact_case_rewards_a
             assert not ctx.errors and not ctx.warnings
 
 
-def test_reviewed_tracker_outage_absence_and_history_never_supply_an_extra_vote():
+def test_first_source_outage_absence_and_later_reports_never_replay_history():
     for key in ("nte", "endfield"):
         for result in (None, []):
             with tempfile.TemporaryDirectory() as tmp:
-                ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+                ctx, table, first, second = _code_source_ctx(Path(tmp) / "state.json", key)
                 table[first[0]].append(CodeHit("NewCaseCode1", first[1]))
                 asyncio.run(codeposter.run(ctx))
                 table[first[0]] = result
                 table[second[0]] = [CodeHit("NewCaseCode1", second[1])]
                 asyncio.run(codeposter.run(ctx))
-                assert not ctx.webhook.sent
-                assert ctx.state.code_records(key)["NewCaseCode1"]["status"] == "pending"
+                assert sum(x["method"] == "POST" for x in ctx.webhook.sent) == 1
+                assert ctx.state.code_records(key)["NewCaseCode1"]["status"] == "posted"
                 # Original bootstrap snapshot remains historical even after two reports.
                 table[first[0]] = [CodeHit("BaselineSeed", first[1])]
                 table[second[0]] = [CodeHit("BaselineSeed", second[1])]
                 asyncio.run(codeposter.run(ctx))
-                assert not ctx.webhook.sent
+                assert sum(x["method"] == "POST" for x in ctx.webhook.sent) == 1
                 assert ctx.state.code_records(key)["BaselineSeed"]["status"] == "seeded"
                 assert not ctx.errors and not ctx.warnings
 
 
-def test_reviewed_tracker_expiry_and_retained_terminal_states_do_not_get_replayed():
+def test_first_source_expiry_and_retained_terminal_states_do_not_get_replayed():
     for key in ("nte", "endfield"):
         for status in ("rejected", "ambiguous", "posted", "pending"):
             with tempfile.TemporaryDirectory() as tmp:
-                ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+                ctx, table, first, second = _code_source_ctx(Path(tmp) / "state.json", key)
                 rec = {"status": status, "first_seen": ctx.now - 100, "valid_until": ctx.now - 1,
                        "durable": True, "sources": [first[1]]}
                 ctx.state.code_records(key)["KnownCode123"] = rec
@@ -31236,13 +31223,13 @@ def test_reviewed_tracker_expiry_and_retained_terminal_states_do_not_get_replaye
                 assert rec["valid_until"] == ctx.now - 1
 
 
-def test_reviewed_tracker_ambiguous_post_is_never_blindly_repeated():
+def test_first_source_ambiguous_post_is_never_blindly_repeated():
     from unittest.mock import AsyncMock
 
     for key in ("nte", "endfield"):
         for response in (SendResult(False, 0, ambiguous=True), SendResult(True, 200, message_id=None)):
             with tempfile.TemporaryDirectory() as tmp:
-                ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+                ctx, table, first, second = _code_source_ctx(Path(tmp) / "state.json", key)
                 table[first[0]].append(CodeHit("NewCaseCode1", first[1]))
                 table[second[0]] = [CodeHit("NewCaseCode1", second[1])]
                 ctx.webhook.send = AsyncMock(return_value=response)
@@ -31254,23 +31241,24 @@ def test_reviewed_tracker_ambiguous_post_is_never_blindly_repeated():
                 assert ctx.webhook.send.await_count == 1
 
 
-def test_reviewed_tracker_disagreement_preserves_existing_tba_policy_without_counting_expired_votes():
+def test_first_source_disagreement_preserves_existing_tba_policy_without_counting_expired_votes():
     for key in ("nte", "endfield"):
         with tempfile.TemporaryDirectory() as tmp:
-            ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", key)
+            ctx, table, first, second = _code_source_ctx(Path(tmp) / "state.json", key)
             table[first[0]].append(CodeHit("NewCaseCode1", first[1]))
             table[second[0]] = [CodeHit("NewCaseCode1", second[1], expired=True)]
             asyncio.run(codeposter.run(ctx))
-            assert not ctx.webhook.sent  # expired report is not a second positive report
+            assert len(ctx.webhook.sent) == 1  # active report is enough; expired reporter is not listed
             table[second[0]].append(CodeHit("NewCaseCode1", second[1]))
             asyncio.run(codeposter.run(ctx))
             rec = ctx.state.code_records(key)["NewCaseCode1"]
-            assert len(ctx.webhook.sent) == 1 and rec["status"] == "posted" and rec["expiry_disputed"]
+            assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH"]
+            assert rec["status"] == "posted" and rec["expiry_disputed"]
             assert "Expiry: TBA" in json.dumps(ctx.webhook.sent[0]["payload"])
             assert "card_valid_until" not in rec
 
 
-def test_reviewed_tracker_prefetch_remains_deduplicated_and_parsers_bounded():
+def test_first_source_prefetch_remains_deduplicated_and_parsers_bounded():
     from unittest.mock import AsyncMock
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -31285,7 +31273,7 @@ def test_reviewed_tracker_prefetch_remains_deduplicated_and_parsers_bounded():
         assert csrc.parse_gachafeed(oversized, "nte") is None
         assert csrc.parse_ntebuild(oversized) is None
 
-def test_reviewed_tracker_real_captured_json_preserves_case_rewards_and_conflicting_expiry_days():
+def test_first_source_real_captured_json_preserves_case_rewards_and_conflicting_expiry_days():
     captured = fx("codes/reviewed_tracker_capture.json")
     now = at8("2026-12-12 12:00")
     build_page = '<script type="application/ld+json">' + json.dumps({"@graph": [captured["ntebuild_item_list"]]}) + '</script>'
@@ -31297,14 +31285,14 @@ def test_reviewed_tracker_real_captured_json_preserves_case_rewards_and_conflict
     assert "100 Annulith" in build[1].rewards and not build[1].verified
     info = codeposter.group_hits(build + feed, now, codes_only=True)["RVRomance"]
     assert info["expiry_disputed"]
-    assert codeposter.gate(info, 2, guarded=True, reviewed_trackers=frozenset(GAMES["nte"].codes["reviewed_trackers"]))[0]
+    assert codeposter.gate(info, guarded=True)[0]
     # A day-only end is not used as an active vote on its boundary day, and
     # does not invent an exact midnight expiry or an in-game validation result.
     later = csrc.parse_ntebuild(build_page, at8("2026-12-13 12:00"))
     assert [h.code for h in later] == ["CALLELYMS", "COMEBACK"]
     assert csrc.parse_ntebuild(build_page, at8("2026-12-20 12:00")) is None
     with tempfile.TemporaryDirectory() as tmp:
-        ctx, table, first, second = _reviewed_tracker_ctx(Path(tmp) / "state.json", "nte")
+        ctx, table, first, second = _code_source_ctx(Path(tmp) / "state.json", "nte")
         ctx.now = now
         table[first[0]], table[second[0]] = feed, build
         # Explicit pending records are eligible, but a policy deployment must
@@ -31321,7 +31309,7 @@ def test_reviewed_tracker_real_captured_json_preserves_case_rewards_and_conflict
         assert "BLACKBIRDHERE" not in body and "NTEGIFT" not in body
 
 
-def test_reviewed_tracker_ntebuild_bad_or_outside_day_windows_do_not_vote():
+def test_first_source_ntebuild_bad_or_outside_day_windows_do_not_vote():
     def parse(window, now):
         listing = {"@graph": [{"@type": "ItemList", "name": "Current NTE Redeem Codes, verified Dec 11, 2026",
                                "numberOfItems": 1, "itemListElement": [{"item": {"name": "CaseCode1",
@@ -31333,6 +31321,184 @@ def test_reviewed_tracker_ntebuild_bad_or_outside_day_windows_do_not_vote():
     assert parse("Dec 13, 2026 → Dec 15, 2026", now) == []
     assert parse("Dec 9, 2026 → Dec 11, 2026", now) == []
     assert parse("Dec 9, 2026 → Dec 13, 2026", now)[0].expires_on == "2026-12-13"
+
+
+def test_first_source_all_configured_and_future_games_without_a_game_allowlist():
+    # Same admission for mature/candidate/upcoming games; source kind is not authority.
+    for key in ("genshin", "starrail", "zzz", "wuwa", "nte", "endfield", "silverpalace", "hna", "ananta", "futuregame"):
+        for reporter in ("reddit", "gachafeed", "codehub"):
+            with tempfile.TemporaryDirectory() as tmp:
+                base = GAMES.get(key, GAMES["nte"])
+                # No quorum setting is consulted, including legacy deployed configuration.
+                game = replace(base, key=key, codes={**base.codes, "sources": ["first:report", "slow:report"],
+                                "seed_source": None, "min_sources": 99, "reviewed_trackers": [], "ready": True})
+                table = {"first:report": [CodeHit("NewCode321", reporter, "Currency ×50")], "slow:report": None}
+                ctx = make_ctx(Path(tmp) / "s.json", codes_table=table, CODES_MIN_SOURCES="999")
+                ctx.games = [game]
+                ctx.settings.env[f"DISCORD_WEBHOOK_CODES_{key.upper()}"] = HOOK
+                ctx.state.mark_bootstrapped("codes", key)
+                asyncio.run(codeposter.run(ctx))
+                rec = ctx.state.code_records(key)["NewCode321"]
+                assert rec["status"] == "posted" and rec["sources"] == [reporter]
+                assert [x["method"] for x in ctx.webhook.sent] == ["POST"]
+                body = json.dumps(ctx.webhook.sent[0]["payload"], ensure_ascii=False)
+                assert "Currency ×50" in body and "NewCode321" in body
+                assert f"Source: {cards.SOURCE_LABELS.get(reporter, reporter)} • Codes expire" in body
+                assert not cards.validate_payload(ctx.webhook.sent[0]["payload"])
+                ctx.state.save()
+                ctx.state = State.load(ctx.settings.state_path)
+                table["first:report"] = None
+                asyncio.run(codeposter.run(ctx))
+                assert len(ctx.webhook.sent) == 1  # no synthetic active evidence from history
+
+
+def test_first_source_all_actual_reporters_in_initial_card_and_later_patch_without_repost():
+    from unittest.mock import AsyncMock
+
+    for key in ("nte", "endfield"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, table, first, second = _code_source_ctx(Path(tmp) / "s.json", key)
+            table[first[0]].append(CodeHit("CaseCode321", first[1], "Currency ×50"))
+            table[second[0]] = [CodeHit("CaseCode321", second[1])]
+            asyncio.run(codeposter.run(ctx))
+            rec = ctx.state.code_records(key)["CaseCode321"]
+            assert rec["status"] == "posted"
+            initial = json.dumps(ctx.webhook.sent[0]["payload"])
+            for src in (first[1], second[1]):
+                assert cards.SOURCE_LABELS[src] in initial
+            assert "Reddit" not in initial
+            # A source joining even a month later enriches the retained card, not delivery.
+            spec = "reddit-case:NevernessToEverness" if key == "nte" else "reddit-case:Endfield"
+            table[spec] = [CodeHit("CaseCode321", "reddit")]
+            ctx.now += 31 * 86400
+            ctx.webhook.edit = AsyncMock(return_value=SendResult(False, 503, error="fixture"))
+            ctx.webhook.send = AsyncMock(side_effect=AssertionError("must not repost"))
+            asyncio.run(codeposter.run(ctx))
+            assert rec["sources"] == sorted({first[1], second[1], "reddit"})
+            assert rec["card_sources"] == sorted({first[1], second[1]})
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            ctx.webhook.edit = AsyncMock(return_value=SendResult(True, 200))
+            asyncio.run(codeposter.run(ctx))
+            ctx.webhook.edit.assert_awaited_once()
+            args = ctx.webhook.edit.await_args.args
+            assert args[:2] == (HOOK, "dry-run")
+            payload = args[2]
+            body = json.dumps(payload, ensure_ascii=False)
+            assert "CaseCode321" in body and "Currency ×50" in body and "Reddit" in body
+            for src in (first[1], second[1]):
+                assert cards.SOURCE_LABELS[src] in body
+            assert not cards.validate_payload(payload)
+            assert ctx.state.code_records(key)["CaseCode321"]["card_sources"] == sorted({first[1], second[1], "reddit"})
+            asyncio.run(codeposter.run(ctx))
+            assert ctx.webhook.edit.await_count == 1
+            ctx.webhook.send.assert_not_awaited()
+
+
+def test_first_source_attribution_rebuild_preserves_batch_order_peers_media_and_deadline():
+    from unittest.mock import AsyncMock
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, table, first, second = _code_source_ctx(Path(tmp) / "s.json", "nte")
+        table[first[0]] += [CodeHit("CaseCode321", first[1], "Annulith ×50", expires_at=ctx.now + 3600),
+                            CodeHit("OtherCode456", first[1], "Fons ×100")]
+        asyncio.run(codeposter.run(ctx))
+        original = ctx.webhook.sent[0]["payload"]
+        table[second[0]] = [CodeHit("CaseCode321", second[1])]
+        ctx.webhook.edit = AsyncMock(return_value=SendResult(True, 200))
+        asyncio.run(codeposter.run(ctx))
+        payload = ctx.webhook.edit.await_args.args[2]
+        body = json.dumps(payload, ensure_ascii=False)
+        assert body.index("CaseCode321") < body.index("OtherCode456")
+        assert "Annulith ×50" in body and "Fons ×100" in body
+        assert f"<t:{ctx.now + 3600}:f>" in body
+        assert "NTE Build" in body and "Gachafeed" in body
+        assert not cards.validate_payload(payload)
+        # Only the source block changes: artwork, code order, buttons, pings and timestamp survive.
+        before = json.loads(json.dumps(original))
+        after = json.loads(json.dumps(payload))
+        def strip_sources(obj):
+            if isinstance(obj, dict):
+                return {k: ("SOURCE" if k == "content" and "Source: " in str(v) else strip_sources(v)) for k, v in obj.items()}
+            if isinstance(obj, list):
+                return [strip_sources(v) for v in obj]
+            return obj
+        assert strip_sources(before) == strip_sources(after)
+
+
+def test_first_source_late_attribution_never_replaces_missing_rotated_or_inconsistent_receipts():
+    from unittest.mock import AsyncMock
+
+    for damaged in ("missing_id", "missing_route", "rotated", "unknown_peer", "peer_route", "peer_id", "invalid_part"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, table, first, second = _code_source_ctx(Path(tmp) / "s.json", "nte")
+            table[first[0]] += [CodeHit("CaseCode321", first[1]), CodeHit("OtherCode456", first[1])]
+            asyncio.run(codeposter.run(ctx))
+            records = ctx.state.code_records("nte")
+            rec = records["CaseCode321"]
+            if damaged == "missing_id":
+                rec.pop("message_id")
+            elif damaged == "missing_route":
+                ctx.settings.env["DISCORD_WEBHOOK_CODES_NTE"] = ""
+                ctx.settings.env["DISCORD_WEBHOOK_NEWS_NTE"] = ""
+            elif damaged == "invalid_part":
+                rec["msg_part"] = [0, "bad"]
+            elif damaged == "rotated":
+                rec["webhook_fp"] = "foreign"
+            elif damaged == "unknown_peer":
+                rec["msg_codes"].append("UnknownCode")
+            elif damaged == "peer_route":
+                records["OtherCode456"]["webhook_fp"] = "foreign"
+            else:
+                records["OtherCode456"]["message_id"] = "different-id"
+            table[second[0]] = [CodeHit("CaseCode321", second[1])]
+            ctx.webhook.edit = AsyncMock(side_effect=AssertionError("unsafe PATCH"))
+            ctx.webhook.send = AsyncMock(side_effect=AssertionError("must not replace"))
+            asyncio.run(codeposter.run(ctx))
+            ctx.webhook.edit.assert_not_awaited()
+            ctx.webhook.send.assert_not_awaited()
+            assert rec["status"] == "posted" and rec["card_sources"] == [first[1]]
+            assert ctx.warnings or any("another webhook" in x for x in ctx.report)
+
+
+def test_first_source_legacy_receipts_adopt_without_mass_edits_and_pending_needs_current_report():
+    from unittest.mock import AsyncMock
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, table, first, second = _code_source_ctx(Path(tmp) / "s.json", "nte")
+        records = ctx.state.code_records("nte")
+        records["LegacyCode321"] = {"status": "posted", "message_id": "known-id", "sources": [first[1]],
+                                    "webhook_fp": webhook_fingerprint(HOOK), "msg_codes": ["LegacyCode321"]}
+        records["PendingCode1"] = {"status": "pending", "sources": [first[1]], "first_seen": ctx.now - 100}
+        table[first[0]] = [CodeHit("LegacyCode321", first[1])]
+        ctx.webhook.send = AsyncMock(return_value=SendResult(True, 200, "new-id"))
+        ctx.webhook.edit = AsyncMock(side_effect=AssertionError("not a migration"))
+        asyncio.run(codeposter.run(ctx))
+        ctx.webhook.edit.assert_not_awaited()
+        ctx.webhook.send.assert_not_awaited()
+        assert records["PendingCode1"]["status"] == "pending"  # history alone is not an active report
+        table[first[0]].append(CodeHit("PendingCode1", first[1]))
+        asyncio.run(codeposter.run(ctx))
+        ctx.webhook.send.assert_awaited_once()
+        assert records["PendingCode1"]["status"] == "posted"
+        assert records["LegacyCode321"]["message_id"] == "known-id"
+
+
+def test_first_source_retained_pending_ageout_precedes_admission_and_never_replays():
+    for key in ("nte", "endfield"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, table, first, second = _code_source_ctx(Path(tmp) / "s.json", key)
+            rec = {"status": "pending", "sources": [first[1]], "first_seen": ctx.now - 15 * 86400}
+            ctx.state.code_records(key)["AgedCode321"] = rec
+            table[first[0]].append(CodeHit("AgedCode321", first[1]))
+            asyncio.run(codeposter.run(ctx))
+            assert rec["status"] == "rejected" and rec["gate"] == "pending candidate aged out"
+            assert not ctx.webhook.sent
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            table[second[0]] = [CodeHit("AgedCode321", second[1])]
+            asyncio.run(codeposter.run(ctx))
+            assert not ctx.webhook.sent
 
 
 if __name__ == "__main__":

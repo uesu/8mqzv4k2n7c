@@ -532,7 +532,6 @@ class Settings:
     edit_on_update: bool
     post_on_maintenance: bool
     lookback_hours: int
-    codes_min_sources: int
     x_enabled: bool
     nitter_instances: list[str]
     nitter_token: str
@@ -840,7 +839,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         edit_on_update=_bool(env, "EDIT_ON_UPDATE", True),
         post_on_maintenance=_bool(env, "POST_ON_MAINTENANCE_NOTICE", True),
         lookback_hours=_int(env, "LOOKBACK_HOURS", 72),
-        codes_min_sources=max(1, _int(env, "CODES_MIN_SOURCES", 2)),
         x_enabled=_bool(env, "X_ENABLED", True),
         nitter_instances=nitter or list(DEFAULT_NITTER),
         nitter_token=_env(env, "NITTER_RSS_TOKEN"),

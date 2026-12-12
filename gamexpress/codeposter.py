@@ -1,14 +1,8 @@
 """Redemption-code poster.
 
-Accuracy gate (a code is posted only when ONE of these is true):
-  * it comes from an OFFICIAL source — HoYoLAB livestream module, an official tweet /
-    HoYoLAB / Kuro post that explicitly lists redemption codes;
-  * a redeem-VALIDATOR reports it working (hoyo-codes.seria.moe status OK, or the daily
-    Hum-Bao list) and no validator reports it expired;
-  * at least CODES_MIN_SOURCES (default 2) community sources from DIFFERENT families
-    agree (Open Gacha Codes + api.ennead.cc count as ONE family — same author/pipeline)
-    and none of them lists the code as expired.
-Single-source / disputed codes wait as 'pending' (up to 14 days) until confirmed.
+Admission: one current active report from any configured adapter is sufficient.
+Source type, family, validator status and publisher count do not rank admission.
+Parser/freshness/expiry checks, quiet baselines and delivery receipts still apply.
 First run for a game = silent seed (existing codes are recorded, not posted).
 
 Expiry dates: when a source gives an explicit valid-until date (the fandom wikis do) and it
@@ -33,7 +27,6 @@ from .config import Game
 from .discord import webhook_fingerprint
 from .models import CodeHit
 from .sources.codes import (
-    VALIDATORS,
     extract_codes_from_text,
     extract_exact_social_codes,
     family,
@@ -95,14 +88,14 @@ def official_hits_from_items(items, *, preserve_case: bool = False, now: float |
 def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: bool = False) -> dict[str, dict]:
     """Group active and expired evidence; known copies count as their upstream family.
 
-    For the new code-only games, tracker ancestry is unknown, so all trackers share a
-    family. An uncited Reddit post is a separate publisher, not proof of independent
+    Family metadata is diagnostic only, never an admission count. For guarded
+    games, tracker ancestry is unknown, so all trackers share a family. An uncited Reddit post is a separate publisher, not proof of independent
     provenance; a post citing a tracked source joins the tracker family instead.
     """
     now = time.time() if now is None else now
     grouped: dict[str, dict] = {}
     for h in hits:
-        g = grouped.setdefault(h.code, {"sources": set(), "families": set(), "uncopied_sources": set(), "expired_by": set(),
+        g = grouped.setdefault(h.code, {"sources": set(), "families": set(), "expired_by": set(),
                                         "confirmed_expired_by": set(), "hard_expired_by": set(),
                                         "expired_until": None, "valid_until": None,
                                         "verified": False, "rewards": {}, "urls": [], "expiry_days": set(), "expiry_clock_days": set()})
@@ -116,8 +109,6 @@ def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: boo
                 g["expired_until"] = min(filter(None, (g["expired_until"], h.expires_at)))
             continue
         g["sources"].add(h.source)
-        if not h.origin:
-            g["uncopied_sources"].add(h.source)
         if codes_only and h.source in {"ogc", "gachafeed", "ntebuild", "prydwen", "fandom"}:
             g["families"].add("unverified-trackers")
         else:
@@ -145,40 +136,21 @@ def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: boo
     return grouped
 
 
-def gate(info: dict, min_sources: int, *, guarded: bool = False,
-         reviewed_trackers: frozenset[str] = frozenset()) -> tuple[bool, str]:
-    """(post?, reason). Guarded games hold current active/expired disagreements."""
+def gate(info: dict, *, guarded: bool = False) -> tuple[bool, str]:
+    """A current active report suffices; absence elsewhere is not a negative vote.
+
+    Explicit expiry guards remain separate from admission. Some guarded games
+    normalize disputed expiry to TBA in run(); that existing policy is unchanged.
+    This checks parsed reports, not actual in-game redemption validity.
+    """
     if info.get("hard_expired_by"):
         when = time.strftime("%Y-%m-%d", time.gmtime(info["expired_until"])) if info.get("expired_until") else "?"
         return False, f"expired {when} (valid-until date in {', '.join(sorted(info['hard_expired_by']))})"
-    if guarded and info["sources"] and info["expired_by"]:
-        return False, f"active/expired source disagreement: {', '.join(sorted(info['expired_by']))}"
-    if info["sources"] & OFFICIAL:
-        return True, "official"
-    if info["verified"] and not (info["expired_by"] & VALIDATORS):
-        return True, "redeem-validated"
     if info["expired_by"]:
         return False, f"listed as expired by {', '.join(sorted(info['expired_by']))}"
-    # A separately reviewed publisher-agreement policy is NOT proof of independent
-    # provenance, official authority or in-game validation. Only current, active,
-    # uncopied reports qualify; never use retained witnesses from a prior tick.
-    votes = reviewed_trackers & info["sources"] & info.get("uncopied_sources", set())
-    if guarded and len(votes) >= max(2, min_sources):
-        return True, f"reviewed tracker agreement ({', '.join(sorted(votes))}; independence unverified)"
-    if len(info["families"]) >= min_sources:
-        return True, f"{len(info['families'])} independent sources"
-    return False, f"only {', '.join(sorted(info['sources']))}"
-
-
-def drop_stale_copies(hits: list[CodeHit], results: dict[str, list[CodeHit] | None]) -> list[CodeHit]:
-    """PromoGacha never deletes entries. A copy of a seria / fandom entry is ignored when that
-    upstream answered this run and no longer lists the code as active."""
-    upstream_active: dict[str, set[str]] = {}
-    for spec, res in results.items():
-        if res is not None:
-            upstream_active.setdefault(spec.split(":")[0], set()).update(h.code for h in res if not h.expired)
-    return [h for h in hits
-            if not (h.origin and h.origin in upstream_active and h.code not in upstream_active[h.origin])]
+    if info["sources"]:
+        return True, "active source report (redemption unverified)"
+    return False, "no current active source report"
 
 
 async def prefetch(ctx) -> dict[str, list[CodeHit] | None]:
@@ -240,9 +212,6 @@ async def run(ctx) -> None:
                 continue
             reachable += 1
             hits.extend(res)
-        answered_upstreams = {("ogc" if spec.split(":")[0] == "ogc-case" else spec.split(":")[0])
-                              for spec, res in results.items() if res is not None}
-        hits = drop_stale_copies(hits, results)
         official_items = ctx.items.get(game.key, [])
         if guarded_codes(game) and not game.codes.get("codes_only"):
             # Schedule timeline matches are not the detail-validated X code source.
@@ -267,8 +236,8 @@ async def run(ctx) -> None:
         if relaxed_expiry:
             for info in grouped.values():
                 if info["sources"] and info["expired_by"]:
-                    # The active evidence must still independently satisfy the normal
-                    # gate; an expired vote cannot itself count as a witness.
+                    # A current active report still has to pass the normal checks;
+                    # expiry-only evidence cannot qualify a code.
                     info["expiry_disputed"] = True
                     info["expired_by"] = set()
                     info["confirmed_expired_by"] = set()
@@ -296,7 +265,7 @@ async def run(ctx) -> None:
                 if not info["hard_expired_by"]:
                     continue
                 rec = records.get(code)
-                _, why = gate(info, int(game.codes.get("min_sources") or s.codes_min_sources))
+                _, why = gate(info)
                 if not rec:
                     records[code] = {"status": "rejected", "first_seen": now, "last_seen": now,
                                      "sources": sorted(info["sources"]), "rewards": info["best_rewards"],
@@ -371,12 +340,12 @@ async def run(ctx) -> None:
                 candidates = [seed_source] + [spec for spec in specs if spec != seed_source and guarded_tracker_spec(spec)]
                 usable = next((spec for spec in candidates if any(
                     usable_guarded_seed(h, grouped, records, now) for h in results.get(spec) or [])), None)
-                # A genuinely empty parsed snapshot is different from an outage. If at
-                # least two configured tracker readers answered and none has a usable
+                # A genuinely empty parsed snapshot is different from an outage. If a
+                # configured tracker reader answered and none has a usable
                 # active token, seed their empty view silently instead of waiting forever
                 # for an active code. This is still not proof of a complete baseline.
                 answered = [spec for spec in candidates if results.get(spec) is not None]
-                empty_seed = (not usable and len(answered) >= 2
+                empty_seed = (not usable and len(answered) >= 1
                               and not any(not h.expired for spec in answered for h in results[spec]))
                 if not usable and not empty_seed:
                     ctx.report.append(f"{game.short}: initial code seed deferred — {seed_source} and fallback trackers "
@@ -415,13 +384,14 @@ async def run(ctx) -> None:
         # official hit is evaluated normally; snapshot quarantine is not source proof.
         quiet_history = first_tracker_codes - {h.code for h in hits if h.source in OFFICIAL and not h.expired}
         silent_seed = not s.bootstrap_post or bool(game.codes.get("always_seed_silently"))
-        min_sources = int(game.codes.get("min_sources") or s.codes_min_sources)
         to_post: list[dict] = []
         waiting: list[str] = []
         expired_skipped = 0
         capacity_skipped = 0
         for code, info in sorted(grouped.items()):
             rec = records.get(code)
+            if rec and rec.get("status") == "pending" and now - int(rec.get("first_seen") or now) > PENDING_DAYS * 86400:
+                rec.update(status="rejected", gate="pending candidate aged out")
             if strict and rec is None and len(records) >= MAX_GUARDED_CODE_RECORDS:
                 capacity_skipped += 1
                 continue
@@ -437,7 +407,7 @@ async def run(ctx) -> None:
                 # Preserve dated expiry evidence both during the seed and on later runs, even
                 # when no source currently calls the code active. A stale source cannot
                 # resurrect it merely because the dated witness becomes unavailable.
-                _, why = gate(info, min_sources)
+                _, why = gate(info)
                 records[code] = {"status": "rejected", "first_seen": now, "last_seen": now,
                                  "sources": sorted(info["sources"]), "rewards": info["best_rewards"],
                                  "gate": why, "valid_until": info["expired_until"], "durable": True}
@@ -452,6 +422,8 @@ async def run(ctx) -> None:
             if not info["sources"]:
                 continue
             if rec:
+                if rec.get("status") == "posted":
+                    rec.setdefault("card_sources", sorted(rec.get("sources", [])))
                 if now - int(rec.get("last_seen") or 0) > LAST_SEEN_GRANULARITY:
                     rec["last_seen"] = now          # coarse on purpose: no commit-per-run churn
                 rec["sources"] = sorted(set(rec.get("sources", [])) | info["sources"])
@@ -468,16 +440,6 @@ async def run(ctx) -> None:
                                  or (not rec.get("expiry_disputed") and not info.get("expiry_disputed")
                                      and type(eff_until) is int and eff_until > now))):
                         continue
-                # Carry forward prior pending witnesses ONLY when their upstream was unreachable
-                # (`None`) this run — never when that upstream answered without listing the code.
-                eff_sources = set(info["sources"])
-                eff_families = set(info["families"])
-                for prev_src in rec.get("sources", []):
-                    if (not guarded_codes(game) and prev_src not in eff_sources
-                            and prev_src.split(":")[0] not in answered_upstreams):
-                        eff_sources.add(prev_src)
-                        eff_families.add(family(prev_src))
-                eval_info = {**info, "sources": eff_sources, "families": eff_families}
             elif not bootstrapped and silent_seed:
                 records[code] = {"status": "seeded", "first_seen": now, "last_seen": now,
                                  "sources": sorted(info["sources"]), "rewards": info["best_rewards"]}
@@ -485,10 +447,7 @@ async def run(ctx) -> None:
                     records[code]["durable"] = True
                     remember_guarded_deadline(records[code], info)
                 continue
-            else:
-                eval_info = info
-            ok, why = gate(eval_info, min_sources, guarded=strict,
-                           reviewed_trackers=frozenset(game.codes.get("reviewed_trackers", ())))
+            ok, why = gate(info, guarded=strict)
             if strict and not relaxed_expiry and rec and rec.get("status") == "pending":
                 # A transient tracker outage must not erase a previously observed
                 # disagreement. A successful fresh answer clears its own vote only
@@ -505,11 +464,9 @@ async def run(ctx) -> None:
                     ok, why = False, "prior active/expired disagreement awaits source recheck"
                 else:
                     rec.pop("expiry_conflict_specs", None)
-            if ok and guarded_codes(game) and why.endswith(" independent sources"):
-                why = f"{len(eval_info['families'])} source families (provenance unverified)"
             if ok:
                 post_rewards = info["best_rewards"] or (rec or {}).get("rewards")
-                candidate = {"code": code, "rewards": post_rewards, "sources": sorted(eval_info["sources"])}
+                candidate = {"code": code, "rewards": post_rewards, "sources": sorted(set((rec or {}).get("sources", [])) | info["sources"])}
                 if strict:
                     known_deadlines = [v for v in (info.get("valid_until"), (rec or {}).get("valid_until"))
                                        if type(v) is int and v > 0]
@@ -517,7 +474,7 @@ async def run(ctx) -> None:
                                                 else min(known_deadlines) if known_deadlines else None)
                 to_post.append(candidate)
                 records[code] = {**(rec or {}), "status": "posting", "first_seen": (rec or {}).get("first_seen", now),
-                                 "last_seen": now, "sources": sorted(eval_info["sources"]),
+                                 "last_seen": now, "sources": sorted(set((rec or {}).get("sources", [])) | info["sources"]),
                                  "rewards": post_rewards, "gate": why}
                 if strict:
                     records[code]["durable"] = True
@@ -561,7 +518,7 @@ async def run(ctx) -> None:
                 rec["status"] = "rejected"
         if waiting:
             more = f" … +{len(waiting) - 8} more" if len(waiting) > 8 else ""
-            ctx.report.append(f"⏳ {game.short}: {len(waiting)} new code(s) waiting for a second source: "
+            ctx.report.append(f"⏳ {game.short}: {len(waiting)} new code(s) held by data/expiry checks: "
                               f"{', '.join(waiting[:8])}{more}")
         if expired_skipped:
             ctx.report.append(f"🧊 {game.short}: {expired_skipped} code(s) ignored — already expired "
@@ -584,8 +541,13 @@ async def run(ctx) -> None:
                                      or (not rec.get("expiry_disputed") and type(rec.get("valid_until")) is int
                                          and rec["valid_until"] > now
                                          and rec.get("card_valid_until") != rec["valid_until"]))}
-        if deadline_updates:
-            await _update_deadlines(ctx, game, records, deadline_updates)
+        # Retain all observed reporters, but only PATCH when a *new* report arrives.
+        # A failed edit keeps its old render marker and retries, never POSTs again.
+        source_updates = {code for code, rec in records.items()
+                          if rec.get("status") == "posted" and "card_sources" in rec
+                          and set(rec.get("sources", [])) != set(rec["card_sources"])}
+        if deadline_updates or source_updates:
+            await _update_posted_cards(ctx, game, records, deadline_updates | source_updates)
         if to_post:
             await _post(ctx, game, to_post, records)
 
@@ -627,7 +589,8 @@ async def _post(ctx, game: Game, codes: list[dict], records: dict) -> None:
             if confirmed:
                 rec.update({"status": "posted", "posted_at": ctx.now, "message_id": res.message_id,
                             "webhook_fp": webhook_fingerprint(webhook),
-                            "msg_codes": [x["code"] for x in chunk], "msg_part": [i + 1, len(payloads)]})
+                            "msg_codes": [x["code"] for x in chunk], "msg_part": [i + 1, len(payloads)],
+                            "card_sources": list(rec.get("sources", []))})
                 if guarded_codes(game) and c.get("valid_until"):
                     rec["card_valid_until"] = c["valid_until"]
             elif uncertain:
@@ -642,12 +605,12 @@ async def _post(ctx, game: Game, codes: list[dict], records: dict) -> None:
                 break
 
 
-async def _update_deadlines(ctx, game: Game, records: dict, deadline_updates: set[str]) -> None:
-    """Silently rebuild affected messages for known or disputed deadlines."""
+async def _update_posted_cards(ctx, game: Game, records: dict, updates: set[str]) -> None:
+    """Silently PATCH owned messages for source attribution or known/disputed deadlines."""
     s = ctx.settings
     webhook = s.webhook("codes", game.key)
     by_msg: dict[str, list[str]] = {}
-    for code in sorted(deadline_updates):
+    for code in sorted(updates):
         rec = records[code]
         mid = rec.get("message_id")
         if mid:
@@ -661,6 +624,14 @@ async def _update_deadlines(ctx, game: Game, records: dict, deadline_updates: se
                               "webhook, so it can't be edited from here")
             continue
         order = first.get("msg_codes") or sorted(c for c, r in records.items() if str(r.get("message_id")) == mid)
+        if (not isinstance(order, list) or not 0 < len(order) <= 10
+                or any(not isinstance(code, str) for code in order) or len(set(order)) != len(order)
+                or any(code not in records or records[code].get("status") != "posted"
+                       or str(records[code].get("message_id")) != mid
+                       or records[code].get("webhook_fp") != first.get("webhook_fp") for code in order)
+                or not set(affected) <= set(order)):
+            ctx.warnings.append(f"{game.short}: cannot update code card {mid} — inconsistent message receipts; review required")
+            continue
         chunk = []
         for code in order:
             r = records.get(code) or {}
@@ -669,10 +640,17 @@ async def _update_deadlines(ctx, game: Game, records: dict, deadline_updates: se
             if guarded_codes(game):
                 row["valid_until"] = None if r.get("expiry_disputed") else r.get("valid_until")
             chunk.append(row)
-        part = tuple(first.get("msg_part") or (1, 1))
+        part = first.get("msg_part") or [1, 1]
+        if (not isinstance(part, (list, tuple)) or len(part) != 2
+                or any(type(v) is not int or v < 1 for v in part) or part[0] > part[1]):
+            ctx.warnings.append(f"{game.short}: cannot update code card {mid} — invalid part receipt; review required")
+            continue
         payload = codes_card(game, chunk, s, s.ping("codes", game.key), int(first.get("posted_at") or ctx.now), part)
         res = await ctx.webhook.edit(webhook, mid, payload)
         if res.ok:
+            for code in order:
+                if code in records:
+                    records[code]["card_sources"] = list(records[code].get("sources", []))
             if guarded_codes(game):
                 # This PATCH renders every row, including peers not individually changed this run.
                 for code in order:
@@ -682,6 +660,6 @@ async def _update_deadlines(ctx, game: Game, records: dict, deadline_updates: se
                         r["card_valid_until"] = until
                     else:
                         r.pop("card_valid_until", None)
-            ctx.report.append(f"ℹ️ {game.short}: updated expiry on the posted card: {', '.join(affected)}")
+            ctx.report.append(f"ℹ️ {game.short}: updated sources/expiry on the posted card: {', '.join(affected)}")
         else:
             ctx.warnings.append(f"{game.short}: could not edit the code card {mid} ({res.status}) {res.error}")

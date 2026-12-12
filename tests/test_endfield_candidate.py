@@ -173,7 +173,7 @@ def check_feature2_official_endfield_code_reader_uses_existing_validated_api():
     assert (hit.code, hit.source, hit.verified, hit.expired, hit.expires_at, hit.url) == (
         "ENDFIELDSTEAM", "endfield_official", True, False, expiry,
         "https://endfield.gryphline.com/en-us/news/3838")
-    assert gate(group_hits(hits, now)["ENDFIELDSTEAM"], 2) == (True, "official")
+    assert gate(group_hits(hits, now)["ENDFIELDSTEAM"]) == (True, "active source report (redemption unverified)")
     assert len(fetcher.calls) == 3  # two equal listing walks, then one validated detail
     assert all(call[1]["allow_redirects"] is False for call in fetcher.calls)
     assert all(call[1]["params"]["code"] == "arknights_endfield_official" for call in fetcher.calls)

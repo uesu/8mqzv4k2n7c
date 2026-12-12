@@ -208,9 +208,7 @@
         "enabled": true,
         "ready": true,
         "sources": ["ogc-case:endfield", "gachafeed:endfield", "prydwen:endfield", "reddit-case:Endfield", "endfield-news", "x"],
-        "min_sources": 2,
         "seed_source": "ogc-case:endfield",
-        "reviewed_trackers": ["ogc", "gachafeed", "prydwen"],
         "always_seed_silently": true,
         "redeem_hint": "Redeem in-game: Settings → Platform & Account → Exchange Code. Unlock Mail to claim rewards. Availability may vary by region or platform; supplies may be limited."
       },
@@ -245,9 +243,7 @@
         "enabled": true,
         "ready": true,
         "sources": ["ogc-case:nte", "gachafeed:nte", "ntebuild:nte", "prydwen:nte", "fandom-nte:Redemption_Codes", "reddit-case:NevernessToEverness", "x"],
-        "min_sources": 2,
         "seed_source": "gachafeed:nte",
-        "reviewed_trackers": ["gachafeed", "ntebuild", "prydwen"],
         "always_seed_silently": true,
         "redeem_hint": "Redeem in-game via the phone menu after the opening episode; claim rewards from in-game mail. Availability may vary by region or platform; supplies may be limited."
       },
@@ -302,7 +298,6 @@
         "enabled": true,
         "ready": true,
         "sources": ["gachafeed:silverpalace", "prydwen:silverpalace", "reddit-case:SilverPalaceOfficial", "x"],
-        "min_sources": 2,
         "seed_source": "gachafeed:silverpalace",
         "always_seed_silently": true,
         "redeem_hint": "Redeem on the official Silver Palace website or in-game after launch (one use per character); claim rewards from in-game mail. Availability may vary by region or platform; supplies may be limited."
