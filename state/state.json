@@ -6153,7 +6153,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49026657972:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9040,6 +9039,7 @@
       },
       "CHAPTEROFTHEYEAR": {
         "card_sources": [
+          "codehub",
           "fandom",
           "ogc",
           "reddit",
@@ -9064,6 +9064,7 @@
           "Shell Credit ×40000"
         ],
         "sources": [
+          "codehub",
           "fandom",
           "ogc",
           "reddit",
@@ -9283,6 +9284,7 @@
       },
       "MECHREADY": {
         "card_sources": [
+          "codehub",
           "fandom",
           "ogc",
           "reddit",
@@ -9306,6 +9308,7 @@
           "Premium Tuner ×20"
         ],
         "sources": [
+          "codehub",
           "fandom",
           "ogc",
           "reddit",
@@ -9325,6 +9328,7 @@
       },
       "NEWFEDERATION": {
         "card_sources": [
+          "codehub",
           "fandom",
           "ogc",
           "reddit",
@@ -9349,6 +9353,7 @@
           "Premium Resonance Potion ×3"
         ],
         "sources": [
+          "codehub",
           "fandom",
           "ogc",
           "reddit",
