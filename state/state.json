@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48913231446:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -13635,10 +13634,10 @@
         ],
         "first_seen": 1796353832,
         "message_id": "1578247133868593313",
-        "mirror_hash": "abe35d37d2f633cb",
+        "mirror_hash": "ca18d58b7fda4ad2",
         "mirror_message_id": "1578247138742112340",
         "mirror_webhook_fp": "a85deaa1f0fb",
-        "payload_hash": "dda3ac62ac462006",
+        "payload_hash": "28c94208547e2694",
         "posted_at": 1796353832,
         "prov": {
           "maint_end_ts": [
@@ -13671,7 +13670,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797011427,
+        "updated_at": 1797039037,
         "webhook_fp": "19991534cf6d"
       }
     },
