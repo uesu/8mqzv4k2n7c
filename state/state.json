@@ -5877,19 +5877,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "208",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "385c496ccd0e1df3d0af96e319563a8631ef1cb29120bad7aa16ce7abeb87138"
-      },
+      "partial": null,
       "pending": [
-        {
-          "date": "2026-12-12",
-          "id": "208",
-          "title": "Version Calendar"
-        },
         {
           "date": "2026-12-12",
           "id": "304",
@@ -5949,6 +5938,12 @@
             "signature": "deb79bd2094d9b55bedcc220c1f1e8e7d68e131f357b274f0857d409fb928d13"
           },
           "signature": "deb79bd2094d9b55bedcc220c1f1e8e7d68e131f357b274f0857d409fb928d13"
+        },
+        "208": {
+          "messages": [
+            "1581168915361431593"
+          ],
+          "signature": "385c496ccd0e1df3d0af96e319563a8631ef1cb29120bad7aa16ce7abeb87138"
         },
         "22": {
           "messages": [
