@@ -3582,6 +3582,11 @@ async def run(ctx) -> None:
                 version_est = est if (est.get("version") in (None, ver)) else {}
                 await _handle_version(ctx, game, ver, by_version[ver], records, overrides.get(ver, {}),
                                       live_info, bootstrapped, version_est, media.get(ver), feed_list)
+            # A renderer/config change is not a source discovery. Settled cards
+            # may never enter by_version again, but their existing messages still
+            # need presentation-only corrections. Never retry an edit attempted
+            # by the normal pipeline in this same tick.
+            await reconcile_rendered_cards(ctx, game, records, handled=set(by_version))
             if not bootstrapped and ctx.reachable.get(game.key, True):
                 ctx.state.mark_bootstrapped("schedule", game.key)   # only after a source really answered
         except Exception as exc:  # noqa: BLE001 — isolate per-game schedule execution
@@ -3590,6 +3595,51 @@ async def run(ctx) -> None:
     problem = repost_problem(s.repost, ctx.games, ctx.state.schedule_records)   # after this run's records
     if problem:
         ctx.report.append(problem)
+
+
+async def reconcile_rendered_cards(ctx, game: Game, records: dict, *, handled: set[str]) -> None:
+    """PATCH owned existing cards from saved data only; never enrich or create.
+
+    Independent of wiki/source clocks and live-version hints: an older version
+    remains editable until its normal freeze/retirement boundary. Failed PATCHes
+    retain their IDs and hashes; no replacement POST or new mirror is permitted.
+    """
+    s, now = ctx.settings, ctx.now
+    if s.test_mode or not s.edit_on_update or s.repost:
+        return
+    primary = s.webhook("schedule", game.key)
+    mirror_name, mirror = s.mirror_webhook_source("schedule", game.key)
+    routes = [(primary, "message_id", "webhook_fp", "payload_hash", s.ping("schedule", game.key))]
+    if mirror and (not primary or webhook_fingerprint(mirror) != webhook_fingerprint(primary)):
+        routes.append((mirror, "mirror_message_id", "mirror_webhook_fp", "mirror_hash", Ping()))
+    for ver, record in records.items():
+        data = record.get("data") or {}
+        start = data.get("maint_start_ts")
+        if (ver in handled or record.get("status") not in ("posted", "live")
+                or record.get("card_retired") or not valid_version_identity(game, ver)
+                or not data or (start and now > int(start) + CARD_FREEZE_D * 86400)):
+            continue
+        for hook, id_key, fp_key, hash_key, ping in routes:
+            is_mirror = id_key == "mirror_message_id"
+            mid = record.get(id_key)
+            if (not hook or not mid or record.get(fp_key) != webhook_fingerprint(hook)
+                    or (is_mirror and record.get("mirror_retired"))):
+                continue
+            h = stable_hash(schedule_payload(game, data, s, ping)["components"])
+            if h == record.get(hash_key):
+                continue
+            res = await ctx.webhook.edit(hook, mid, schedule_payload(game, data, s, ping, updated_ts=now))
+            label = f"{mirror_name} copy" if is_mirror else "schedule card"
+            if res.ok:
+                record[hash_key] = h
+                if not is_mirror:
+                    record["updated_at"] = now
+                ctx.report.append(f"✏️ {game.short} {ver}: {label} presentation updated")
+            elif is_mirror:
+                ctx.report.append(f"⚠️ {game.short} {ver}: {label} presentation not updated "
+                                  f"({res.status}) {res.error}")
+            else:
+                ctx.errors.append(f"{game.short} {ver}: presentation edit failed ({res.status}) {res.error}")
 
 
 async def gather_wiki_lineup(ctx, game: Game, ver: str, record: dict) -> dict | None:

@@ -29885,6 +29885,11 @@ def test_quiet_wiki_refresh_does_not_revisit_history_retired_or_test_cards():
             else:
                 rec["data"]["banners"] = {k: ["Name"] for k in schedule.BANNER_KEYS}
                 rec["data"]["banners_settled"] = list(schedule.BANNER_KEYS)
+                # This test isolates wiki scheduling, not a stale presentation:
+                # keep the stored payload consistent with the fixture's new roster.
+                rec["payload_hash"] = schedule.stable_hash(schedule.schedule_payload(
+                    GAMES["starrail"], rec["data"], ctx.settings,
+                    ctx.settings.ping("schedule", "starrail"))["components"])
             reader = AsyncMock(return_value={"phase1": ["Never Apply"]})
             with patch.object(gachawiki, "fetch_lineup", reader):
                 asyncio.run(schedule.run(ctx))
@@ -30912,6 +30917,212 @@ def test_hsr_complete_release_day_intervals_and_prior_only_slot_replay():
         near += error <= 3 * 86400
         total += 1
     assert (exact, near, total) == (23, 26, 31)  # measured synthetic-slot replay, not live accuracy
+
+# Renderer-only updates must not depend on a new post or a due enrichment read.
+def _render_only_schedule_ctx(path, key="starrail", version="4.8", **env):
+    mirror = "https://discord.com/api/webhooks/987654321098765432/render-copy"
+    ctx, rec = _quiet_schedule_ctx(path, key=key, version=version, GACHA_WIKI="0",
+                                  **{f"DISCORD_WEBHOOK_SCHEDULE_MIRROR_{key.upper()}": mirror, **env})
+    ctx.fetcher = None
+    rec.update(payload_hash="pre-renderer-change", mirror_hash="pre-renderer-change",
+               mirror_message_id="123456789012345679", mirror_webhook_fp=webhook_fingerprint(mirror))
+    rec["data"].update(images=["https://example.com/program.jpg"],
+                       banners={k: ["Name"] for k in schedule.BANNER_KEYS},
+                       banners_settled=list(schedule.BANNER_KEYS), banner_details_revision=1,
+                       banners_availability={"whole_version": ["Name"]})
+    rec["prov"] = {"program_ts": [100, ctx.now - 1], "b_phase1": [100, ctx.now - 1]}
+    return ctx, rec
+
+
+def test_render_only_quiet_run_patches_owned_pairs_once_without_enrichment_or_data_changes():
+    import copy
+    from unittest.mock import AsyncMock, patch
+
+    # Includes older-than-live editable history, missing-data games and custom
+    # Endfield labels; this must not become an allowlist of four wiki games.
+    for key, version in (("genshin", "7.2"), ("starrail", "4.7"), ("starrail", "4.8"),
+                         ("zzz", "3.4"), ("wuwa", "3.8"), ("nte", "1.6"), ("endfield", "1.7")):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, rec = _render_only_schedule_ctx(Path(tmp) / "state.json", key, version)
+            ctx.versions[key] = {"live": "9.9"}  # no broadening of source lookback
+            if key == "starrail":
+                if version == "4.8":
+                    ctx.versions[key] = {"live": "4.7"}  # settled, not skipped as old history
+                ctx.settings.gacha_wiki = True
+                ctx.fetcher = object()
+                assert not schedule.wiki_recheck_due(GAMES[key], rec["data"], ctx.now)
+            if key == "nte":
+                rec["data"].pop("banners")  # a renderer change is not banner discovery
+            before = copy.deepcopy(rec)
+            original_state = copy.deepcopy(ctx.state.data)
+            ctx.webhook.edit = AsyncMock(wraps=ctx.webhook.edit)
+            reader = AsyncMock(side_effect=AssertionError("render-only must not read the wiki"))
+            with patch.object(gachawiki, "fetch_lineup", reader):
+                asyncio.run(schedule.run(ctx))
+                assert reader.await_count == 0
+            assert len(ctx.webhook.sent) == 2, key
+            for index, sent in enumerate(ctx.webhook.sent):
+                assert sent["method"] == "PATCH"
+                mid = before["message_id" if index == 0 else "mirror_message_id"]
+                assert ctx.webhook.edit.await_args_list[index].args[1] == mid
+                ping = ctx.settings.ping("schedule", key) if index == 0 else gconfig.Ping()
+                expected = schedule.schedule_payload(GAMES[key], before["data"], ctx.settings, ping, updated_ts=ctx.now)
+                assert sent["payload"]["components"] == expected["components"]
+                assert sent["payload"]["allowed_mentions"] == {"parse": []}
+                assert cards.validate_payload(sent["payload"]) == []
+                body = json.dumps(sent["payload"], ensure_ascii=False)
+                assert "https://example.com/program.jpg" in body
+                assert "https://www.hoyolab.com/article/47713469" in body
+                assert ("Chartered Headhunting" if key == "endfield" else "Phase I") in body
+                if key != "nte":
+                    assert "Throughout Version" in body
+                else:
+                    assert "TBA" in body
+            for field in before.keys() - {"payload_hash", "mirror_hash"}:
+                assert rec[field] == before[field], (key, field)
+            assert rec["updated_at"] == ctx.now
+            for feature in original_state.keys() - {"schedule"}:
+                assert ctx.state.data[feature] == original_state[feature]
+            assert not ctx.errors and not ctx.warnings
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            ctx.now += 300
+            asyncio.run(schedule.run(ctx))
+            assert len(ctx.webhook.sent) == 2  # updated footer is not part of the stable hash
+
+
+def test_render_only_exclusions_do_not_mutate_or_send():
+    import copy
+
+    for case in ("frozen", "retired", "seeded", "missing_data", "bad_version", "test", "no_edits", "repost",
+                 "no_routes", "foreign_routes", "missing_ids"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, rec = _render_only_schedule_ctx(Path(tmp) / "state.json")
+            if case == "frozen":
+                rec["data"]["maint_start_ts"] = ctx.now - (schedule.CARD_FREEZE_D * 86400 + 1)
+            elif case == "retired":
+                rec["card_retired"] = ctx.now - 1
+            elif case == "seeded":
+                rec["status"] = "seeded"
+            elif case == "missing_data":
+                rec["data"] = {}
+            elif case == "bad_version":
+                ctx.state.schedule_records("starrail")["unknown"] = ctx.state.schedule_records("starrail").pop("4.8")
+            elif case == "test":
+                ctx.settings.test_mode = True
+            elif case == "no_edits":
+                ctx.settings.edit_on_update = False
+            elif case == "repost":
+                ctx.settings.repost = "genshin:7.3"  # do not broaden an explicit operation
+            elif case == "no_routes":
+                ctx.settings.env = {k: v for k, v in ctx.settings.env.items() if not k.startswith("DISCORD_WEBHOOK")}
+            elif case == "foreign_routes":
+                rec["webhook_fp"] = rec["mirror_webhook_fp"] = "different-owner"
+            else:
+                rec.pop("message_id")
+                rec.pop("mirror_message_id")
+            before = copy.deepcopy(rec)
+            asyncio.run(schedule.run(ctx))
+            assert not ctx.webhook.sent and rec == before, case
+            assert not ctx.errors and not ctx.warnings, case
+
+
+def test_render_only_primary_and_mirror_are_independent_and_never_backfill():
+    from unittest.mock import AsyncMock
+
+    for case, expected in (("mirror_current", 1), ("primary_current", 1), ("mirror_retired", 1),
+                           ("no_mirror_id", 1), ("foreign_primary", 1), ("same_route", 1)):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, rec = _render_only_schedule_ctx(Path(tmp) / "state.json")
+            if case == "mirror_current":
+                rec["mirror_hash"] = schedule.stable_hash(schedule.schedule_payload(
+                    GAMES["starrail"], rec["data"], ctx.settings, gconfig.Ping())["components"])
+            elif case == "primary_current":
+                rec["payload_hash"] = schedule.stable_hash(schedule.schedule_payload(
+                    GAMES["starrail"], rec["data"], ctx.settings, ctx.settings.ping("schedule", "starrail"))["components"])
+            elif case == "mirror_retired":
+                rec["mirror_retired"] = ctx.now - 1
+            elif case == "no_mirror_id":
+                rec.pop("mirror_message_id")
+            elif case == "foreign_primary":
+                rec["webhook_fp"] = "other-hook"
+            else:
+                ctx.settings.env["DISCORD_WEBHOOK_SCHEDULE_MIRROR_STARRAIL"] = HOOK
+                rec["mirror_webhook_fp"] = webhook_fingerprint(HOOK)
+            ctx.webhook.edit = AsyncMock(wraps=ctx.webhook.edit)
+            asyncio.run(schedule.run(ctx))
+            assert len(ctx.webhook.sent) == expected, case
+            sent = ctx.webhook.sent[0]
+            assert sent["method"] == "PATCH"
+            mirror_only = case in ("primary_current", "foreign_primary")
+            assert ctx.webhook.edit.await_args.args[1] == rec["mirror_message_id" if mirror_only else "message_id"]
+            assert not ctx.errors and not ctx.warnings
+
+
+def test_render_only_patch_failures_preserve_receipts_and_retry_only_failed_side_next_tick():
+    import copy
+    from unittest.mock import AsyncMock
+
+    for status in (404, 429, 500):
+        for failed in (0, 1):
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx, rec = _render_only_schedule_ctx(Path(tmp) / "state.json")
+                before = copy.deepcopy(rec)
+                responses = [SendResult(True, 200), SendResult(True, 200)]
+                responses[failed] = SendResult(False, status, error="synthetic failure")
+                ctx.webhook.edit = AsyncMock(side_effect=responses)
+                ctx.webhook.send = AsyncMock(side_effect=AssertionError("must never create a replacement"))
+                asyncio.run(schedule.run(ctx))
+                assert ctx.webhook.edit.await_count == 2
+                ctx.webhook.send.assert_not_awaited()
+                hash_key = "payload_hash" if failed == 0 else "mirror_hash"
+                assert rec[hash_key] == before[hash_key]
+                assert rec["message_id"] == before["message_id"]
+                assert rec["mirror_message_id"] == before["mirror_message_id"]
+                assert rec["data"] == before["data"] and rec["prov"] == before["prov"]
+                assert bool(ctx.errors) == (failed == 0)
+                assert any("presentation not updated" in line for line in ctx.report) == (failed == 1)
+                ctx.state.save()
+                ctx.state = State.load(ctx.settings.state_path)
+                ctx.now += 300
+                ctx.webhook.edit.reset_mock(side_effect=True)
+                ctx.webhook.edit.return_value = SendResult(True, 200)
+                asyncio.run(schedule.run(ctx))
+                assert ctx.webhook.edit.await_count == 1
+                expected_id = before["message_id" if failed == 0 else "mirror_message_id"]
+                assert ctx.webhook.edit.await_args.args[1] == expected_id
+                ctx.webhook.send.assert_not_awaited()
+
+
+
+def test_render_only_keeps_primary_role_visible_but_mirror_silent_at_freeze_boundary():
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, rec = _render_only_schedule_ctx(Path(tmp) / "state.json")
+        ctx.settings.env["PING_SCHEDULE"] = "<@&1296268365593186426>"
+        rec["data"]["maint_start_ts"] = ctx.now - schedule.CARD_FREEZE_D * 86400
+        asyncio.run(schedule.run(ctx))
+        assert len(ctx.webhook.sent) == 2
+        primary, mirror = [row["payload"] for row in ctx.webhook.sent]
+        assert all(row["method"] == "PATCH" for row in ctx.webhook.sent)
+        assert primary["allowed_mentions"] == {"parse": [], "roles": ["1296268365593186426"]}
+        assert mirror["allowed_mentions"] == {"parse": []}
+        assert "<@&1296268365593186426>" in json.dumps(primary)
+        assert "<@&1296268365593186426>" not in json.dumps(mirror)
+        assert not ctx.errors and not ctx.warnings
+
+
+def test_render_only_does_not_retry_normal_pipeline_edits_in_same_tick():
+    from unittest.mock import AsyncMock
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, rec = _render_only_schedule_ctx(Path(tmp) / "state.json")
+        ctx.overrides = {"starrail": {"4.8": {"version_name": "Reviewed name"}}}
+        ctx.webhook.edit = AsyncMock(return_value=SendResult(False, 500, error="synthetic failure"))
+        ctx.webhook.send = AsyncMock(side_effect=AssertionError("must not POST"))
+        asyncio.run(schedule.run(ctx))
+        assert ctx.webhook.edit.await_count == 2  # one normal attempt for each side, no reconciliation retry
+        ctx.webhook.send.assert_not_awaited()
+        assert rec["payload_hash"] == rec["mirror_hash"] == "pre-renderer-change"
 
 
 if __name__ == "__main__":
