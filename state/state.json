@@ -6153,7 +6153,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48984799603:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6499,7 +6498,7 @@
         ],
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1797042029,
+        "last_seen": 1797085233,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -7518,7 +7517,7 @@
         ],
         "first_seen": 1796388034,
         "gate": "redeem-validated",
-        "last_seen": 1797042029,
+        "last_seen": 1797085233,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
