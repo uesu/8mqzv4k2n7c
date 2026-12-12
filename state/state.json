@@ -6153,7 +6153,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49012396058:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6802,7 +6801,7 @@
         ],
         "first_seen": 1796856633,
         "gate": "2 independent sources",
-        "last_seen": 1797058227,
+        "last_seen": 1797101429,
         "message_id": "1580471835626053713",
         "msg_codes": [
           "GS73XOQOTQ"
@@ -7832,7 +7831,7 @@
         "expiry_disputed": true,
         "first_seen": 1796819437,
         "gate": "reviewed tracker agreement (gachafeed, ntebuild, prydwen; independence unverified)",
-        "last_seen": 1797058227,
+        "last_seen": 1797101429,
         "message_id": "1581201608019152927",
         "msg_codes": [
           "FINALE1223",
@@ -7925,7 +7924,7 @@
         "expiry_disputed": true,
         "first_seen": 1796819437,
         "gate": "reviewed tracker agreement (gachafeed, ntebuild, prydwen; independence unverified)",
-        "last_seen": 1797058227,
+        "last_seen": 1797101429,
         "message_id": "1581201608019152927",
         "msg_codes": [
           "FINALE1223",
