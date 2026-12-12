@@ -5878,7 +5878,18 @@
     },
     "silverpalace": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "date": "2026-12-12",
+          "id": "208",
+          "title": "Version Calendar"
+        },
+        {
+          "date": "2026-12-12",
+          "id": "304",
+          "title": "\"Starlight Gleaning\" Event Details"
+        }
+      ],
       "posted": {
         "1": {
           "messages": [
