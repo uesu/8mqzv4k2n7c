@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48914310555:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7342,7 +7341,7 @@
       "THEWORLDSHELOVES": {
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1796996431,
+        "last_seen": 1797039636,
         "message_id": "1578388119885971640",
         "msg_codes": [
           "THEWORLDSHELOVES"
@@ -7682,7 +7681,7 @@
       "2026HYFXOXO": {
         "first_seen": 1796995234,
         "gate": "redeem-validated",
-        "last_seen": 1796996431,
+        "last_seen": 1797039636,
         "message_id": "1580942432437010448",
         "msg_codes": [
           "2026HYFXOXO",
@@ -8365,7 +8364,7 @@
       "REDVELVETFR1": {
         "first_seen": 1796995234,
         "gate": "redeem-validated",
-        "last_seen": 1796996431,
+        "last_seen": 1797039636,
         "message_id": "1580942432437010448",
         "msg_codes": [
           "2026HYFXOXO",
