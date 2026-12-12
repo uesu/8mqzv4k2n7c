@@ -6123,7 +6123,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48909841636:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -13594,7 +13593,7 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797025831,
+          "banners_checked_ts": 1797037244,
           "banners_search_ts": 1797033643,
           "estimate_sources": [
             "official release day + version cadence",
