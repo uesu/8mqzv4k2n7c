@@ -5878,7 +5878,13 @@
     },
     "silverpalace": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "date": "2026-12-12",
+          "id": "236",
+          "title": "Detective's Field Manual II"
+        }
+      ],
       "posted": {
         "1": {
           "messages": [
