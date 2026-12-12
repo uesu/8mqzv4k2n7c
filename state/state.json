@@ -6143,7 +6143,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48943684584:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6710,7 +6709,7 @@
       "GS73XOQOTQ": {
         "first_seen": 1796856633,
         "gate": "2 independent sources",
-        "last_seen": 1797014440,
+        "last_seen": 1797058227,
         "message_id": "1580471835626053713",
         "msg_codes": [
           "GS73XOQOTQ"
@@ -7570,6 +7569,7 @@
       },
       "CRAZYPUKALAND": {
         "durable": true,
+        "expiry_disputed": true,
         "first_seen": 1796817647,
         "last_seen": 1797035447,
         "rewards": [
@@ -7599,9 +7599,20 @@
       },
       "FINALE1223": {
         "durable": true,
+        "expiry_disputed": true,
         "first_seen": 1796819437,
-        "gate": "only gachafeed, ntebuild, ogc, prydwen",
-        "last_seen": 1797036629,
+        "gate": "reviewed tracker agreement (gachafeed, ntebuild, prydwen; independence unverified)",
+        "last_seen": 1797058227,
+        "message_id": "1581201608019152927",
+        "msg_codes": [
+          "FINALE1223",
+          "RVRomance"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797058227,
         "rewards": "Annulith ×100, Elite Hunter Guide ×2, Chaotic Dye ×2, Beetle Coins ×12,000",
         "sources": [
           "gachafeed",
@@ -7609,8 +7620,9 @@
           "ogc",
           "prydwen"
         ],
-        "status": "pending",
-        "valid_until": 1797177540
+        "status": "posted",
+        "valid_until": 1797177540,
+        "webhook_fp": "d650e0524658"
       },
       "HIOLDFRIEND": {
         "durable": true,
@@ -7660,9 +7672,20 @@
       },
       "RVRomance": {
         "durable": true,
+        "expiry_disputed": true,
         "first_seen": 1796819437,
-        "gate": "only gachafeed, ntebuild, ogc, prydwen",
-        "last_seen": 1797036629,
+        "gate": "reviewed tracker agreement (gachafeed, ntebuild, prydwen; independence unverified)",
+        "last_seen": 1797058227,
+        "message_id": "1581201608019152927",
+        "msg_codes": [
+          "FINALE1223",
+          "RVRomance"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797058227,
         "rewards": "Annulith ×100, Senior Hunter Guide ×5, Colorless Dye ×5, Beetle Coins ×6,000",
         "sources": [
           "gachafeed",
@@ -7670,8 +7693,9 @@
           "ogc",
           "prydwen"
         ],
-        "status": "pending",
-        "valid_until": 1797177540
+        "status": "posted",
+        "valid_until": 1797177540,
+        "webhook_fp": "d650e0524658"
       },
       "WONDERLOGGIFT": {
         "durable": true,
