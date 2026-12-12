@@ -6135,7 +6135,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "48931893456:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6143,7 +6142,7 @@
       "AKEGACHAGAMING": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": [
           "Emergency Sanity Booster ×1",
           "Intermediate Combat Record ×10",
@@ -6157,7 +6156,7 @@
       "ENDFIELD4PC": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": [
           "Advanced Combat Record ×2",
           "Arms INSP Kit ×2",
@@ -6171,7 +6170,7 @@
       "ENDFIELDGIFT": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": [
           "Arms INSP Kit ×20",
           "Intermediate Combat Record ×20",
@@ -6187,7 +6186,7 @@
         "durable": true,
         "expiry_disputed": true,
         "first_seen": 1796127630,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": [
           "Arms INSP Set ×2",
           "Elementary Cognitive Carrier ×2",
@@ -6202,7 +6201,7 @@
       "ZAU2SYXHWX5L4ZH": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": [
           "Arms INSP Kit ×10",
           "T-Creds ×5000"
@@ -6309,7 +6308,7 @@
       "AZHGG7H2ZQZS": {
         "first_seen": 1795590624,
         "gate": "2 independent sources",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1575045996193390715",
         "msg_codes": [
           "AZHGG7H2ZQZS"
@@ -6355,7 +6354,7 @@
       "BDDXLL2RKD9S": {
         "first_seen": 1796392847,
         "gate": "redeem-validated",
-        "last_seen": 1797003044,
+        "last_seen": 1797050363,
         "message_id": "1578410794830397561",
         "msg_codes": [
           "BDDXLL2RKD9S"
@@ -6383,7 +6382,7 @@
       "CDOF4X83H7X2": {
         "first_seen": 1793775019,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1567440902862012537",
         "msg_codes": [
           "CDOF4X83H7X2",
@@ -7075,7 +7074,7 @@
       "PJ2KEBRAYSRM": {
         "first_seen": 1792761916,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1563181539594870856",
         "msg_codes": [
           "PJ2KEBRAYSRM"
@@ -7198,7 +7197,7 @@
       "POYMANSXF877": {
         "first_seen": 1795156821,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1573239121873207388",
         "msg_codes": [
           "POYMANSXF877"
@@ -7237,7 +7236,7 @@
       "QYJW21ZVV5Z8": {
         "first_seen": 1793804444,
         "gate": "only ennead",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
@@ -7250,7 +7249,7 @@
       "QYJW92K1DS3X": {
         "first_seen": 1794070836,
         "gate": "only ennead",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
@@ -7263,7 +7262,7 @@
       "QYJWFB784MFL": {
         "first_seen": 1794204037,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1570989299388911740",
         "msg_codes": [
           "QYJWFB784MFL"
@@ -7286,7 +7285,7 @@
       "QYJWQVRI39BE": {
         "first_seen": 1792813821,
         "gate": "only ennead",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": [
           "Primogem ×60",
           "Adventurer's Experience ×5"
@@ -7777,7 +7776,7 @@
       },
       "4TKSX77Y58QK": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": "30 stellar jade, three traveler’s guides, five condensed aether, four lost gold fragments, and 20k credits",
         "sources": [
           "codehub",
@@ -7789,7 +7788,7 @@
       },
       "5S6ZHRWTDNJB": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": "60 stellar jade",
         "sources": [
           "codehub",
@@ -7801,7 +7800,7 @@
       "7B4VU9SSYEVT": {
         "first_seen": 1796212233,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1577653240718303373",
         "msg_codes": [
           "7B4VU9SSYEVT"
@@ -7888,7 +7887,7 @@
       "AEONAHA": {
         "first_seen": 1794373819,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1569942408031113268",
         "msg_codes": [
           "AEONAHA"
@@ -7914,7 +7913,7 @@
         "expired_at": 1793491246,
         "first_seen": 1793361637,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1565698167666639064",
         "msg_codes": [
           "AHABLESSYOU",
@@ -8007,7 +8006,7 @@
       },
       "CREATIONNYMPH": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": "60 stellar jade and one fuel",
         "sources": [
           "codehub",
@@ -8021,7 +8020,7 @@
       },
       "CTK5DRQVT48F": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": null,
         "sources": [
           "codehub",
@@ -8059,7 +8058,7 @@
       },
       "FAREWELL": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": "60 stellar jade and one fuel",
         "sources": [
           "codehub",
@@ -8124,7 +8123,7 @@
       },
       "IFYOUAREREADINGTHIS": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": "60 stellar jade and one fuel",
         "sources": [
           "codehub",
@@ -8214,7 +8213,7 @@
         "expired_at": 1793491246,
         "first_seen": 1793360418,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1565698167666639064",
         "msg_codes": [
           "AHABLESSYOU",
@@ -8248,7 +8247,7 @@
         "expired_at": 1793491246,
         "first_seen": 1793361021,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1565698167666639064",
         "msg_codes": [
           "AHABLESSYOU",
@@ -8322,7 +8321,7 @@
       },
       "OMEGA": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": "60 stellar jade and one fuel",
         "sources": [
           "ennead",
@@ -8442,7 +8441,7 @@
       },
       "STARRAILGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": "50 stellar jade, 10k credits, two traveler’s guides, and five bottled soda",
         "sources": [
           "codehub",
@@ -9172,7 +9171,7 @@
       },
       "WUTHERINGGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": [
           "Astrite ×50",
           "Medium Energy Bag ×2",
@@ -9322,7 +9321,7 @@
       "HOLLOWRUN34": {
         "first_seen": 1795241422,
         "gate": "2 independent sources",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1573581339415027815",
         "msg_codes": [
           "HOLLOWRUN34",
@@ -9382,7 +9381,7 @@
       "INKSHIFT34": {
         "first_seen": 1795241422,
         "gate": "2 independent sources",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1573581339415027815",
         "msg_codes": [
           "HOLLOWRUN34",
@@ -9470,7 +9469,7 @@
       "LEVELUP34": {
         "first_seen": 1795241422,
         "gate": "2 independent sources",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1573581339415027815",
         "msg_codes": [
           "HOLLOWRUN34",
@@ -9625,7 +9624,7 @@
       },
       "ZENLESSGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "rewards": "50 polychrome, two official investigator logs, three w-engine power supplies, and one bangboo algorithm module",
         "sources": [
           "codehub",
@@ -9677,7 +9676,7 @@
       "ZZZ34SUNBRINGER": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1573324681019138079",
         "msg_codes": [
           "ZZZ34SUNBRINGER"
@@ -9732,7 +9731,7 @@
       "ZZZHSRCOLLAB": {
         "first_seen": 1794618037,
         "gate": "redeem-validated",
-        "last_seen": 1797005431,
+        "last_seen": 1797050363,
         "message_id": "1573322227099766785",
         "msg_codes": [
           "ZZZHSRCOLLAB"
@@ -9828,7 +9827,7 @@
   "heartbeat": {
     "every_min": 1440,
     "instance": "alpha",
-    "last_success": 1796962228
+    "last_success": 1797050363
   },
   "icons": {
     "endfield": "https://pbs.twimg.com/profile_images/1984222870227369984/wGsp81Ji_200x200.jpg",
@@ -10403,14 +10402,9 @@
         1796983204,
         "47757008"
       ],
-      "floor": 1794362701,
+      "floor": 1794456005,
       "paused": false,
       "rechecks": {
-        "47743976": [
-          1796875244,
-          2,
-          "8acb4a4189968192"
-        ],
         "47754103": [
           1796962228,
           2,
@@ -10433,13 +10427,6 @@
         ]
       },
       "records": {
-        "47413470": {
-          "messages": [
-            "1570287193119789097"
-          ],
-          "status": "posted",
-          "ts": 1794456005
-        },
         "47424977": {
           "messages": [
             "1570649586891231323"
@@ -10936,17 +10923,12 @@
     },
     "starrail": {
       "cursor": [
-        1796994907,
-        "47759282"
+        1797048006,
+        "47766117"
       ],
-      "floor": 1794448804,
+      "floor": 1794456606,
       "paused": false,
       "rechecks": {
-        "47743977": [
-          1796875244,
-          2,
-          "ee6612d7e8cd53e6"
-        ],
         "47753871": [
           1796960430,
           2,
@@ -11026,31 +11008,14 @@
           1796995234,
           2,
           "a8425df518705dfd"
+        ],
+        "47766117": [
+          1797050363,
+          0,
+          "e8c06578aa028e59"
         ]
       },
       "records": {
-        "47413033": {
-          "messages": [
-            "1570277085556252824"
-          ],
-          "status": "posted",
-          "ts": 1794453124
-        },
-        "47413467": {
-          "messages": [
-            "1570287201562923100"
-          ],
-          "status": "posted",
-          "ts": 1794456004
-        },
-        "47413545": {
-          "messages": [
-            "1570289677821411409",
-            "1570289682871230605"
-          ],
-          "status": "posted",
-          "ts": 1794456606
-        },
         "47414506": {
           "messages": [
             "1570317411859570719"
@@ -11304,6 +11269,13 @@
           ],
           "status": "posted",
           "ts": 1796994907
+        },
+        "47766117": {
+          "messages": [
+            "1581168682971701339"
+          ],
+          "status": "posted",
+          "ts": 1797048006
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -11408,7 +11380,7 @@
         1796961605,
         "47754000"
       ],
-      "floor": 1794370505,
+      "floor": 1794456006,
       "paused": false,
       "rechecks": {
         "47746749": [
@@ -11423,13 +11395,6 @@
         ]
       },
       "records": {
-        "47413472": {
-          "messages": [
-            "1570287211935572050"
-          ],
-          "status": "posted",
-          "ts": 1794456006
-        },
         "47421386": {
           "messages": [
             "1570498648687509556"
@@ -12445,7 +12410,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1797033643
+          "ts": 1797050363
         },
         "data": {
           "announcement_locked": true,
@@ -12471,9 +12436,9 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797036036,
-          "banners_search_ts": 1797033643,
-          "calendar_ts": 1797033643,
+          "banners_checked_ts": 1797050363,
+          "banners_search_ts": 1797050363,
+          "calendar_ts": 1797050363,
           "estimate_sources": [
             "version cadence"
           ],
@@ -12514,10 +12479,10 @@
         ],
         "first_seen": 1796184050,
         "message_id": "1577535015313481893",
-        "mirror_hash": "deb196695d1b3e51",
+        "mirror_hash": "00ff56f5f232cce6",
         "mirror_message_id": "1577535020376260730",
         "mirror_webhook_fp": "ee502f83bdf4",
-        "payload_hash": "7a78d583869a225d",
+        "payload_hash": "05aad66d977e304f",
         "posted_at": 1796184050,
         "prov": {
           "b_phase1": [
@@ -12563,7 +12528,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1796422638,
+        "updated_at": 1797050363,
         "webhook_fp": "19991534cf6d"
       }
     },
@@ -13464,7 +13429,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797036036,
+          "banners_checked_ts": 1797050363,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -13501,10 +13466,10 @@
         ],
         "first_seen": 1793329238,
         "message_id": "1565561054497480738",
-        "mirror_hash": "75325215dc05e4f4",
+        "mirror_hash": "0cf2883314fd94bb",
         "mirror_message_id": "1565561076589006939",
         "mirror_webhook_fp": "a85deaa1f0fb",
-        "payload_hash": "086d8e029e0d17e5",
+        "payload_hash": "baf11e62ad9c9af3",
         "posted_at": 1793329238,
         "preinstall_offset_h": 42.0,
         "prov": {
@@ -13584,7 +13549,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1796181038,
+        "updated_at": 1797050363,
         "webhook_fp": "19991534cf6d"
       },
       "4.0": {
@@ -13592,8 +13557,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797037244,
-          "banners_search_ts": 1797033643,
+          "banners_checked_ts": 1797050363,
+          "banners_search_ts": 1797050363,
           "estimate_sources": [
             "official release day + version cadence",
             "version cadence"
@@ -15635,6 +15600,13 @@
           "published_ts": 1796470233,
           "status": "seeded"
         },
+        "Is9TcB-yKTA": {
+          "first_seen_ts": 1797050461,
+          "message_id": "1581168979442147518",
+          "posted_ts": 1797050462,
+          "published_ts": 1797044427,
+          "status": "posted"
+        },
         "LCe_aloqHbM": {
           "published_ts": 1796095816,
           "status": "seeded"
@@ -15796,6 +15768,13 @@
           "published_ts": 1796355006,
           "status": "seeded"
         },
+        "wI83Kexa6UU": {
+          "first_seen_ts": 1797050461,
+          "message_id": "1581168984923836476",
+          "posted_ts": 1797050462,
+          "published_ts": 1797046224,
+          "status": "posted"
+        },
         "w_ozRoQ4tDQ": {
           "published_ts": 1794281405,
           "status": "seeded"
@@ -15908,6 +15887,13 @@
           "first_seen_ts": 1796712665,
           "published_ts": 1790510429,
           "status": "seeded"
+        },
+        "GVHpwqFiVlc": {
+          "first_seen_ts": 1797050463,
+          "message_id": "1581168990149943476",
+          "posted_ts": 1797050464,
+          "published_ts": 1797048022,
+          "status": "posted"
         },
         "GpykEcVpzGs": {
           "first_seen_ts": 1796712665,
@@ -16281,6 +16267,13 @@
           "first_seen_ts": 1796712667,
           "published_ts": 1794279639,
           "status": "seeded"
+        },
+        "WnJGdkcs2G4": {
+          "first_seen_ts": 1797050465,
+          "message_id": "1581168997192175717",
+          "posted_ts": 1797050465,
+          "published_ts": 1797044431,
+          "status": "posted"
         },
         "XENv0pYPI6s": {
           "first_seen_ts": 1796712667,
