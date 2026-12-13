@@ -300,6 +300,7 @@
         "sources": ["gachafeed:silverpalace", "prydwen:silverpalace", "reddit-case:SilverPalaceOfficial", "x"],
         "seed_source": "gachafeed:silverpalace",
         "always_seed_silently": true,
+        "post_seeded_codes": ["SILVERPALACE1214"],
         "redeem_hint": "Redeem on the official Silver Palace website or in-game after launch (one use per character); claim rewards from in-game mail. Availability may vary by region or platform; supplies may be limited."
       },
       "note": "Schedule and guarded codes enabled ahead of launch by owner request; first observations seed silently. Official X trailer 2129176459595915564 confirms Version 1.0 Burned to Cinders; launch preview keeps its existing delivery identity with a reviewed 1.0 display label. Official FAQ244 confirms scheduled opening Dec 14, 2026 at 11:00 UTC+8 and pre-download availability, not its exact opening instant; do not map scheduled launch to maintenance or observed live. Reviewed hash-pinned global-launch artwork is available for Feature4 without enabling a route. Future explicitly numbered program announcements use normal discovery. Official Cinderella notice 2131573504407445816 names Bentham, Argos and Firtho, and explicitly starts at server launch: the reviewed Phase I roster can be displayed without a regional clock or Phase II inference. Banner end clocks and remaining inventory stay unknown. Launcher source and public region discovery exist, but no verified maintenance/live contract is enabled."

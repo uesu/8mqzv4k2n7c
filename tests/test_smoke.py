@@ -31735,5 +31735,185 @@ def test_ruf_alias_default_fallback_and_entire_fleet_exhaustion():
         assert ("wuthering_waves" in client.reachable) == bool(winner)
 
 
+
+def _reviewed_seed_ctx(path, *, result="active"):
+    table = {"gachafeed:silverpalace": [CodeHit("SILVERPALACE1214", "gachafeed", "Reactor Crystal ×1600")],
+             "prydwen:silverpalace": [CodeHit("SILVERPALACE1214", "prydwen")]}
+    if result == "outage":
+        table = {key: None for key in table}
+    elif result == "absent":
+        table = {key: [] for key in table}
+    ctx = make_ctx(path, codes_table=table, DISCORD_WEBHOOK_CODES_SILVERPALACE=HOOK)
+    ctx.games = [GAMES["silverpalace"]]
+    ctx.state.mark_bootstrapped("codes", "silverpalace")
+    ctx.state.data["bootstrapped"]["codes:silverpalace"] = ctx.now - 3600
+    ctx.state.code_records("silverpalace")["SILVERPALACE1214"] = {
+        "status": "seeded", "durable": True, "first_seen": ctx.now - 3615, "last_seen": ctx.now - 300,
+        "sources": ["gachafeed", "prydwen"], "rewards": "Reactor Crystal ×1600",
+        "valid_until": ctx.now + 7 * 86400}
+    return ctx, table
+
+
+def test_reviewed_seed_posts_only_selected_code_once_with_retained_evidence_and_reload():
+    from unittest.mock import AsyncMock
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, table = _reviewed_seed_ctx(Path(tmp) / "state.json")
+        rec = ctx.state.code_records("silverpalace")["SILVERPALACE1214"]
+        first_seen, deadline = rec["first_seen"], rec["valid_until"]
+        ctx.code_sources.fetch = AsyncMock(wraps=ctx.code_sources.fetch)
+        ctx.webhook.send = AsyncMock(wraps=ctx.webhook.send)
+        asyncio.run(codeposter.run(ctx))
+        ctx.webhook.send.assert_awaited_once()
+        assert ctx.webhook.send.await_args.kwargs == {"stop_on_ambiguous": True}
+        assert ctx.code_sources.fetch.await_count == 3  # existing configured non-X sources, no new polling
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST"]
+        payload = ctx.webhook.sent[0]["payload"]
+        body = json.dumps(payload, ensure_ascii=False)
+        assert "SILVERPALACE1214" in body and "Reactor Crystal ×1600" in body
+        assert "Gachafeed" in body and "Prydwen" in body
+        assert not cards.validate_payload(payload)
+        rec = ctx.state.code_records("silverpalace")["SILVERPALACE1214"]
+        assert rec["status"] == "posted" and rec["message_id"] == "dry-run"
+        assert rec["first_seen"] == first_seen and rec["valid_until"] == rec["card_valid_until"] == deadline
+        assert rec["sources"] == rec["card_sources"] == ["gachafeed", "prydwen"]
+        ctx.state.save()
+        ctx.state = State.load(ctx.settings.state_path)
+        for unavailable in (False, True):
+            if unavailable:
+                table.update({key: None for key in table})
+            ctx.now += 300
+            asyncio.run(codeposter.run(ctx))
+        assert ctx.webhook.send.await_count == 1 and not ctx.errors and not ctx.warnings
+
+
+def test_reviewed_seed_permission_is_exact_bounded_guarded_and_receipt_free():
+    base = GAMES["silverpalace"]
+    record = {"status": "seeded", "durable": True}
+    assert codeposter.reviewed_seed_post(base, "SILVERPALACE1214", record)
+    for selection in (None, True, "SILVERPALACE1214", {}, [], [None], [""], ["x" * 101],
+                      ["SILVERPALACE1214"] * 11, ["silverpalace1214"], ["*"], ["OTHER123"]):
+        game = replace(base, codes={**base.codes, "post_seeded_codes": selection})
+        assert not codeposter.reviewed_seed_post(game, "SILVERPALACE1214", record)
+    assert not codeposter.reviewed_seed_post(replace(base, codes={"post_seeded_codes": ["SILVERPALACE1214"]}),
+                                            "SILVERPALACE1214", record)
+    future = replace(base, key="futuregame", codes={"guarded": True, "post_seeded_codes": ["MixedCase1"]})
+    assert codeposter.reviewed_seed_post(future, "MixedCase1", record)  # mechanism is not a Silver special case
+    assert not codeposter.reviewed_seed_post(future, "MIXEDCASE1", record)
+    for field in ("posted_at", "message_id", "webhook_fp", "msg_codes", "msg_part",
+                  "card_sources", "card_valid_until", "expired_at"):
+        assert not codeposter.reviewed_seed_post(base, "SILVERPALACE1214", {**record, field: None})
+    for status in ("posted", "posting", "pending", "ambiguous", "rejected", "new", None):
+        assert not codeposter.reviewed_seed_post(base, "SILVERPALACE1214", {**record, "status": status})
+    for durable in (None, False, 1, "true"):
+        assert not codeposter.reviewed_seed_post(base, "SILVERPALACE1214", {**record, "durable": durable})
+    assert {k: g.codes["post_seeded_codes"] for k, g in GAMES.items() if g.codes.get("post_seeded_codes")} == {
+        "silverpalace": ["SILVERPALACE1214"]}
+
+
+def test_reviewed_seed_no_other_history_or_terminal_records_are_replayed():
+    for status in ("posted", "ambiguous", "rejected"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, table = _reviewed_seed_ctx(Path(tmp) / "s.json")
+            records = ctx.state.code_records("silverpalace")
+            records["SILVERPALACE1214"]["status"] = status
+            records["AnotherSeed1"] = {"status": "seeded", "durable": True,
+                                         "first_seen": ctx.now - 4000, "sources": ["gachafeed"]}
+            table["gachafeed:silverpalace"].append(CodeHit("AnotherSeed1", "gachafeed"))
+            asyncio.run(codeposter.run(ctx))
+            assert not ctx.webhook.sent
+            assert records["SILVERPALACE1214"]["status"] == status
+            assert records["AnotherSeed1"]["status"] == "seeded"
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, _ = _reviewed_seed_ctx(Path(tmp) / "s.json")
+        ctx.games = [replace(ctx.games[0], codes={k: v for k, v in ctx.games[0].codes.items()
+                                                if k != "post_seeded_codes"})]
+        asyncio.run(codeposter.run(ctx))
+        assert not ctx.webhook.sent and ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "seeded"
+
+
+def test_reviewed_seed_requires_current_active_evidence_and_respects_expiry():
+    for case in ("outage", "absent", "expired", "retained-deadline", "receipt"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, table = _reviewed_seed_ctx(Path(tmp) / "s.json", result=case)
+            rec = ctx.state.code_records("silverpalace")["SILVERPALACE1214"]
+            if case == "expired":
+                table.update({key: [CodeHit("SILVERPALACE1214", "gachafeed", expired=True,
+                                            expires_at=ctx.now - 1)] for key in table})
+            elif case == "retained-deadline":
+                rec["valid_until"] = ctx.now - 1
+            elif case == "receipt":
+                rec["message_id"] = "retained-message"
+            asyncio.run(codeposter.run(ctx))
+            assert not ctx.webhook.sent and rec["status"] == "seeded", case
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, table = _reviewed_seed_ctx(Path(tmp) / "s.json")
+        table["prydwen:silverpalace"] = None  # one current reporter, no new quorum
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 1 and ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "posted"
+
+
+def test_reviewed_seed_missing_route_and_confirmed_failure_retry_normally():
+    from unittest.mock import AsyncMock
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, _ = _reviewed_seed_ctx(Path(tmp) / "s.json")
+        ctx.settings.env.pop("DISCORD_WEBHOOK_CODES_SILVERPALACE")
+        # Remove generic test defaults too; production routes remain untouched.
+        for name in ("DISCORD_WEBHOOK_CODES", "DISCORD_WEBHOOK_URL"):
+            ctx.settings.env.pop(name, None)
+        asyncio.run(codeposter.run(ctx))
+        assert not ctx.webhook.sent
+        assert ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "pending"
+        ctx.state.save()
+        ctx.state = State.load(ctx.settings.state_path)
+        ctx.settings.env["DISCORD_WEBHOOK_CODES_SILVERPALACE"] = HOOK
+        sender = ctx.webhook.send
+        ctx.webhook.send = AsyncMock(return_value=SendResult(False, 429, error="synthetic rate limit"))
+        ctx.now += 300
+        asyncio.run(codeposter.run(ctx))
+        ctx.webhook.send.assert_awaited_once()
+        assert ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "pending"
+        ctx.errors.clear()
+        ctx.state.save()
+        ctx.state = State.load(ctx.settings.state_path)
+        ctx.webhook.send = sender
+        ctx.now += 300
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 1 and ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "posted"
+
+
+def test_reviewed_seed_ambiguous_or_idless_success_never_blindly_retries():
+    from unittest.mock import AsyncMock
+
+    for response in (SendResult(False, 0, error="lost response", ambiguous=True), SendResult(True, 200)):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, _ = _reviewed_seed_ctx(Path(tmp) / "s.json")
+            ctx.webhook.send = AsyncMock(return_value=response)
+            asyncio.run(codeposter.run(ctx))
+            assert ctx.webhook.send.await_count == 1
+            assert ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "ambiguous"
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            ctx.now += 300
+            asyncio.run(codeposter.run(ctx))
+            assert ctx.webhook.send.await_count == 1
+
+
+def test_reviewed_seed_keeps_first_snapshot_silent_even_with_bootstrap_post():
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, _ = _reviewed_seed_ctx(Path(tmp) / "s.json")
+        ctx.state = State.load(ctx.settings.state_path)
+        ctx.settings.env["BOOTSTRAP_POST"] = "1"
+        asyncio.run(codeposter.run(ctx))
+        assert not ctx.webhook.sent and ctx.state.is_bootstrapped("codes", "silverpalace")
+        assert ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "seeded"
+        ctx.state.save()
+        ctx.state = State.load(ctx.settings.state_path)
+        ctx.now += 300
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 1 and ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "posted"
+
+
 if __name__ == "__main__":
     sys.exit(main())

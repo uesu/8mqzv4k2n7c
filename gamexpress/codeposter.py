@@ -51,6 +51,17 @@ def guarded_codes(game: Game) -> bool:
     return bool(game.codes.get("codes_only") or game.codes.get("guarded"))
 
 
+def reviewed_seed_post(game: Game, code: str, record: dict) -> bool:
+    """Opt one exact retained seed into normal admission, never override delivery evidence."""
+    selected = game.codes.get("post_seeded_codes", [])
+    receipts = ("posted_at", "message_id", "webhook_fp", "msg_codes", "msg_part",
+                "card_sources", "card_valid_until", "expired_at")
+    return (guarded_codes(game) and isinstance(selected, list) and 0 < len(selected) <= 10
+            and all(isinstance(value, str) and 0 < len(value) <= 100 for value in selected)
+            and code in selected and record.get("status") == "seeded" and record.get("durable") is True
+            and not any(key in record for key in receipts))
+
+
 def official_hits_from_items(items, *, preserve_case: bool = False, now: float | None = None) -> list[CodeHit]:
     hits: list[CodeHit] = []
     current = time.time() if now is None else now
@@ -434,11 +445,14 @@ async def run(ctx) -> None:
                     # (first_seen > boot_ts) can still be promoted if an official source verifies
                     # it or if it carries a fresh, non-disputed future deadline and passes gate().
                     eff_until = rec.get("valid_until") or info.get("valid_until")
-                    if not (strict and rec.get("status") == "seeded"
-                            and int(rec.get("first_seen") or 0) > boot_ts > 0
-                            and (info["verified"]
-                                 or (not rec.get("expiry_disputed") and not info.get("expiry_disputed")
-                                     and type(eff_until) is int and eff_until > now))):
+                    # Explicit reviewed seeds may enter the same current-report/expiry/send
+                    # path, but cannot resurrect a receipt or uncertain/terminal delivery.
+                    if not ((bootstrapped and reviewed_seed_post(game, code, rec))
+                            or (strict and rec.get("status") == "seeded"
+                                and int(rec.get("first_seen") or 0) > boot_ts > 0
+                                and (info["verified"]
+                                     or (not rec.get("expiry_disputed") and not info.get("expiry_disputed")
+                                         and type(eff_until) is int and eff_until > now)))):
                         continue
             elif not bootstrapped and silent_seed:
                 records[code] = {"status": "seeded", "first_seen": now, "last_seen": now,
