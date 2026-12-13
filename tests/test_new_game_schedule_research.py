@@ -1987,11 +1987,12 @@ def test_silver_enabled_schedule_baseline_future_numbered_program_and_replay():
         "reddit-case:SilverPalaceOfficial",
         "x",
     ]
-    assert not game.launcher and not game.card.show_banners and game.cadence is None
+    assert not game.launcher and game.card.show_banners and game.cadence is None
     assert game.reviewed_display_versions == {schedule.SILVER_LAUNCH_ID: "1.0"}
     overrides = load_overrides()
     launch = overrides[game.key][schedule.SILVER_LAUNCH_ID]
-    assert set(launch) == {"version_name", "_why"} and launch["version_name"] == "Burned to Cinders"
+    assert set(launch) == {"version_name", "_why", "launch_image", "launch_image_sha256", "banners"}
+    assert launch["version_name"] == "Burned to Cinders"
     original = replace(item(game.key, "", "Silver Palace Official Launch Special Preview | Livestream Announcement\n"
                     "The Silver Palace Official Launch Special Preview will air on 2026/12/05 19:00 (UTC+8).",
                     published="2026-11-28T03:00:04"), id="2126511416332943639",
@@ -5850,6 +5851,7 @@ def test_reviewed_servers_live_authorization_and_honest_live_note():
 def test_silver_published_preload_availability_is_not_an_exact_clock_or_maintenance():
     from test_smoke import HOOK, make_ctx
 
+    from gamexpress.config import load_overrides
     from gamexpress.timeparse import find_datetimes
 
     capture = json.loads((ROOT / "tests/fixtures/silverpalace/launch_predownload_2131214891998761461.json").read_text())
@@ -5869,12 +5871,13 @@ def test_silver_published_preload_availability_is_not_an_exact_clock_or_maintena
                        DISCORD_WEBHOOK_SCHEDULE=HOOK, MAINTENANCE_GAMES=game.key,
                        DISCORD_WEBHOOK_MAINTENANCE_SILVERPALACE=HOOK)
         ctx.games = [game]
+        ctx.overrides = load_overrides()  # include the reviewed artwork, not an empty override table
         rec = {"message_id": "123456789012345678", "status": "posted",
                "data": {"version": schedule.SILVER_LAUNCH_ID, "program_ts": ts("2026-12-05T11:00:00"),
                         "announcement_locked": True}, "prov": {}}
         ctx.state.schedule_records(game.key)[schedule.SILVER_LAUNCH_ID] = copy.deepcopy(rec)
         assert schedule.version_extracts(ctx, game) == {}
-        plans = maintenance.resolve_version_plans(game, ctx.state.schedule_records(game.key), [post], {}, {}, ctx.now)
+        plans = maintenance.resolve_version_plans(game, ctx.state.schedule_records(game.key), [post], {}, ctx.overrides[game.key], ctx.now)
         assert not any(p.get(k) for p in plans.values()
                        for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts", "live_ts"))
         asyncio.run(schedule.run(ctx))
@@ -5902,6 +5905,134 @@ def test_silver_explicit_preload_clock_remains_usable_without_changing_hoyo_fall
     hoyo = item("genshin", "Version 7.3 Pre-Installation Notice",
                 "Pre-installation is now available.", published="2026-12-11T02:00:00")
     assert schedule.extract_maintenance(hoyo)["preinstall_ts"] == hoyo.published_ts
+
+
+def test_silver_reviewed_artwork_selection_is_hashed_and_launch_scoped():
+    from gamexpress.config import load_overrides
+    from gamexpress.sources import silver_launcher as silver
+
+    game, version = GAMES["silverpalace"], schedule.SILVER_LAUNCH_ID
+    overrides = load_overrides()[game.key]
+    now = ts("2026-12-13T00:00:00")
+    records = {version: {"data": {"version": version, "program_ts": ts("2026-12-05T11:00:00")}}}
+    plans = maintenance.resolve_version_plans(game, records, [], {}, overrides, now)
+    plan = plans[version]
+    assert not any(plan.get(k) for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts", "live_ts"))
+    future = maintenance.resolve_version_plans(game, {"1.1": {"data": {"version": "1.1"}}}, [], {}, overrides, now)
+    assert "launch_image" not in future["1.1"]["override"]
+    assert "1.0" not in plans  # no duplicate numeric delivery identity
+
+    class Fetcher:
+        def __init__(self):
+            self.calls, self.good = [], True
+        async def verify_silver_launch_image(self, url, digest):
+            self.calls.append((url, digest))
+            return self.good
+        async def verify_media(self, url):
+            raise AssertionError("reviewed mirror must never use a generic media probe")
+
+    async def check():
+        fetcher = Fetcher()
+        ctx = types.SimpleNamespace(fetcher=fetcher, now=now, versions={})
+        state, cache = {}, {}
+        chosen = await maintenance.resolve_launch_media(ctx, game, version, plan, state,
+                            basic_info={}, program_pins={}, verified_cache=cache)
+        assert chosen == (2, silver.LAUNCH_IMAGE)
+        assert fetcher.calls == [(silver.LAUNCH_IMAGE, silver.LAUNCH_IMAGE_SHA256)]
+        assert state["launch_media"]["version"] == version
+        assert state["launch_media"]["artwork_meta"]["hash"] == silver.LAUNCH_IMAGE_SHA256
+        payload = cards.maintenance_payload(game, version, "preload", start_ts=now, media_url=chosen[1])
+        assert silver.LAUNCH_IMAGE in json.dumps(payload) and "1.0" in json.dumps(payload)
+        assert not cards.validate_payload(payload)
+        # Cache is digest-keyed; a repeated selection in this run makes no second GET.
+        assert await maintenance.resolve_launch_media(ctx, game, version, plan, state,
+                       basic_info={}, program_pins={}, verified_cache=cache) == chosen
+        assert len(fetcher.calls) == 1
+        # Reverify on a new run. Changed bytes omit art, not a permissive probe or new URL.
+        fetcher.good = False
+        assert await maintenance.resolve_launch_media(ctx, game, version, plan, state,
+                       basic_info={}, program_pins={}, verified_cache={}) == (5, None)
+        assert len(fetcher.calls) == 2
+        assert await maintenance.resolve_launch_media(ctx, game, "1.1", future["1.1"], {},
+                       basic_info={}, program_pins={}) == (5, None)
+        assert len(fetcher.calls) == 2
+    asyncio.run(check())
+
+
+def test_silver_reviewed_image_policy_and_shared_bounded_verifier():
+    from gamexpress.http import Fetcher
+    from gamexpress.sources import silver_launcher as silver
+
+    async def check():
+        fetcher = Fetcher(None)
+        # Byte/transport checks are the same implementation exercised with real
+        # chunked responses by test_nte_still_full_hash_and_transport_rejection.
+        with patch.object(fetcher, "_verify_wallpaper_image", new=AsyncMock(return_value=True)) as verify:
+            assert await fetcher.verify_silver_launch_image(silver.LAUNCH_IMAGE, silver.LAUNCH_IMAGE_SHA256)
+            verify.assert_awaited_once_with(silver.LAUNCH_IMAGE, silver.LAUNCH_IMAGE_SHA256, "silver-reviewed-image")
+            for url, digest in ((silver.LAUNCH_IMAGE, "0" * 64),
+                                (silver.LAUNCH_IMAGE + "&x=1", silver.LAUNCH_IMAGE_SHA256),
+                                (silver.LAUNCH_IMAGE.replace("peebify.net", "evil.test"), silver.LAUNCH_IMAGE_SHA256),
+                                (silver.LAUNCH_IMAGE.replace("static_0", "static_1"), silver.LAUNCH_IMAGE_SHA256),
+                                (silver.LAUNCH_IMAGE.replace("https:", "http:"), silver.LAUNCH_IMAGE_SHA256)):
+                assert not await fetcher.verify_silver_launch_image(url, digest)
+                assert not await maintenance._verify_launch_artwork(fetcher, url, 1, expected_sha256=digest)
+            assert verify.await_count == 1
+    asyncio.run(check())
+
+
+def test_silver_partial_launch_roster_uses_reviewed_source_without_clock_inference():
+    from test_smoke import HOOK, make_ctx
+
+    from gamexpress.config import load_overrides
+    from gamexpress.discord import webhook_fingerprint
+
+    capture = json.loads((ROOT / "tests/fixtures/silverpalace/launch_banner_2131573504407445816.json").read_text())
+    post = item("silverpalace", capture["title"], capture["text"], published="2026-12-12T02:15:00")
+    fields = schedule.extract_banner(post)
+    game, version = GAMES["silverpalace"], schedule.SILVER_LAUNCH_ID
+    overrides = load_overrides()
+    roster = overrides[game.key][version]["banners"]
+    assert roster == {"phase1": fields["banner_five"], "phase1_4": fields["banner_four"]}
+    assert roster == {"phase1": ["Cinderella"], "phase1_4": ["Bentham", "Argos", "Firtho"]}
+    assert fields["banner_phase"] is None and "banner_start_ts" not in fields
+    assert "From server launch until" in post.full  # reviewed first-banner association, not a parser's guess
+    assert capture["_provenance"]["url"] in overrides[game.key][version]["_why"]
+    now = ts("2026-12-13T00:00:00")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = make_ctx(path, now=now, overrides=overrides, DISCORD_WEBHOOK_SCHEDULE=HOOK)
+        ctx.games = [game]
+        data = {"version": version, "version_name": "Burned to Cinders",
+                "program_ts": ts("2026-12-05T11:00:00"), "program_seen": True,
+                "announcement_locked": True, "title_url": "https://x.com/SilverPalace_EN/status/2126511416332943639",
+                "images": ["https://s.elementagames.com/retained.png"]}
+        previous = replace(game, card=replace(game.card, show_banners=False))
+        record = {"status": "posted", "message_id": "123456789012345678", "data": data, "prov": {},
+                  "webhook_fp": webhook_fingerprint(HOOK), "payload_hash": schedule.stable_hash(
+                      schedule.schedule_payload(previous, data, ctx.settings, ctx.settings.ping("schedule", game.key))["components"])}
+        ctx.state.schedule_records(game.key)[version] = record
+        ctx.state.mark_bootstrapped("schedule", game.key)
+        asyncio.run(schedule.run(ctx))
+        assert not ctx.errors and not ctx.warnings
+        assert len(ctx.webhook.sent) == 1 and ctx.webhook.sent[0]["method"] == "PATCH"
+        outgoing = ctx.webhook.sent[0]["payload"]
+        text = json.dumps(outgoing, ensure_ascii=False)
+        assert "Phase I: Cinderella" in text and "Bentham, Argos, Firtho" in text
+        assert "Phase II: TBA" in text and "Red Rose" not in text
+        assert "2027" not in text  # server-local end was not converted or rendered
+        assert data["title_url"] in text and data["images"][0] in text
+        assert not cards.validate_payload(outgoing)
+        assert record["message_id"] == "123456789012345678"
+        assert record["data"]["program_ts"] == data["program_ts"]
+        assert not any(record["data"].get(k) for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts"))
+        assert "1.0" not in ctx.state.schedule_records(game.key)
+        assert ctx.state.save()
+        ctx.webhook.sent.clear()
+        asyncio.run(schedule.run(ctx))
+        assert not ctx.webhook.sent  # idempotent, zero new source reads (fetcher is None)
+        future = schedule.merge(game, "1.1", [], {}, {}, {}, now)
+        assert not future.get("banners")  # no inherited launch roster
 
 
 if __name__ == "__main__":

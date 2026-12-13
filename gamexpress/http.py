@@ -250,7 +250,18 @@ class Fetcher:
 
         if not valid_image(url, expected):
             return False
-        source = "nte-feed-image"
+        return await self._verify_wallpaper_image(url, expected, "nte-feed-image")
+
+    async def verify_silver_launch_image(self, url: str, expected: str) -> bool:
+        """Verify only the reviewed Silver launch still, never arbitrary mirror media."""
+        from .sources.silver_launcher import valid_reviewed_image
+
+        if not valid_reviewed_image(url, expected):
+            return False
+        return await self._verify_wallpaper_image(url, expected, "silver-reviewed-image")
+
+    async def _verify_wallpaper_image(self, url: str, expected: str, source: str) -> bool:
+        """Shared bounded full-byte verification after a caller's exact URL policy."""
         try:
             async with self._gate(), self.session.get(
                     url, allow_redirects=False, timeout=aiohttp.ClientTimeout(total=30),

@@ -58,7 +58,7 @@ from .discord import webhook_fingerprint
 from .http import NTE_REVIEWED_VIDEO, NTE_REVIEWED_VIDEO_SHA256, Probe
 from .media import twimg_orig, upgrade
 from .models import RetryableWarning
-from .sources import endfield_launcher_mirror, hoyolab, kuro, launcher, new_schedule, nte_launcher
+from .sources import endfield_launcher_mirror, hoyolab, kuro, launcher, new_schedule, nte_launcher, silver_launcher
 from .state import stable_hash, timing_notice_key
 from .textutil import find_version, version_key
 
@@ -883,12 +883,13 @@ async def _verify_launch_video(fetcher, url: str, now: int, *, cache: dict[str, 
 async def _verify_launch_artwork(fetcher, url: str, now: int, *, cache: dict[str, bool] | None = None,
                                  expected_sha256: str = "") -> bool:
     if url.startswith("https://peebify.net/"):
-        if not nte_launcher.valid_image(url, expected_sha256):
+        silver = silver_launcher.valid_reviewed_image(url, expected_sha256)
+        if not silver and not nte_launcher.valid_image(url, expected_sha256):
             return False
         key = f"{url}#sha256={expected_sha256}"
         if cache is not None and key in cache:
             return cache[key]
-        verify = getattr(fetcher, "verify_nte_feed_image", None)
+        verify = getattr(fetcher, "verify_silver_launch_image" if silver else "verify_nte_feed_image", None)
         ok = bool(await verify(url, expected_sha256)) if callable(verify) else False
         if cache is not None:
             cache[key] = ok

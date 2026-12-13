@@ -23,7 +23,13 @@
   "silverpalace": {
     "launch:official-preview": {
       "version_name": "Burned to Cinders",
-      "_why": "Official Version 1.0 trailer https://x.com/SilverPalace_EN/status/2129176459595915564, independently fetched with matching author/ID in read-only source audit. Display-only 1.0 label is in games.json; retain the launch-preview delivery identity. No launch/pre-download hour, maintenance window, phase split or rate-up roster is inferred. Original program announcement: https://x.com/SilverPalace_EN/status/2126511416332943639."
+      "banners": {
+        "phase1": ["Cinderella"],
+        "phase1_4": ["Bentham", "Argos", "Firtho"]
+      },
+      "launch_image": "https://peebify.net/launcher/wallpaper/silver-palace/static_0.webp?v=5269e49f",
+      "launch_image_sha256": "5269e49fd9462bbe6eb0ac2c3aeeee8f3ecb4a44c42862e39bbece3dcb18bb5b",
+      "_why": "Official Version 1.0 trailer https://x.com/SilverPalace_EN/status/2129176459595915564, independently fetched with matching author/ID in read-only source audit. Display-only 1.0 label is in games.json; retain the launch-preview delivery identity. Official FAQ244 separately gives scheduled opening 2026-12-14 11:00 UTC+8; it is not maintenance or observed live. Reviewed static Peebify artwork visibly says 2026.12.14 Global Launch; bytes in Peebify main 92c356c9782776c7542891ffda8d9b3faf23b100 launcher/assets/icons/wallpaper_silverpalace_noneanimated.webp match the feed full SHA-256. Pin only this launch artwork to the retained identity, not future rotating feed rows. Official launch banner https://x.com/SilverPalace_EN/status/2131573504407445816 explicitly starts at server launch and names Cinderella with Bentham, Argos and Firtho; reviewed Phase I roster only, no claim of complete launch inventory. Its Jan4 11:59:59 server-time end is not converted to a global clock. Phase II, preload hour and maintenance window remain unknown. Original program announcement: https://x.com/SilverPalace_EN/status/2126511416332943639."
     }
   },
 
