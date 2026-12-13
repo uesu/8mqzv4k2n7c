@@ -176,7 +176,7 @@ class BetaPatch:
 class CodeHit:
     """One code as reported by one source."""
     code: str
-    source: str                      # hoyolab | seria | humbao | ogc | ennead | fandom | codehub | wuthering.gg | x
+    source: str                      # hoyolab | seria | humbao | ogc | ennead | fandom | wiki.gg | codehub | wuthering.gg | x
     rewards: str | list | None = None
     verified: bool = False           # redeem-validated (seria OK / humbao) or the official module
     url: str = ""

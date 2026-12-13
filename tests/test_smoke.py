@@ -1221,82 +1221,77 @@ RSS = """<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/dc/el
 </channel></rss>"""
 
 
-def test_nitter_fleet_probed_in_parallel_batches():
+def test_nitter_serial_first_usable_fallback_and_shared_cache():
+    from gamexpress.sources.twitter import XClient
+    calls, active = [], 0
+
+    class F:
+        async def get_text(self, url, **kwargs):
+            nonlocal active
+            assert active == 0, "one account must never race mirrors"
+            active += 1
+            calls.append(url.split("/")[2])
+            try:
+                await asyncio.sleep(0)
+                if "inst1/" in url:
+                    raise TimeoutError("offline")
+                if "inst2/" in url:
+                    return "<html>maintenance</html>"
+                if "inst3/" in url:
+                    return RSS.format(id="1111111111").replace("Wuthering_Waves", "OtherAccount")
+                if "inst4/" in url:
+                    return RSS.format(id="2222222222").replace("2222222222", "invalid")
+                if "inst5/" in url:
+                    return RSS.format(id="3333333333")
+                raise AssertionError("healthy feed must stop the fallback chain")
+            finally:
+                active -= 1
+
+    client = XClient(F(), settings(NITTER_INSTANCES=",".join(f"https://inst{i}" for i in range(1, 7))))
+
+    async def run():
+        a, b = await asyncio.gather(client.timeline("Wuthering_Waves"), client.timeline("wuthering_waves"))
+        assert a == b == await client.timeline("Wuthering_Waves")
+        return a
+
+    rows = asyncio.run(run())
+    assert [r["id"] for r in rows] == ["3333333333"]
+    assert calls == [f"inst{i}" for i in range(1, 6)]
+    assert "wuthering_waves" in client.reachable
+
+
+def test_nitter_first_success_never_requests_hung_fallback():
     from gamexpress.sources.twitter import XClient
     calls = []
 
     class F:
-        async def get_text(self, url, **k):
+        async def get_text(self, url, **kwargs):
             calls.append(url)
-            await asyncio.sleep(0.01)
-            if "inst3" in url:
-                return RSS.format(id="1111111111")
-            if "inst6" in url:
-                return RSS.format(id="2222222222")
-            return None
-    s = settings(NITTER_INSTANCES=",".join(f"https://inst{i}" for i in range(1, 11)))
-    x = XClient(F(), s)
-    tl = asyncio.run(x.timeline("Wuthering_Waves"))
-    assert [e["id"] for e in tl] and {e["id"] for e in tl} == {"1111111111", "2222222222"}
-    assert len(calls) == 8 and "wuthering_waves" in x.reachable                 # 2 batches of 4, then stop
+            assert url.startswith("https://first/"), "backup must not be requested"
+            return RSS.format(id="1111111111")
+
+    client = XClient(F(), settings(NITTER_INSTANCES="https://first,https://hung"))
+    rows = asyncio.run(client.timeline("Wuthering_Waves"))
+    assert [r["id"] for r in rows] == ["1111111111"] and len(calls) == 1
 
 
-def _nitter_fleet_fetcher(ids: dict, hang: str, hung: asyncio.Event, calls: list):
-    """Fake Fetcher: every mirror answers with its own tweet id, except `hang`, which never does."""
-    class F:
-        async def get_text(self, url, **k):
-            calls.append(url)
-            host = url.split("/")[2]
-            if host == hang:
-                hung.set()
-                await asyncio.sleep(60)          # stands in for the 12 s the live mirror burned
-                return None
-            return RSS.format(id=ids[host])
-    return F()
-
-
-def test_a_hung_mirror_no_longer_holds_the_batch_once_two_answered():
-    """Live run #217 took 16.2 s where #215/#216/#218 took 4.9-6 s, for one reason: nitter.cf
-    timed out and asyncio.gather() waited out its whole 12 s NITTER_TIMEOUT even though two
-    higher-ranked mirrors in the same batch had already returned the timeline. The batch now
-    stops as soon as the winners are decided and cancels the rest, which also frees the
-    Fetcher's global request slot for the HoYoLAB / Kuro / code requests queued behind it."""
+def test_nitter_total_failure_is_cached_and_not_reachable():
     from gamexpress.sources.twitter import XClient
-    calls, hung = [], asyncio.Event()
-    ids = {"m1": "1111111111", "m2": "2222222222", "m3": "3333333333"}
-    fleet = ["https://m1", "https://m2", "https://m3", "https://dead"]
-    x = XClient(_nitter_fleet_fetcher(ids, "dead", hung, calls), settings(NITTER_INSTANCES=",".join(fleet)))
+    calls = []
+
+    class F:
+        async def get_text(self, url, **kwargs):
+            calls.append(url)
+            return None
+
+    client = XClient(F(), settings(NITTER_INSTANCES="https://first,https://second"))
 
     async def run():
-        started = time.monotonic()
-        tl = await asyncio.wait_for(x.timeline("Wuthering_Waves"), timeout=20)
-        return tl, time.monotonic() - started
-    tl, elapsed = asyncio.run(run())
-    assert {e["id"] for e in tl} == {"1111111111", "2222222222"}     # the top two, as before
-    assert len(calls) == 4 and hung.is_set()                        # all four were still asked
-    assert elapsed < 1, elapsed      # but nothing waited for the hang (old code: the full 60 s)
+        assert await client.timeline("Wuthering_Waves") == []
+        assert await client.timeline("wuthering_waves") == []
 
-
-def test_a_hung_top_ranked_mirror_only_costs_the_grace_window():
-    """A mirror ranked ABOVE the answers would have won the merge, so it still gets a grace
-    window — but NITTER_GRACE seconds, not the full 12 s timeout. Ranking beats speed: the two
-    highest-ranked answers are merged, never just the two fastest."""
-    from gamexpress.sources import twitter as tw
-    calls, hung = [], asyncio.Event()
-    ids = {"m2": "2222222222", "m3": "3333333333", "m4": "4444444444"}
-    fleet = ["https://dead", "https://m2", "https://m3", "https://m4"]
-    x = tw.XClient(_nitter_fleet_fetcher(ids, "dead", hung, calls), settings(NITTER_INSTANCES=",".join(fleet)))
-    grace, tw.NITTER_GRACE = tw.NITTER_GRACE, 0.3
-    try:
-        async def run():
-            started = time.monotonic()
-            tl = await asyncio.wait_for(x.timeline("Wuthering_Waves"), timeout=20)
-            return tl, time.monotonic() - started
-        tl, elapsed = asyncio.run(run())
-    finally:
-        tw.NITTER_GRACE = grace
-    assert {e["id"] for e in tl} == {"2222222222", "3333333333"}     # m2 + m3, never m4
-    assert 0.3 <= elapsed < 5, elapsed                               # the grace window, not 60 s
+    asyncio.run(run())
+    assert len(calls) == 2 and not client.reachable
 
 
 def test_workflows_cron_job_org_and_test_bench():
@@ -1914,7 +1909,7 @@ def test_estimated_maintenance_times_fill_only_what_official_misses():
         assert len(posts) == 1
         flat = json.dumps(posts[0]["payload"], ensure_ascii=False)
         assert "<t:1790712000:f>" in flat and "<t:1790730000:t>" in flat       # start + the 5 h estimate
-        assert "estimated from Gacha Countdown" in flat
+        assert "estimated from" not in flat
         assert any(r.startswith("🕒 WW 3.7: pre-install, maintenance start, maintenance end estimated")
                    for r in ctx.report)
         ctx.state.save()
@@ -3619,9 +3614,9 @@ def test_the_footer_puts_each_note_on_its_own_small_text_line():
     assert "• 🕒" not in flat
     box = p["components"][-1]
     foot_lines = [c["content"] for c in box["components"] if c["type"] == 10 and c["content"].startswith("-# ")]
-    assert len(foot_lines) == 2
+    assert len(foot_lines) == 1
     assert foot_lines[0] == "-# STC — Subject to Change • TBA — To be Announced"
-    assert foot_lines[1] == "-# 🕒 program time estimated from hsr-countdown — the official notice replaces it automatically"
+    assert "estimated from" not in flat
 
 
 def test_a_version_whose_air_time_is_only_an_estimate_is_looked_up_again():
@@ -4651,7 +4646,7 @@ def test_the_documented_nitter_fleet_size_matches_the_code():
     configured = len(DEFAULT_NITTER)
     suspended = [u for u in DEFAULT_NITTER if "xcancel" in u]      # kept last, cannot answer
     live = configured - len(suspended)
-    assert (configured, live) == (28, 27)
+    assert (configured, live) == (29, 28)
 
     if not _check_fleet_documentation(ROOT, configured, live):
         print("    INFO: fleet documentation check not applicable: all three docs absent; code fleet assertion still checked")
@@ -6303,12 +6298,11 @@ def test_the_nitter_fleet_leads_with_nitter_cf_and_demotes_the_flaky_mirror():
     x.n0g.xyz answered HTTP 404 then 429 on every handle in runs 36296323488 / 36298632006 /
     36299586254, so it is demoted to dead last and kept as a backup rather than removed."""
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import NITTER_BATCH
     assert DEFAULT_NITTER[0] == "https://nitter.cf"
     assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER))
 
     idx = DEFAULT_NITTER.index("https://x.n0g.xyz")
-    assert idx >= NITTER_BATCH, "a mirror that answers nothing must never sit in the hot path"
+    assert idx >= 4, "a mirror that answers nothing must never sit in the hot path"
     assert idx == len(DEFAULT_NITTER) - 1, "demoted means dead last"
     for inst in ("https://nitter.cf", "https://xitter.cf", "https://nitter.miningtcup.me",
                  "https://nitter.jaydenha.uk", "https://shitter.thepixora.com"):
@@ -6331,6 +6325,8 @@ NITTER_SERVES_REAL_RSS = (
     "https://xitter.cf",   # answered from the Actions runners across its whole pre-2026-10-03
                            # hot-path tenure (its feed's links were read then); demoted for
                            # being nitter.cf's second domain, never for failing a probe
+    "https://ruf.st",     # one-off WuWa RSS body via page fetch / mizuki redirect;
+                          # direct alias fallback, not Actions-runner or independent-origin proof
     "https://xcopy.uk",   # rotation #5 (2026-10-14): every monitored handle's /rss body
                           # hand-read that day, nitter.cf parity on top tweet ids; on the
                           # shitter fork's working list. TRIAL until a runner probe says
@@ -6387,8 +6383,8 @@ def test_a_walled_mirror_never_sits_in_the_hot_path():
     that answers /rss with an interstitial instead of a feed is behind the hot path, and every
     hot-path slot is a host whose feed body was read by hand."""
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import NITTER_BATCH, TOKEN_GATED
-    hot = DEFAULT_NITTER[:NITTER_BATCH]
+    from gamexpress.sources.twitter import TOKEN_GATED
+    hot = DEFAULT_NITTER[:4]
     for inst, why in NITTER_WALLED.items():
         assert inst in DEFAULT_NITTER, f"{inst} is demoted, not deleted"
         assert inst not in hot, f"{inst} is probed every run but {why}"
@@ -6405,8 +6401,7 @@ def test_a_hot_path_slot_needs_both_a_verified_body_and_a_clean_live_run():
     every-run hot path (rotation #6 seats xitter.cf at slot 2 and meowing.monster at slot 3,
     both runner-proven)."""
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import NITTER_BATCH
-    hot = DEFAULT_NITTER[:NITTER_BATCH]
+    hot = DEFAULT_NITTER[:4]
     for inst, why in {**NITTER_CANNOT_ANSWER, **NITTER_LOSES_THE_RACE}.items():
         assert inst in DEFAULT_NITTER, f"{inst} is demoted, not deleted"
         assert inst not in hot, f"{inst} costs a request every run but {why}"
@@ -6420,7 +6415,7 @@ def test_a_hot_path_slot_needs_both_a_verified_body_and_a_clean_live_run():
     for inst in proven:
         assert inst in hot, f"{inst} answered every live run and must stay in the hot path"
     assert len(hot) - len(proven) == 2, "exactly two non-proven slots, no more"
-    assert hot[2:] == ["https://nitter.gq", "https://xitter.gq"] and "https://tw.eir-nya.gay" not in hot
+    assert hot[2:] == ["https://nitter.gq", "https://nitter.miningtcup.me"] and "https://tw.eir-nya.gay" not in hot
     assert "https://nitter.miningtcup.me" in DEFAULT_NITTER, "demoted, not deleted"
 
 
@@ -6431,8 +6426,7 @@ def test_the_duplicate_domain_never_displaces_an_independent_answerer():
     rotation #6 (2026-10-15) seats it at slot 2 by operator direction with both independent
     answerers (meowing.monster, miningtcup.me) still in the batch."""
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import NITTER_BATCH
-    hot = DEFAULT_NITTER[:NITTER_BATCH]
+    hot = DEFAULT_NITTER[:4]
     assert "https://nitter.cf" in hot and "https://xitter.cf" in hot
     assert hot.index("https://nitter.cf") < hot.index("https://xitter.cf")
     assert len([i for i in hot if i in NITTER_SERVES_REAL_RSS]) >= 3
@@ -6446,8 +6440,7 @@ def test_rotation_4_xitter_cf_warms_slot_4_after_eir_nyas_empty_trial():
     for being nitter.cf's second domain, never for failing a probe). eir-nya is demoted, not
     deleted; it moves back up the day it delivers a real feed."""
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import NITTER_BATCH
-    hot = DEFAULT_NITTER[:NITTER_BATCH]
+    hot = DEFAULT_NITTER[:4]
     assert "https://xitter.cf" in hot, "slot 4 must hold a mirror that answers"
     assert "https://tw.eir-nya.gay" not in hot, "two measured failures: grace race + 0 entries"
     assert "https://tw.eir-nya.gay" in DEFAULT_NITTER, "demoted, not deleted"
@@ -6471,8 +6464,7 @@ def test_rotation_6_runner_proven_hot_path_xcopy_verdict_demotes_it():
     thepixora (flapping runner 403) behind the trials. xcopy records its verdict
     in the runner-refused tier. Fleet 19 -> 21; nothing deleted."""
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import NITTER_BATCH
-    hot = DEFAULT_NITTER[:NITTER_BATCH]
+    hot = DEFAULT_NITTER[:4]
     # Rotation #8 (2026-11-06) re-seated the hot path (see test_rotation_8_…); what survives of
     # rotation #6 here is the pair at slots 1-2, the demoted-not-deleted rule and the bench order.
     assert hot[:2] == ["https://nitter.cf", "https://xitter.cf"], \
@@ -6509,8 +6501,8 @@ def test_the_token_gated_instance_is_in_the_fleet():
 
 
 # =========================================================================== nitter hot path
-# twitter.py probes NITTER_BATCH instances in parallel on EVERY run, for EVERY handle, whether
-# or not the ones ahead of them answered. A mirror in that first batch is therefore a cost on
+# Historical parallel-batch audit (superseded by serial first-usable fallback).
+# The former four-host batch was probed on every run. A mirror in that first batch is therefore a cost on
 # every run -- which is why x.n0g.xyz was demoted out of it. These are the instances measured
 # as unable to answer GitHub's runners, each with the run that proved it; none of them may sit
 # in the hot path again, whatever a public uptime table claims -- or whatever a hand probe from
@@ -6539,12 +6531,11 @@ NITTER_CANNOT_ANSWER = {
 }
 
 
-def test_the_first_nitter_batch_holds_only_instances_that_answer():
+def test_the_first_four_nitter_priorities_hold_only_historical_answerers():
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import NITTER_BATCH
-    hot = DEFAULT_NITTER[:NITTER_BATCH]
+    hot = DEFAULT_NITTER[:4]
     for inst, why in NITTER_CANNOT_ANSWER.items():
-        assert inst not in hot, f"{inst} is probed on every run but {why}"
+        assert inst not in hot, f"{inst} must remain below the leading priorities: {why}"
     assert hot[0] == "https://nitter.cf"
 
 
@@ -6894,8 +6885,8 @@ def test_speculation_is_labelled_estimated_and_shown_as_such_on_the_card():
     assert "preinstall_ts" in merged["estimated"]
     rendered = json.dumps(cards.schedule_payload(GAMES["genshin"], merged, settings(),
                                                  cards.Ping(), now), ensure_ascii=False)
-    assert "estimated from version cadence" in rendered
-    assert "the official notice replaces it automatically" in rendered
+    assert "estimated from" not in rendered
+    assert "the official notice replaces it automatically" not in rendered
 
 
 def test_speculation_never_dates_the_anchor_version_itself():
@@ -7025,12 +7016,11 @@ def test_a_real_notice_replaces_the_speculation_and_edits_the_card():
         assert len(ctx2.webhook.edits) == 1 and ctx2.webhook.sends == []
 
 
-def test_a_correct_speculation_moves_nothing_but_the_estimated_caveat():
+def test_a_correct_speculation_preserves_times_and_clears_internal_estimates():
     """When the official notice confirms the guess, no timestamp on the card may move.
 
-    The card is still edited exactly once, because it must stop telling readers the times are
-    estimated — but that one edit is silent, changes no date, and is the ONLY difference. A
-    further run with the same notice costs nothing at all.
+    Internal estimate provenance still clears. Presentation contains no estimate explanation;
+    any normal source/updated-time edit is silent, and a further unchanged run costs nothing.
     """
     with tempfile.TemporaryDirectory() as tmp:
         sp = Path(tmp) / "state.json"
@@ -7049,7 +7039,7 @@ def test_a_correct_speculation_moves_nothing_but_the_estimated_caveat():
                                              records, {}, {}, True))
         guessed = dict(records["7.2"]["data"])
         speculated_card = json.dumps(ctx.webhook.sends[0], ensure_ascii=False)
-        assert "estimated from version cadence" in speculated_card
+        assert "estimated from" not in speculated_card
 
         # the official notice confirms exactly what was predicted
         notice_item = Item("hoyolab", "genshin", "notice-7.2",
@@ -7069,12 +7059,13 @@ def test_a_correct_speculation_moves_nothing_but_the_estimated_caveat():
                                              records, {}, {}, True))
         after = records["7.2"]
         assert ctx2.webhook.sends == [], "a confirmed prediction must never be re-posted or re-pinged"
-        assert len(ctx2.webhook.edits) == 1, "exactly one silent edit"
-        # not one timestamp moved, and the card no longer calls them estimates
+        assert ctx2.webhook.edits == [], "confirmation alone no longer changes visible presentation"
+        # not one timestamp moved; internal estimate flags still clear
         for key, value in fields.items():
             assert after["data"][key] == value, key
         assert not after["data"].get("estimated")
-        confirmed_card = json.dumps(ctx2.webhook.edits[0][1], ensure_ascii=False)
+        confirmed_card = json.dumps(cards.schedule_payload(GAMES["genshin"], after["data"],
+                                                          ctx2.settings, cards.Ping(), now), ensure_ascii=False)
         assert "estimated from version cadence" not in confirmed_card
         for stamp in fields.values():                       # the same <t:...> tags, untouched
             assert f"<t:{stamp}:" in speculated_card and f"<t:{stamp}:" in confirmed_card
@@ -14799,13 +14790,13 @@ def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
 
     # Rotation #8 (2026-11-06) re-seated batches 1-3 (pinned in test_rotation_8_…); rotation #7's
     # lasting facts are checked here: every host it added is still present, the teapawt .org/.net
-    # trio still opens batch 2, and the two union trials still close batch 3.
-    assert len(DEFAULT_NITTER) == 28
+    # trio remains together after xitter.gq in batch2, and the union trials retain order.
+    assert len(DEFAULT_NITTER) == 29
     for host in ("https://teapawt.org", "https://teapaw.org", "https://teapawt.net",
                  "https://nitter.mie.foundation", "https://xitter.gq", "https://nitter.gq"):
         assert host in DEFAULT_NITTER, host
-    assert DEFAULT_NITTER[4:7] == ["https://teapawt.org", "https://teapaw.org", "https://teapawt.net"]
-    assert DEFAULT_NITTER[10:13] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
+    assert DEFAULT_NITTER[5:8] == ["https://teapawt.org", "https://teapaw.org", "https://teapawt.net"]
+    assert DEFAULT_NITTER[11:14] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
                                      "https://nitter.gravitywell.xyz"]
     assert tw.STATUS_MIRRORS == (
         "https://nitter.cf",
@@ -14816,7 +14807,7 @@ def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
         "https://xitter.gq",
         "https://nitter.gq",
     )
-    for host in DEFAULT_NITTER[4:13]:
+    for host in DEFAULT_NITTER[4:14]:
         assert host in NITTER_SERVES_REAL_RSS or host in TOKEN_GATED, host
 
     status_xml = """<?xml version="1.0" encoding="UTF-8"?>
@@ -14892,24 +14883,25 @@ def test_rotation_8_teapawt_family_leads_mizuki_joins_meowing_and_miningtcup_dem
     teapawt answered) and the token-gated nitter.miningtcup.me DEMOTED to 9-10, not deleted;
     nothing from slot 11 down moved relative to rotation #7. Fleet 27 -> 28."""
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import NITTER_BATCH, TOKEN_GATED
+    from gamexpress.sources.twitter import TOKEN_GATED
 
     teapawt_family = ["https://nitter.cf", "https://xitter.cf", "https://nitter.gq", "https://xitter.gq",
                       "https://teapawt.org", "https://teapaw.org", "https://teapawt.net"]
-    assert DEFAULT_NITTER[:7] == teapawt_family
-    assert DEFAULT_NITTER[:NITTER_BATCH] == teapawt_family[:4], "batch 1 = the four .cf/.gq domains"
-    assert DEFAULT_NITTER[7] == "https://nitter.mizuki.st"
-    assert DEFAULT_NITTER[8:10] == ["https://nitter.meowing.monster", "https://nitter.miningtcup.me"]
-    assert DEFAULT_NITTER[10:13] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
+    # Outage follow-up supersedes the old slot10: one independent token-gated
+    # reserve now joins batch1; the relative teapawt/mizuki/meowing order is retained.
+    assert [u for u in DEFAULT_NITTER if u in teapawt_family] == teapawt_family
+    assert DEFAULT_NITTER[:4] == teapawt_family[:3] + ["https://nitter.miningtcup.me"]
+    assert DEFAULT_NITTER[8:11] == ["https://nitter.mizuki.st", "https://ruf.st", "https://nitter.meowing.monster"]
+    assert DEFAULT_NITTER[11:14] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
                                      "https://nitter.gravitywell.xyz"]
-    assert DEFAULT_NITTER[13:] == [
+    assert DEFAULT_NITTER[14:] == [
         "https://tw.eir-nya.gay", "https://shitter.thepixora.com", "https://nitter.jaydenha.uk",
         "https://nitter.click", "https://nitter.tiekoetter.com", "https://nitter.xitter.cc",
         "https://nitter.perennialte.ch", "https://nitter.privacydev.net", "https://nitter.net",
         "https://nitter.kareem.one", "https://nitter.netbub.com", "https://xcopy.uk",
         "https://xcancel.com", "https://x.yuuki.sh", "https://x.n0g.xyz",
     ], "the tail is untouched by the re-rank"
-    assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER)) == 28
+    assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER)) == 29
     rotation_7 = ["https://nitter.cf", "https://xitter.cf", "https://nitter.meowing.monster",
                   "https://nitter.miningtcup.me", "https://teapawt.org", "https://teapaw.org",
                   "https://teapawt.net", "https://nitter.mie.foundation", "https://xitter.gq",
@@ -18171,13 +18163,13 @@ def test_reddit_2026_10_24_fleet_video_rewrite_and_nitter_reserve_pacing():
     REDDIT_SUB_LISTING_ONLY filtering on /user/ and /comments/, and NITTER_RESERVE_PARALLEL=2
     pacing on batch reserve seats across 6 parallel game timelines (nitter.meowing.monster held
     the reserve seat when this was written; since rotation #8 the batch-1 reserve seats are
-    nitter.gq / xitter.gq, so the probe below watches xitter.gq)."""
+    nitter.gq / miningtcup after the outage recheck, so the probe watches miningtcup)."""
     from gamexpress.sources.reddit import (
         UNMUXED_REDDIT_VIDEO_RE,
         RedditClient,
         redlib_media_to_reddit,
     )
-    from gamexpress.sources.twitter import NITTER_RESERVE_PARALLEL, XClient
+    from gamexpress.sources.twitter import NITTER_HOST_PARALLEL, XClient
 
     # 1. Redlib v0.40.0 video path rewrite (/vid/<id>/CMAF/1080.mp4 -> https://v.redd.it/<id>/CMAF_1080.mp4)
     for kind_dir, res_part in (("CMAF", "1080.mp4"), ("DASH", "720.mp4"), ("HLS", "720.mp4")):
@@ -18211,7 +18203,7 @@ def test_reddit_2026_10_24_fleet_video_rewrite_and_nitter_reserve_pacing():
             parts = url.split("/")
             host, acct = parts[2], parts[3]
             calls_by_host[host] = calls_by_host.get(host, 0) + 1
-            if host == "xitter.gq":
+            if host == "nitter.miningtcup.me":
                 in_flight_meowing += 1
                 max_in_flight_meowing = max(max_in_flight_meowing, in_flight_meowing)
                 try:
@@ -18220,18 +18212,18 @@ def test_reddit_2026_10_24_fleet_video_rewrite_and_nitter_reserve_pacing():
                 finally:
                     in_flight_meowing -= 1
             await asyncio.sleep(0.01)
-            return RSS.format(id="1111111111" if host == "nitter.cf" else "2222222222").replace("Wuthering_Waves", acct)
+            return None  # force fallback to miningtcup to exercise host pacing
 
-    x = XClient(ParallelBurstFetcher(), settings())
+    x = XClient(ParallelBurstFetcher(), settings(NITTER_RSS_TOKEN="test-token"))
     handles = ["GenshinImpact", "honkaistarrail", "ZZZ_EN", "HonkaiNA", "Wuthering_Waves", "Ananta_EN"]
     async def _run_burst():
         return await asyncio.gather(*(x.timeline(h) for h in handles))
     results = asyncio.run(_run_burst())
-    assert all(len(r) == 2 for r in results)
-    assert 1 <= max_in_flight_meowing <= NITTER_RESERVE_PARALLEL == 2
+    assert all(len(r) == 1 for r in results)
+    assert 1 <= max_in_flight_meowing <= NITTER_HOST_PARALLEL == 2
     assert calls_by_host.get("nitter.cf") == 6 and calls_by_host.get("xitter.cf") == 6
-    assert 1 <= calls_by_host.get("xitter.gq", 0) <= 6
-    assert "nitter.meowing.monster" not in calls_by_host, "rotation #8: batch 1 answered, batch 3 never probed"
+    assert calls_by_host.get("nitter.miningtcup.me") == 6
+    assert "nitter.meowing.monster" not in calls_by_host, "miningtcup answered; later fallbacks must not be probed"
 
     # 4. Genshin 7.2 [[Furina]] & Valeriy wiki-link cleanup, state healing, and ※ Re-runs: removal
     assert gachawiki.clean_name("[[Furina]] & Valeriy") == "Furina & Valeriy"
@@ -30667,7 +30659,7 @@ def test_release_day_correction_edits_existing_primary_and_mirror_once_even_with
             assert "Release date" not in text
             assert "Pre-Install: <t:1797732000:F>" in text
             assert "Maintenance: <t:1797883200:f> to <t:1797908400:t>" in text
-            assert "official release day + version cadence" in text and "estimated" in text
+            assert "estimated from" not in text and "official release day + version cadence" not in text
             assert sent["payload"]["allowed_mentions"] == {"parse": []}
             assert cards.validate_payload(sent["payload"]) == []
         assert rec["message_id"] == "123456789012345678" and rec["mirror_message_id"] == "123456789012345679"
@@ -30755,7 +30747,7 @@ def test_wuwa_posted_card_restores_requested_timestamps_without_touching_program
             text = json.dumps(sent["payload"], ensure_ascii=False)
             assert "✦ Pre-Install: <t:1797732000:F>" in text
             assert "✦ Maintenance: <t:1797883200:f> to <t:1797908400:t>" in text
-            assert "Release date" not in text and "🕒" in text and "estimated from" in text
+            assert "Release date" not in text and "estimated from" not in text
             assert "Phase I: TBA" in text and "Phase II: TBA" in text
             assert protected["images"][0] in text and protected["youtube_video"] in text
             assert sent["payload"]["allowed_mentions"] == {"parse": []}
@@ -31499,6 +31491,248 @@ def test_first_source_retained_pending_ageout_precedes_admission_and_never_repla
             table[second[0]] = [CodeHit("AgedCode321", second[1])]
             asyncio.run(codeposter.run(ctx))
             assert not ctx.webhook.sent
+
+
+
+def test_miningtcup_hot_path_auth_is_exact_host_only_and_missing_token_is_skipped():
+    from urllib.parse import urlsplit
+
+    from gamexpress.config import DEFAULT_NITTER
+    from gamexpress.sources.twitter import XClient
+
+    calls = []
+
+    class Feed:
+        async def get_text(self, url, **kwargs):
+            calls.append((url, kwargs))
+            return RSS.format(id="3333333333")
+
+    async def exercise(token):
+        client = XClient(Feed(), settings(NITTER_RSS_TOKEN=token))
+        rows = await client._probe("https://nitter.miningtcup.me", "Wuthering_Waves")
+        if token:
+            assert len(rows) == 1
+        else:
+            assert rows is None
+        await client._probe("https://nitter.cf", "Wuthering_Waves")
+
+    asyncio.run(exercise(""))
+    assert [urlsplit(u).hostname for u, _ in calls] == ["nitter.cf"]
+    calls.clear()
+    asyncio.run(exercise("fake token/+?"))
+    url, options = calls[0]
+    assert url == "https://nitter.miningtcup.me/Wuthering_Waves/rss?token=fake%20token%2F%2B%3F"
+    assert options["headers"] == {"User-Agent": "Mozilla/5.0 fake token/+?", "Authorization": "Bearer fake token/+?"}
+    assert options["allow_redirects"] is False and options["retries"] == 0 and options["timeout"] == 12
+    assert calls[1][1]["headers"] == {"User-Agent": "Mozilla/5.0"}
+    assert "token=" not in calls[1][0]
+    assert DEFAULT_NITTER[:4] == ["https://nitter.cf", "https://xitter.cf", "https://nitter.gq", "https://nitter.miningtcup.me"]
+
+
+def test_miningtcup_only_survivor_keeps_timeline_without_inventing_second_witness():
+    from urllib.parse import urlsplit
+
+    from gamexpress.sources.twitter import XClient
+
+    calls = []
+
+    class Outage:
+        async def get_text(self, url, **kwargs):
+            calls.append(urlsplit(url).hostname)
+            await asyncio.sleep(0)
+            return RSS.format(id="3333333333") if urlsplit(url).hostname == "nitter.miningtcup.me" else None
+
+    client = XClient(Outage(), settings(NITTER_RSS_TOKEN="fake-token"))
+    async def exercise():
+        first = await client.timeline("Wuthering_Waves")
+        before = len(calls)
+        assert await client.timeline("Wuthering_Waves") == first
+        assert len(calls) == before
+        return first
+    rows = asyncio.run(exercise())
+    assert [row["id"] for row in rows] == ["3333333333"]
+    assert "wuthering_waves" in client.reachable
+    assert calls[:4] == ["nitter.cf", "xitter.cf", "nitter.gq", "nitter.miningtcup.me"]
+    assert len(calls) == 4  # stop immediately at the sole usable host
+
+
+def test_concurrent_dead_status_mirrors_obey_shared_failure_budget_and_fx_fallback():
+    from urllib.parse import urlsplit
+
+    from gamexpress.sources import twitter as tw
+
+    for response in (None, "<html>maintenance</html>", RSS.format(id="9999999999")):
+        calls, api_calls = [], []
+
+        class Outage:
+            async def get_text(self, url, *, _calls=calls, _response=response, **kwargs):
+                _calls.append(urlsplit(url).hostname)
+                await asyncio.sleep(0.002)  # force every lookup to enter concurrently
+                return _response
+
+            async def get_json(self, url, *, _calls=api_calls, **kwargs):
+                _calls.append(url)
+                tid = url.rsplit("/", 1)[-1]
+                return {"tweet": {"id": tid, "text": "official body", "created_timestamp": 100,
+                                  "author": {"screen_name": "ZZZ_EN"}}}
+
+        client = tw.XClient(Outage(), settings())
+        async def exercise(client=client):
+            return await asyncio.gather(*(client.tweet(str(1000000000 + i), "ZZZ_EN") for i in range(12)))
+        rows = asyncio.run(exercise())
+        assert [r["id"] for r in rows] == [str(1000000000 + i) for i in range(12)]
+        assert len(api_calls) == 12 and all("api.fxtwitter.com/status/" in u for u in api_calls)
+        assert len(calls) == tw.STATUS_FAIL_LIMIT * len(tw.STATUS_MIRRORS)
+        assert all(calls.count(urlsplit(host).hostname) == tw.STATUS_FAIL_LIMIT for host in tw.STATUS_MIRRORS)
+        assert all(n == tw.STATUS_FAIL_LIMIT for n in client.status_fails.values())
+
+
+def test_wikigg_wuwa_capture_preserves_active_expired_unknown_deadline_and_source():
+    now = at8("2026-12-04 12:00")
+    hits = csrc.parse_wikigg_wuwa(fx("codes/wuwa_wikigg_revision39959.json"), now)
+    assert [h.code for h in hits] == ["WUTHERINGGIFT", "FALLINGSANCTUM"]
+    assert hits[0].expires_at is None and not hits[0].expired
+    assert hits[0].rewards == "Astrite*50;Premium Resonance Potion*2;Medium Revival Inhaler*2;Medium Energy Bag*2;Shell Credit*10000"
+    assert hits[1].expired and hits[1].expires_at == int(datetime(2026, 9, 21, 15, 59, 59, tzinfo=timezone.utc).timestamp())
+    assert all(h.source == "wiki.gg" and not h.verified and h.url == csrc.WIKIGG_WUWA_PAGE for h in hits)
+    grouped = codeposter.group_hits(hits + [CodeHit("WUTHERINGGIFT", "fandom")], now)
+    assert grouped["WUTHERINGGIFT"]["sources"] == {"wiki.gg", "fandom"}
+    assert grouped["WUTHERINGGIFT"]["families"] == {"fandom"}
+    assert codeposter.gate(grouped["WUTHERINGGIFT"])[0]
+    assert not codeposter.gate(grouped["FALLINGSANCTUM"])[0]
+    assert "wiki.gg:wutheringwaves/Redemption_Code" in GAMES["wuwa"].codes["sources"]
+    assert FANDOM_PAGES["wuwa"] in GAMES["wuwa"].codes["sources"]
+
+
+def test_wikigg_wuwa_bad_page_shape_is_unavailable_not_empty_success():
+    import copy
+
+    original = fx("codes/wuwa_wikigg_revision39959.json")
+    assert csrc.parse_wikigg_wuwa(None) is None
+    assert csrc.parse_wikigg_wuwa({"error": {}}) is None
+    for target, value in (("title", "Other Page"), ("missing", ""), ("ns", 1), ("pageid", True),
+                           ("revisions", [])):
+        data = copy.deepcopy(original)
+        data["query"]["pages"]["6546"][target] = value
+        assert csrc.parse_wikigg_wuwa(data) is None
+    for field, value in (("contentmodel", "json"), ("*", "maintenance"), ("*", "x" * (512 * 1024 + 1))):
+        data = copy.deepcopy(original)
+        data["query"]["pages"]["6546"]["revisions"][0]["slots"]["main"][field] = value
+        assert csrc.parse_wikigg_wuwa(data) is None
+    data = copy.deepcopy(original)
+    data["query"]["pages"]["6546"]["revisions"][0]["timestamp"] = "nonsense"
+    assert csrc.parse_wikigg_wuwa(data) is None
+    data["query"]["pages"] = {}
+    assert csrc.parse_wikigg_wuwa(data) is None
+
+
+def test_wikigg_wuwa_actual_adapter_deduplicates_fixed_endpoint_and_returns_unknown_on_failure():
+    from unittest.mock import AsyncMock
+
+    capture = fx("codes/wuwa_wikigg_revision39959.json")
+    fetcher = types.SimpleNamespace(get_json=AsyncMock(return_value=capture))
+    sources = csrc.CodeSources(fetcher)
+    async def exercise():
+        return await asyncio.gather(*(sources.fetch("wiki.gg:wutheringwaves/Redemption_Code") for _ in range(3)))
+    results = asyncio.run(exercise())
+    assert all([h.code for h in rows] == ["WUTHERINGGIFT", "FALLINGSANCTUM"] for rows in results)
+    fetcher.get_json.assert_awaited_once_with(csrc.WIKIGG_WUWA, source="codes:wiki.gg", retries=1,
+        headers={"User-Agent": "Game-Express (code monitor)"}, allow_redirects=False)
+    fetcher.get_json.reset_mock()
+    assert asyncio.run(sources.fetch("wiki.gg:arbitrary/Page")) is None
+    fetcher.get_json.assert_not_awaited()
+    fetcher.get_json.return_value = None
+    assert asyncio.run(csrc.CodeSources(fetcher).fetch("wiki.gg:wutheringwaves/Redemption_Code")) is None
+
+
+def test_wikigg_wuwa_delivery_labels_both_actual_sources_and_retains_seeded_receipts():
+    hits = csrc.parse_wikigg_wuwa(fx("codes/wuwa_wikigg_revision39959.json"), at8("2026-12-04 12:00"))
+    spec = "wiki.gg:wutheringwaves/Redemption_Code"
+    with tempfile.TemporaryDirectory() as tmp:
+        table = {spec: hits, FANDOM_PAGES["wuwa"]: [CodeHit("WUTHERINGGIFT", "fandom")]}
+        ctx = make_ctx(Path(tmp) / "state.json", codes_table=table, now=at8("2026-12-04 12:00"))
+        ctx.games = [GAMES["wuwa"]]
+        asyncio.run(codeposter.run(ctx))
+        assert not ctx.webhook.sent
+        seed = json.loads(json.dumps(ctx.state.code_records("wuwa")["WUTHERINGGIFT"]))
+        assert seed["status"] == "seeded"
+        # Explicit synthetic new code exercises delivery; never a real redemption claim.
+        table[spec] = hits + [CodeHit("NEWTEST321", "wiki.gg", "Astrite*50", url=csrc.WIKIGG_WUWA_PAGE)]
+        table[FANDOM_PAGES["wuwa"]].append(CodeHit("NEWTEST321", "fandom"))
+        asyncio.run(codeposter.run(ctx))
+        assert [row["method"] for row in ctx.webhook.sent] == ["POST"]
+        payload = ctx.webhook.sent[0]["payload"]
+        body = json.dumps(payload, ensure_ascii=False)
+        assert "NEWTEST321" in body and "WUTHERINGGIFT" not in body and "FALLINGSANCTUM" not in body
+        assert "Wuthering Waves Wiki (wiki.gg)" in body and "Fandom wiki" in body
+        assert "Astrite" in body and not cards.validate_payload(payload)
+        assert ctx.state.code_records("wuwa")["WUTHERINGGIFT"] == seed
+        posted = dict(ctx.state.code_records("wuwa")["NEWTEST321"])
+        ctx.state.save()
+        ctx.state = State.load(ctx.settings.state_path)
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 1
+        assert ctx.state.code_records("wuwa")["NEWTEST321"]["message_id"] == posted["message_id"]
+
+
+def test_feature1_all_games_hide_estimate_explanation_without_mutating_data():
+    import copy
+
+    for game in GAMES.values():
+        for legend in (False, True):
+            data = {"version": "9.9", "program_ts": 1800000000, "preinstall_ts": 1800100000,
+                    "maint_start_ts": 1800200000, "maint_end_ts": 1800218000,
+                    "estimated": ["program_ts", "preinstall_ts", "maint_start_ts", "maint_end_ts"],
+                    "estimate_sources": ["version cadence"]}
+            before = copy.deepcopy(data)
+            opts = settings(SHOW_LEGEND="1" if legend else "0")
+            payload = cards.schedule_payload(game, data, opts, cards.Ping(), 1799999000)
+            flat = json.dumps(payload, ensure_ascii=False)
+            assert "estimated from" not in flat and "official notice replaces" not in flat
+            assert data == before and cards.validate_payload(payload) == []
+            plain = {k: v for k, v in data.items() if k not in {"estimated", "estimate_sources"}}
+            assert payload == cards.schedule_payload(game, plain, opts, cards.Ping(), 1799999000)
+            assert (cards.LEGEND in flat) == legend
+            assert "Updated" in flat and "<t:1800200000:" in flat and "<t:1800218000:" in flat
+
+
+def test_ruf_alias_default_fallback_and_entire_fleet_exhaustion():
+    from urllib.parse import urlsplit
+
+    from gamexpress.config import DEFAULT_NITTER
+    from gamexpress.sources.twitter import TOKEN_GATED, XClient
+
+    alias = "https://ruf.st"
+    assert DEFAULT_NITTER.index(alias) == DEFAULT_NITTER.index("https://nitter.mizuki.st") + 1
+    assert alias not in TOKEN_GATED
+    # First-host success never asks the alias. Mizuki failure can reach the direct
+    # alias without a redirect. Alias failure continues right through the retained
+    # tail; total failure attempts the whole fleet once and caches exhaustion.
+    for winner in (DEFAULT_NITTER[0], alias, DEFAULT_NITTER[-1], None):
+        calls = []
+
+        class Feed:
+            async def get_text(self, url, *, _calls=calls, _winner=winner, **kwargs):
+                host = "https://" + urlsplit(url).hostname
+                _calls.append(host)
+                if host == alias:
+                    assert url == alias + "/Wuthering_Waves/rss"
+                    assert kwargs["headers"] == {"User-Agent": "Mozilla/5.0"}
+                    assert "fake-token" not in url and "Authorization" not in kwargs["headers"]
+                return RSS.format(id="3333333333") if host == _winner else None
+
+        client = XClient(Feed(), settings(NITTER_RSS_TOKEN="fake-token"))
+
+        async def exercise(client=client):
+            first = await client.timeline("Wuthering_Waves")
+            assert await client.timeline("wuthering_waves") == first
+            return first
+
+        rows = asyncio.run(exercise())
+        expected = DEFAULT_NITTER[:DEFAULT_NITTER.index(winner) + 1] if winner else DEFAULT_NITTER
+        assert calls == expected
+        assert [row["id"] for row in rows] == (["3333333333"] if winner else [])
+        assert ("wuthering_waves" in client.reachable) == bool(winner)
 
 
 if __name__ == "__main__":

@@ -55,12 +55,13 @@ DEFAULT_COMMUNITY_BUTTONS = [
 
 # nitter.cf leads: it is the mirror this monitor is built against and the one with the longest
 # unbroken run of live production evidence (6/6 handles, every run). The chain stops at the
-# first TWO instances that answer with real entries. What follows is the fleet's dated audit
+# first usable own-account feed (serial fallback, no parallel batch). What follows is the dated audit
 # trail, oldest first -- each rotation is a measurement, and the list below is its verdict.
 #
-# SLOTS 1-4 ARE THE HOT PATH. twitter.py probes NITTER_BATCH (= 4) instances IN PARALLEL on
-# every run, for every handle, whether or not the ones ahead of them answered -- so a mirror
-# that cannot answer costs a request on every single run from slot 4 just as surely as slot 1.
+# Current behavior supersedes the historical parallel-batch/grace/quorum notes below:
+# try hosts in this order, advance only on failure/empty/unusable entries, stop on success.
+# Cache both success and exhaustion per account/run; cap each host at two active requests
+# across accounts. Status-by-ID fallbacks/security are separate and unchanged.
 #
 # This list was ordered by published uptime from status.d420.de on 2026-09-27, which put
 # nitter.meowing.monster (95%) and nitter.netbub.com (93%) into slots 3 and 4. Live run
@@ -214,6 +215,12 @@ DEFAULT_COMMUNITY_BUTTONS = [
 # batch 2 (three more teapawt domains + mizuki) and a second before the independent bench
 # in batch 3 (meowing, miningtcup, mie.foundation, freedit.eu). Everything from slot 13
 # down is unchanged. Fleet 27 -> 28; nothing deleted.
+# Subsequent outage recheck supersedes rotation8's order: miningtcup moves10->4,
+# keeping the existing first three seats and all28 hosts. Supplied production logs
+# show sibling RSS success while teapawt returns429. Independent reserve concurrency
+# was2. Current serial first-usable policy supersedes that merge/quorum behavior.
+# Owner-requested ruf.st alias fallback follows mizuki; fleet28->29, none removed.
+# Alias count is not an independent-backend or current-health count.
 DEFAULT_REDDIT = [
     # Tier 1 — Active healthy dual-path (`200 OK` across `/r/<sub>/new`, `/user/<acct>`, AND
     # `/r/<sub>/comments/<id>/`) + token-gated private Redlib (`NITTER_RSS_TOKEN`).
@@ -267,8 +274,10 @@ DEFAULT_REDDIT_PROXIES = [
 
 DEFAULT_REDDIT_ARCHIVE = "https://arctic-shift.photon-reddit.com"
 
+# Current outage-recheck order below supersedes historical rotation comments.
+# Old uptime/runner measurements describe their original observation, not current health.
 DEFAULT_NITTER = [
-    # ── hot path: probed on EVERY run (NITTER_BATCH = 4) — measured answerers only ──
+    # ── leading priorities: serial, stop on first usable own-account feed ──
     "https://nitter.cf",                # proven from the runners: 6/6 handles, every run
     "https://xitter.cf",                # rotation #6 (2026-10-15): back to slot 2 -- it
                                         # ANSWERED from the runners across its whole
@@ -286,15 +295,12 @@ DEFAULT_NITTER = [
                                         # union + /status/<id>/rss in rotation #7). Same
                                         # seat it holds in News-Express (round 78) so both
                                         # monitors share one teapawt order.
-    "https://xitter.gq",                # rotation #8 (2026-11-06): OPERATOR-DIRECTED
-                                        # slot 4, up from the head of batch 3 (450 ms avg,
-                                        # 100%, same operator stack). Batch 1 is now the
-                                        # four teapawt .cf/.gq domains: the operator-
-                                        # permitted stack answers every hot-path request;
-                                        # slots 3-4 are domain-level spares of the same
-                                        # origin, so a teapawt-origin outage falls through
-                                        # to batch 2 after one NITTER_TIMEOUT, as before.
-    # ── fallbacks (batch 2+): zero requests while batch 1 gives two working feeds ──
+    "https://nitter.miningtcup.me",     # outage recheck: independent token-gated seat4,
+                                        # promoted from10; sibling production log confirms
+                                        # valid RSS. Missing token skips without a request.
+    # ── remaining fallbacks: zero requests whenever an earlier host succeeds ──
+    "https://xitter.gq",                # former slot4; retained as first fallback after
+                                        # miningtcup's outage-driven promotion.
     "https://teapawt.org",              # rotation #7 (2026-10-22): NEW, head of batch 2.
                                         # Official 4cuck/teapawt .org sibling domain of
                                         # nitter.cf/xitter.cf (493 ms avg on d420, #1
@@ -320,6 +326,10 @@ DEFAULT_NITTER = [
                                         # different edge. Zero runner evidence yet; the
                                         # verdict comes from the runners the first time
                                         # batch 1 falls short.
+    "https://ruf.st",                   # owner-requested direct alias fallback after mizuki:
+                                        # can survive loss of the mizuki hostname/redirect.
+                                        # Same-service/edge evidence, not independent backend
+                                        # proof. No token; reached only if prior feeds fail.
     "https://nitter.meowing.monster",   # rotation #8 (2026-11-06): DEMOTED slot 3 -> 9
                                         # (head of batch 3) by operator direction, not
                                         # deleted. Run #4399 (2026-11-05 21:50 UTC): HTTP
@@ -332,15 +342,6 @@ DEFAULT_NITTER = [
                                         # independent answerer below the teapawt family;
                                         # moves back up the day the runners see it
                                         # deliver again.
-    "https://nitter.miningtcup.me",     # rotation #8 (2026-11-06): DEMOTED slot 4 -> 10
-                                        # by operator direction, not deleted. Token-gated
-                                        # (TOKEN_GATED / NITTER_RSS_TOKEN unchanged):
-                                        # with the token it is still the strongest
-                                        # independent spare on record (6/6 from the
-                                        # runners, rotation #6); without it, skipped
-                                        # harmlessly as before. Behind the teapawt family
-                                        # only because the operator-permitted stack is
-                                        # preferred for every request it can satisfy.
     "https://nitter.mie.foundation",    # rotation #7 (2026-10-22): NEW, independent
                                         # shitter/shitter working-list host (rev
                                         # a75ff9fa14). 8/8 union handles verified with

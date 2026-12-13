@@ -568,10 +568,6 @@ def schedule_payload(game: Game, d: dict, settings: Settings, ping: Ping,
     foot: list[str] = []
     if settings.show_legend:
         foot.append(LEGEND)
-    if d.get("estimated"):
-        what = ", ".join(ESTIMATE_LABELS.get(k, k) for k in d["estimated"])
-        est_src = ", ".join((d.get("estimate_sources") or ["countdown sites"])[:2])
-        foot.append(f"🕒 {what} estimated from {est_src} — the official notice replaces it automatically")
     if updated_ts:
         foot.append(f"Updated {discord_ts(updated_ts, 'R')}")
     # The mention rides on the FIRST footer line (normally the legend). If every footer is
@@ -751,6 +747,7 @@ SOURCE_LABELS = {
     "prydwen": "Prydwen",
     "ennead": "api.ennead.cc",
     "fandom": "Fandom wiki",
+    "wiki.gg": "Wuthering Waves Wiki (wiki.gg)",
     "codehub": "PromoGacha",
     "wuthering.gg": "wuthering.gg",
     "manual": "manual",

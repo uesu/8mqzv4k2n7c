@@ -39,7 +39,7 @@ log = logging.getLogger("gamexpress.codes")
 MAX_CARDS_PER_RUN = 5     # per game: 50 codes in one run is a broken source, not a real drop
 MAX_GUARDED_CODE_RECORDS = 10_000  # fail closed rather than evicting dedup/ambiguous evidence
 
-REWARD_PREFERENCE = ("seria", "ennead", "gachafeed", "ntebuild", "prydwen", "ogc", "hoyolab", "codehub", "wuthering.gg", "fandom", "humbao",
+REWARD_PREFERENCE = ("seria", "ennead", "gachafeed", "ntebuild", "prydwen", "ogc", "hoyolab", "codehub", "wuthering.gg", "fandom", "wiki.gg", "humbao",
                      "x", "kuro", "reddit_official", "reddit")
 OFFICIAL = {"hoyolab", "x", "kuro", "reddit_official", "nte_official", "endfield_official", "silverpalace_official"}
 PENDING_DAYS = 14
@@ -109,7 +109,7 @@ def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: boo
                 g["expired_until"] = min(filter(None, (g["expired_until"], h.expires_at)))
             continue
         g["sources"].add(h.source)
-        if codes_only and h.source in {"ogc", "gachafeed", "ntebuild", "prydwen", "fandom"}:
+        if codes_only and h.source in {"ogc", "gachafeed", "ntebuild", "prydwen", "fandom", "wiki.gg"}:
             g["families"].add("unverified-trackers")
         else:
             g["families"].add(h.origin or family(h.source))
@@ -129,7 +129,7 @@ def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: boo
             # rather than presenting either end as an agreed precise deadline.
             g["expiry_disputed"] = True
         if (codes_only and "reddit" in g["families"] and "unverified-trackers" in g["families"]
-                and not g["sources"] & {"ogc", "gachafeed", "ntebuild", "prydwen", "fandom"}):
+                and not g["sources"] & {"ogc", "gachafeed", "ntebuild", "prydwen", "fandom", "wiki.gg"}):
             # Cited and uncited posts from Reddit alone cannot become two witnesses.
             g["families"].discard("unverified-trackers")
         g["best_rewards"] = next((g["rewards"][s] for s in REWARD_PREFERENCE if s in g["rewards"]), None)

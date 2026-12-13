@@ -1,0 +1,33 @@
+{
+  "_capture": "Trimmed public wiki.gg API revision39959, timestamp2026-10-12T22:03:36Z; active row and first expired row retained. Not in-game validation.",
+  "batchcomplete": "",
+  "query": {
+    "normalized": [
+      {
+        "from": "Redemption_Code",
+        "to": "Redemption Code"
+      }
+    ],
+    "pages": {
+      "6546": {
+        "pageid": 6546,
+        "ns": 0,
+        "title": "Redemption Code",
+        "revisions": [
+          {
+            "revid": 39959,
+            "parentid": 39958,
+            "timestamp": "2026-10-12T22:03:36Z",
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "*": "{{Terminology Infobox\n|type     = Game Systems\n}}\n'''Redemption codes''' are special codes that can be redeemed for in-game items via Terminal ➤ Settings ➤ Other Settings ➤ Redemption Code.\n\n==List==\n===Active===\n\n{| class=\"wikitable sortable\" style=\"width:100%;\"\n!Code !! Server !! Rewards !! Duration\n|-\n|WUTHERINGGIFT||All||{{Card List|Astrite*50;Premium Resonance Potion*2;Medium Revival Inhaler*2;Medium Energy Bag*2;Shell Credit*10000|delim=;}}\n| class=\"bg-new text-background\" |Discovered: September 26, 2024'''Valid until: Unknown'''\n|-\n|}\n\n===Expired===\n{| class=\"wikitable sortable\" style=\"width:100%;\"\n!Code !! Server !! Rewards !! Duration\n|-\n|FALLINGSANCTUM||All||{{Card List|Astrite*100;Premium Resonance Potion*3;Advanced Revival Inhaler*2|delim=;}}\n| class=\"bg-old text-background\" |Discovered: September 19, 2026'''Valid until: September 21, 2026 08:59 (PT)'''\n|-\n|}\n"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

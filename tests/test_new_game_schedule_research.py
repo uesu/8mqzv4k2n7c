@@ -3755,7 +3755,7 @@ def test_nte_completion_intake_checks_real_detail_author_and_id():
             "2026-12-02": {"start_ts": start, "end_ts": start + 18000, "status": "posted", "urls": []}}
         for author, expected in (("impostor", 0), ("NTE_GL", 1)):
             x = XClient(Fetcher(author), ctx.settings)
-            x._timelines["NTE_GL"] = [{"id": done.id, "text": done.text, "ts": done.published_ts}]
+            x._timelines["nte_gl"] = [{"id": done.id, "text": done.text, "ts": done.published_ts}]
             ctx.x = x
             asyncio.run(runner.gather_nte_completion(ctx))
             assert len(ctx.nte_completion_items) == expected
@@ -3861,7 +3861,7 @@ def test_nte_dedicated_delivery_planner_guards_and_replay():
     fetcher = Fetcher()
     settings = load_settings({"ONLY": "maintenance", "MAINTENANCE_GAMES": "nte"})
     x = XClient(fetcher, settings)
-    x._timelines["NTE_GL"] = [{"id": delivery.POST_ID, "ts": observed, "text": body}]
+    x._timelines["nte_gl"] = [{"id": delivery.POST_ID, "ts": observed, "text": body}]
     calls = []
     async def accepted(payload):
         calls.append(payload)
@@ -3978,7 +3978,7 @@ def test_new_games_history_dedicated_replay_and_ambiguous_hold():
         async def get_text(self, url, **kwargs): return None
     fetcher = Fetcher()
     x = XClient(fetcher, load_settings({}))
-    x._timelines["NTE_GL"] = [{"id": trial.NTE_ID, "ts": trial.NTE_OBS, "text": body}]
+    x._timelines["nte_gl"] = [{"id": trial.NTE_ID, "ts": trial.NTE_OBS, "text": body}]
     accepted = []
     async def send(game, payload):
         accepted.append((game, payload))
@@ -4619,7 +4619,8 @@ def test_zzz_historical_schedule_primary_mirror_edits_and_replay():
         return SendResult(True, 200, message_id=mid)
     boundary = trial.Boundary(fake)
     asyncio.run(trial.exercise(programs, notices, boundary))
-    assert len(boundary.sends) == len(boundary.edits) == 14
+    assert len(boundary.sends) == 14
+    assert len(boundary.edits) == 10  # two exact confirmations has no visible change without the estimate footer
     assert all(p["allowed_mentions"] == {"parse": []} for _, p in posts)
 
 

@@ -1,8 +1,8 @@
 """Official X (Twitter) accounts: nitter RSS fleet for the timeline, FxTwitter → vxTwitter
 for full tweet data (text with expanded links, photos, exact timestamp).
 
-Same approach as News-Express twitter_v3 (round 13/14 fleet); the first TWO working
-instances are merged so one stale-but-200 mirror can't hide a fresh tweet.
+Like News-Express twitter_v3, try timeline hosts serially and stop at the first usable
+feed. Failures/empty/unusable feeds fall through; this does not prove freshness.
 """
 
 from __future__ import annotations
@@ -11,11 +11,10 @@ import asyncio
 import json
 import logging
 import re
-import time
 from calendar import timegm
 from collections.abc import Callable
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import feedparser
 
@@ -158,11 +157,8 @@ def _from_vx(vx: dict, tweet_id: str) -> dict:
             "avatar": vx.get("user_profile_image_url") or "",
             "url": vx.get("tweetURL") or ""}
 
-NITTER_BATCH = 4          # instances probed in parallel per round
-NITTER_TIMEOUT = 12       # seconds — a dead mirror must not stall the run
-NITTER_WORKING = 2        # merge this many instances, then stop waiting for the rest
-NITTER_GRACE = 1.5        # seconds a still-silent HIGHER-ranked mirror gets once that many answered
-NITTER_RESERVE_PARALLEL = 2  # max simultaneous in-flight requests to a batch reserve seat (idx >= needed) across concurrent games
+NITTER_TIMEOUT = 12       # per-request seconds; no retries or parallel mirror race
+NITTER_HOST_PARALLEL = 2  # polite per-host cap across different accounts, not a mirror batch
 STATUS_RE = re.compile(r"/status(?:es)?/(\d{8,25})")
 
 
@@ -174,14 +170,16 @@ class XClient:
         self.settings = settings
         self._timelines: dict[str, list[dict] | None] = {}
         self._tweets: dict[str, dict | None] = {}
-        self._reserve_sem: dict[str, asyncio.Semaphore] = {}
+        self._host_sem: dict[str, asyncio.Semaphore] = {}
+        self._timeline_tasks: dict[str, asyncio.Task] = {}
         self.avatars: dict[str, str] = {}     # account (lower) -> current avatar url
         self.source_used: dict[str, int] = {}  # tweet-data service that answered, per run
+        self._status_locks: dict[str, asyncio.Lock] = {}
         self.status_fails: dict[str, int] = {}  # failed status-feed requests per mirror, this run
         self.reachable: set[str] = set()      # accounts with >= 1 working instance this run
 
-    async def _probe(self, inst: str, account: str, *, reserve: bool = False) -> list | None:
-        """One nitter instance -> parsed feed entries, or None (dead / bot-check / stale)."""
+    async def _probe(self, inst: str, account: str) -> list | None:
+        """One nitter instance -> parsed feed entries, or None (unavailable / empty / bot-check)."""
         url = f"{inst}/{account}/rss"
         headers = {"User-Agent": "Mozilla/5.0"}
         if inst in TOKEN_GATED:
@@ -190,17 +188,11 @@ class XClient:
                 return None
             headers = {"User-Agent": f"Mozilla/5.0 {token}", "Authorization": f"Bearer {token}"}
             url += f"?token={quote(token, safe='')}"
-        if reserve:
-            sem = self._reserve_sem.setdefault(inst, asyncio.Semaphore(NITTER_RESERVE_PARALLEL))
-            had_to_wait = sem.locked()
-            async with sem:
-                if had_to_wait:
-                    await asyncio.sleep(0)
-                body = await self.fetcher.get_text(url, source="nitter", headers=headers, retries=0,
-                                                   timeout=NITTER_TIMEOUT)
-        else:
+        request_options = {"allow_redirects": False} if inst in TOKEN_GATED else {}
+        sem = self._host_sem.setdefault(inst, asyncio.Semaphore(NITTER_HOST_PARALLEL))
+        async with sem:
             body = await self.fetcher.get_text(url, source="nitter", headers=headers, retries=0,
-                                               timeout=NITTER_TIMEOUT)
+                                               timeout=NITTER_TIMEOUT, **request_options)
         if not body:
             return None
         feed = await asyncio.to_thread(feedparser.parse, body)
@@ -209,128 +201,93 @@ class XClient:
             return None
         return list(feed.entries)
 
-    async def _probe_batch(self, batch: list[str], account: str, needed: int) -> list[list]:
-        """Probe a whole batch at once and return the first `needed` answers, in fleet order.
-
-        The batch stops waiting as soon as the winners are decided instead of awaiting the
-        slowest member: asyncio.gather() used to sit out a dead mirror's whole 12 s
-        NITTER_TIMEOUT even when the mirrors the run needs had already replied — live run #217
-        (nitter.cf -> TimeoutError) took 16.2 s where #215/#216/#218 took 4.9-6 s. Cancelling
-        the stragglers also hands the Fetcher's global request slot straight back to the
-        HoYoLAB / Kuro / code requests queued behind it.
-
-        The *selection* is unchanged, so the merged timeline is the same as before: a mirror is
-        only dropped once `needed` HIGHER-ranked mirrors have answered, never just because it
-        was slower. The one exception is the NITTER_GRACE cap — a higher-ranked mirror that is
-        still silent `NITTER_GRACE` seconds after the batch already has enough answers is
-        treated as dead (a healthy mirror answers in well under that), which turns the worst
-        case from a full 12 s timeout into 1.5 s. Every instance in the batch is still
-        requested, in parallel, in fleet order.
-        """
-        tasks = {
-            asyncio.ensure_future(self._probe(inst, account, reserve=(idx >= needed))): idx
-            for idx, inst in enumerate(batch)
-        }
-        answers: dict[int, list] = {}
-        pending = set(tasks)
-        grace_until: float | None = None
-        try:
-            while pending:
-                best = sorted(answers)[:needed]
-                if len(best) == needed and best[-1] < min(tasks[t] for t in pending):
-                    break                       # no pending mirror can outrank the winners
-                timeout = None
-                if grace_until is not None:
-                    timeout = grace_until - time.monotonic()
-                    if timeout <= 0:
-                        log.info("[x:%s] %s still silent after %.1fs — treated as dead", account,
-                                 ", ".join(batch[tasks[t]] for t in pending), NITTER_GRACE)
-                        break
-                done, pending = await asyncio.wait(pending, timeout=timeout,
-                                                   return_when=asyncio.FIRST_COMPLETED)
-                if not done:
-                    continue                    # grace expired — handled at the top of the loop
-                for task in done:
-                    try:
-                        feed_entries = task.result()
-                    except Exception as e:      # a parser blow-up must never kill the run
-                        log.warning("[x:%s] %s probe failed: %s", account, batch[tasks[task]], e)
-                        continue
-                    if feed_entries:
-                        answers[tasks[task]] = feed_entries
-                if len(answers) >= needed and grace_until is None:
-                    grace_until = time.monotonic() + NITTER_GRACE
-        finally:
-            for task in pending:
-                task.cancel()
-            if pending:
-                await asyncio.gather(*pending, return_exceptions=True)
-        return [answers[i] for i in sorted(answers)][:needed]
+    @staticmethod
+    def _timeline_rows(feed_entries: list, account: str) -> list[dict]:
+        """Keep usable own-account posts, not arbitrary entries in a 200/challenge feed."""
+        rows: dict[str, dict] = {}
+        for e in feed_entries:
+            try:
+                path = urlsplit(e.get("link", "")).path
+            except (TypeError, ValueError):
+                continue
+            match = re.fullmatch(r"/([A-Za-z0-9_]+)/status(?:es)?/(\d{8,25})/?", path)
+            creator = (e.get("author") or e.get("dc_creator") or "").lstrip("@").lower()
+            if not match or match[1].lower() != account.lower() or (creator and creator != account.lower()):
+                continue
+            ts = timegm(e.published_parsed) if e.get("published_parsed") else 0
+            text, links, imgs = html_to_text(e.get("summary") or e.get("description") or "")
+            text = text or e.get("title") or ""
+            if not ts or not text.strip():
+                continue
+            tid = match[2]
+            rows.setdefault(tid, {"id": tid, "ts": ts, "title": e.get("title") or "", "text": text,
+                                  "links": links, "images": [nitter_pic_to_twimg(i) for i in imgs]})
+        return sorted(rows.values(), key=lambda row: row["ts"], reverse=True)
 
     async def timeline(self, account: str) -> list[dict]:
-        """Instances are probed in parallel batches and the first TWO working ones are merged.
+        """One ordered fallback chain per account/run, shared by concurrent consumers.
 
-        A dead mirror costs one short timeout for the whole batch instead of one per instance —
-        and nothing at all once two mirrors in the same batch have answered, because the batch
-        stops waiting there (see _probe_batch)."""
-        if account in self._timelines:
-            return self._timelines[account] or []
-        entries: dict[str, dict] = {}
-        working = 0
-        fleet = list(self.settings.nitter_instances)
-        for i in range(0, len(fleet), NITTER_BATCH):
-            if working >= NITTER_WORKING:
-                break
-            batch = fleet[i:i + NITTER_BATCH]
-            for feed_entries in await self._probe_batch(batch, account, NITTER_WORKING - working):
-                working += 1
-                for e in feed_entries:
-                    m = STATUS_RE.search(e.get("link", ""))
-                    if not m:
-                        continue
-                    creator = (e.get("author") or e.get("dc_creator") or "").lstrip("@").lower()
-                    if creator and creator != account.lower():
-                        continue  # retweet of another account
-                    tid = m.group(1)
-                    ts = timegm(e.published_parsed) if e.get("published_parsed") else 0
-                    html_body = e.get("summary") or e.get("description") or ""
-                    text, links, imgs = html_to_text(html_body)
-                    entries.setdefault(tid, {
-                        "id": tid, "ts": ts, "title": e.get("title") or "", "text": text or e.get("title") or "",
-                        "links": links, "images": [nitter_pic_to_twimg(i) for i in imgs],
-                    })
-        if not working:
-            log.warning("[x:%s] no working nitter instance this run", account)
-        else:
-            self.reachable.add(account.lower())
-        self._timelines[account] = sorted(entries.values(), key=lambda x: x["ts"], reverse=True) if working else None
-        return self._timelines[account] or []
+        Stop on the first feed with usable own-account posts. Do not ask additional
+        mirrors merely because this feed has no matching code/program: a genuine
+        empty search is not a broken timeline. No two-feed merge or speculative probe.
+        """
+        key = account.lower()
+        if key in self._timelines:
+            return self._timelines[key] or []
+        if key not in self._timeline_tasks:
+            self._timeline_tasks[key] = asyncio.create_task(self._fetch_timeline(account))
+        return await asyncio.shield(self._timeline_tasks[key])
+
+    async def _fetch_timeline(self, account: str) -> list[dict]:
+        key = account.lower()
+        for inst in self.settings.nitter_instances:
+            try:
+                feed_entries = await self._probe(inst, account)
+                rows = self._timeline_rows(feed_entries, account) if feed_entries else []
+            except Exception as exc:
+                # Log only the exception type, never a token-bearing request URL.
+                log.info("[x:%s] %s: unusable feed (%s) — next", account, inst, type(exc).__name__)
+                continue
+            if not rows:
+                continue
+            self.reachable.add(key)
+            self._timelines[key] = rows
+            log.info("[x:%s] feed OK via %s — %d usable posts", account, inst, len(rows))
+            return rows
+        log.warning("[x:%s] no working nitter instance this run", account)
+        self._timelines[key] = None
+        return []
 
     async def _tweet_from_nitter(self, tweet_id: str, account: str) -> dict | None:
         """One tweet from a nitter status feed, in the same shape as _from_fx. nitter.cf first."""
         for inst in STATUS_MIRRORS:
-            if self.status_fails.get(inst, 0) >= STATUS_FAIL_LIMIT:
-                continue                              # down for this run: do not wait on it again
-            body = await self.fetcher.get_text(f"{inst}/{account}/status/{tweet_id}/rss", source="nitter",
-                                               headers={"User-Agent": "Mozilla/5.0"}, retries=0,
-                                               timeout=NITTER_TIMEOUT)
-            if not body:
+            # Many games/statuses resolve concurrently. Check the run budget under
+            # the same lock as the request, otherwise all observe zero failures and
+            # hammer an already failing mirror before the first two return.
+            lock = self._status_locks.setdefault(inst, asyncio.Lock())
+            async with lock:
+                if self.status_fails.get(inst, 0) >= STATUS_FAIL_LIMIT:
+                    continue
+                body = await self.fetcher.get_text(f"{inst}/{account}/status/{tweet_id}/rss", source="nitter",
+                                                   headers={"User-Agent": "Mozilla/5.0"}, retries=0,
+                                                   timeout=NITTER_TIMEOUT)
+                feed = await asyncio.to_thread(feedparser.parse, body) if body else None
+                for e in feed.entries if feed else ():
+                    m = STATUS_RE.search(e.get("link", ""))
+                    if not m or m.group(1) != str(tweet_id):
+                        continue
+                    text, links, imgs = html_to_text(e.get("summary") or e.get("description") or "")
+                    text = text or e.get("title") or ""
+                    if not text:
+                        continue
+                    return {"id": str(tweet_id), "text": text,
+                            "ts": timegm(e.published_parsed) if e.get("published_parsed") else 0,
+                            "photos": [nitter_pic_to_twimg(i) for i in imgs], "links": links,
+                            "author": account, "avatar": "",
+                            "url": f"https://x.com/{account}/status/{tweet_id}"}
+                # Empty/challenge/unrelated status bodies are failures too, not
+                # successful service just because the HTTP response was200.
                 self.status_fails[inst] = self.status_fails.get(inst, 0) + 1
-                continue
-            feed = await asyncio.to_thread(feedparser.parse, body)
-            for e in feed.entries:
-                m = STATUS_RE.search(e.get("link", ""))
-                if not m or m.group(1) != str(tweet_id):
-                    continue
-                text, links, imgs = html_to_text(e.get("summary") or e.get("description") or "")
-                text = text or e.get("title") or ""
-                if not text:
-                    continue
-                return {"id": str(tweet_id), "text": text,
-                        "ts": timegm(e.published_parsed) if e.get("published_parsed") else 0,
-                        "photos": [nitter_pic_to_twimg(i) for i in imgs], "links": links,
-                        "author": account, "avatar": "",
-                        "url": f"https://x.com/{account}/status/{tweet_id}"}
         return None
 
     async def tweet(self, tweet_id: str, account: str | None = None) -> dict | None:

@@ -158,7 +158,7 @@
         "four_star_summary": true
       },
       "codes": {
-        "sources": ["ogc:wuwa", "wuthering.gg", "fandom:wutheringwaves/Redemption_Code", "codehub:wuthering-waves", "reddit:WutheringWaves", "x"],
+        "sources": ["ogc:wuwa", "wuthering.gg", "fandom:wutheringwaves/Redemption_Code", "wiki.gg:wutheringwaves/Redemption_Code", "codehub:wuthering-waves", "reddit:WutheringWaves", "x"],
         "redeem_hint": "Redeem in-game (Union Level 2+): open the menu → Settings ⚙ → Other Settings → Account → Redemption Code → Redeem. Rewards arrive in your mailbox."
       }
     },

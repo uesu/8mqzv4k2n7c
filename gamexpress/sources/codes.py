@@ -11,6 +11,8 @@
   ennead        https://api.ennead.cc/mihoyo/{genshin|starrail|zenless}/codes  ({active, inactive})
   fandom        MediaWiki API wikitext (same query seria + PromoGacha use); 'valid until' dates
                 are parsed — a passed date marks the code expired even under 'Active'
+  wiki.gg       WuWa community MediaWiki revision JSON, distinct source label; shares
+                conservative wiki ancestry with Fandom, not redemption validation
   codehub       PromoGacha's GitHub-hosted data/codes.json — an AGGREGATOR of seria + the wikis
                 that never deletes entries: each hit counts as its upstream (CodeHit.origin)
   wuthering.gg  https://wuthering.gg/codes  (HTML table; marks expired codes explicitly)
@@ -30,6 +32,7 @@ import json
 import logging
 import re
 import time
+from dataclasses import replace
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 
@@ -44,6 +47,9 @@ ENNEAD = "https://api.ennead.cc/mihoyo/{}/codes"
 OGC = "https://api.ennead.cc/codes/{}"
 FANDOM = ("https://{wiki}.fandom.com/api.php?action=query&prop=revisions&titles={page}"
           "&rvprop=content&rvslots=main&format=json")
+WIKIGG_WUWA = ("https://wutheringwaves.wiki.gg/api.php?action=query&prop=revisions&titles=Redemption_Code"
+               "&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&format=json")
+WIKIGG_WUWA_PAGE = "https://wutheringwaves.wiki.gg/wiki/Redemption_Code"
 WUTHERING_GG = "https://wuthering.gg/codes"
 # GitHub-hosted data: raw.githubusercontent.com first, jsDelivr's GitHub mirror as the fallback
 CODEHUB = ("gripcrip-blip/codehub", "main", "data/codes.json")
@@ -55,7 +61,7 @@ CODE_SHAPE = re.compile(r"^[A-Z0-9]{5,20}$")
 JUNK_CODES = {"TEST", "TESTCODE", "EXAMPLE", "SAMPLE", "CODE", "REDEEM", "EXPIRED", "COPY", "NEW"}
 
 # Which sources share an origin — codes need agreement between DIFFERENT families.
-SOURCE_FAMILY = {"ogc": "ennead", "ogc-case": "ennead", "ennead": "ennead"}
+SOURCE_FAMILY = {"ogc": "ennead", "ogc-case": "ennead", "ennead": "ennead", "wiki.gg": "fandom"}
 VALIDATORS = {"seria", "humbao", "hoyolab"}      # a real redemption attempt / the official module
 
 
@@ -419,6 +425,43 @@ def parse_fandom(data: dict, now: float | None = None) -> list[CodeHit]:
                 hits.append(CodeHit(code, "fandom", _wiki_rewards([chunk]),
                                     expired=pos >= expired_from or date_expired, expires_at=valid_until))
     return hits
+
+
+def parse_wikigg_wuwa(data: dict, now: float | None = None) -> list[CodeHit] | None:
+    """Reviewed WuWa community MediaWiki endpoint; malformed/missing is unavailable.
+
+    Reuse the existing wikitext row/expiry parser, but never label wiki.gg as Fandom
+    or in-game validated. The two community mirrors do not imply independence.
+    """
+    if not isinstance(data, dict) or "error" in data:
+        return None
+    query = data.get("query")
+    pages = query.get("pages") if isinstance(query, dict) else None
+    if not isinstance(pages, dict) or len(pages) != 1:
+        return None
+    page = next(iter(pages.values()))
+    if (not isinstance(page, dict) or "missing" in page or "invalid" in page
+            or type(page.get("ns")) is not int or page["ns"] != 0 or page.get("title") != "Redemption Code"
+            or type(page.get("pageid")) is not int or page["pageid"] <= 0):
+        return None
+    revisions = page.get("revisions")
+    if not isinstance(revisions, list) or len(revisions) != 1 or not isinstance(revisions[0], dict):
+        return None
+    revision = revisions[0]
+    slots = revision.get("slots")
+    slot = slots.get("main") if isinstance(slots, dict) else None
+    if (not isinstance(slot, dict) or slot.get("contentmodel") != "wikitext"
+            or not isinstance(slot.get("*"), str) or not 0 < len(slot["*"]) <= 512 * 1024
+            or type(revision.get("revid")) is not int or revision["revid"] <= 0
+            or _iso_timestamp(revision.get("timestamp")) is None):
+        return None
+    text = slot["*"]
+    if not all(re.search(r"(?mi)^=+\s*" + heading + r"\s*=+\s*$", text) for heading in ("Active", "Expired")):
+        return None
+    hits = parse_fandom(data, now)
+    if not hits:
+        return None  # do not turn changed layout/challenge/empty scrape into an empty vote
+    return [replace(hit, source="wiki.gg", origin="fandom", url=WIKIGG_WUWA_PAGE) for hit in hits]
 
 
 def parse_codehub(data: dict, slug: str) -> list[CodeHit]:
@@ -1195,6 +1238,10 @@ class CodeSources:
             url = FANDOM.format(wiki="neverness-to-everness", page=arg).replace("rvprop=content", "rvprop=timestamp%7Ccontent")
             data = await f.get_json(url, source="codes:fandom", headers={"User-Agent": "Game-Express (code monitor)"})
             return parse_nte_fandom(data) if data is not None else None
+        if kind == "wiki.gg" and arg == "wutheringwaves/Redemption_Code":
+            data = await f.get_json(WIKIGG_WUWA, source="codes:wiki.gg", retries=1,
+                                    headers={"User-Agent": "Game-Express (code monitor)"}, allow_redirects=False)
+            return parse_wikigg_wuwa(data) if data is not None else None
         if kind == "fandom":
             wiki, _, page = arg.partition("/")
             d = await f.get_json(FANDOM.format(wiki=wiki, page=page or "Redemption_Code"),
