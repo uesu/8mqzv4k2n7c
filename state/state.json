@@ -6153,7 +6153,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49110686126:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -11430,16 +11429,6 @@
       "floor": 1794546004,
       "paused": false,
       "rechecks": {
-        "47758731": [
-          1796992839,
-          2,
-          "3513430ddc9c65a0"
-        ],
-        "47758810": [
-          1796992839,
-          2,
-          "c2cad6c5b49f289a"
-        ],
         "47758881": [
           1796993432,
           2,
