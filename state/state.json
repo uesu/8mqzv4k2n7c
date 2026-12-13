@@ -6153,7 +6153,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49067750218:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10357,7 +10356,7 @@
   "heartbeat": {
     "every_min": 1440,
     "instance": "alpha",
-    "last_success": 1797050363
+    "last_success": 1797136830
   },
   "icons": {
     "endfield": "https://pbs.twimg.com/profile_images/1984222870227369984/wGsp81Ji_200x200.jpg",
@@ -13049,6 +13048,20 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796464802,
+          "banners": {
+            "phase1": [
+              "Cinderella"
+            ],
+            "phase1_4": [
+              "Bentham",
+              "Argos",
+              "Firtho"
+            ]
+          },
+          "banners_settled": [
+            "phase1",
+            "phase1_4"
+          ],
           "images": [
             "https://pbs.twimg.com/card_img/2129006182400458752/bVmOoBvt?format=jpg&name=800x320_1",
             "https://pbs.twimg.com/media/HYIWYw3bwAA9oEf.jpg?name=orig"
@@ -13071,6 +13084,14 @@
         },
         "first_seen": 1796524240,
         "prov": {
+          "b_phase1": [
+            100,
+            1797136830
+          ],
+          "b_phase1_4": [
+            100,
+            1797136830
+          ],
           "program_name": [
             40,
             1796464802
