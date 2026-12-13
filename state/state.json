@@ -6153,7 +6153,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49071099805:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12863,7 +12862,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1797127832
+          "ts": 1797139226
         },
         "data": {
           "announcement_locked": true,
@@ -12889,9 +12888,9 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797127832,
-          "banners_search_ts": 1797127832,
-          "calendar_ts": 1797127832,
+          "banners_checked_ts": 1797139226,
+          "banners_search_ts": 1797139226,
+          "calendar_ts": 1797139226,
           "estimate_sources": [
             "version cadence"
           ],
@@ -13904,7 +13903,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797127832,
+          "banners_checked_ts": 1797139226,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -14032,8 +14031,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797127832,
-          "banners_search_ts": 1797127832,
+          "banners_checked_ts": 1797139226,
+          "banners_search_ts": 1797139226,
           "estimate_sources": [
             "official release day + version cadence",
             "version cadence"
