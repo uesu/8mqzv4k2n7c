@@ -6153,7 +6153,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49181124582:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7960,16 +7959,32 @@
     },
     "silverpalace": {
       "SILVERPALACE1214": {
+        "card_sources": [
+          "gachafeed",
+          "prydwen"
+        ],
+        "card_valid_until": 1797868740,
         "durable": true,
         "first_seen": 1796882446,
-        "last_seen": 1797186638,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797205825,
+        "message_id": "1581820673410474045",
+        "msg_codes": [
+          "SILVERPALACE1214"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797205825,
         "rewards": "Reactor Crystal ×1600",
         "sources": [
           "gachafeed",
           "prydwen"
         ],
-        "status": "seeded",
-        "valid_until": 1797868740
+        "status": "posted",
+        "valid_until": 1797868740,
+        "webhook_fp": "e69c99a40ff3"
       }
     },
     "starrail": {
