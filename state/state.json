@@ -6173,7 +6173,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49215050800:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10585,8 +10584,8 @@
           "preload": {
             "additional_media_url": "",
             "edit_attempts": 0,
-            "edit_count": 0,
-            "edited_at": 1797221428,
+            "edit_count": 1,
+            "edited_at": 1797223827,
             "end_ts": null,
             "estimate_source": "",
             "media_inferred": false,
@@ -10595,6 +10594,7 @@
             "message_id": "1581868582709628931",
             "observed_source": "launcher observation",
             "posted_at": 1797217245,
+            "preload_note_hidden": true,
             "provenance": "observed",
             "status": "posted",
             "timing_edit_attempts": 0,
@@ -13038,10 +13038,10 @@
         ],
         "first_seen": 1796184050,
         "message_id": "1577535015313481893",
-        "mirror_hash": "6718dcc983a37ce1",
+        "mirror_hash": "5da65c5ce9abd68c",
         "mirror_message_id": "1577535020376260730",
         "mirror_webhook_fp": "ee502f83bdf4",
-        "payload_hash": "36aed5edd316eb7b",
+        "payload_hash": "e0cd93755d0d29e4",
         "posted_at": 1796184050,
         "pre_detected_ts": 1797217245,
         "prov": {
@@ -13097,7 +13097,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797223230
+            1797223827
           ],
           "program_name": [
             40,
@@ -13109,7 +13109,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797221428,
+        "updated_at": 1797223827,
         "webhook_fp": "19991534cf6d"
       }
     },
