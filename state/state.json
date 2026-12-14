@@ -6184,7 +6184,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49269116881:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6958,7 +6957,7 @@
         ],
         "first_seen": 1796391040,
         "gate": "redeem-validated",
-        "last_seen": 1797202228,
+        "last_seen": 1797245436,
         "message_id": "1579611163141087363",
         "msg_codes": [
           "KHTQ9H12ZRJO"
@@ -13244,7 +13243,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797244829
+            1797245436
           ],
           "program_name": [
             40,
