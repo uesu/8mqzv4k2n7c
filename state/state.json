@@ -6153,7 +6153,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49182140697:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7780,6 +7779,7 @@
       },
       "COMEBACK": {
         "durable": true,
+        "expiry_disputed": true,
         "first_seen": 1796127630,
         "last_seen": 1797167431,
         "rewards": "Fabricated Dice ×1",
