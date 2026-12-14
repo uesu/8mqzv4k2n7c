@@ -97,7 +97,7 @@ async def preview_record(ledger, settings, source, route, fetcher, *, as_of):
     if not state["pending"]:
         return result
     row = state["pending"][0]
-    if delivery.future_dated(source, row, as_of):
+    if not delivery.publication_due(source, row, as_of, listing=rows):
         raise DeliveryHold("future-dated article held")
     pages, files = await delivery.render_candidate_animated(fetcher, settings, source, row)
     if not pages:

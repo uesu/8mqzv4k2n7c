@@ -393,7 +393,8 @@ async def run_candidate_news(ctx):
                     state = await delivery.deliver_oldest(state, source, fingerprint, as_of=ctx.now,
                                                           checkpoint=checkpoint, render=render, send=send,
                                                           max_pages=MAX_PAGES_PER_SOURCE_RUN, can_start_page=has_time,
-                                                          max_ids=capacity, reserve_ack=reserve_ack)
+                                                          max_ids=capacity, reserve_ack=reserve_ack,
+                                                          publication_listing=snapshots[source])
                     pages = len(state["partial"]["messages"]) if state["partial"] else 0
                     stat["completed"] += len(state["posted"]) - before[0]
                     stat["pending"] = len(state["pending"])

@@ -216,6 +216,90 @@ class SilverTableTests(unittest.TestCase):
                          [r['UID'].replace('*', r'\*') for r in fixture['records']])
         self.assertTrue(all(p['allowed_mentions'] == {'parse': []} for p in pages))
 
+    def test_public_328_before_utc_midnight_real_snapshot_detail_render_delivery_and_replay(self):
+        import copy
+        import json
+        from datetime import UTC, datetime
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock, patch
+
+        from gamexpress import candidate_news_delivery as delivery
+        from gamexpress.cards import validate_payload
+        from gamexpress.config import load_settings
+
+        fixture = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_reconstruction.json').read_text())
+        candidate = fixture['row']
+        public = {'code': 0, 'data': {'current_page': '1', 'total_page': 1,
+                  'list': [{'id': candidate['id'], 'title': candidate['title'],
+                            'publish_date': candidate['date']}]}}
+        observed = int(datetime(2026, 12, 14, 21, 51, tzinfo=UTC).timestamp())
+        def exercise_case(mode):
+            response = copy.deepcopy(fixture['response'])
+            if mode == 'missing-detail':
+                response = None
+            elif mode == 'wrong-id':
+                response['data']['id'] = '329'
+            elif mode == 'wrong-title':
+                response['data']['title'] = 'Other'
+            elif mode == 'wrong-date':
+                response['data']['publish_date'] = '2026-12-16'
+            elif mode == 'bad-table':
+                response['data']['content'] = '<table><tr><td>unclosed'
+            fetcher = Fetcher([public, public, response])
+            writes, sends, ack = [], [], []
+            async def checkpoint(record):
+                writes.append(copy.deepcopy(record))
+                return True
+            async def reserve(record):
+                self.assertIsNotNone(record['partial'])
+                self.assertFalse(record['partial']['inflight'])
+                ack.append(record['id'] if 'id' in record else candidate['id'])
+                return True
+            async def render(article):
+                return await delivery.render_candidate(fetcher, load_settings({}), 'silverpalace', article)
+            async def send(page):
+                self.assertTrue(writes[-1]['partial']['inflight'])
+                self.assertFalse(validate_payload(page))
+                sends.append(page)
+                return SimpleNamespace(ok=True, ambiguous=False, message_id=str(100 + len(sends)))
+            async def exercise():
+                listing = await delivery.discover(fetcher, 'silverpalace')
+                self.assertEqual(listing, [candidate])
+                state = delivery.ingest('silverpalace', 'a' * 16, None, listing)
+                self.assertTrue(delivery.future_dated('silverpalace', candidate, observed))
+                result = await delivery.deliver_oldest(state, 'silverpalace', 'a' * 16, as_of=observed,
+                    checkpoint=checkpoint, render=render, send=send, reserve_ack=reserve,
+                    publication_listing=listing)
+                replay = delivery.ingest('silverpalace', 'a' * 16, result, listing)
+                await delivery.deliver_oldest(replay, 'silverpalace', 'a' * 16, as_of=observed,
+                    checkpoint=checkpoint, render=render, send=send, reserve_ack=reserve,
+                    publication_listing=listing)
+                return result
+            with (self.subTest(mode=mode),
+                  patch('gamexpress.media.news_media_available', new_callable=AsyncMock,
+                        return_value=mode != 'media')):
+                if mode == 'valid':
+                    result = asyncio.run(exercise())
+                    self.assertEqual(len(sends), 3)
+                    self.assertEqual(len(ack), 3)
+                    self.assertEqual(result['posted']['328']['messages'], ['101', '102', '103'])
+                    self.assertEqual(result['pending'], [])
+                    text = json.dumps(sends, ensure_ascii=False)
+                    self.assertEqual(text.count('**UID:**'), 81)
+                    self.assertIn(fixture['prose_after'], text)
+                    self.assertEqual([c[0] for c in fetcher.calls],
+                                     [silverpalace.BASE, silverpalace.BASE, silverpalace.DETAIL])
+                    self.assertEqual(candidate['date'], '2026-12-15')
+                else:
+                    from gamexpress.models import SourceUnavailable
+                    with self.assertRaises(SourceUnavailable):
+                        asyncio.run(exercise())
+                    self.assertFalse(sends or ack)
+                    self.assertEqual(writes[0]['pending'], [candidate])
+                    self.assertIsNone(writes[-1]['partial'])
+        for mode in ('valid', 'missing-detail', 'wrong-id', 'wrong-title', 'wrong-date', 'bad-table', 'media'):
+            exercise_case(mode)
+
     def test_headers_empty_cells_links_emphasis_and_source_order(self):
         from gamexpress.textutil import news_blocks
 

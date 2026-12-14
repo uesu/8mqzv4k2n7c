@@ -35,6 +35,7 @@ class CandidateSource:
     snapshot_needs_game: bool = False
     valid_url: Callable[[str, str], bool] | None = None
     remove_duplicate_cover: bool = False
+    public_listing_publication: bool = False
 
 
 def _valid_nte_url(url, cid):
@@ -49,9 +50,11 @@ def _valid_nte_url(url, cid):
 # Deployment may atomically enroll never-recorded sources; runtime never guesses a ledger.
 CANDIDATE_SOURCES = {
     "burnnorblaze": CandidateSource("Burn Nor Blaze", "BNB", burnnorblaze, "ts", snapshot_needs_game=True),
-    "nte": CandidateSource("Neverness to Everness", "NTE", nte_candidate, "date", valid_url=_valid_nte_url),
+    "nte": CandidateSource("Neverness to Everness", "NTE", nte_candidate, "date", valid_url=_valid_nte_url,
+                           public_listing_publication=True),
     "endfield": CandidateSource("Arknights: Endfield", "Endfield", endfield, "ts", snapshot_needs_game=True),
-    "silverpalace": CandidateSource("Silver Palace", "Silver Palace", silverpalace, "date", remove_duplicate_cover=True),
+    "silverpalace": CandidateSource("Silver Palace", "Silver Palace", silverpalace, "date", remove_duplicate_cover=True,
+                                    public_listing_publication=True),
 }
 SOURCES = frozenset(CANDIDATE_SOURCES)
 # Separate v1 remains compatible with the currently deployed reader. Shared
@@ -129,6 +132,26 @@ def future_dated(source, row, as_of):
     if spec.time_field == "ts":
         return row["ts"] > as_of
     return row["date"] > datetime.fromtimestamp(as_of, UTC).date().isoformat()
+
+
+def publication_due(source, row, as_of, *, listing=None):
+    """Keep exact-time/unknown-day gates; reviewed public listings prove availability.
+
+    Only the fresh checked discovery snapshot may supply `listing`, never the
+    durable pending queue. The renderer must still fetch matching complete detail
+    and validate media/payloads before any ACK reservation or POST intent.
+    No publication epoch, publisher timezone or ledger field is invented.
+    """
+    if not future_dated(source, row, as_of):
+        return True
+    spec = CANDIDATE_SOURCES[source]
+    if spec.time_field != "date" or not spec.public_listing_publication or listing is None:
+        return False
+    try:
+        rows = _snapshot_rows(source, listing)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return False
+    return row in rows
 
 
 def _validate(state, source, route, *, max_ids=None):
@@ -248,7 +271,7 @@ def reconcile_inflight(state, source, route, *, article_id, page, signature, res
 
 
 async def deliver_oldest(state, source, route, *, as_of, checkpoint, render, send, max_pages=120,
-                         can_start_page=None, max_ids=None, reserve_ack=None):
+                         can_start_page=None, max_ids=None, reserve_ack=None, publication_listing=None):
     """Deliver at most one article, persisting intent BEFORE each one-shot POST.
 
     A restart with `inflight` is held for human reconciliation. A payload signature
@@ -277,8 +300,9 @@ async def deliver_oldest(state, source, route, *, as_of, checkpoint, render, sen
     await persist()
     # A future displayed day is a safe, known deferral, not an ambiguous POST.
     # Retain the queue durably, but do not render, reserve an ACK or write an intent.
-    # UTC gating stays conservative for day-only sources; no timezone is invented.
-    if future_dated(source, row, as_of):
+    # A reviewed source's date label is not an embargo when this run's public
+    # listing contains the exact row. Matching full detail remains mandatory below.
+    if not publication_due(source, row, as_of, listing=publication_listing):
         if state["partial"] is not None:
             raise DeliveryHold("future-dated partial requires reconciliation")
         raise PublicationDeferred("publication not due; no POST intent")
