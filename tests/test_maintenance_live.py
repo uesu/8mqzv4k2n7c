@@ -3165,6 +3165,22 @@ def test_notice_only_availability_and_explicit_clock_authority():
     assert plans["7.3"]["preinstall_ts"] == pub and plans["7.3"]["preinstall_provenance"] == "official"
 
 
+
+def test_launcher_observation_replaces_only_the_preload_estimate_flag():
+    for key in ("genshin", "starrail", "zzz", "wuwa"):
+        now = 1797217245
+        rec = {"data": {"preinstall_ts": now - 45, "program_ts": now - 86400,
+                        "estimated": ["program_ts", "preinstall_ts"], "estimate_sources": ["countdown"]},
+               "prov": {"preinstall_ts": [1, now - 86400], "program_ts": [8, now - 86400]}}
+        data = schedule.merge(GAMES[key], "7.3", [], rec, {}, {"pre": "7.3"}, now)
+        assert data["preinstall_ts"] == now and data["preinstall_observed"] is True, key
+        assert "preinstall_ts" not in data.get("estimated", []), key
+        assert "program_ts" in data["estimated"] and "countdown" in data["estimate_sources"], key
+        rec["data"] = data
+        again = schedule.merge(GAMES[key], "7.3", [], rec, {}, {"pre": "7.3"}, now + 600)
+        assert again["preinstall_ts"] == now and "preinstall_ts" not in again.get("estimated", []), key
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):

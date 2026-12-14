@@ -3448,6 +3448,9 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
         data["preinstall_observed"] = True
         data["preinstall_observed_source"] = "official notice"
 
+    if data.get("preinstall_observed"):
+        _unmark_estimated(data, "preinstall_ts")
+
     # countdown sites: an ESTIMATE for every field no official source has given yet
     apply_estimates(data, prov, estimates, now)
 
