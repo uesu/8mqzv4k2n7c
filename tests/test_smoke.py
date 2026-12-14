@@ -31915,5 +31915,121 @@ def test_reviewed_seed_keeps_first_snapshot_silent_even_with_bootstrap_post():
         assert len(ctx.webhook.sent) == 1 and ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "posted"
 
 
+def _silver_gift_redeem_buttons(payload):
+    if isinstance(payload, dict):
+        if payload.get("label") == "Redeem":
+            yield payload
+        for value in payload.values():
+            yield from _silver_gift_redeem_buttons(value)
+    elif isinstance(payload, list):
+        for value in payload:
+            yield from _silver_gift_redeem_buttons(value)
+
+
+def test_silver_gift_literal_landing_link_preserves_each_code_content_and_other_slots():
+    import copy
+
+    game, s = GAMES["silverpalace"], settings()
+    url = "https://silverpalace.elementagames.com/special/gift/"
+    assert game.redeem_url == url and "{" not in url and "?" not in url
+    assert "does not fill in the code automatically" in game.codes["redeem_hint"]
+    assert "in-game" not in game.codes["redeem_hint"] and "per character" not in game.codes["redeem_hint"]
+    codes = [{"code": code, "sources": ["gachafeed", "prydwen"], "rewards": "Reactor Crystal ×1600",
+              "valid_until": LIVE_NOW + 86400} for code in ("SILVERPALACE1214", "MiXeDCase123")]
+    saved = copy.deepcopy(codes)
+    without_link = replace(game, codes={k: v for k, v in game.codes.items() if k != "redeem_url"})
+    ping = s.ping("codes", game.key)
+    for expired in ((), (0,), (0, 1)):
+        rows = [{**row, "expired": i in expired} for i, row in enumerate(codes)]
+        actual = cards.codes_card(game, rows, s, ping, LIVE_NOW)
+        expected = cards.codes_card(without_link, rows, s, ping, LIVE_NOW)
+        box = expected["components"][-1]["components"]
+        for row in rows:
+            if row["expired"]:
+                continue
+            index = next(j for j, node in enumerate(box) if node.get("content", "").startswith(f"✦ {row['code']}\n"))
+            content = box[index]["content"]
+            box[index] = {"type": 9, "components": [{"type": 10, "content": content}],
+                          "accessory": cards.link_button("Redeem", url, s.emoji.get("redeem_button"))}
+        assert actual == expected  # only the per-live-code accessory changes; all other slots stay exact
+        assert not cards.validate_payload(actual)
+        buttons = list(_silver_gift_redeem_buttons(actual))
+        assert len(buttons) == 2 - len(expired)
+        assert all(btn["style"] == 5 and btn["url"] == url for btn in buttons)
+        assert "MiXeDCase123" in json.dumps(actual) and "MIXEDCASE123" not in json.dumps(actual)
+    assert codes == saved
+    empty = cards.codes_card(game, [], s, ping, LIVE_NOW)
+    assert not list(_silver_gift_redeem_buttons(empty)) and not cards.validate_payload(empty)
+
+
+def test_silver_gift_split_cards_keep_literal_links_order_and_first_part_only_ping():
+    game, s = GAMES["silverpalace"], settings()
+    codes = [{"code": f"MiXeDCode{i:02d}", "sources": ["gachafeed"], "rewards": "Reactor Crystal ×1600"}
+             for i in range(11)]
+    pages = cards.codes_payloads(game, codes, s, s.ping("codes", game.key), LIVE_NOW)
+    assert len(pages) == 2
+    assert [len(list(_silver_gift_redeem_buttons(p))) for p in pages] == [10, 1]
+    for i, p in enumerate(pages):
+        assert not cards.validate_payload(p)
+        assert all(b["url"] == game.redeem_url for b in _silver_gift_redeem_buttons(p))
+        body = json.dumps(p, ensure_ascii=False)
+        assert f"part {i + 1}/2" in body
+        assert ("<@&1296268365593186426>" in body) == (i == 0)
+        assert p["allowed_mentions"] == ({"parse": [], "roles": ["1296268365593186426"]}
+                                          if i == 0 else {"parse": []})
+    body = "".join(json.dumps(p) for p in pages)
+    assert [body.index(row["code"]) for row in codes] == sorted(body.index(row["code"]) for row in codes)
+
+
+def test_silver_gift_config_change_does_not_replay_or_force_edit_old_receipt():
+    from unittest.mock import AsyncMock
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, table = _reviewed_seed_ctx(Path(tmp) / "state.json")
+        game = ctx.games[0]
+        previous = replace(game, codes={
+            **{k: v for k, v in game.codes.items() if k != "redeem_url"},
+            "redeem_hint": "Redeem on the official Silver Palace website or in-game after launch (one use per character); "
+                           "claim rewards from in-game mail. Availability may vary by region or platform; supplies may be limited."})
+        ctx.games = [previous]
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 1 and not list(_silver_gift_redeem_buttons(ctx.webhook.sent[0]["payload"]))
+        ctx.state.save()
+        original = json.loads(json.dumps(ctx.state.code_records(game.key)["SILVERPALACE1214"]))
+        ctx.state = State.load(ctx.settings.state_path)
+        ctx.games = [game]
+        ctx.webhook.sent.clear()
+        ctx.webhook.send = AsyncMock(wraps=ctx.webhook.send)
+        ctx.webhook.edit = AsyncMock(wraps=ctx.webhook.edit)
+        ctx.code_sources.fetch = AsyncMock(wraps=ctx.code_sources.fetch)
+        ctx.now += 300
+        asyncio.run(codeposter.run(ctx))
+        ctx.webhook.send.assert_not_awaited()
+        ctx.webhook.edit.assert_not_awaited()
+        assert not ctx.webhook.sent and ctx.state.code_records(game.key)["SILVERPALACE1214"] == original
+        table["gachafeed:silverpalace"].append(CodeHit("MiXeDCase123", "gachafeed", "Reactor Crystal ×1600"))
+        ctx.code_sources.fetch.reset_mock()
+        ctx.now += 300
+        asyncio.run(codeposter.run(ctx))
+        ctx.webhook.send.assert_awaited_once()
+        ctx.webhook.edit.assert_not_awaited()
+        assert ctx.code_sources.fetch.await_count == 3  # configured sources only; never fetch gift page
+        assert [r["method"] for r in ctx.webhook.sent] == ["POST"]
+        payload = ctx.webhook.sent[0]["payload"]
+        assert [b["url"] for b in _silver_gift_redeem_buttons(payload)] == [game.redeem_url]
+        assert not cards.validate_payload(payload)
+        body = json.dumps(payload, ensure_ascii=False)
+        assert "MiXeDCase123" in body and "MIXEDCASE123" not in body and "Reactor Crystal ×1600" in body
+        assert "Gachafeed" in body and "Prydwen" not in body
+        assert ctx.state.code_records(game.key)["MiXeDCase123"]["status"] == "posted"
+        ctx.state.save()
+        ctx.state = State.load(ctx.settings.state_path)
+        ctx.now += 300
+        asyncio.run(codeposter.run(ctx))
+        assert ctx.webhook.send.await_count == 1
+        ctx.webhook.edit.assert_not_awaited()
+        assert not ctx.errors and not ctx.warnings
+
+
 if __name__ == "__main__":
     sys.exit(main())

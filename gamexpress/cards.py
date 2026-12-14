@@ -721,9 +721,11 @@ def codes_chunk_size(game: Game, settings: Settings) -> int:
 
 def codes_payloads(game: Game, codes: list[dict], settings: Settings, ping: Ping,
                    now_ts: int) -> list[dict]:
-    """One card per ≤10 codes. Each code gets a prefilled 'Redeem' button when the game
-    has web redemption (GI / HSR / ZZZ); otherwise the in-game hint is shown. Only the
-    first card of a batch pings."""
+    """One card per ≤10 codes, with a configured Redeem link per active code.
+
+    Only URL templates containing {code} prefill it; literal landing URLs do not.
+    Only the first card of a batch pings.
+    """
     size = codes_chunk_size(game, settings)
     chunks = [codes[i:i + size] for i in range(0, len(codes), size)] or [[]]
     return [codes_card(game, chunk, settings, ping, now_ts, (idx + 1, len(chunks)))
