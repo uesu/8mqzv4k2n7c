@@ -6184,7 +6184,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49277833391:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10297,7 +10296,7 @@
         ],
         "first_seen": 1796556638,
         "gate": "2 independent sources",
-        "last_seen": 1797205225,
+        "last_seen": 1797248433,
         "message_id": "1579256343125164033",
         "msg_codes": [
           "SUNBRINGERCOMBAT34"
@@ -13244,7 +13243,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797247837
+            1797248433
           ],
           "program_name": [
             40,
