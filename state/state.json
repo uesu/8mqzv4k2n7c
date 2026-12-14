@@ -6173,7 +6173,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49221148772:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7817,7 +7816,7 @@
         "expiry_disputed": true,
         "first_seen": 1796127630,
         "gate": "expired 2026-11-30 (valid-until date in gachafeed)",
-        "last_seen": 1797183629,
+        "last_seen": 1797226834,
         "rewards": "30 Annulith · 20,000 Fons",
         "sources": [
           "ntebuild"
@@ -13093,7 +13092,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797226237
+            1797226834
           ],
           "program_name": [
             40,
