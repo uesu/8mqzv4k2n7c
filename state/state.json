@@ -6190,7 +6190,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49281271580:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -13116,7 +13115,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1797238844
+          "ts": 1797249649
         },
         "data": {
           "announcement_locked": true,
@@ -13147,13 +13146,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797238844,
-          "banners_search_ts": 1797238844,
+          "banners_checked_ts": 1797249649,
+          "banners_search_ts": 1797249649,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797238844,
+          "calendar_ts": 1797249649,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13250,7 +13249,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797249027
+            1797249649
           ],
           "program_name": [
             40,
@@ -14185,7 +14184,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797238844,
+          "banners_checked_ts": 1797249649,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -14313,8 +14312,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797238844,
-          "banners_search_ts": 1797238844,
+          "banners_checked_ts": 1797249649,
+          "banners_search_ts": 1797249649,
           "estimate_sources": [
             "official release day + version cadence",
             "version cadence"
@@ -15154,6 +15153,13 @@
           "published_ts": 1796810435,
           "status": "posted"
         },
+        "4MOnRxyyfms": {
+          "first_seen_ts": 1797249705,
+          "message_id": "1582004669885059122",
+          "posted_ts": 1797249706,
+          "published_ts": 1797249618,
+          "status": "posted"
+        },
         "4q0vD75aC5k": {
           "first_seen_ts": 1796712663,
           "published_ts": 1794564030,
@@ -15958,6 +15964,11 @@
         },
         "zLtgwI_at34": {
           "published_ts": 1790737204,
+          "status": "seeded"
+        },
+        "zm_HBLn_Sio": {
+          "first_seen_ts": 1797249707,
+          "published_ts": 1797249605,
           "status": "seeded"
         },
         "zt8cYCscP1c": {
