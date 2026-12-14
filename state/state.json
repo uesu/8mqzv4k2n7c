@@ -5889,7 +5889,13 @@
     },
     "silverpalace": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "date": "2026-12-14",
+          "id": "316",
+          "title": "A Welcome Gift for Detectives"
+        }
+      ],
       "posted": {
         "1": {
           "messages": [
