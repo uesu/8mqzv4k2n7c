@@ -6173,7 +6173,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49249660244:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6823,7 +6822,7 @@
         ],
         "first_seen": 1796931633,
         "gate": "redeem-validated",
-        "last_seen": 1797195642,
+        "last_seen": 1797238844,
         "message_id": "1580680692738818270",
         "msg_codes": [
           "GS73XIABBB"
@@ -12008,11 +12007,6 @@
       "floor": 1794472200,
       "paused": false,
       "rechecks": {
-        "5899": [
-          1797066049,
-          2,
-          "12d9e0c209249dfe"
-        ],
         "5900": [
           1797217245,
           2,
@@ -13104,7 +13098,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1797227437
+          "ts": 1797238844
         },
         "data": {
           "announcement_locked": true,
@@ -13135,13 +13129,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797227437,
-          "banners_search_ts": 1797227437,
+          "banners_checked_ts": 1797238844,
+          "banners_search_ts": 1797238844,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797227437,
+          "calendar_ts": 1797238844,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13238,7 +13232,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797238230
+            1797238844
           ],
           "program_name": [
             40,
@@ -14173,7 +14167,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797227437,
+          "banners_checked_ts": 1797238844,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -14301,8 +14295,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797227437,
-          "banners_search_ts": 1797227437,
+          "banners_checked_ts": 1797238844,
+          "banners_search_ts": 1797238844,
           "estimate_sources": [
             "official release day + version cadence",
             "version cadence"
