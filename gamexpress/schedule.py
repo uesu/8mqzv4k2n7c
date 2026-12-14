@@ -686,26 +686,13 @@ def extract_maintenance(item: Item) -> dict:
         hours = find_duration_hours(text)
         if hours:
             f["maint_end_ts"] = int(f["maint_start_ts"] + hours * 3600)
-    # HoYoverse posts the maintenance PREVIEW at the moment pre-install opens, so when the body
-    # says "pre-installation ... is now available" the post's own timestamp IS the pre-install
-    # time. Verified on GI 7.1 (HoYoLAB 46771203): created_at 1789960208, exactly 608 s after the
-    # 11:00 UTC+8 open that game8 lists.
-    # NOTE the phrase must be searched in title AND body. `item.title or text[:200]` short-circuits
-    # to the TITLE ALONE whenever a title exists, and titles like "Version 7.1 Update Maintenance
-    # Preview" never contain "pre-install" -- that one `or` was the whole gap.
-    # Endfield's "now available" establishes availability by publication, not
-    # the exact opening time. Its official notice has no start clock; do not
-    # turn the publication time into a falsely exact Pre-Load Started alert.
-    # NTE has no per-version pre-install stage (verified across the complete official
-    # listing scan): its patches go straight from maintenance to live, and the operator
-    # directed that NTE be maintenance-only. Do not extract pre-install evidence for it.
-    # Silver Palace's launch notice confirms availability by publication but gives
-    # only the future server-opening clock. As with Endfield, publication is not
-    # evidence of the exact preload start. Explicit preload clocks above still work.
+    # "Now available" establishes availability BY publication, never an exact
+    # opening clock. Preserve the evidence separately; explicit body clocks win.
     if item.game not in ("endfield", "nte", "silverpalace") and "preinstall_ts" not in f and item.published_ts and \
             PRE_WORDS.search(f"{item.title or ''}\n{text[:400]}") and \
             re.search(r"now\s+(?:available|open)|has\s+(?:begun|started)|is\s+now\s+live", text, re.I):
-        f["preinstall_ts"] = int(item.published_ts)      # "Pre-installation is now available"
+        f["preinstall_available"] = True
+        f["preinstall_announced_ts"] = int(item.published_ts)
     # An Endfield notice may say it is already available without a start clock.
     # Preserve this as availability evidence, never as an exact opening time.
     if item.game == "endfield" and item.official and item.source == "endfield" and re.search(
@@ -1868,6 +1855,10 @@ def observed_lead_h(records: dict) -> float | None:
     """
     values: list[float] = []
     for record in (records or {}).values():
+        data = record.get("data") or {}
+        if data.get("preinstall_observed") or (data.get("preinstall_announced_ts") == data.get("preinstall_ts")
+                                                and data.get("preinstall_available")):
+            continue
         value = record.get("preinstall_offset_h")
         try:
             hours = float(value)
@@ -3062,6 +3053,10 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
         if cur is None or pri > cur[0] or (pri == cur[0] and ts >= cur[1]):
             data[key] = value
             prov[key] = [pri, ts]
+            if key == "preinstall_ts":
+                data.pop("preinstall_observed", None)
+                data.pop("preinstall_observed_source", None)
+                data["preinstall_clock_explicit"] = True
             if pri > PRIORITY["countdown"]:
                 _unmark_estimated(data, key)      # an official time replaces an estimate
 
@@ -3174,6 +3169,19 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                     put("maint_end_ts", ext_end, src, ts)
                 put("compensation", f.get("compensation"), src, ts)
                 continue
+            announced = f.get("preinstall_announced_ts")
+            if f.get("preinstall_available") and type(announced) is int and 0 < announced <= now:
+                # Repair only a proven legacy publication fallback, not an unrelated
+                # official clock or an operator override. Retain all delivery receipts.
+                if (data.get("preinstall_ts") == announced
+                        and prov.get("preinstall_ts") == [PRIORITY.get(src, 10), ts]
+                        and not f.get("preinstall_ts") and not data.get("preinstall_clock_explicit")):
+                    data.pop("preinstall_ts", None)
+                    prov.pop("preinstall_ts", None)
+                    record.pop("preinstall_offset_h", None)
+                    data.pop("preinstall_clock_explicit", None)
+                put("preinstall_available", True, src, ts)
+                put("preinstall_announced_ts", announced, src, ts)
             for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts", "compensation"):
                 put(k, f.get(k), src, ts)
             if (game.key == "endfield" and src == "endfield" and e.item.official
@@ -3425,10 +3433,20 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                 # maintenance notice cover (Pompom on HSR 4.6) is not the program's key art.
 
     # launcher: pre-download became available (official client signal)
-    if launcher.get("pre") == version and not data.get("preinstall_ts"):
-        data["preinstall_ts"] = int(record.get("pre_detected_ts") or now)
+    if (launcher.get("pre") == version and
+            (not data.get("preinstall_ts") or data.get("preinstall_observed")
+             or prov.get("preinstall_ts", [0])[0] < PRIORITY["launcher"])):
+        data["preinstall_ts"] = int(launcher.get("observed_preinstall_ts") or record.get("pre_detected_ts") or now)
         record.setdefault("pre_detected_ts", data["preinstall_ts"])
         prov["preinstall_ts"] = [PRIORITY["launcher"], now]
+        data["preinstall_observed"] = True
+        data["preinstall_observed_source"] = "launcher"
+    if (not data.get("preinstall_ts") and game.key not in ("endfield", "nte", "silverpalace")
+            and data.get("preinstall_available") and data.get("preinstall_announced_ts")):
+        data["preinstall_ts"] = data["preinstall_announced_ts"]
+        prov["preinstall_ts"] = [PRIORITY["launcher"], now]
+        data["preinstall_observed"] = True
+        data["preinstall_observed_source"] = "official notice"
 
     # countdown sites: an ESTIMATE for every field no official source has given yet
     apply_estimates(data, prov, estimates, now)
@@ -3461,6 +3479,10 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                 if data.get(key) != ts or prov.get(key, [0])[0] != PRIORITY["override"]:
                     prov[key] = [PRIORITY["override"], now]
                 data[key] = ts
+                if key == "preinstall_ts":
+                    data.pop("preinstall_observed", None)
+                    data.pop("preinstall_observed_source", None)
+                    data["preinstall_clock_explicit"] = True
                 _unmark_estimated(data, key)
                 if key == "maint_start_ts":
                     data.pop("maint_postponed", None)
@@ -3968,6 +3990,10 @@ async def _handle_version(ctx, game: Game, ver: str, extracts: list[Extract], re
     notes: list[str] = []
     anonymous_prelaunch = game.key in ("hna", "ananta") and ver.startswith("program:")
     wiki = None if anonymous_prelaunch else await gather_wiki_lineup(ctx, game, ver, record)
+    live_info = dict(live_info or {})
+    observed = (((ctx.state.data.get("maintenance") or {}).get(game.key) or {}).get("versions") or {}).get(ver) or {}
+    if observed.get("observed_preinstall_ts"):
+        live_info["observed_preinstall_ts"] = observed["observed_preinstall_ts"]
     data = merge(game, ver, extracts, record, override, live_info, now, notes,
                  None if anonymous_prelaunch else estimates, media,
                  None if anonymous_prelaunch else banner_feed, lead_h=observed_lead_h(records),
@@ -4014,7 +4040,9 @@ async def _handle_version(ctx, game: Game, ver: str, extracts: list[Extract], re
 
     # Teach later versions only from a real pair. In particular, the pre-install timestamp this
     # code just derived is in `estimated`, so it can never confirm its own guess on the next run.
-    if data.get("preinstall_ts") and data.get("maint_start_ts") \
+    if data.get("preinstall_observed"):
+        record.pop("preinstall_offset_h", None)
+    if not data.get("preinstall_observed") and data.get("preinstall_ts") and data.get("maint_start_ts") \
             and not {"preinstall_ts", "maint_start_ts"}.intersection(estimated):
         offset_h = (int(data["maint_start_ts"]) - int(data["preinstall_ts"])) / 3600
         if 0 < offset_h <= MAX_LEAD_H:

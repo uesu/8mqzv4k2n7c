@@ -5890,7 +5890,7 @@ def test_silver_published_preload_availability_is_not_an_exact_clock_or_maintena
         assert "preinstall_ts" not in retained["data"]
 
 
-def test_silver_explicit_preload_clock_remains_usable_without_changing_hoyo_fallback():
+def test_silver_explicit_preload_clock_and_hoyo_availability_are_distinct():
     # Prospective explicit publisher wording is synthetic, not a new historical notice.
     post = item("silverpalace", "Official Launch Version Pre-Download Notice",
                 "Pre-download begins on December 11, 2026 at 10:00 (UTC+8).",
@@ -5902,10 +5902,13 @@ def test_silver_explicit_preload_clock_remains_usable_without_changing_hoyo_fall
     assert e and e.fields["preinstall_ts"] == fields["preinstall_ts"]
     schedule.assign_silver_launch_identity(GAMES["silverpalace"], [e])
     assert e.version == schedule.SILVER_LAUNCH_ID
-    # Preserve the established HoYoverse publication fallback, deliberately not generalized.
+    # HoYoverse publication confirms availability, not the exact opening clock.
     hoyo = item("genshin", "Version 7.3 Pre-Installation Notice",
                 "Pre-installation is now available.", published="2026-12-11T02:00:00")
-    assert schedule.extract_maintenance(hoyo)["preinstall_ts"] == hoyo.published_ts
+    hoyo_fields = schedule.extract_maintenance(hoyo)
+    assert "preinstall_ts" not in hoyo_fields
+    assert hoyo_fields["preinstall_announced_ts"] == hoyo.published_ts
+    assert hoyo_fields["preinstall_available"] is True
 
 
 def test_silver_reviewed_artwork_selection_is_hashed_and_launch_scoped():

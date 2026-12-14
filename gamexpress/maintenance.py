@@ -1059,7 +1059,8 @@ def resolve_version_plans(
         countdown_min_rank = schedule.PRIORITY["countdown"]
         official_seed_data: dict = {}
         official_seed_prov: dict = {}
-        for k_field in ("preinstall_ts", "maint_start_ts", "maint_end_ts", "maint_postponed", "images", "version"):
+        for k_field in ("preinstall_ts", "maint_start_ts", "maint_end_ts", "maint_postponed", "images", "version",
+                        "preinstall_available", "preinstall_announced_ts", "preinstall_clock_explicit"):
             prov_pair = raw_prev_prov.get(k_field)
             rank_val = prov_pair[0] if isinstance(prov_pair, (list, tuple)) and prov_pair else 0
             if k_field in ("images", "version") and raw_prev_data.get(k_field):
@@ -1109,6 +1110,13 @@ def resolve_version_plans(
                 official_seed_data[key] = copy.deepcopy(raw_prev_data[key])
         if raw_prev_prov.get("release_date"):
             official_seed_prov["release_date"] = list(raw_prev_prov["release_date"])
+        invalid_publication = persisted_vstate.get("preinstall_publication_ts")
+        if (invalid_publication and official_seed_data.get("preinstall_ts") == invalid_publication
+                and not raw_prev_data.get("preinstall_clock_explicit")):
+            official_seed_data.pop("preinstall_ts", None)
+            official_seed_prov.pop("preinstall_ts", None)
+        if raw_prev_data.get("preinstall_clock_explicit"):
+            official_seed_data["preinstall_clock_explicit"] = True
         official_rec = {"data": official_seed_data, "prov": official_seed_prov}
 
         # Merge official items ONLY onto official provenance so prior rank-100 overrides can never
@@ -1193,16 +1201,21 @@ def resolve_version_plans(
         # 3. Launcher availability fallback: persist and reuse the FIRST-OBSERVED timestamp
         #    rather than a moving `now`, and mark provenance explicitly as `observed`.
         persisted_obs = int(persisted_vstate.get("observed_preinstall_ts") or 0)
+        announced = int(merged_official.get("preinstall_announced_ts") or invalid_publication or 0)
+        notice_available = (game.key not in ("nte", "silverpalace", "endfield")
+                            and 0 < announced <= now)
         endfield_available = (game.key == "endfield" and start_ts and now < start_ts and any(
             e.item.source == "endfield" and e.item.official and e.item.published_ts <= now
             and e.fields.get("preinstall_available") for e in ver_extracts
         ))
-        if pre_ts is None and game.key != "nte" and (pre_ver == ver or persisted_obs > 0 or endfield_available):
-            pre_ts = persisted_obs if persisted_obs > 0 else int(now)
+        if pre_ts is None and game.key != "nte" and (pre_ver == ver or persisted_obs > 0 or endfield_available or notice_available):
+            pre_ts = persisted_obs if persisted_obs > 0 else (announced if notice_available else int(now))
             pre_obs = True
             pre_est = False
             pre_prov = "observed"
-            pre_src = "official notice observation" if game.key == "endfield" else "launcher observation"
+            pre_src = ((persisted_vstate.get("preload") or {}).get("observed_source") if persisted_obs else "") or (
+                "official notice observation" if game.key == "endfield" or
+                (notice_available and not persisted_obs and pre_ver != ver) else "launcher observation")
 
         # 4a. Non-cadence schedule estimates (e.g. countdown sites on 5w / 7w shifted patches)
         #     beat generic +42d cadence math while remaining strictly below official/override/observed.
@@ -1347,6 +1360,7 @@ def resolve_version_plans(
             "live_source": live_src,
             "preinstall_ts": pre_ts,
             "preinstall_estimated": pre_est,
+            "preinstall_publication_ts": announced if notice_available else None,
             "preinstall_observed": pre_obs,
             "preinstall_provenance": pre_prov,
             "preinstall_source": pre_src,
@@ -3063,6 +3077,11 @@ async def _run_game_maintenance(
                 if timing_notice_key(notice) >= timing_notice_key(vstate.get("timing_notice")) and vstate.get("timing_notice") != notice:
                     vstate["timing_notice"] = copy.deepcopy(notice)
                     obs_changed = True
+            if plan.get("preinstall_publication_ts"):
+                vstate = versions_state.setdefault(ver, {})
+                if vstate.get("preinstall_publication_ts") != plan["preinstall_publication_ts"]:
+                    vstate["preinstall_publication_ts"] = plan["preinstall_publication_ts"]
+                    obs_changed = True
             if game.key != "nte" and plan.get("preinstall_observed") and plan.get("preinstall_ts"):
                 vstate = versions_state.setdefault(ver, {})
                 if not vstate.get("observed_preinstall_ts"):
@@ -3286,13 +3305,18 @@ async def _run_game_maintenance(
                                     or ("end_ts" not in entry and expected_end is not None)
                                 )
                             )
+                            publication_repair = (
+                                kind == "preload" and is_obs and prov_tag == "observed"
+                                and entry.get("provenance") == "official"
+                                and entry.get("ts") == plan.get("preinstall_publication_ts")
+                            )
                             auth_ts_upgrade = (
                                 (
                                     entry.get("provenance") in ("observed", "estimated")
                                     and prov_tag in ("official", "override")
                                     and start_ts is not None
                                 )
-                                or end_ts_shifted
+                                or end_ts_shifted or publication_repair
                             )
                             # Media failures must not exhaust the separate official timing correction budget.
                             timing_attempts = int(entry.get("timing_edit_attempts") or 0)
@@ -3351,6 +3375,11 @@ async def _run_game_maintenance(
                                 else:
                                     staged_vstate = vstate
                                     new_tier, new_url = cur_tier, (cur_url or None)
+                                if publication_repair and not cur_url_unusable and new_tier >= cur_tier:
+                                    # A timing-label repair is not permission to discard usable
+                                    # media when its original source is temporarily unavailable.
+                                    staged_vstate = vstate
+                                    new_tier, new_url = cur_tier, (cur_url or None)
                                 should_edit = (
                                     (in_media_window and bool(new_url) and new_tier < cur_tier)
                                     or (in_media_window and cur_url_unusable and (new_url or "") != cur_url)
@@ -3387,9 +3416,9 @@ async def _run_game_maintenance(
                                         estimated=is_est if auth_ts_upgrade else entry.get("provenance") == "estimated",
                                         estimate_source=(est_src if auth_ts_upgrade else
                                                          entry.get("estimate_source", est_src)),
-                                        observed=(False if auth_ts_upgrade else
+                                        observed=(is_obs if auth_ts_upgrade else
                                                   entry.get("provenance") in ("observed", "override")),
-                                        observed_source=entry.get("observed_source") or "",
+                                        observed_source=est_src if auth_ts_upgrade else entry.get("observed_source") or "",
                                         media_inferred=_media_inferred(staged_vstate, new_url),
                                     )
                                     res = await ctx.webhook.edit(hook, msg_id, edit_card)
@@ -3404,6 +3433,7 @@ async def _run_game_maintenance(
                                         if auth_ts_upgrade:
                                             entry["provenance"] = prov_tag
                                             entry["estimate_source"] = est_src if is_est else ""
+                                            entry["observed_source"] = est_src if is_obs else ""
                                             if kind == "maintenance" and not entry.get("end_actual"):
                                                 entry["end_ts"] = expected_end
                                         entry["edited_at"] = ctx.now
@@ -3502,7 +3532,7 @@ async def _run_game_maintenance(
                     estimate_source=est_src,
                     observed=is_obs or (kind == "live" and prov_tag == "override"),
                     observed_source=(est_src if (game.key == "nte" and kind == "live")
-                                     or (kind == "live" and prov_tag == "override") else ""),
+                                     or (kind == "live" and prov_tag == "override") or is_obs else ""),
                     media_inferred=_media_inferred(staged_vstate, media_url),
                 )
                 result = await ctx.webhook.send(hook, payload, stop_on_ambiguous=True)

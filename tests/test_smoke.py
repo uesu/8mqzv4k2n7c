@@ -3478,7 +3478,9 @@ def test_genshin_preinstall_is_read_from_the_body_not_the_title():
     assert e and e.kind == "maintenance" and e.version == "7.1"
     assert e.fields["maint_start_ts"] == 1790114400          # Wed 2026-09-23 06:00 (UTC+8)
     assert e.fields["maint_end_ts"] == 1790132400            # +5 h, == the banner feed's phase-1 start
-    assert e.fields["preinstall_ts"] == 1789960208           # the post's own time: "is now available"
+    assert "preinstall_ts" not in e.fields                 # publication is not an opening clock
+    assert e.fields["preinstall_available"] is True
+    assert e.fields["preinstall_announced_ts"] == 1789960208
 
 
 def test_zzz_labelled_sections_carry_the_times_the_sentence_scanner_dropped():

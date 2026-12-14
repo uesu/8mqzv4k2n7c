@@ -3041,6 +3041,130 @@ def test_four_game_future_version_quiet_runner_waits_for_evidence_then_posts_liv
 
 
 
+def _availability_notice(game="genshin", published=1797217806):
+    # Reconstruction of the relevant wording/metadata, not a raw API capture.
+    return Item("kuro" if game == "wuwa" else "hoyolab", game, "47787792",
+                "https://www.hoyolab.com/article/47787792", "Version 7.3 Update Maintenance Preview",
+                "Pre-installation is now available.\nUpdate maintenance begins on 2026/12/16 06:00 (UTC+8) "
+                "and is estimated to take 5 hours.", published)
+
+
+def test_publication_availability_never_becomes_an_exact_clock():
+    from copy import deepcopy
+
+    from gamexpress.cards import maintenance_block
+
+    pub, observed = 1797217806, 1797217245
+    for key in ("genshin", "starrail", "zzz", "wuwa"):
+        game = GAMES[key]
+        for shifted in (pub, pub + 60):
+            notice = _availability_notice(key, shifted)
+            extract = schedule.extract(game, notice)
+            assert extract and "preinstall_ts" not in extract.fields, key
+            assert extract.fields["preinstall_announced_ts"] == shifted
+            record = {"data": {"version": "7.3", "preinstall_ts": shifted},
+                      "prov": {"preinstall_ts": [50, shifted]}, "preinstall_offset_h": 42.832}
+            data = schedule.merge(game, "7.3", [extract], record, {},
+                                  {"pre": "7.3", "observed_preinstall_ts": observed}, pub + 120)
+            assert data["preinstall_ts"] == observed and data["preinstall_observed"] is True
+            assert "preinstall_offset_h" not in record
+            assert "observed available; exact start unconfirmed" in maintenance_block(game, data)
+            record["data"] = data
+            retained = deepcopy(record)
+            again = schedule.merge(game, "7.3", [], record, {}, {"pre": "7.3"}, pub + 600)
+            assert again["preinstall_ts"] == observed
+            assert schedule.observed_lead_h({"a": retained, "b": retained, "c": retained}) is None
+            plans = maintenance.resolve_version_plans(game, {"7.3": retained}, [], {"pre": "7.3"}, {}, pub + 600,
+                        maintenance_versions={"7.3": {"observed_preinstall_ts": observed}})
+            assert plans["7.3"]["preinstall_ts"] == observed
+            assert plans["7.3"]["preinstall_provenance"] == "observed"
+
+
+def test_publication_repair_is_one_bounded_patch_and_preserves_receipts():
+    from copy import deepcopy
+
+    pub, observed = 1797217806, 1797217245
+    for age, status, attempts in ((1800, "posted", 0), (12 * 3600 + 1, "posted", 0),
+                                   (1800, "seeded", 0), (1800, "ambiguous", 0), (1800, "posted", 3)):
+        with tempfile.TemporaryDirectory() as d:
+            ctx = _gi_ctx(Path(d) / "state.json", observed + age)
+            art = "https://pbs.twimg.com/media/launch73.jpg?name=orig"
+            ctx.fetcher = _Fetcher(available=[art])
+            ctx.versions["genshin"] = {"live": "7.2", "pre": "7.3"}
+            ctx.state.schedule_records("genshin")["7.3"] = {
+                "status": "posted", "data": {"version": "7.3", "preinstall_ts": pub},
+                "prov": {"preinstall_ts": [50, pub]}}
+            ctx.items["genshin"] = [_availability_notice()]
+            rec = ctx.state.maintenance_record("genshin")
+            entry = {"status": status, "ts": pub, "posted_at": observed, "message_id": "original",
+                     "provenance": "official", "media_tier": 4, "media_url": art, "timing_edit_count": 1,
+                     "timing_edit_attempts": attempts, "edit_count": 0}
+            rec.update(seeded_at=observed - 3600, versions={"7.3": {
+                "observed_preinstall_ts": observed, "preload": deepcopy(entry)}})
+            ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+            _run(ctx)
+            state = _vstate(ctx, ver="7.3")
+            assert not ctx.webhook.sends
+            if age <= 12 * 3600 and status == "posted" and attempts < 3:
+                assert len(ctx.webhook.edits) == 1
+                message_id, payload = ctx.webhook.edits[0]
+                assert message_id == "original"
+                blob = _flat(payload)
+                assert f"<t:{observed}:f>" in blob and f"<t:{pub}:f>" not in blob
+                assert "Observed available in launcher — official start time not published" in blob
+                # PATCH preserves the mention rendering; it cannot notify or POST.
+                assert state["preload"]["provenance"] == "observed"
+                assert state["preload"]["timing_edit_count"] == 2
+                assert state["preload"]["posted_at"] == observed
+                assert state["preload"]["message_id"] == "original"
+                assert state["preload"]["edit_count"] == 0
+                assert _gallery_urls(payload) == [art]
+                assert state["preload"]["media_tier"] == 4 and state["preload"]["media_url"] == art
+                ctx.state.save()
+                ctx.state = type(ctx.state).load(Path(d) / "state.json")
+                ctx.items["genshin"] = []
+                _run(ctx)
+                assert len(ctx.webhook.edits) == 1 and not ctx.webhook.sends
+                assert _vstate(ctx, ver="7.3")["preload"]["ts"] == observed
+            else:
+                assert not ctx.webhook.edits
+                assert state["preload"] == entry
+
+
+def test_notice_only_availability_and_explicit_clock_authority():
+    from copy import deepcopy
+
+    pub = 1797217806
+    game = GAMES["genshin"]
+    notice = _availability_notice()
+    plans = maintenance.resolve_version_plans(game, {}, [notice], {}, {}, pub + 60)
+    assert plans["7.3"]["preinstall_ts"] == pub
+    assert plans["7.3"]["preinstall_observed"] is True
+    assert plans["7.3"]["preinstall_source"] == "official notice observation"
+    for ts, rank in ((pub - 600, 50), (pub, 100)):
+        rec = {"data": {"preinstall_ts": ts}, "prov": {"preinstall_ts": [rank, pub]}}
+        data = schedule.merge(game, "7.3", [schedule.extract(game, notice)], rec, {}, {}, pub + 60)
+        assert data["preinstall_ts"] == ts and not data.get("preinstall_observed")
+    explicit = deepcopy(notice)
+    explicit.text += "\nPre-installation opens on 2026/12/14 11:00 (UTC+8)."
+    exact = schedule.extract(game, explicit)
+    assert exact.fields["preinstall_ts"] == pub - 606
+    rec = {"data": {"preinstall_ts": pub, "preinstall_observed": True}, "prov": {"preinstall_ts": [15, pub]}}
+    data = schedule.merge(game, "7.3", [exact], rec, {}, {"pre": "7.3"}, pub + 60)
+    assert data["preinstall_ts"] == pub - 606 and not data.get("preinstall_observed")
+    assert data["preinstall_clock_explicit"] is True
+    rec["data"] = data
+    overridden = schedule.merge(game, "7.3", [], rec, {"preinstall_ts": pub - 1200}, {}, pub + 120)
+    assert overridden["preinstall_ts"] == pub - 1200 and not overridden.get("preinstall_observed")
+    # Even an exact clock equal to publication survives after the fresh notice leaves intake.
+    same_clock = {"data": {"preinstall_ts": pub, "preinstall_clock_explicit": True},
+                  "prov": {"preinstall_ts": [50, pub]}}
+    plans = maintenance.resolve_version_plans(game, {"7.3": same_clock}, [], {}, {}, pub + 600,
+                maintenance_versions={"7.3": {"observed_preinstall_ts": pub - 600,
+                                               "preinstall_publication_ts": pub}})
+    assert plans["7.3"]["preinstall_ts"] == pub and plans["7.3"]["preinstall_provenance"] == "official"
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):
