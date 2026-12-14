@@ -3324,6 +3324,10 @@ async def _run_game_maintenance(
                             media_allowed = attempts < MAX_LATE_MEDIA_ATTEMPTS and edit_count < MAX_LATE_EDITS
                             timing_allowed = timing_attempts < MAX_LATE_MEDIA_ATTEMPTS and timing_edits < MAX_LATE_EDITS
                             auth_ts_upgrade = auth_ts_upgrade and timing_allowed and in_timing_window
+                            presentation_update = (
+                                kind == "preload" and entry.get("provenance") == "observed"
+                                and not entry.get("preload_note_hidden") and media_allowed and in_media_window
+                            )
                             cur_url_unusable = False
                             if media_allowed and in_media_window and cur_tier in (1, 2, 3, 4) and cur_url:
                                 if cur_tier == 1:
@@ -3345,7 +3349,7 @@ async def _run_game_maintenance(
                             locked_video = game.key in ("zzz", "endfield") and cur_tier == 1 and bool(cur_url)
                             want_media_check = media_allowed and in_media_window and not locked_video and (
                                 cur_tier > 1 or cur_url_unusable)
-                            if want_media_check or auth_ts_upgrade:
+                            if want_media_check or auth_ts_upgrade or presentation_update:
                                 if in_media_window and media_allowed and not locked_video:
                                     binfo = await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {}
                                     kmedia = await kuro_media_tagged() if is_kuro else {}
@@ -3375,15 +3379,15 @@ async def _run_game_maintenance(
                                 else:
                                     staged_vstate = vstate
                                     new_tier, new_url = cur_tier, (cur_url or None)
-                                if publication_repair and not cur_url_unusable and new_tier >= cur_tier:
-                                    # A timing-label repair is not permission to discard usable
+                                if (publication_repair or presentation_update) and not cur_url_unusable and new_tier >= cur_tier:
+                                    # A presentation/timing repair must not discard usable
                                     # media when its original source is temporarily unavailable.
                                     staged_vstate = vstate
                                     new_tier, new_url = cur_tier, (cur_url or None)
                                 should_edit = (
                                     (in_media_window and bool(new_url) and new_tier < cur_tier)
                                     or (in_media_window and cur_url_unusable and (new_url or "") != cur_url)
-                                    or auth_ts_upgrade
+                                    or auth_ts_upgrade or presentation_update
                                 )
                                 if should_edit:
                                     effective_ts = (
@@ -3437,6 +3441,8 @@ async def _run_game_maintenance(
                                             if kind == "maintenance" and not entry.get("end_actual"):
                                                 entry["end_ts"] = expected_end
                                         entry["edited_at"] = ctx.now
+                                        if kind == "preload":
+                                            entry["preload_note_hidden"] = True
                                         if auth_ts_upgrade:
                                             entry["timing_edit_attempts"] = 0
                                             entry["timing_edit_count"] = timing_edits + 1
@@ -3570,6 +3576,7 @@ async def _run_game_maintenance(
                     "ts": int(start_ts),
                     "end_ts": int(end_ts) if (kind == "maintenance" and end_ts) else None,
                     "provenance": prov_tag,
+                    **({"preload_note_hidden": True} if kind == "preload" else {}),
                     "estimate_source": est_src if is_est else "",
                     "observed_source": est_src if (is_obs or (kind == "live" and prov_tag == "override")) else "",
                     "posted_at": ctx.now,

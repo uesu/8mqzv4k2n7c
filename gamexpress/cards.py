@@ -467,8 +467,6 @@ def maintenance_block(game: Game, d: dict) -> str:
     # the line only from real data for other games, and never for NTE.
     if pre and game.key != "nte":
         pre_display = discord_ts(pre, 'F')
-        if d.get("preinstall_observed"):
-            pre_display += " (observed available; exact start unconfirmed)"
     elif not held and game.key == "endfield" and d.get("preinstall_available"):
         # The availability announcement's own instant is exact and real; it is
         # rendered as the announcement time. It is never the opening time: the
@@ -898,10 +896,8 @@ def maintenance_payload(
             timing += ("\n-# Reviewed reopening confirmed by the operator; the publisher published no completion notice")
         else:
             timing += "\n-# Detected from the game's maintenance status — official completion notice not yet published"
-    elif observed:
-        source = "official notice" if game.key == "endfield" or observed_source == "official notice observation" else "launcher"
-        timing += f"\n-# Observed available in {source} — official start time not published"
-    elif estimated:
+    # Preload observations remain structured provenance, not card explanations.
+    elif estimated and not observed:
         source_note = estimate_source.strip() or "version cadence"
         timing += f"\n-# Estimated ({source_note}) — subject to official notice"
     if media_inferred and safe_url(media_url or ""):

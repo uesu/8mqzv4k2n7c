@@ -109,7 +109,8 @@ def test_endfield_real_notice_preload_end_is_not_a_start():
     later = maintenance.resolve_version_plans(g, {}, [post], {}, {}, now + 300, maintenance_versions=saved)
     assert later[key]["preinstall_ts"] == now
     payload = cards.maintenance_payload(g, key, "preload", start_ts=now, observed=True)
-    assert "official notice" in json.dumps(payload) and "name:" not in json.dumps(payload)
+    assert "Observed available in" not in json.dumps(payload) and "name:" not in json.dumps(payload)
+    assert f"<t:{now}:f>" in json.dumps(payload)
 
 
 def test_endfield_future_reveal_announcement_is_not_a_numeric_version():
@@ -1179,7 +1180,7 @@ def test_endfield_maintenance_seed_observe_start_live_once():
         ctx = ctx_at(observed, [notice], [SendResult(True, 200, message_id="pre")])
         asyncio.run(maintenance.run(ctx))
         assert len(ctx.webhook.sends) == 1 and not ctx.errors
-        assert "Observed available in official notice" in json.dumps(ctx.webhook.sends[0])
+        assert "Observed available in official notice" not in json.dumps(ctx.webhook.sends[0])
         assert ctx.state.maintenance_record("endfield")["versions"][key]["observed_preinstall_ts"] == observed
         ctx.state.save()
         ctx = ctx_at(start + 60, [notice], [SendResult(True, 200, message_id="maint")])

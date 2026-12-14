@@ -11099,7 +11099,7 @@ def test_correction_4_first_observed_preload_timestamp_provenance_and_seeding():
         assert ctx.state.maintenance_record("genshin")["versions"]["3.2"]["preload"]["status"] == "seeded"
 
         # 2) New version `3.3` appears in launcher `pre` at `first_seen = 1792310000` with NO official start timestamp:
-        #    posts with persisted `observed_preinstall_ts == 1792310000` and explicit observed provenance wording!
+        #    posts with persisted `observed_preinstall_ts == 1792310000`; observed provenance stays internal!
         first_seen = 1792310000
         ctx.now = first_seen
         ctx.versions["genshin"] = {"live": "3.2", "pre": "3.3"}
@@ -11109,7 +11109,9 @@ def test_correction_4_first_observed_preload_timestamp_provenance_and_seeding():
         assert len(ctx.webhook.sends) == 1
         sent_blob = json.dumps(ctx.webhook.sends[0], ensure_ascii=False)
         assert f"<t:{first_seen}:f>" in sent_blob
-        assert "Observed available in launcher — official start time not published" in sent_blob
+        assert "Observed available in launcher — official start time not published" not in sent_blob
+        entry = ctx.state.maintenance_record("genshin")["versions"]["3.3"]["preload"]
+        assert entry["provenance"] == "observed" and entry["preload_note_hidden"] is True
 
         # 3) Repeated runs (+5m, +15m) AND full disk reload keep the EXACT original `first_seen` timestamp!
         reloaded_state = State.load(path)

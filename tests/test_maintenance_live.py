@@ -1366,7 +1366,7 @@ def test_media_window_24_hours_is_independent_of_timing_window_and_keeps_posted_
                 assert payload["allowed_mentions"] == {"parse": [], "roles": [PING]}
                 if offset > maintenance.ACTIVE_WINDOW_S:
                     assert entry["ts"] == GI_PRE - 300 and entry["provenance"] == "observed"
-                    assert "Observed available" in _flat(payload)
+                    assert "Observed available" not in _flat(payload)
                     assert f"<t:{GI_PRE - 300}:f>" in _flat(payload)
                     assert entry["edit_count"] == 1 and not entry.get("timing_edit_count")
             else:
@@ -3068,7 +3068,8 @@ def test_publication_availability_never_becomes_an_exact_clock():
                                   {"pre": "7.3", "observed_preinstall_ts": observed}, pub + 120)
             assert data["preinstall_ts"] == observed and data["preinstall_observed"] is True
             assert "preinstall_offset_h" not in record
-            assert "observed available; exact start unconfirmed" in maintenance_block(game, data)
+            assert "observed available; exact start unconfirmed" not in maintenance_block(game, data)
+            assert f"<t:{observed}:F>" in maintenance_block(game, data)
             record["data"] = data
             retained = deepcopy(record)
             again = schedule.merge(game, "7.3", [], record, {}, {"pre": "7.3"}, pub + 600)
@@ -3111,7 +3112,7 @@ def test_publication_repair_is_one_bounded_patch_and_preserves_receipts():
                 assert message_id == "original"
                 blob = _flat(payload)
                 assert f"<t:{observed}:f>" in blob and f"<t:{pub}:f>" not in blob
-                assert "Observed available in launcher — official start time not published" in blob
+                assert "Observed available in launcher — official start time not published" not in blob
                 # PATCH preserves the mention rendering; it cannot notify or POST.
                 assert state["preload"]["provenance"] == "observed"
                 assert state["preload"]["timing_edit_count"] == 2
@@ -3179,6 +3180,104 @@ def test_launcher_observation_replaces_only_the_preload_estimate_flag():
         rec["data"] = data
         again = schedule.merge(GAMES[key], "7.3", [], rec, {}, {"pre": "7.3"}, now + 600)
         assert again["preinstall_ts"] == now and "preinstall_ts" not in again.get("estimated", []), key
+
+
+def test_observation_explanations_are_presentation_only_for_all_games():
+    from copy import deepcopy
+
+    from gamexpress.cards import maintenance_block
+
+    now = 1797217245
+    for game in GAMES.values():
+        data = {"version": "1.0", "preinstall_ts": now, "preinstall_observed": True,
+                "preinstall_observed_source": "launcher", "maint_start_ts": now + 86400}
+        before = deepcopy(data)
+        block = maintenance_block(game, data)
+        assert "observed available; exact start unconfirmed" not in block, game.key
+        assert data == before
+        if game.key != "nte":
+            assert f"<t:{now}:F>" in block, game.key
+        for source in ("launcher observation", "official notice observation"):
+            payload = maintenance_payload(game, "1.0", "preload", start_ts=now,
+                                          observed=True, observed_source=source)
+            plain = maintenance_payload(game, "1.0", "preload", start_ts=now)
+            assert payload == plain, game.key  # dates, headings, buttons and media unchanged
+            assert f"<t:{now}:f>" in _flat(payload)
+            assert "Observed available in" not in _flat(payload)
+        live = maintenance_payload(game, "1.0", "live", start_ts=now, observed=True,
+                                   observed_source="official completion post")
+        assert "Observed from the official completion post" in _flat(live), game.key
+        estimated = maintenance_payload(game, "1.0", "preload", start_ts=now, estimated=True)
+        assert "Estimated (version cadence)" in _flat(estimated), game.key
+
+
+def test_existing_preload_note_cleanup_is_bounded_idempotent_and_state_preserving():
+    from copy import deepcopy
+
+    observed = 1797217245
+    cases = ((1800, "posted", 0, 0), (86400, "posted", 0, 0), (86401, "posted", 0, 0),
+             (1800, "seeded", 0, 0), (1800, "ambiguous", 0, 0),
+             (1800, "posted", 3, 0), (1800, "posted", 0, 6))
+    for age, status, attempts, edits in cases:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "state.json"
+            ctx = _gi_ctx(path, observed + age)
+            art = "https://pbs.twimg.com/media/launch73.jpg?name=orig"
+            ctx.fetcher = _Fetcher(available=[art])
+            ctx.versions["genshin"] = {"live": "7.2", "pre": "7.3"}
+            ctx.state.schedule_records("genshin")["7.3"] = {
+                "data": {"version": "7.3", "preinstall_ts": observed, "preinstall_observed": True},
+                "prov": {"preinstall_ts": [20, observed]}}
+            entry = {"status": status, "ts": observed, "posted_at": observed, "message_id": "original",
+                     "provenance": "observed", "observed_source": "launcher observation",
+                     "media_tier": 4, "media_url": art, "edit_attempts": attempts, "edit_count": edits,
+                     "timing_edit_count": 2, "timing_edit_attempts": 0}
+            rec = ctx.state.maintenance_record("genshin")
+            rec.update(seeded_at=observed - 3600, versions={"7.3": {
+                "observed_preinstall_ts": observed, "preload": deepcopy(entry)}})
+            ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+            _run(ctx)
+            result = _vstate(ctx, ver="7.3")["preload"]
+            assert not ctx.webhook.sends
+            if status == "posted" and age <= 86400 and attempts < 3 and edits < 6:
+                assert len(ctx.webhook.edits) == 1
+                mid, payload = ctx.webhook.edits[0]
+                assert mid == "original" and _gallery_urls(payload) == [art]
+                assert f"<t:{observed}:f>" in _flat(payload) and "Observed available in" not in _flat(payload)
+                for key in ("ts", "posted_at", "message_id", "provenance", "observed_source",
+                            "media_tier", "media_url", "timing_edit_count", "timing_edit_attempts"):
+                    assert result[key] == entry[key], key
+                assert result["preload_note_hidden"] is True and result["edit_count"] == edits + 1
+                ctx.state.save()
+                ctx.state = type(ctx.state).load(path)
+                _run(ctx)
+                assert len(ctx.webhook.edits) == 1 and not ctx.webhook.sends
+            else:
+                assert not ctx.webhook.edits and result == entry
+
+
+def test_preload_note_cleanup_failure_retries_patch_only_without_losing_provenance():
+    observed = 1797217245
+    with tempfile.TemporaryDirectory() as directory:
+        ctx = _gi_ctx(Path(directory) / "state.json", observed + 1800)
+        ctx.fetcher = _Fetcher()
+        ctx.versions["genshin"] = {"live": "7.2", "pre": "7.3"}
+        ctx.state.maintenance_record("genshin").update(seeded_at=observed - 3600, versions={"7.3": {
+            "observed_preinstall_ts": observed,
+            "preload": {"status": "posted", "ts": observed, "posted_at": observed,
+                        "message_id": "original", "provenance": "observed", "media_tier": 5,
+                        "edit_count": 0, "timing_edit_count": 2}}})
+        ctx.webhook = ScriptedWebhook([SendResult(False, 500), SendResult(True, 200)], [])
+        _run(ctx)
+        entry = _vstate(ctx, ver="7.3")["preload"]
+        assert entry["edit_attempts"] == 1 and not entry.get("preload_note_hidden")
+        assert entry["ts"] == observed and entry["provenance"] == "observed"
+        _run(ctx)
+        assert entry["preload_note_hidden"] and entry["edit_attempts"] == 0
+        assert entry["timing_edit_count"] == 2 and entry["edit_count"] == 1
+        _run(ctx)
+        assert [mid for mid, _ in ctx.webhook.edits] == ["original", "original"]
+        assert not ctx.webhook.sends
 
 
 if __name__ == "__main__":
