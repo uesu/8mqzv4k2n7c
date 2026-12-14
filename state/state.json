@@ -5878,7 +5878,18 @@
     },
     "silverpalace": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "date": "2026-12-14",
+          "id": "256",
+          "title": "Limited-Time Repertoire \"The Ant's Revenge\" Now Open"
+        },
+        {
+          "date": "2026-12-14",
+          "id": "292",
+          "title": "Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open"
+        }
+      ],
       "posted": {
         "1": {
           "messages": [
