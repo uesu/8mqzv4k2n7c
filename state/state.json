@@ -5889,7 +5889,13 @@
     },
     "silverpalace": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "date": "2026-12-15",
+          "id": "328",
+          "title": "Public Notice of Penalties for Violating Accounts"
+        }
+      ],
       "posted": {
         "1": {
           "messages": [
