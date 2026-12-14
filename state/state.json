@@ -6173,7 +6173,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49210351715:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10581,11 +10580,12 @@
         "7.3": {
           "launch_media": {},
           "observed_preinstall_ts": 1797217245,
+          "preinstall_publication_ts": 1797217806,
           "preload": {
             "additional_media_url": "",
             "edit_attempts": 0,
             "edit_count": 0,
-            "edited_at": 1797217832,
+            "edited_at": 1797221428,
             "end_ts": null,
             "estimate_source": "",
             "media_inferred": false,
@@ -10594,11 +10594,11 @@
             "message_id": "1581868582709628931",
             "observed_source": "launcher observation",
             "posted_at": 1797217245,
-            "provenance": "official",
+            "provenance": "observed",
             "status": "posted",
             "timing_edit_attempts": 0,
-            "timing_edit_count": 1,
-            "ts": 1797217806
+            "timing_edit_count": 2,
+            "ts": 1797217245
           },
           "timing_notice": {
             "end_ts": 1797390000,
@@ -11031,8 +11031,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1797220806,
-        "47788145"
+        1797221407,
+        "47788213"
       ],
       "floor": 1794628804,
       "paused": false,
@@ -11044,28 +11044,33 @@
         ],
         "47788140": [
           1797220848,
-          0,
+          1,
           "44c1b31d2bcc42b8"
         ],
         "47788141": [
           1797220848,
-          0,
+          1,
           "7a4221ea1fa370a4"
         ],
         "47788142": [
           1797220848,
-          0,
+          1,
           "f086634fbc9b0738"
         ],
         "47788143": [
           1797220848,
-          0,
+          1,
           "c894016cfb567dd6"
         ],
         "47788145": [
           1797220848,
-          0,
+          1,
           "cdabd4e8de03b478"
+        ],
+        "47788213": [
+          1797221428,
+          0,
+          "f5bc926aaeb83220"
         ]
       },
       "records": {
@@ -11491,6 +11496,13 @@
           ],
           "status": "posted",
           "ts": 1797220806
+        },
+        "47788213": {
+          "messages": [
+            "1581886176682451047"
+          ],
+          "status": "posted",
+          "ts": 1797221407
         }
       },
       "route": "a0f2147590c35140"
@@ -11605,7 +11617,7 @@
         ],
         "47788144": [
           1797220848,
-          0,
+          1,
           "29c585c27a459d49"
         ]
       },
@@ -11951,7 +11963,7 @@
       "rechecks": {
         "47788146": [
           1797220848,
-          0,
+          1,
           "bdcc70486d8e6e17"
         ]
       },
@@ -12994,7 +13006,11 @@
           ],
           "maint_end_ts": 1797390000,
           "maint_start_ts": 1797372000,
-          "preinstall_ts": 1797217806,
+          "preinstall_announced_ts": 1797217806,
+          "preinstall_available": true,
+          "preinstall_observed": true,
+          "preinstall_observed_source": "launcher",
+          "preinstall_ts": 1797217245,
           "program_name": "Special Program",
           "program_seen": true,
           "program_ts": 1796385600,
@@ -13021,12 +13037,12 @@
         ],
         "first_seen": 1796184050,
         "message_id": "1577535015313481893",
-        "mirror_hash": "aebe52d6580a2d58",
+        "mirror_hash": "6718dcc983a37ce1",
         "mirror_message_id": "1577535020376260730",
         "mirror_webhook_fp": "ee502f83bdf4",
-        "payload_hash": "3ccb6f93c8f91b2d",
+        "payload_hash": "36aed5edd316eb7b",
         "posted_at": 1796184050,
-        "preinstall_offset_h": 42.832,
+        "pre_detected_ts": 1797217245,
         "prov": {
           "b_phase1": [
             50,
@@ -13070,9 +13086,17 @@
             50,
             1797217806
           ],
-          "preinstall_ts": [
+          "preinstall_announced_ts": [
             50,
             1797217806
+          ],
+          "preinstall_available": [
+            50,
+            1797217806
+          ],
+          "preinstall_ts": [
+            20,
+            1797221428
           ],
           "program_name": [
             40,
@@ -13084,7 +13108,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797220848,
+        "updated_at": 1797221428,
         "webhook_fp": "19991534cf6d"
       }
     },
