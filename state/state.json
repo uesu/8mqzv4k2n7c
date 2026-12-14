@@ -5134,23 +5134,8 @@
       "version": 1
     },
     "nte": {
-      "partial": {
-        "id": "265497",
-        "inflight": true,
-        "messages": [
-          "1581961697227440159"
-        ],
-        "pages": 2,
-        "signature": "3694bd9ffc268584bedf068cd7833097ab2a3d2ce354c23e9bca3061c7c654ea"
-      },
-      "pending": [
-        {
-          "date": "2026-12-14",
-          "id": "265497",
-          "title": "Account Action Notice: 2026-12-14 (UTC+8)",
-          "url": "https://nte.perfectworld.com/en/article/news/gamebroad/20261214/265497.html"
-        }
-      ],
+      "partial": null,
+      "pending": [],
       "posted": {
         "252469": {
           "messages": [
@@ -5885,6 +5870,13 @@
             "signature": "20cd3b7ff5f2a24a6f15f1dbbbe3c489d41afabdd0340d334ab4bd448b0f6f1f"
           },
           "signature": "20cd3b7ff5f2a24a6f15f1dbbbe3c489d41afabdd0340d334ab4bd448b0f6f1f"
+        },
+        "265497": {
+          "messages": [
+            "1581961697227440159",
+            "1581961720673337436"
+          ],
+          "signature": "3694bd9ffc268584bedf068cd7833097ab2a3d2ce354c23e9bca3061c7c654ea"
         }
       },
       "route": "12975a7fb0e13152",
