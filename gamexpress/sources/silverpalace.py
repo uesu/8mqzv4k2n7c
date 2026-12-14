@@ -123,7 +123,7 @@ async def detail(fetcher, row):
             or (cover not in (None, "") and not _official_cover(cover))):
         return None
     try:
-        blocks = news_blocks(content)
+        blocks = news_blocks(content, readable_tables=True)
     except (ValueError, TypeError, AttributeError, RecursionError):
         return None
     if not blocks:

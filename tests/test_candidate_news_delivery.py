@@ -4311,7 +4311,7 @@ asyncio.run(main())
         replay = delivery.ingest("silverpalace", ROUTE, forgotten, listing)
         self.assertEqual([r["id"] for r in replay["pending"]], ["2", "1"])
 
-    def test_future_article_is_held_before_persist_or_send(self):
+    def test_future_article_is_durably_deferred_before_render_or_send(self):
         state = delivery.ingest("silverpalace", ROUTE, None, [row("1", "2099-01-01")])
         store = Storage()
         calls = []
@@ -4320,13 +4320,135 @@ asyncio.run(main())
             return [payload(article["id"])]
         async def send(page):
             calls.append(page)
-        with self.assertRaises(delivery.DeliveryHold):
+        with self.assertRaises(delivery.PublicationDeferred):
             asyncio.run(delivery.deliver_oldest(state, "silverpalace", ROUTE, as_of=NOW,
                                                 checkpoint=store.checkpoint, render=render, send=send))
-        self.assertEqual(store.calls, 0)
+        self.assertEqual(store.calls, 1)
+        self.assertEqual(store.states[-1]["pending"], state["pending"])
+        self.assertIsNone(store.states[-1]["partial"])
         self.assertEqual(calls, [])
         with self.assertRaises(delivery.DeliveryHold):
             delivery.ingest("silverpalace", ROUTE, None, [])
+
+    def test_328_future_utc_gate_exact_boundary_and_checkpoint_failure(self):
+        from datetime import UTC, datetime
+
+        candidate = {'id': '328', 'title': 'Public Notice of Penalties for Violating Accounts', 'date': '2026-12-15'}
+        run_time = int(datetime(2026, 12, 14, 16, 40, 18, tzinfo=UTC).timestamp())
+        due = int(datetime(2026, 12, 15, tzinfo=UTC).timestamp())
+        state = delivery.ingest('silverpalace', ROUTE, None, [candidate])
+        for observed in (run_time, due - 1):
+            store = Storage()
+            render, send, ack = AsyncMock(), AsyncMock(), AsyncMock()
+            with self.subTest(observed=observed), self.assertRaises(delivery.PublicationDeferred):
+                asyncio.run(delivery.deliver_oldest(state, 'silverpalace', ROUTE, as_of=observed,
+                    checkpoint=store.checkpoint, render=render, send=send, reserve_ack=ack))
+            self.assertEqual(store.states, [state])
+            render.assert_not_awaited()
+            send.assert_not_awaited()
+            ack.assert_not_awaited()
+        for observed in (due, due + 1):
+            self.assertFalse(delivery.future_dated('silverpalace', candidate, observed))
+        store = Storage(fail_at=1)
+        with self.assertRaises(delivery.DeliveryHold):
+            asyncio.run(delivery.deliver_oldest(state, 'silverpalace', ROUTE, as_of=run_time,
+                checkpoint=store.checkpoint, render=render, send=send, reserve_ack=ack))
+        self.assertEqual(store.states, [])
+        for inflight in (True, False):
+            partial = copy.deepcopy(state)
+            partial['partial'] = {'id': '328', 'signature': 'a' * 64, 'pages': 2,
+                                  'messages': ['101'], 'inflight': inflight}
+            with self.subTest(inflight=inflight), self.assertRaises(delivery.DeliveryHold):
+                asyncio.run(delivery.deliver_oldest(partial, 'silverpalace', ROUTE, as_of=run_time,
+                    checkpoint=Storage().checkpoint, render=render, send=send, reserve_ack=ack))
+        render.assert_not_awaited()
+        send.assert_not_awaited()
+        ack.assert_not_awaited()
+
+    def test_future_queue_survives_real_shared_publish_restart_and_due_delivery(self):
+        from gamexpress import runner as monitor
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root, remote = base / 'root', base / 'remote.git'
+            root.mkdir()
+            def git(where, *args):
+                return subprocess.run(['git', *args], cwd=where, check=True, capture_output=True).stdout
+            git(base, 'init', '--bare', str(remote))
+            git(root, 'init', '-b', 'test')
+            git(root, 'config', 'user.name', 'Test')
+            git(root, 'config', 'user.email', 'test@example.invalid')
+            (root / 'state').mkdir()
+            routes = dict(INITIAL_ROUTES)
+            hook_settings = load_settings({'DISCORD_WEBHOOK_NEWS_SILVERPALACE': HOOK,
+                                           'DISCORD_WEBHOOK_NEWS_ENDFIELD': HOOK.replace('123456789012345678', '223456789012345678')})
+            for source in ('silverpalace', 'endfield'):
+                routes[source] = delivery.destination(hook_settings, source)[1]
+            initial = prepare_shared_state('{"schema":1,"codes":{}}',
+                json.dumps(initialized_ledger(routes)), routes)
+            (root / 'state/state.json').write_text(json.dumps(initial))
+            git(root, 'add', 'state')
+            git(root, 'commit', '-m', 'initial')
+            git(root, 'remote', 'add', 'origin', str(remote))
+            git(root, 'push', 'origin', 'HEAD:refs/heads/test')
+            settings = load_settings({'STATE_PATH': str(root / 'state/state.json'), 'ENABLED_FEATURES': 'news',
+                'NEWS_GAMES': 'silverpalace,endfield', 'NEWS_CANDIDATES_BACKFILL': '1',
+                'DISCORD_WEBHOOK_NEWS_SILVERPALACE': HOOK, 'DISCORD_WEBHOOK_NEWS_ENDFIELD': HOOK.replace('123456789012345678', '223456789012345678')})
+            future = row('328', '2026-11-29')
+            sends = []
+            async def discover(fetcher, source):
+                return [future] if source == 'silverpalace' else [{'id': '1', 'title': 'Official 1', 'ts': NOW - 1}]
+            async def render(fetcher, settings, source, candidate):
+                return [payload(candidate['id'])], {}
+            async def send(session, settings, source, page):
+                sends.append(source)
+                return SimpleNamespace(ok=True, ambiguous=False, message_id=str(100 + len(sends)))
+            async def no_sleep(*args): pass
+            with (patch('gamexpress.config.ROOT', root), patch.object(runner, 'ROOT', root), patch.object(runner, 'authoritative_branch', return_value='test'),
+                  patch.object(delivery, 'discover', side_effect=discover),
+                  patch.object(delivery, 'render_candidate_animated', side_effect=render) as renderer,
+                  patch.object(delivery, 'send_candidate_once', side_effect=send),
+                  patch.object(runner.asyncio, 'sleep', no_sleep),
+                  patch.dict(os.environ, {'GITHUB_RUN_ID': '888', 'GITHUB_RUN_ATTEMPT': '1'}),
+                  patch.object(monitor.time, 'time', return_value=NOW), contextlib.redirect_stdout(io.StringIO())):
+                asyncio.run(checkpoint_module.begin_monitor_run(root, settings))
+                ctx = asyncio.run(monitor.run_once(settings, games_all={}, overrides={}, session=object()))
+                self.assertFalse(ctx.errors, ctx.warnings)
+                self.assertEqual(len(ctx.warnings), 1)
+                self.assertIsInstance(ctx.warnings[0], RetryableWarning)
+                self.assertEqual(sends, ['endfield'])
+                self.assertEqual(renderer.await_count, 1)
+                self.assertEqual(asyncio.run(publish_monitor_state(root, settings, run_succeeded=True)), 'pushed')
+                saved = json.loads(git(root, '--git-dir', str(remote), 'show', 'test:state/state.json'))
+                self.assertNotIn('candidate_news_monitor_hold', saved)
+                self.assertEqual(saved['candidate_news']['silverpalace']['pending'], [future])
+                self.assertIsNone(saved['candidate_news']['silverpalace']['partial'])
+                self.assertIn('1', saved['candidate_news']['endfield']['posted'])
+                self.assertEqual(saved['codes'], initial['codes'])
+                # Fresh checkout models the next production process, not reused in-memory ledger state.
+                fresh = base / 'fresh'
+                git(base, 'clone', '-b', 'test', str(remote), str(fresh))
+                fresh_settings = load_settings({'STATE_PATH': str(fresh / 'state/state.json'), 'ENABLED_FEATURES': 'news', 'NEWS_GAMES': 'silverpalace,endfield', 'NEWS_CANDIDATES_BACKFILL': '1', 'DISCORD_WEBHOOK_NEWS_SILVERPALACE': HOOK, 'DISCORD_WEBHOOK_NEWS_ENDFIELD': HOOK.replace('123456789012345678', '223456789012345678')})
+                with (patch('gamexpress.config.ROOT', fresh), patch.object(runner, 'ROOT', fresh), patch.object(monitor.time, 'time', return_value=NOW + 86400)):
+                    asyncio.run(checkpoint_module.begin_monitor_run(fresh, fresh_settings))
+                    ctx = asyncio.run(monitor.run_once(fresh_settings, games_all={}, overrides={}, session=object()))
+                    self.assertFalse(ctx.errors or ctx.warnings)
+                    self.assertEqual(sends, ['endfield', 'silverpalace'])
+                    self.assertEqual(asyncio.run(publish_monitor_state(fresh, fresh_settings, run_succeeded=True)), 'pushed')
+                    # A third clean process sees the completed ID and cannot repost it.
+                    third = base / 'third'
+                    git(base, 'clone', '-b', 'test', str(remote), str(third))
+                    third_settings = load_settings({**fresh_settings.env, 'STATE_PATH': str(third / 'state/state.json')})
+                    with patch('gamexpress.config.ROOT', third), patch.object(runner, 'ROOT', third):
+                        asyncio.run(checkpoint_module.begin_monitor_run(third, third_settings))
+                        ctx = asyncio.run(monitor.run_once(third_settings, games_all={}, overrides={}, session=object()))
+                        self.assertFalse(ctx.errors or ctx.warnings)
+                        self.assertEqual(sends, ['endfield', 'silverpalace'])
+                        self.assertEqual(asyncio.run(publish_monitor_state(third, third_settings, run_succeeded=True)), 'pushed')
+                saved = json.loads(git(root, '--git-dir', str(remote), 'show', 'test:state/state.json'))
+                self.assertEqual(saved['candidate_news']['silverpalace']['posted']['328']['messages'], ['102'])
+                self.assertEqual(saved['candidate_news']['silverpalace']['pending'], [])
+                self.assertNotIn('candidate_news_monitor_hold', saved)
 
     def test_each_page_has_persisted_intent_and_confirmed_id_before_next(self):
         state = delivery.ingest("silverpalace", ROUTE, None, [row("1"), row("2")])
@@ -4621,7 +4743,7 @@ class SharedRunGuardTests(unittest.TestCase):
     def test_every_candidate_source_outage_and_safe_deferral_retries_but_uncertainty_holds(self):
         from gamexpress import runner as monitor
 
-        safe_modes = {"none", "empty", "malformed", "duplicate", "timeout", "detail", "budget"}
+        safe_modes = {"none", "empty", "malformed", "duplicate", "timeout", "detail", "budget", "future"}
         def exercise(source, mode):
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp) / "state.json"
@@ -4637,6 +4759,11 @@ class SharedRunGuardTests(unittest.TestCase):
                         value["date"] = "2026-11-27"
                     if source == "nte":
                         value["url"] = f"https://nte.perfectworld.com/en/article/news/gamenews/20261127/{cid}.html"
+                    if mode == "future":
+                        if "ts" in value:
+                            value["ts"] = NOW + 1
+                        else:
+                            value["date"] = "2026-11-29"
                     return value
                 record = empty_record(source, route)
                 if mode == "inflight":
@@ -4711,11 +4838,16 @@ class SharedRunGuardTests(unittest.TestCase):
                     assert len(ctx.warnings) == 1 and not sends
                     assert isinstance(ctx.warnings[0], RetryableWarning) == (mode in safe_modes)
                     assert discovery.call_count == (0 if mode in {"budget", "inflight"} else 1)
-                    if mode not in {"detail", "bad-checkpoint"}:
+                    if mode not in {"detail", "bad-checkpoint", "future"}:
                         assert ledger.writes == 0 and ledger.data["candidate_news"][source] == original
+                    if mode == "future":
+                        assert ledger.writes == 1
+                        assert ledger.data["candidate_news"][source]["pending"] == [listing("1")]
+                        assert ledger.data["candidate_news"][source]["partial"] is None
                     if mode in safe_modes:
                         first_tick = False
-                        again = asyncio.run(monitor.run_once(settings, games_all={}, overrides={}, session=object()))
+                        with patch.object(monitor.time, "time", return_value=NOW + 86400):
+                            again = asyncio.run(monitor.run_once(settings, games_all={}, overrides={}, session=object()))
                         assert not again.errors and not again.warnings
                         assert len(sends) == 1
                         completed = ledger.data["candidate_news"][source]

@@ -410,6 +410,11 @@ async def run_candidate_news(ctx):
                             ctx.warnings.append(f"{source} news: no delivery progress; source held for inspection")
                         else:
                             pending_again.append(source)
+                except delivery.PublicationDeferred:
+                    metrics[source]["status"] = "publication-deferred"
+                    ctx.warnings.append(RetryableWarning(
+                        f"{source} news: publication date not due under the conservative UTC gate; "
+                        "queued evidence retained, no POST intent"))
                 except SourceUnavailable:
                     metrics[source]["status"] = "source-unavailable"
                     ctx.warnings.append(RetryableWarning(

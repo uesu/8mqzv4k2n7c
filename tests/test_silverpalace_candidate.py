@@ -177,6 +177,120 @@ class SilverCandidateTests(unittest.TestCase):
             with self.subTest(responses=responses):
                 self.assertIsNone(run(responses)[0])
 
+class SilverTableTests(unittest.TestCase):
+    @staticmethod
+    def table(rows):
+        return '<table><tbody>' + ''.join('<tr>' + ''.join('<td>' + cell + '</td>' for cell in r)
+                                         + '</tr>' for r in rows) + '</tbody></table>'
+
+    def test_article_328_reconstructed_shape_full_fidelity_and_pagination(self):
+        import json
+        import re
+        from collections import Counter
+
+        from gamexpress.cards import validate_payload
+
+        fixture = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_reconstruction.json').read_text())
+        self.assertIn('NOT a raw', fixture['provenance'])
+        game = Game(key='silverpalace', name='Silver Palace', short='Silver', enabled=False, color=0)
+        item = asyncio.run(silverpalace.news_article(Fetcher([fixture['response']]), game, fixture['row']))
+        self.assertIsNotNone(item)
+        body = '\n\n'.join(b['text'] for b in item.article_blocks)
+        self.assertEqual(body.count('- **UID:**'), 81)
+        self.assertEqual(body.count('**Ban Duration:** Permanent'), 73)
+        self.assertEqual(body.count('**Ban Duration:** 30 d'), 8)
+        self.assertEqual(re.findall(r'\d{2}(?:\\\*){6}\d{2}', body),
+                         [r['UID'].replace('*', r'\*') for r in fixture['records']])
+        # Duplicate masked UIDs are separate publisher entries, never identities to merge.
+        self.assertGreater(Counter(r['UID'] for r in fixture['records'])['36******07'], 1)
+        for paragraph in fixture['prose_before'] + [fixture['prose_after']]:
+            self.assertIn(paragraph, body)
+        pages = news_payloads(game, item, expand_full=True)
+        self.assertGreater(len(pages), 1)
+        self.assertTrue(all(not validate_payload(p) for p in pages))
+        texts = '\n'.join(c.get('content', '') for p in pages for box in p['components']
+                          for c in box.get('components', []))
+        self.assertNotIn('Excerpt', texts)
+        self.assertIn(fixture['prose_after'], texts)
+        self.assertEqual(re.findall(r'\d{2}(?:\\\*){6}\d{2}', texts),
+                         [r['UID'].replace('*', r'\*') for r in fixture['records']])
+        self.assertTrue(all(p['allowed_mentions'] == {'parse': []} for p in pages))
+
+    def test_headers_empty_cells_links_emphasis_and_source_order(self):
+        from gamexpress.textutil import news_blocks
+
+        for header in ('<thead><tr><td>UID</td><td>Reason</td></tr></thead>',
+                       '<tr><th>UID</th><th>Reason</th></tr>',
+                       '<tr><td><b>UID</b></td><td><strong>Reason</strong></td></tr>'):
+            with self.subTest(header=header):
+                raw = ('<p>Before</p><table>' + header + '<tbody><tr><td>12******34</td><td>'
+                       '<a href="https://example.com/r?a=1&amp;b=2"><em>Policy</em></a><br/>@everyone'
+                       '</td></tr><tr><td>X</td><td></td></tr></tbody></table><p>After</p>')
+                blocks = news_blocks(raw, readable_tables=True)
+                self.assertEqual(len(blocks), 3)
+                self.assertEqual(blocks[0]['text'], 'Before')
+                self.assertEqual(blocks[-1]['text'], 'After')
+                self.assertIn(r'**UID:** 12\*\*\*\*\*\*34', blocks[1]['text'])
+                self.assertIn('[_Policy_](https://example.com/r?a=1&b=2)', blocks[1]['text'])
+                self.assertIn('**Reason:** —', blocks[1]['text'])
+                self.assertIn('@everyone', blocks[1]['text'])  # payload disallows mentions
+        raw = self.table([['A', '', 'C'], ['D', 'E', 'F']])
+        self.assertEqual(news_blocks(raw, readable_tables=True)[0]['text'], '- A · — · C\n\n- D · E · F')
+        header_only = '<table><tr><th>UID</th><th>Reason</th></tr></table>'
+        self.assertEqual(news_blocks(header_only, readable_tables=True)[0]['text'], 'UID · Reason')
+
+    def test_repeated_headers_stack_without_deduplicating_and_empty_half_row(self):
+        from gamexpress.textutil import news_blocks
+
+        raw = self.table([['<b>UID</b>', '<b>Reason</b>'] * 2,
+                          ['same', 'reason', 'same', 'reason'], ['last', '30 d', '', '']])
+        self.assertEqual(news_blocks(raw, readable_tables=True)[0]['text'],
+                         '- **UID:** same · **Reason:** reason\n\n'
+                         '- **UID:** same · **Reason:** reason\n\n- **UID:** last · **Reason:** 30 d')
+
+    def test_plain_cms_penalty_header_is_recognized_without_guessing_other_headers(self):
+        from gamexpress.textutil import news_blocks
+
+        raw = self.table([['UID', 'Ban Reasons', 'Ban Duration'] * 2,
+                          ['one', 'reason', 'Permanent', 'two', 'reason', '30 d']])
+        self.assertEqual(news_blocks(raw, readable_tables=True)[0]['text'],
+                         '- **UID:** one · **Ban Reasons:** reason · **Ban Duration:** Permanent\n\n'
+                         '- **UID:** two · **Ban Reasons:** reason · **Ban Duration:** 30 d')
+
+    def test_unsupported_or_malformed_tables_fail_closed_at_adapter(self):
+        cases = [
+            '<table><tr><td>x</td></tr>', '<table></table>',
+            self.table([['x', 'y'], ['z']]),
+            '<table><tr><td colspan="2">x</td></tr></table>',
+            '<table><tr><td rowspan="0">x</td></tr></table>',
+            '<table><caption>caption</caption><tr><td>x</td></tr></table>',
+            '<table>unassociated<tr><td>x</td></tr></table>',
+            '<table><td>no row</td></table>', '<table><tr><td>x</th></tr></table>',
+            '<table><tr><td><b>x</td></b></tr></table>',
+            self.table([['<table><tr><td>nested</td></tr></table>']]),
+            self.table([['<img src="bad">']]), self.table([['<img src="https://example.com/x.png"/>']]),
+            self.table([['<video src="https://example.com/x.mp4"></video>']]),
+            self.table([['<iframe src="https://example.com"></iframe>']]),
+            self.table([['<script>hidden</script>']]), self.table([['<style>hidden</style>']]),
+            self.table([['<ul><li>list</li></ul>']]), self.table([['x'] * 33]),
+            self.table([['x']] * 1025),
+        ]
+        for content in cases:
+            with self.subTest(content=content[:100]):
+                candidate = {'id': '1', 'title': 'Official', 'date': '2026-12-15'}
+                data = {'id': '1', 'title': 'Official', 'publish_date': '2026-12-15', 'content': content}
+                self.assertIsNone(asyncio.run(silverpalace.detail(Fetcher([{'code': 0, 'data': data}]), candidate)))
+
+    def test_default_and_nte_paths_unchanged_and_plain_html_helper_intact(self):
+        from gamexpress.textutil import html_to_text, news_blocks
+
+        raw = self.table([['A', 'B'], ['C', 'D']])
+        self.assertEqual(news_blocks(raw), [{'kind': 'text', 'text': 'AB\n\nCD'}])
+        self.assertEqual(news_blocks(raw, join_table_cells=True), [{'kind': 'text', 'text': 'A, B\n\nC, D'}])
+        self.assertEqual(html_to_text('<p>Hello <strong>world</strong></p>')[0], 'Hello world')
+        self.assertEqual(news_blocks('<script><table>ignored</table></script><p>Visible</p>',
+                                     readable_tables=True), [{'kind': 'text', 'text': 'Visible'}])
+
 
 if __name__ == "__main__":
     unittest.main()

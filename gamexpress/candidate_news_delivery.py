@@ -65,6 +65,10 @@ _SIGNATURE = re.compile(r"[a-f0-9]{64}\Z")
 _PATH = re.compile(r"/api(?:/v[0-9]+)?/webhooks/[0-9]{1,32}/[A-Za-z0-9_-]{16,256}\Z")
 
 
+class PublicationDeferred(SourceUnavailable):
+    """Known future publication gate; no POST intent, retry on a later run."""
+
+
 class DeliveryHold(ValueError):
     """Unsafe, ambiguous or unpersisted delivery; caller must stop and inspect."""
 
@@ -261,11 +265,6 @@ async def deliver_oldest(state, source, route, *, as_of, checkpoint, render, sen
     if type(max_pages) is not int or not 1 <= max_pages <= 120:
         raise DeliveryHold("invalid per-run page limit")
     row = state["pending"][0]
-    # Day-only feeds have no publisher time zone. UTC calendar-day gating is
-    # deliberately conservative; it does not invent an instant for the card.
-    if future_dated(source, row, as_of):
-        raise DeliveryHold("future-dated article held")
-
     async def persist():
         try:
             saved = await checkpoint(copy.deepcopy(state))
@@ -276,6 +275,13 @@ async def deliver_oldest(state, source, route, *, as_of, checkpoint, render, sen
 
     # Persist the entire initial/backdated queue before any irreversible send.
     await persist()
+    # A future displayed day is a safe, known deferral, not an ambiguous POST.
+    # Retain the queue durably, but do not render, reserve an ACK or write an intent.
+    # UTC gating stays conservative for day-only sources; no timezone is invented.
+    if future_dated(source, row, as_of):
+        if state["partial"] is not None:
+            raise DeliveryHold("future-dated partial requires reconciliation")
+        raise PublicationDeferred("publication not due; no POST intent")
     payloads = await render(copy.deepcopy(row))
     if not isinstance(payloads, list) or not 1 <= len(payloads) <= 120 or any(not isinstance(p, dict) or validate_payload(p) for p in payloads):
         raise DeliveryHold("invalid rendered pages")

@@ -1428,9 +1428,24 @@ def test_ci_and_the_python_bump_gate_run_every_offline_test_file():
 
     ci = yaml.safe_load((wf / "ci.yml").read_text(encoding="utf-8"))
     ci_runs = "\n".join(str(s.get("run", "")) for s in ci["jobs"]["test"]["steps"])
+    # Presence alone missed a duplicated GachaBase invocation. Keep each plain
+    # test file once per gate, without removing independent PR/push/sync gates.
+    import re
+
+    def unique_test_commands(label, commands):
+        tests = re.findall(r"\bpython\s+(tests/test_\w+\.py)\b", commands)
+        assert len(tests) == len(set(tests)), f"{label}: duplicate test commands"
+
+    unique_test_commands("ci", ci_runs)
     bump = yaml.safe_load((wf / "python_version_bump.yml").read_text(encoding="utf-8"))
     gate = next(s for job in bump["jobs"].values() for s in job["steps"]
                 if "tests/test_smoke.py" in str(s.get("run", "")))
+    unique_test_commands("python bump", gate["run"])
+    sync_path = wf / "sync_prod.yml"
+    if sync_path.exists():  # Deliberately excluded from the production subset.
+        sync = yaml.safe_load(sync_path.read_text(encoding="utf-8"))
+        for job in sync["jobs"].values():
+            unique_test_commands("production sync", "\n".join(str(s.get("run", "")) for s in job["steps"]))
     for name in test_files:
         assert f"python tests/{name}" in ci_runs, f"ci.yml's test job does not run tests/{name}"
         assert f"python tests/{name}" in gate["run"], f"the python-bump gate does not run tests/{name}"

@@ -487,11 +487,136 @@ def news_link(label: str, url: str) -> str:
     return "".join(out)
 
 
+class _NewsTable(HTMLParser):
+    """Rectangular CMS tables -> mobile-readable rows, never Markdown pipes.
+
+    Only explicit th/thead or fully bold first rows become labels. Headerless
+    rows stay ordered cell lists; unknown spans/nesting/media fail closed rather
+    than silently losing associations or content. Duplicate labels/values stay.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows = []
+        self.row = None
+        self.cell = None
+        self.cell_tag = None
+        self.in_head = False
+        self.stack = []
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in {"br", "col", "img", "source", "hr"}:
+            self.handle_endtag(tag)
+
+    def handle_starttag(self, tag, attrs):
+        parents = {
+            "table": {None}, "thead": {"table"}, "tbody": {"table"}, "tfoot": {"table"},
+            "tr": {"table", "thead", "tbody", "tfoot"}, "td": {"tr"}, "th": {"tr"},
+            "colgroup": {"table"}, "col": {"table", "colgroup"},
+        }
+        parent = self.stack[-1] if self.stack else None
+        if tag in parents:
+            if parent not in parents[tag]:
+                raise ValueError("invalid table structure")
+        elif self.cell is None or tag not in {
+                "p", "div", "span", "b", "strong", "i", "em", "s", "strike", "del", "a", "br"}:
+            raise ValueError("unsupported table content")
+        if tag not in {"br", "col"}:
+            self.stack.append(tag)
+        if tag == "thead":
+            self.in_head = True
+        if tag == "tr":
+            if self.row is not None or len(self.rows) >= 1024:
+                raise ValueError("invalid or excessive table rows")
+            self.row = []
+        elif tag in ("td", "th"):
+            if self.row is None or self.cell is not None or len(self.row) >= 32:
+                raise ValueError("invalid table cell")
+            if any(value != "1" for key, value in attrs if key in ("colspan", "rowspan")):
+                raise ValueError("merged table cells require review")
+            self.cell, self.cell_tag = [], tag
+        elif self.cell is not None:
+            self.cell.append(self.get_starttag_text())
+        elif tag not in ("table", "tbody", "tfoot", "thead", "colgroup", "col"):
+            raise ValueError("unknown table structure")
+
+    def handle_data(self, value):
+        if self.cell is not None:
+            self.cell.append(html.escape(value))
+        elif value.strip():
+            raise ValueError("unassociated table text")
+
+    def handle_endtag(self, tag):
+        if not self.stack or self.stack.pop() != tag:
+            raise ValueError("unbalanced table markup")
+        if tag in ("td", "th"):
+            if self.cell is None or self.cell_tag != tag:
+                raise ValueError("unmatched table cell")
+            blocks = news_blocks("".join(self.cell))
+            if any(block["kind"] != "text" for block in blocks):
+                raise ValueError("table media requires review")
+            value = " ".join(block["text"] for block in blocks).strip()
+            self.row.append((value, tag == "th" or self.in_head))
+            self.cell = self.cell_tag = None
+        elif tag == "tr":
+            if self.row is None or self.cell is not None:
+                raise ValueError("unclosed table cell")
+            self.rows.append(self.row)
+            self.row = None
+        elif self.cell is not None:
+            self.cell.append(f"</{tag}>")
+        elif tag == "thead":
+            self.in_head = False
+
+    def render(self):
+        if self.stack or self.row is not None or self.cell is not None or not self.rows or not self.rows[0]:
+            raise ValueError("incomplete table")
+        width = len(self.rows[0])
+        if any(len(row) != width for row in self.rows):
+            raise ValueError("ragged table requires review")
+        first = [value for value, _ in self.rows[0]]
+        # Silver's known penalty schema is also unambiguous if the CMS uses
+        # plain td cells rather than semantic th or bold HTML for its header.
+        penalty_header = first in (["UID", "Ban Reasons", "Ban Duration"],
+                                   ["UID", "Ban Reasons", "Ban Duration"] * 2)
+        labelled = all(first) and (all(header for _, header in self.rows[0]) or penalty_header or
+                                  all(re.fullmatch(r"\*\*.+\*\*", value, re.S) for value in first))
+        labels = [value[2:-2] if value.startswith("**") and value.endswith("**") else value for value in first]
+        rows = self.rows[1:] if labelled else self.rows
+        # CMS pages may lay identical field groups side by side. Stack those
+        # groups vertically on mobile, in row-major order; never deduplicate.
+        group_width = width
+        if labelled:
+            group_width = next((n for n in range(1, width) if width % n == 0
+                                and labels == labels[:n] * (width // n)), width)
+        rendered = []
+        for row in rows:
+            for start in range(0, width, group_width):
+                group = row[start:start + group_width]
+                if not any(value for value, _ in group):
+                    continue
+                cells = []
+                for label, (value, _) in zip(labels[start:start + group_width], group, strict=True):
+                    if labelled:
+                        prefix = f"{label}:" if any(c in label for c in "*_[]~") else f"**{label}:**"
+                        cells.append(f"{prefix} {value or '—'}")
+                    else:
+                        cells.append(value or "—")
+                rendered.append("- " + " · ".join(cells))
+        # A header-only table still has meaningful publisher text.
+        if not rendered:
+            rendered = [" · ".join(first)]
+        return [{"kind": "text", "text": "\n\n".join(rendered)}]
+
+
 class _NewsHTML(HTMLParser):
-    def __init__(self, *, escape_literal_tildes=False, join_table_cells=False):
+    def __init__(self, *, escape_literal_tildes=False, join_table_cells=False, readable_tables=False):
         super().__init__(convert_charrefs=True)
         self.escape_literal_tildes = escape_literal_tildes
         self.join_table_cells = join_table_cells
+        self.readable_tables = readable_tables
+        self.table_html = None
         self.row_cells = None
         self.cell_start = None
         self.blocks = []
@@ -537,11 +662,26 @@ class _NewsHTML(HTMLParser):
         if value:
             self.blocks.append({"kind": "text", "text": value})
 
+    def handle_startendtag(self, tag, attrs):
+        if self.table_html is not None:
+            self.table_html.append(self.get_starttag_text())
+        else:
+            super().handle_startendtag(tag, attrs)
+
     def handle_starttag(self, tag, attrs):
+        if self.table_html is not None:
+            if tag == "table":
+                raise ValueError("nested article table")
+            self.table_html.append(self.get_starttag_text())
+            return
         a = dict(attrs)
         if tag in ("script", "style"):
             self.skip += 1
         if self.skip:
+            return
+        if self.readable_tables and tag == "table":
+            self.flush()
+            self.table_html = [self.get_starttag_text()]
             return
         if self.join_table_cells and tag == "tr":
             if self.row_cells is not None:
@@ -584,6 +724,15 @@ class _NewsHTML(HTMLParser):
                                     "url": url})
 
     def handle_endtag(self, tag):
+        if self.table_html is not None:
+            self.table_html.append(f"</{tag}>")
+            if tag == "table":
+                table = _NewsTable()
+                table.feed("".join(self.table_html))
+                table.close()
+                self.blocks.extend(table.render())
+                self.table_html = None
+            return
         if tag in ("script", "style"):
             self.skip = max(0, self.skip - 1)
         elif not self.skip:
@@ -644,6 +793,9 @@ class _NewsHTML(HTMLParser):
                 self.parts.append("\n")
 
     def handle_data(self, value):
+        if self.table_html is not None:
+            self.table_html.append(html.escape(value))
+            return
         if not self.skip:
             if self.list_prefix_pending:
                 if not value.strip():
@@ -682,7 +834,8 @@ class _NewsHTML(HTMLParser):
 
 
 def news_blocks(content: str, structured: str = "", videos: dict[str, str] | None = None, *,
-                escape_literal_tildes: bool = False, join_table_cells: bool = False) -> list[dict]:
+                escape_literal_tildes: bool = False, join_table_cells: bool = False,
+                readable_tables: bool = False) -> list[dict]:
     """Full HTML/Quill article in source order, including linked external players.
 
     Prefer Quill when provided: it retains media that HoYoLAB's plain content can omit.
@@ -773,8 +926,11 @@ def news_blocks(content: str, structured: str = "", videos: dict[str, str] | Non
         return blocks
     if re.fullmatch(r"[a-z]{2}-[a-z]{2}", (content or "").strip()):
         raise ValueError("article body unavailable")
-    parser = _NewsHTML(escape_literal_tildes=escape_literal_tildes, join_table_cells=join_table_cells)
+    parser = _NewsHTML(escape_literal_tildes=escape_literal_tildes, join_table_cells=join_table_cells,
+                       readable_tables=readable_tables)
     parser.feed(content or "")
     parser.close()
+    if parser.table_html is not None:
+        raise ValueError("unclosed article table")
     parser.flush()
     return parser.blocks

@@ -246,9 +246,10 @@ def test_registered_bnb_real_adapter_checkpoint_send_and_replay():
                                               checkpoint=checkpoint, render=render, send=send)
 
     with patch("gamexpress.media.news_media_available", new_callable=AsyncMock, return_value=True):
-        with TestCase().assertRaisesRegex(delivery.DeliveryHold, "future-dated"):
+        with TestCase().assertRaisesRegex(delivery.PublicationDeferred, "publication not due"):
             asyncio.run(run(queue, rows[0]["ts"] - 1))
-        assert not sends and not saved
+        assert not sends and saved == [queue]
+        assert saved[0]["partial"] is None
         done = asyncio.run(run(queue, rows[0]["ts"]))
         assert done["posted"]["5874"]["messages"] == ["123456789"]
         assert done["pending"] == [] and done["partial"] is None
