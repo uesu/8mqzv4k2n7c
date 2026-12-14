@@ -6173,7 +6173,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49243147728:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8007,6 +8006,34 @@
       }
     },
     "silverpalace": {
+      "SILVERGIFT": {
+        "card_sources": [
+          "prydwen"
+        ],
+        "durable": true,
+        "first_seen": 1797236429,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797236429,
+        "message_id": "1581949032656408597",
+        "msg_codes": [
+          "SILVERGIFT",
+          "SILVERPALACESPB",
+          "SP1214",
+          "SP777",
+          "SP888"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797236429,
+        "rewards": null,
+        "sources": [
+          "prydwen"
+        ],
+        "status": "posted",
+        "webhook_fp": "e69c99a40ff3"
+      },
       "SILVERPALACE1214": {
         "card_sources": [
           "gachafeed",
@@ -8033,6 +8060,118 @@
         ],
         "status": "posted",
         "valid_until": 1797868740,
+        "webhook_fp": "e69c99a40ff3"
+      },
+      "SILVERPALACESPB": {
+        "card_sources": [
+          "prydwen"
+        ],
+        "durable": true,
+        "first_seen": 1797236429,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797236429,
+        "message_id": "1581949032656408597",
+        "msg_codes": [
+          "SILVERGIFT",
+          "SILVERPALACESPB",
+          "SP1214",
+          "SP777",
+          "SP888"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797236429,
+        "rewards": null,
+        "sources": [
+          "prydwen"
+        ],
+        "status": "posted",
+        "webhook_fp": "e69c99a40ff3"
+      },
+      "SP1214": {
+        "card_sources": [
+          "prydwen"
+        ],
+        "durable": true,
+        "first_seen": 1797236429,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797236429,
+        "message_id": "1581949032656408597",
+        "msg_codes": [
+          "SILVERGIFT",
+          "SILVERPALACESPB",
+          "SP1214",
+          "SP777",
+          "SP888"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797236429,
+        "rewards": null,
+        "sources": [
+          "prydwen"
+        ],
+        "status": "posted",
+        "webhook_fp": "e69c99a40ff3"
+      },
+      "SP777": {
+        "card_sources": [
+          "prydwen"
+        ],
+        "durable": true,
+        "first_seen": 1797236429,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797236429,
+        "message_id": "1581949032656408597",
+        "msg_codes": [
+          "SILVERGIFT",
+          "SILVERPALACESPB",
+          "SP1214",
+          "SP777",
+          "SP888"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797236429,
+        "rewards": null,
+        "sources": [
+          "prydwen"
+        ],
+        "status": "posted",
+        "webhook_fp": "e69c99a40ff3"
+      },
+      "SP888": {
+        "card_sources": [
+          "prydwen"
+        ],
+        "durable": true,
+        "first_seen": 1797236429,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797236429,
+        "message_id": "1581949032656408597",
+        "msg_codes": [
+          "SILVERGIFT",
+          "SILVERPALACESPB",
+          "SP1214",
+          "SP777",
+          "SP888"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797236429,
+        "rewards": null,
+        "sources": [
+          "prydwen"
+        ],
+        "status": "posted",
         "webhook_fp": "e69c99a40ff3"
       }
     },
@@ -13088,7 +13227,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797235831
+            1797236429
           ],
           "program_name": [
             40,
