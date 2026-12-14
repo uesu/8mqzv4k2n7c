@@ -6194,7 +6194,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49307543767:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8028,6 +8027,30 @@
       }
     },
     "silverpalace": {
+      "JPOOH": {
+        "card_sources": [
+          "gachafeed"
+        ],
+        "durable": true,
+        "first_seen": 1797258031,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797258031,
+        "message_id": "1582039646886695004",
+        "msg_codes": [
+          "JPOOH"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797258031,
+        "rewards": "Purple Character EXP ×2, Purple Motive EXP ×2, Ounces ×20,000",
+        "sources": [
+          "gachafeed"
+        ],
+        "status": "posted",
+        "webhook_fp": "e69c99a40ff3"
+      },
       "SILVERGIFT": {
         "card_sources": [
           "gachafeed",
@@ -13254,7 +13277,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797257429
+            1797258031
           ],
           "program_name": [
             40,
