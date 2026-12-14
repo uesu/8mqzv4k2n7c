@@ -6173,7 +6173,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49246326482:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6254,7 +6253,7 @@
     "genshin": {
       "2BJ64QRZ7RT8": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "Primogem*60;Adventurer's Experience*5",
         "sources": [
           "codehub",
@@ -6276,7 +6275,7 @@
         "expired_at": 1793754043,
         "first_seen": 1790944228,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1555557642519445636",
         "msg_codes": [
           "6LS3F3LS5K87"
@@ -6340,7 +6339,7 @@
         ],
         "first_seen": 1794803429,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1571744269977391216",
         "msg_codes": [
           "ARCHONSANSWERS"
@@ -6548,7 +6547,7 @@
       },
       "DATG5HG1PL89": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Mora ×10000",
           "Adventurer's Experience ×10",
@@ -6567,7 +6566,7 @@
       },
       "DUGODWKRHAKDNJ": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Hero's Wit ×3",
           "Mora ×10,000",
@@ -6597,7 +6596,7 @@
       },
       "EPIC2026": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "40 primogems, five hero's wit, and 20k mora",
         "sources": [
           "codehub",
@@ -6619,7 +6618,7 @@
         "expired_at": 1795040418,
         "first_seen": 1792758316,
         "gate": "2 independent sources",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1563167785264095293",
         "msg_codes": [
           "EXPERTMITYA"
@@ -6694,7 +6693,7 @@
       },
       "GS71XAVWDS": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "Mora*30000;Hero's Wit*3;Mystic Enhancement Ore*5",
         "sources": [
           "codehub",
@@ -6732,7 +6731,7 @@
       },
       "GS71XYNSYJ": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Mora ×30000",
           "Hero's Wit ×3",
@@ -6793,7 +6792,7 @@
         ],
         "first_seen": 1797030050,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1581221758474780764",
         "msg_codes": [
           "GS73XANLRT",
@@ -6882,7 +6881,7 @@
         "expired_at": 1795040418,
         "first_seen": 1792757115,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1563161402670325781",
         "msg_codes": [
           "HOUROFRUIN"
@@ -6916,7 +6915,7 @@
         "expired_at": 1795040418,
         "first_seen": 1793768443,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1567403218907041836",
         "msg_codes": [
           "KEEPUPWITHMITYA"
@@ -6970,7 +6969,7 @@
       },
       "LEGEDILJKSGM": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Adventurer's Experience ×5",
           "Primogem ×60"
@@ -6991,7 +6990,7 @@
         ],
         "first_seen": 1793771428,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1567440902862012537",
         "msg_codes": [
           "CDOF4X83H7X2",
@@ -7015,7 +7014,7 @@
       },
       "MYSNEZHNAYACAREER": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Hero's Wit ×3",
           "Mora ×20,000",
@@ -7037,7 +7036,7 @@
         "expired_at": 1794937221,
         "first_seen": 1790840103,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1555120875471118347",
         "msg_codes": [
           "NEEI8A8341OW",
@@ -7084,7 +7083,7 @@
         "expired_at": 1795040418,
         "first_seen": 1791148221,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1556418291717898373",
         "msg_codes": [
           "NEEIJB764CA3"
@@ -7160,7 +7159,7 @@
         "expired_at": 1795040418,
         "first_seen": 1791952819,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1559905206463102999",
         "msg_codes": [
           "OKTCV81F9H8D"
@@ -7197,7 +7196,7 @@
         "expired_at": 1793754043,
         "first_seen": 1790840103,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1555120875471118347",
         "msg_codes": [
           "NEEI8A8341OW",
@@ -7221,7 +7220,7 @@
       },
       "P7G0XA30H0Q3": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": null,
         "sources": [
           "codehub"
@@ -7251,7 +7250,7 @@
         "expired_at": 1795040418,
         "first_seen": 1792759219,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1563171493708431512",
         "msg_codes": [
           "PHOTOTIME"
@@ -7329,7 +7328,7 @@
       },
       "PLDXI8VFKI7C": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Mora ×10000",
           "Adventurer's Experience ×10",
@@ -7388,7 +7387,7 @@
         "expired_at": 1795040418,
         "first_seen": 1790332129,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1552990319136477316",
         "msg_codes": [
           "PNKZ3WLNN8G6"
@@ -7448,7 +7447,7 @@
       },
       "PRIMADONNA": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Mora ×50,000",
           "Mora ×50000",
@@ -7644,7 +7643,7 @@
       },
       "VESNA0923": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Hero's Wit ×5",
           "Primogem ×100"
@@ -7657,7 +7656,7 @@
       },
       "VESNAONPATROL": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "Primogem*40;Mora*20000;Hero's Wit*3",
         "sources": [
           "codehub",
@@ -7678,7 +7677,7 @@
       },
       "XVIZDH2B9WGX": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Adventurer's Experience ×10",
           "Fine Enhancement Ore ×5",
@@ -7694,7 +7693,7 @@
       },
       "Y1INABQB6DEX": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "60 primogems and five adventurer's experience",
         "sources": [
           "codehub",
@@ -7706,7 +7705,7 @@
       },
       "Y6JYMKV6JKSL": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "Primogem*60;Adventurer's Experience*5",
         "sources": [
           "codehub",
@@ -7719,7 +7718,7 @@
       },
       "YOAL3V36XHS7": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Adventurer's Experience ×10",
           "Fine Enhancement Ore ×5",
@@ -7739,7 +7738,7 @@
         ],
         "first_seen": 1796422638,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1581221758474780764",
         "msg_codes": [
           "GS73XANLRT",
@@ -7782,7 +7781,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1581221764766105733",
         "msg_codes": [
           "BLACKBIRDHERE",
@@ -7930,7 +7929,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1581221764766105733",
         "msg_codes": [
           "BLACKBIRDHERE",
@@ -8009,6 +8008,7 @@
     "silverpalace": {
       "SILVERGIFT": {
         "card_sources": [
+          "gachafeed",
           "prydwen"
         ],
         "durable": true,
@@ -8030,6 +8030,7 @@
         "posted_at": 1797236429,
         "rewards": null,
         "sources": [
+          "gachafeed",
           "prydwen"
         ],
         "status": "posted",
@@ -8065,6 +8066,7 @@
       },
       "SILVERPALACESPB": {
         "card_sources": [
+          "gachafeed",
           "prydwen"
         ],
         "durable": true,
@@ -8086,6 +8088,7 @@
         "posted_at": 1797236429,
         "rewards": null,
         "sources": [
+          "gachafeed",
           "prydwen"
         ],
         "status": "posted",
@@ -8093,6 +8096,7 @@
       },
       "SP1214": {
         "card_sources": [
+          "gachafeed",
           "prydwen"
         ],
         "durable": true,
@@ -8114,6 +8118,7 @@
         "posted_at": 1797236429,
         "rewards": null,
         "sources": [
+          "gachafeed",
           "prydwen"
         ],
         "status": "posted",
@@ -8121,6 +8126,7 @@
       },
       "SP777": {
         "card_sources": [
+          "gachafeed",
           "prydwen"
         ],
         "durable": true,
@@ -8142,6 +8148,7 @@
         "posted_at": 1797236429,
         "rewards": null,
         "sources": [
+          "gachafeed",
           "prydwen"
         ],
         "status": "posted",
@@ -8149,6 +8156,7 @@
       },
       "SP888": {
         "card_sources": [
+          "gachafeed",
           "prydwen"
         ],
         "durable": true,
@@ -8170,6 +8178,7 @@
         "posted_at": 1797236429,
         "rewards": null,
         "sources": [
+          "gachafeed",
           "prydwen"
         ],
         "status": "posted",
@@ -8334,7 +8343,7 @@
       },
       "7S4AD2X35NE3": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Stellar Jade ×100",
           "Traveler's Guide ×5",
@@ -8390,7 +8399,7 @@
       },
       "8SMSVJWJM7ZT": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Credit ×10,000",
           "Stellar Jade ×50"
@@ -8572,7 +8581,7 @@
         "expired_at": 1794416438,
         "first_seen": 1792556421,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1562351094334758915",
         "msg_codes": [
           "DSLSPNBREASP"
@@ -8685,7 +8694,7 @@
       },
       "KA5SV3FJM7WX": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Credit ×50000",
           "Stellar Jade ×100",
@@ -8732,7 +8741,7 @@
       },
       "MALSV2F247FP": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Refined Aether ×4",
           "Stellar Jade ×100",
@@ -8859,7 +8868,7 @@
         ],
         "first_seen": 1794469224,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1570342512294363137",
         "msg_codes": [
           "NS4DU8AAGXBP"
@@ -8922,7 +8931,7 @@
         "expired_at": 1794416438,
         "first_seen": 1790840103,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1555120883767443517",
         "msg_codes": [
           "PEARLAPPRAISE",
@@ -8999,7 +9008,7 @@
         "expired_at": 1792632628,
         "first_seen": 1790840103,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1555120883767443517",
         "msg_codes": [
           "PEARLAPPRAISE",
@@ -9064,7 +9073,7 @@
       },
       "SUNSWEPTROBIN": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Classic SoulGlad ×2",
           "Traveler's Guide ×3"
@@ -9079,7 +9088,7 @@
       },
       "WA4AV2F24PYX": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Stellar Jade ×50",
           "Credit ×10000"
@@ -9103,7 +9112,7 @@
       },
       "WAVEFLAIRSTYLE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Traveler's Guide ×3",
           "Speeding Jet Surfboard ×2"
@@ -9158,7 +9167,7 @@
     "wuwa": {
       "2NDANNIVERSARY": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 2 Forgery Premium Supply + 40000 Shell Credit",
         "sources": [
           "codehub"
@@ -9176,7 +9185,7 @@
       },
       "BACKTOSCHOOL": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core",
         "sources": [
           "codehub"
@@ -9198,7 +9207,7 @@
       },
       "BEYONDTHEDOOR": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block",
         "sources": [
           "codehub"
@@ -9235,7 +9244,7 @@
       },
       "BURNINGSUN": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core",
         "sources": [
           "codehub"
@@ -9282,7 +9291,7 @@
       },
       "CRUMBLEDCITY": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block",
         "sources": [
           "codehub"
@@ -9291,7 +9300,7 @@
       },
       "DARKSIDE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler",
         "sources": [
           "codehub"
@@ -9313,7 +9322,7 @@
       },
       "DREAMSPERSIST": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block",
         "sources": [
           "codehub"
@@ -9322,7 +9331,7 @@
       },
       "ENDLESSSUMMER": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler",
         "sources": [
           "codehub"
@@ -9331,7 +9340,7 @@
       },
       "ETERNALFLAME": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block",
         "sources": [
           "codehub"
@@ -9340,7 +9349,7 @@
       },
       "EVERSHINE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 20 Premium Tuner + 5 Advanced Sealed Tube",
         "sources": [
           "codehub"
@@ -9360,7 +9369,7 @@
       },
       "FACEALEPH1": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core",
         "sources": [
           "codehub"
@@ -9369,7 +9378,7 @@
       },
       "FACETHEFATE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 20 Premium Tuner + 5 Advanced Sealed Tube",
         "sources": [
           "codehub"
@@ -9378,7 +9387,7 @@
       },
       "FALLINGSANCTUM": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Premium Resonance Potion + 2 Advanced Revival Inhaler",
         "sources": [
           "codehub",
@@ -9388,7 +9397,7 @@
       },
       "FASTERHIGHERSTRONGER": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "80 Astrite",
         "sources": [
           "codehub"
@@ -9397,7 +9406,7 @@
       },
       "FIGHTFORHOPE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit",
         "sources": [
           "codehub"
@@ -9406,7 +9415,7 @@
       },
       "FINDSENTINEL": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 2 Premium Enclosure Tank + 40000 Shell Credit",
         "sources": [
           "codehub",
@@ -9425,7 +9434,7 @@
       },
       "HEARTOFSWORD": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler",
         "sources": [
           "codehub"
@@ -9434,7 +9443,7 @@
       },
       "HITTHEROAD": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 2 Forgery Premium Supply + 40000 Shell Credit",
         "sources": [
           "codehub"
@@ -9443,7 +9452,7 @@
       },
       "ILLUSIONHAUNTS": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler",
         "sources": [
           "codehub"
@@ -9452,7 +9461,7 @@
       },
       "INTOTHEFOG": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 2 Forgery Premium Supply + 20000 Shell Credit",
         "sources": [
           "codehub"
@@ -9461,7 +9470,7 @@
       },
       "JOURNEYWELL": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 2 Forgery Premium Supply + 2 Advanced Sealed Tube",
         "sources": [
           "codehub"
@@ -9482,7 +9491,7 @@
       },
       "MECHANISMCITY": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core",
         "sources": [
           "codehub"
@@ -9528,7 +9537,7 @@
       },
       "MOONLIGHT": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 2 Forgery Premium Supply + 40000 Shell Credit",
         "sources": [
           "codehub"
@@ -9575,7 +9584,7 @@
       },
       "NOMATTERTHECOST": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler",
         "sources": [
           "codehub"
@@ -9584,7 +9593,7 @@
       },
       "PAPERPLANE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core",
         "sources": [
           "codehub"
@@ -9606,7 +9615,7 @@
       },
       "RABBITHOLE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block",
         "sources": [
           "codehub"
@@ -9615,7 +9624,7 @@
       },
       "RISKEVERYTHING": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block",
         "sources": [
           "codehub"
@@ -9624,7 +9633,7 @@
       },
       "RUNEREADER": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit",
         "sources": [
           "codehub"
@@ -9633,7 +9642,7 @@
       },
       "SAYCHEESE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit",
         "sources": [
           "codehub"
@@ -9679,7 +9688,7 @@
       },
       "SLICEDSPACE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Enclosure Tank + 20,000 Shell Credit",
         "sources": [
           "codehub"
@@ -9688,7 +9697,7 @@
       },
       "SOLARISSUPERCUP": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "80 Astrite",
         "sources": [
           "codehub"
@@ -9697,7 +9706,7 @@
       },
       "STARCHASER": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 20 Premium Tuner + 5 Advanced Sealed Tube",
         "sources": [
           "codehub"
@@ -9718,7 +9727,7 @@
       },
       "STRANGEVISITORS": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler",
         "sources": [
           "codehub"
@@ -9736,7 +9745,7 @@
       },
       "THEANSWER": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit",
         "sources": [
           "codehub"
@@ -9745,7 +9754,7 @@
       },
       "THISISFINALE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit",
         "sources": [
           "codehub"
@@ -9782,7 +9791,7 @@
       },
       "WAKINGMOON": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 20 Premium Tuner + 5 Advanced Sealed Tube",
         "sources": [
           "codehub",
@@ -9792,7 +9801,7 @@
       },
       "WARMSUNLIGHT": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "100 Astrite + 4 Premium Enclosure Tank + 40000 Shell Credit",
         "sources": [
           "codehub"
@@ -9843,7 +9852,7 @@
         ],
         "first_seen": 1796128832,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1577308551645372458",
         "msg_codes": [
           "3BRINGER1202"
@@ -9940,7 +9949,7 @@
         ],
         "first_seen": 1792729837,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1563046991062114367",
         "msg_codes": [
           "HOLLOWRUN33"
@@ -10017,7 +10026,7 @@
         ],
         "first_seen": 1792889718,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1563747785272991805",
         "msg_codes": [
           "INKSHIFT33",
@@ -10092,7 +10101,7 @@
         "expired_at": 1791734437,
         "first_seen": 1791546293,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1558082849268179067",
         "msg_codes": [
           "JRNY2SKY"
@@ -10128,7 +10137,7 @@
         ],
         "first_seen": 1792889718,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1563747785272991805",
         "msg_codes": [
           "INKSHIFT33",
@@ -10245,7 +10254,7 @@
         "expired_at": 1793289638,
         "first_seen": 1792725020,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1563028052320059424",
         "msg_codes": [
           "SUNBRINGER"
@@ -10306,7 +10315,7 @@
         ],
         "first_seen": 1795172438,
         "gate": "redeem-validated",
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "message_id": "1573292006535340075",
         "msg_codes": [
           "SUNCHASER"
@@ -10359,7 +10368,7 @@
       },
       "ZZZ2YEAR": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Polychrome ×50"
         ],
@@ -10383,7 +10392,7 @@
       },
       "ZZZ31REMIELLE": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": [
           "Denny ×6,666",
           "Polychrome ×60"
@@ -10446,7 +10455,7 @@
       },
       "ZZZGRIND32": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "Polychrome*20;Denny*2,222",
         "sources": [
           "codehub",
@@ -10501,7 +10510,7 @@
       },
       "ZZZINK32": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "Polychrome*20;Denny*2,222",
         "sources": [
           "codehub",
@@ -10515,7 +10524,7 @@
       },
       "ZZZMEIJI": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "3 Senior Investigator Log + 3 W-Engine Energy Module + 30,000 Denny",
         "sources": [
           "codehub"
@@ -10535,7 +10544,7 @@
       },
       "ZZZVOID32": {
         "first_seen": 1790323430,
-        "last_seen": 1797194430,
+        "last_seen": 1797237639,
         "rewards": "Polychrome*20;Denny*2,222",
         "sources": [
           "codehub",
@@ -13228,7 +13237,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797237038
+            1797237639
           ],
           "program_name": [
             40,
