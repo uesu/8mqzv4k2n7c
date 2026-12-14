@@ -5877,7 +5877,13 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": null,
+      "partial": {
+        "id": "292",
+        "inflight": false,
+        "messages": [],
+        "pages": 1,
+        "signature": "44d642952e39477021877b25f7806e7836022090bdaed7b89c3d3139a936a110"
+      },
       "pending": [
         {
           "date": "2026-12-14",
