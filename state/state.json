@@ -5877,20 +5877,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "292",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "44d642952e39477021877b25f7806e7836022090bdaed7b89c3d3139a936a110"
-      },
-      "pending": [
-        {
-          "date": "2026-12-14",
-          "id": "292",
-          "title": "Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open"
-        }
-      ],
+      "partial": null,
+      "pending": [],
       "posted": {
         "1": {
           "messages": [
@@ -6032,6 +6020,12 @@
             "signature": "a1e6bdb17bc063ec3bdf2aaa2eb58d33cd23b757329ba849539995d66489a820"
           },
           "signature": "a1e6bdb17bc063ec3bdf2aaa2eb58d33cd23b757329ba849539995d66489a820"
+        },
+        "292": {
+          "messages": [
+            "1581853885163774035"
+          ],
+          "signature": "44d642952e39477021877b25f7806e7836022090bdaed7b89c3d3139a936a110"
         },
         "304": {
           "messages": [
