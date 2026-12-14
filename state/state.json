@@ -5877,19 +5877,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "256",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "8c6725db9fb3134c2e41f9acf323e04f6eba8e7958cfbbe40cdcb0d72fc51b09"
-      },
+      "partial": null,
       "pending": [
-        {
-          "date": "2026-12-14",
-          "id": "256",
-          "title": "Limited-Time Repertoire \"The Ant's Revenge\" Now Open"
-        },
         {
           "date": "2026-12-14",
           "id": "292",
@@ -6011,6 +6000,12 @@
             "signature": "1f3ad41be550caad2110f919d543d36605b2771aa1c43040147d03d5d18d6c4d"
           },
           "signature": "9404853aacde32bdf6e0ba764535fd84f3b7cb2cbd0019256a9b96e2adad2190"
+        },
+        "256": {
+          "messages": [
+            "1581853840892887222"
+          ],
+          "signature": "8c6725db9fb3134c2e41f9acf323e04f6eba8e7958cfbbe40cdcb0d72fc51b09"
         },
         "268": {
           "messages": [
