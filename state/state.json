@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49443075995:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -11097,7 +11096,16 @@
           }
         },
         "3.9": {},
-        "4.0": {}
+        "4.0": {
+          "timing_notice": {
+            "end_ts": 1797908400,
+            "postponed": false,
+            "rank": 40,
+            "start_ts": 1797883200,
+            "ts": 1797300001
+          }
+        },
+        "4.1": {}
       }
     },
     "zzz": {
@@ -13291,7 +13299,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797299430
+            1797300045
           ],
           "program_name": [
             40,
@@ -14356,14 +14364,13 @@
           "announcement_ts": 1796353259,
           "banners_checked_ts": 1797295837,
           "banners_search_ts": 1797295837,
+          "compensation": "Astrite x300, Crystal Solvent x2",
           "estimate_sources": [
             "official release day + version cadence",
             "version cadence"
           ],
           "estimated": [
-            "preinstall_ts",
-            "maint_start_ts",
-            "maint_end_ts"
+            "preinstall_ts"
           ],
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
@@ -14389,25 +14396,27 @@
           "youtube_video": "https://www.youtube.com/watch?v=Kb8wSnPD7FE"
         },
         "estimated_reported": [
-          "preinstall_ts",
-          "maint_start_ts",
-          "maint_end_ts"
+          "preinstall_ts"
         ],
         "first_seen": 1796353832,
         "message_id": "1578247133868593313",
-        "mirror_hash": "0f1f3be1715c66bb",
+        "mirror_hash": "738057f141bdadaf",
         "mirror_message_id": "1578247138742112340",
         "mirror_webhook_fp": "a85deaa1f0fb",
-        "payload_hash": "430b71db94f0e01b",
+        "payload_hash": "4ba607c130fc14bf",
         "posted_at": 1796353832,
         "prov": {
+          "compensation": [
+            40,
+            1797300001
+          ],
           "maint_end_ts": [
-            9,
-            1797011427
+            40,
+            1797300001
           ],
           "maint_start_ts": [
-            9,
-            1797011427
+            40,
+            1797300001
           ],
           "preinstall_ts": [
             9,
@@ -14431,7 +14440,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797150638,
+        "updated_at": 1797300045,
         "webhook_fp": "19991534cf6d"
       }
     },
