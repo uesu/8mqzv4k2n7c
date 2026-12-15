@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49444471717:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7637,7 +7636,7 @@
         ],
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1797256848,
+        "last_seen": 1797300644,
         "message_id": "1578388119885971640",
         "msg_codes": [
           "THEWORLDSHELOVES"
@@ -8253,7 +8252,7 @@
         ],
         "first_seen": 1796995234,
         "gate": "redeem-validated",
-        "last_seen": 1797256848,
+        "last_seen": 1797300644,
         "message_id": "1580942432437010448",
         "msg_codes": [
           "2026HYFXOXO",
@@ -9035,7 +9034,7 @@
         ],
         "first_seen": 1796995234,
         "gate": "redeem-validated",
-        "last_seen": 1797256848,
+        "last_seen": 1797300644,
         "message_id": "1580942432437010448",
         "msg_codes": [
           "2026HYFXOXO",
@@ -11101,9 +11100,9 @@
           "timing_notice": {
             "end_ts": 1797908400,
             "postponed": false,
-            "rank": 40,
+            "rank": 50,
             "start_ts": 1797883200,
-            "ts": 1797300001
+            "ts": 1797249218
           }
         },
         "4.1": {}
@@ -12069,8 +12068,8 @@
     },
     "wuwa": {
       "cursor": [
-        1797217200,
-        "5900"
+        1797300000,
+        "5930"
       ],
       "floor": 1794472200,
       "paused": false,
@@ -12079,6 +12078,11 @@
           1797217245,
           2,
           "d752ec6327cba9de"
+        ],
+        "5930": [
+          1797300644,
+          0,
+          "12af799a6f137929"
         ]
       },
       "records": {
@@ -12153,6 +12157,15 @@
           ],
           "status": "posted",
           "ts": 1797217200
+        },
+        "5930": {
+          "messages": [
+            "1582218387734401156",
+            "1582218392662970369",
+            "1582218397792346215"
+          ],
+          "status": "posted",
+          "ts": 1797300000
         }
       },
       "route": "f7e18488aac788d3"
@@ -13300,7 +13313,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797300045
+            1797300644
           ],
           "program_name": [
             40,
@@ -14366,18 +14379,12 @@
           "banners_checked_ts": 1797295837,
           "banners_search_ts": 1797295837,
           "compensation": "Astrite x300, Crystal Solvent x2",
-          "estimate_sources": [
-            "official release day + version cadence",
-            "version cadence"
-          ],
-          "estimated": [
-            "preinstall_ts"
-          ],
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
           ],
           "maint_end_ts": 1797908400,
           "maint_start_ts": 1797883200,
+          "preinstall_clock_explicit": true,
           "preinstall_ts": 1797732000,
           "program_name": "Special Broadcast",
           "program_seen": true,
@@ -14406,22 +14413,23 @@
         "mirror_webhook_fp": "a85deaa1f0fb",
         "payload_hash": "4ba607c130fc14bf",
         "posted_at": 1796353832,
+        "preinstall_offset_h": 42.0,
         "prov": {
           "compensation": [
-            40,
-            1797300001
+            50,
+            1797249218
           ],
           "maint_end_ts": [
-            40,
-            1797300001
+            50,
+            1797249218
           ],
           "maint_start_ts": [
-            40,
-            1797300001
+            50,
+            1797249218
           ],
           "preinstall_ts": [
-            9,
-            1797011427
+            50,
+            1797249218
           ],
           "program_name": [
             40,
