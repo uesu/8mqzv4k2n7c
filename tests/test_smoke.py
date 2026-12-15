@@ -4536,16 +4536,21 @@ def _python_bump_fixture(tmp, shape):
     spec = importlib.util.spec_from_file_location('isolated_python_bump', script)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    original = '.'.join(map(str, module.current_pin()))
     if shape == 'dev':
-        for relative in module.CURRENT_DOC_REFERENCES:
+        # Production runs this same test file without project documentation. Build
+        # self-contained reference fixtures rather than copying absent ROOT docs.
+        references = {
+            'README.md': '[![Python](https://img.shields.io/badge/python-3.14.8-3776AB)](docs/PYTHON_VERSION.md)\n'
+                         'Runtime updates use exact CPython **3.14.8** pins.\n',
+            'docs/PYTHON_VERSION.md': 'CI, the live monitor and the bump bootstrap use exact CPython **3.14.8** pins.\n',
+            'docs/PROD-REPO-SETUP.md': "**Why you may want this in prod.** Prod's `game_express.yml` pins an exact Python patch (currently `python-version: '3.14.8'`).\n",
+            'AGENTS.md': '| Python 3.14 locally | development interpreter |\n',
+        }
+        assert set(references) == set(module.CURRENT_DOC_REFERENCES)
+        for relative, text in references.items():
             target = root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / relative, target)
-        module.apply_current_docs(module.plan_current_docs(original, '3.14.8'))
-        for relative in module.CURRENT_DOC_REFERENCES:
-            target = root / relative
-            target.write_text(target.read_text() + '\nHistorical note: Python 3.14.8 was used before this proposal.\n')
+            target.write_text(text + '\nHistorical note: Python 3.14.8 was used before this proposal.\n')
         shutil.copy(ROOT / 'ruff.toml', root / 'ruff.toml')
         (root / 'ruff.toml').write_text(module.RUFF_TARGET_RE.sub(
             r'\g<1>py314\3', (root / 'ruff.toml').read_text()))
@@ -4604,6 +4609,25 @@ def test_python_bump_updates_only_current_references_and_supports_docless_produc
                     assert module.main() == 0
                 assert 'changed=false' in out.read_text()
                 assert {p: p.read_bytes() for p in before} == before
+
+
+def test_python_bump_fixtures_work_when_the_test_host_has_no_documentation():
+    """Run the development-shaped fixture builder from a production-shaped host."""
+    import shutil
+    from unittest import mock
+
+    with tempfile.TemporaryDirectory() as host_dir, tempfile.TemporaryDirectory() as fixture_dir:
+        _, host = _python_bump_fixture(host_dir, 'prod')
+        shutil.copy(ROOT / 'ruff.toml', host / 'ruff.toml')
+        assert not (host / 'README.md').exists()
+        assert not (host / 'docs/PYTHON_VERSION.md').exists()
+        with mock.patch.dict(globals(), ROOT=host):
+            module, root = _python_bump_fixture(fixture_dir, 'dev')
+            module.bump_workflow_files('3.14.9')
+            module.apply_current_docs(module.plan_current_docs('3.14.8', '3.14.9'))
+            _assert_runtime_python_docs_agree(root)
+        assert not (host / 'README.md').exists()
+        assert not (host / 'docs/PYTHON_VERSION.md').exists()
 
 
 def test_python_bump_preserves_line_endings_and_unrelated_markdown_bytes():
