@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49524570456:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -13468,7 +13467,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797331831
+            1797332445
           ],
           "program_name": [
             40,
@@ -15254,6 +15253,13 @@
         "YtCtTj3eEgI": {
           "published_ts": 1795946435,
           "status": "seeded"
+        },
+        "ZG1EVIFzUB8": {
+          "first_seen_ts": 1797332487,
+          "message_id": "1582351883182280716",
+          "posted_ts": 1797332487,
+          "published_ts": 1797332434,
+          "status": "posted"
         },
         "Zo4rHun-D1g": {
           "first_seen_ts": 1796712663,
