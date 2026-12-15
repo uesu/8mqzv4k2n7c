@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49658026302:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10848,6 +10847,22 @@
         },
         "7.3": {
           "launch_media": {},
+          "maintenance": {
+            "additional_media_url": "",
+            "edit_attempts": 0,
+            "edit_count": 0,
+            "end_ts": 1797390000,
+            "estimate_source": "",
+            "media_inferred": false,
+            "media_tier": 4,
+            "media_url": "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig",
+            "message_id": "1582517820867092605",
+            "observed_source": "",
+            "posted_at": 1797372039,
+            "provenance": "official",
+            "status": "posted",
+            "ts": 1797372000
+          },
           "observed_preinstall_ts": 1797217245,
           "preinstall_publication_ts": 1797217806,
           "preload": {
@@ -13468,7 +13483,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797371433
+            1797372039
           ],
           "program_name": [
             40,
