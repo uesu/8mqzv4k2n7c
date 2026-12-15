@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49438801603:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7862,7 +7861,7 @@
         "durable": true,
         "expiry_disputed": true,
         "first_seen": 1796127630,
-        "last_seen": 1797254432,
+        "last_seen": 1797298236,
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed",
@@ -13291,7 +13290,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797297631
+            1797298236
           ],
           "program_name": [
             40,
