@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49484094192:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8041,6 +8040,7 @@
     },
     "silverpalace": {
       "JPOOH": {
+        "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
         "card_sources": [
           "gachafeed",
           "reddit"
@@ -8067,6 +8067,7 @@
         "webhook_fp": "e69c99a40ff3"
       },
       "SILVERGIFT": {
+        "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
         "card_sources": [
           "gachafeed",
           "prydwen",
@@ -8099,6 +8100,7 @@
         "webhook_fp": "e69c99a40ff3"
       },
       "SILVERPALACE1214": {
+        "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
         "card_sources": [
           "gachafeed",
           "prydwen",
@@ -8129,6 +8131,7 @@
         "webhook_fp": "e69c99a40ff3"
       },
       "SILVERPALACESPB": {
+        "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
         "card_sources": [
           "gachafeed",
           "prydwen",
@@ -8162,6 +8165,7 @@
         "webhook_fp": "e69c99a40ff3"
       },
       "SP1214": {
+        "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
         "card_sources": [
           "gachafeed",
           "prydwen",
@@ -8194,6 +8198,7 @@
         "webhook_fp": "e69c99a40ff3"
       },
       "SP777": {
+        "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
         "card_sources": [
           "gachafeed",
           "prydwen",
@@ -8226,6 +8231,7 @@
         "webhook_fp": "e69c99a40ff3"
       },
       "SP888": {
+        "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
         "card_sources": [
           "gachafeed",
           "prydwen",
@@ -11264,8 +11270,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1797307205,
-        "47798916"
+        1797318005,
+        "47800063"
       ],
       "floor": 1794715506,
       "paused": false,
@@ -11314,6 +11320,11 @@
           1797307246,
           2,
           "ff716e35738d573e"
+        ],
+        "47800063": [
+          1797318049,
+          0,
+          "ddb492bb645657d9"
         ]
       },
       "records": {
@@ -11746,6 +11757,14 @@
           ],
           "status": "posted",
           "ts": 1797307205
+        },
+        "47800063": {
+          "messages": [
+            "1582291426136293399",
+            "1582291434625699852"
+          ],
+          "status": "posted",
+          "ts": 1797318005
         }
       },
       "route": "a0f2147590c35140"
@@ -13221,7 +13240,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1797307246
+          "ts": 1797318049
         },
         "data": {
           "announcement_locked": true,
@@ -13252,13 +13271,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797307246,
-          "banners_search_ts": 1797307246,
+          "banners_checked_ts": 1797318049,
+          "banners_search_ts": 1797318049,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797307246,
+          "calendar_ts": 1797318049,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13355,7 +13374,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797317437
+            1797318049
           ],
           "program_name": [
             40,
@@ -14290,7 +14309,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797307246,
+          "banners_checked_ts": 1797318049,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -14418,8 +14437,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797307246,
-          "banners_search_ts": 1797307246,
+          "banners_checked_ts": 1797318049,
+          "banners_search_ts": 1797318049,
           "compensation": "Astrite x300, Crystal Solvent x2",
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
