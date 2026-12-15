@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49506535532:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6393,6 +6392,35 @@
           "ennead",
           "ogc",
           "seria"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
+      },
+      "AZHG3SKV31LU": {
+        "card_sources": [
+          "ennead"
+        ],
+        "first_seen": 1797326429,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797326429,
+        "message_id": "1582326520955797556",
+        "msg_codes": [
+          "AZHG3SKV31LU"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797326429,
+        "rewards": [
+          "Mora ×10000",
+          "Adventurer's Experience ×10",
+          "Fine Enhancement Ore ×5",
+          "Jueyun Chili Chicken ×5",
+          "Stir-Fried Fish Noodles ×5"
+        ],
+        "sources": [
+          "ennead"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
@@ -13411,7 +13439,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797325827
+            1797326429
           ],
           "program_name": [
             40,
