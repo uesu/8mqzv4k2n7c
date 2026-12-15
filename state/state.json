@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49445871278:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8047,7 +8046,7 @@
         "durable": true,
         "first_seen": 1797258031,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797258031,
+        "last_seen": 1797301238,
         "message_id": "1582039646886695004",
         "msg_codes": [
           "JPOOH"
@@ -12082,7 +12081,7 @@
         ],
         "5930": [
           1797300644,
-          0,
+          1,
           "12af799a6f137929"
         ]
       },
@@ -13314,7 +13313,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797300644
+            1797301238
           ],
           "program_name": [
             40,
