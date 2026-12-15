@@ -500,5 +500,18 @@ class SilverGifProbeTests(unittest.TestCase):
             gif_info(bytes(altered))
 
 
+class SilverFeature4ResearchTests(unittest.TestCase):
+    def test_readonly_probe_contract_suite(self):
+        # This existing dev-only gate runs the diagnostic's offline contracts
+        # once, without adding a workflow command or a production dependency.
+        import silver_feature4_probe
+
+        output = io.StringIO()
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(silver_feature4_probe.ProbeTests)
+        result = unittest.TextTestRunner(stream=output).run(suite)
+        self.assertTrue(result.wasSuccessful(), output.getvalue())
+        self.assertEqual(result.testsRun, 12)
+
+
 if __name__ == "__main__":
     unittest.main()

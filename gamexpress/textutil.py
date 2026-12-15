@@ -730,7 +730,13 @@ class _NewsHTML(HTMLParser):
                 table = _NewsTable()
                 table.feed("".join(self.table_html))
                 table.close()
-                self.blocks.extend(table.render())
+                # Text blocks are concatenated verbatim by the shared card renderer.
+                # flush() trims the surrounding prose, so a separate table block
+                # must carry BOTH paragraph boundaries itself. Do not globally
+                # separate text fragments: Quill/inline runs rely on concatenation.
+                rendered = table.render()
+                rendered[0]["text"] = "\n\n" + rendered[0]["text"] + "\n\n"
+                self.blocks.extend(rendered)
                 self.table_html = None
             return
         if tag in ("script", "style"):

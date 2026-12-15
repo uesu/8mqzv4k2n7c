@@ -6040,6 +6040,33 @@ def test_silver_partial_launch_roster_uses_reviewed_source_without_clock_inferen
         assert not future.get("banners")  # no inherited launch roster
 
 
+def test_silver_regional_notice_research_does_not_invent_feature4_milestones():
+    """Archived English notices are not a maintenance/live contract (no network/send).
+
+    pushTime below is a simulated Item timestamp for a negative planner experiment,
+    NOT an approved production mapping of notice display time to publication.
+    """
+    from gamexpress.textutil import html_to_text
+
+    raw = (ROOT / "tests/fixtures/silverpalace/feature4_notice_projection.json").read_text()
+    capture = json.loads(raw)
+    game = GAMES["silverpalace"]
+    for region, data in capture["regions"].items():
+        items = []
+        for row in data["response"]["ret"]["data"]:
+            en = row["contentList"][0]
+            text, links, images = html_to_text(en["noticeContent"])
+            items.append(Item(source="silverpalace", game="silverpalace", id=str(row["noticeId"]),
+                              url=f"https://pd-release-{region.lower()}-notice.silverpalacegame.com/1.0/Release",
+                              title=en["shortTitle"], text=text, published_ts=row["pushTime"] // 1000,
+                              links=links, images=images, official=True))
+        # Both the release metadata and mutable notice display clocks must not
+        # become an unsolicited historical preload/maintenance/live plan.
+        plans = maintenance.resolve_version_plans(game, {}, items, {}, {}, 1797287100)
+        assert plans == {}, (region, plans)
+    assert json.loads(raw) == capture
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().copy().items()):
         if name.startswith("test_") and callable(fn):

@@ -211,10 +211,69 @@ class SilverTableTests(unittest.TestCase):
         texts = '\n'.join(c.get('content', '') for p in pages for box in p['components']
                           for c in box.get('components', []))
         self.assertNotIn('Excerpt', texts)
+        self.assertIn(fixture['prose_before'][-1] + '\n\n- **UID:**', texts)
+        self.assertIn('**Ban Duration:** 30 d\n\n' + fixture['prose_after'], texts)
+        self.assertNotIn('follows:-', texts)
+        self.assertNotIn('30 dWe urge', texts)
         self.assertIn(fixture['prose_after'], texts)
         self.assertEqual(re.findall(r'\d{2}(?:\\\*){6}\d{2}', texts),
                          [r['UID'].replace('*', r'\*') for r in fixture['records']])
         self.assertTrue(all(p['allowed_mentions'] == {'parse': []} for p in pages))
+
+    def test_polished_328_revision_patches_same_three_ids_and_keeps_original_receipts(self):
+        import copy
+        import json
+        from datetime import UTC, datetime
+        from types import SimpleNamespace
+
+        from gamexpress import candidate_news_delivery as delivery
+        from gamexpress import candidate_news_revision as revision
+
+        fixture = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_reconstruction.json').read_text())
+        game = Game(key='silverpalace', name='Silver Palace', short='Silver', enabled=False, color=0)
+        item = asyncio.run(silverpalace.news_article(Fetcher([fixture['response']]), game, fixture['row']))
+        original = copy.deepcopy(item)
+        for block in original.article_blocks:
+            if block['kind'] == 'text':
+                block['text'] = block['text'].strip()  # reproduce pre-fix boundary loss
+        old_pages = news_payloads(game, original, expand_full=True)
+        pages = news_payloads(game, item, expand_full=True)
+        self.assertEqual((len(old_pages), len(pages)), (3, 3))
+        exported = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_refinements.json').read_text())
+        def bodies(payloads):
+            return [max((c.get('content', '') for box in page['components']
+                         for c in box.get('components', [])), key=len).strip() for page in payloads]
+        # Exact owner-exported reproduction and requested polish, modulo page-edge whitespace.
+        self.assertEqual(bodies(old_pages), [body.strip() for body in exported['observed_body_pages']])
+        self.assertEqual(bodies(pages), [body.strip() for body in exported['requested_body_pages']])
+        self.assertNotEqual(revision.signature(old_pages), revision.signature(pages))
+        route = 'a' * 16
+        state = delivery.ingest('silverpalace', route, None, [fixture['row']])
+        state['pending'] = []
+        receipt = {'signature': revision.signature(old_pages), 'messages': ['101', '102', '103']}
+        state['posted']['328'] = copy.deepcopy(receipt)
+        writes, edits = [], []
+        async def checkpoint(snapshot):
+            writes.append(copy.deepcopy(snapshot))
+            return True
+        async def render(row):
+            self.assertEqual(row, fixture['row'])
+            return pages, {}
+        async def edit(mid, payload):
+            self.assertTrue(writes[-1]['posted']['328']['recheck']['pending'])
+            edits.append((mid, payload))
+            return SimpleNamespace(ok=True, status=200)
+        now = int(datetime(2026, 12, 15, 0, 1, tzinfo=UTC).timestamp())
+        result, changed, notices = asyncio.run(revision.revise_recent(state, 'silverpalace', route,
+            [fixture['row']], now=now, checkpoint=checkpoint, render=render, edit=edit))
+        self.assertEqual((changed, notices), (1, []))
+        self.assertEqual([mid for mid, _ in edits], receipt['messages'])
+        self.assertEqual({k: v for k, v in result['posted']['328'].items() if k != 'recheck'}, receipt)
+        self.assertEqual(result['posted']['328']['recheck']['signature'], revision.signature(pages))
+        again, changed, notices = asyncio.run(revision.revise_recent(result, 'silverpalace', route,
+            [fixture['row']], now=now + 1800, checkpoint=checkpoint, render=render, edit=edit))
+        self.assertEqual((changed, notices, len(edits)), (0, [], 3))
+        self.assertEqual(again['posted']['328']['messages'], receipt['messages'])
 
     def test_public_328_before_utc_midnight_real_snapshot_detail_render_delivery_and_replay(self):
         import copy
@@ -319,16 +378,42 @@ class SilverTableTests(unittest.TestCase):
                 self.assertIn('**Reason:** —', blocks[1]['text'])
                 self.assertIn('@everyone', blocks[1]['text'])  # payload disallows mentions
         raw = self.table([['A', '', 'C'], ['D', 'E', 'F']])
-        self.assertEqual(news_blocks(raw, readable_tables=True)[0]['text'], '- A · — · C\n\n- D · E · F')
+        self.assertEqual(news_blocks(raw, readable_tables=True)[0]['text'].strip(), '- A · — · C\n\n- D · E · F')
         header_only = '<table><tr><th>UID</th><th>Reason</th></tr></table>'
-        self.assertEqual(news_blocks(header_only, readable_tables=True)[0]['text'], 'UID · Reason')
+        self.assertEqual(news_blocks(header_only, readable_tables=True)[0]['text'].strip(), 'UID · Reason')
+
+    def test_table_boundaries_survive_shared_renderer_for_every_game_and_delivery_mode(self):
+        from gamexpress.cards import validate_payload
+        from gamexpress.textutil import news_blocks
+
+        table = self.table([['UID', 'Ban Reasons', 'Ban Duration'], ['46******35', 'Tools', '30 d']])
+        for key in ('silverpalace', 'nte', 'endfield', 'burnnorblaze', 'genshin', 'starrail', 'zzz', 'wuwa'):
+            game = Game(key=key, name=key, short=key, enabled=False, color=0)
+            for expanded in (False, True):
+                for raw in ('Lead:' + table + 'Closing.', '<p>Lead:</p>' + table + '<p>Closing.</p>',
+                            table + table, table, '<img src="https://example.com/a.png">' + table + 'Closing.'):
+                    with self.subTest(game=key, expanded=expanded, raw=raw[:40]):
+                        blocks = news_blocks(raw, readable_tables=True)
+                        item = Item(source=key, game=key, id='1', title='Official table',
+                                    url='https://example.com/1', text='', published_ts=0, article_blocks=blocks)
+                        pages = news_payloads(game, item, expand_full=expanded)
+                        self.assertTrue(all(not validate_payload(page) for page in pages))
+                        body = '\n'.join(c.get('content', '') for page in pages for box in page['components']
+                                         for c in box.get('components', []))
+                        if 'Lead:' in raw:
+                            self.assertIn('Lead:\n\n- **UID:**', body)
+                        if 'Closing.' in raw:
+                            self.assertIn('30 d\n\nClosing.', body)
+                        self.assertNotIn('Lead:-', body)
+                        self.assertNotIn('30 dClosing', body)
+                        self.assertNotIn('30 d- ', body)
 
     def test_repeated_headers_stack_without_deduplicating_and_empty_half_row(self):
         from gamexpress.textutil import news_blocks
 
         raw = self.table([['<b>UID</b>', '<b>Reason</b>'] * 2,
                           ['same', 'reason', 'same', 'reason'], ['last', '30 d', '', '']])
-        self.assertEqual(news_blocks(raw, readable_tables=True)[0]['text'],
+        self.assertEqual(news_blocks(raw, readable_tables=True)[0]['text'].strip(),
                          '- **UID:** same · **Reason:** reason\n\n'
                          '- **UID:** same · **Reason:** reason\n\n- **UID:** last · **Reason:** 30 d')
 
@@ -337,7 +422,7 @@ class SilverTableTests(unittest.TestCase):
 
         raw = self.table([['UID', 'Ban Reasons', 'Ban Duration'] * 2,
                           ['one', 'reason', 'Permanent', 'two', 'reason', '30 d']])
-        self.assertEqual(news_blocks(raw, readable_tables=True)[0]['text'],
+        self.assertEqual(news_blocks(raw, readable_tables=True)[0]['text'].strip(),
                          '- **UID:** one · **Ban Reasons:** reason · **Ban Duration:** Permanent\n\n'
                          '- **UID:** two · **Ban Reasons:** reason · **Ban Duration:** 30 d')
 

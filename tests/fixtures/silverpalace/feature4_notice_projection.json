@@ -1,0 +1,870 @@
+{
+  "provenance": {
+    "repository": "daydreamer-json/silver-palace-api-archive",
+    "revision": "38852b46c99563302c1e5f13435bd6021ff4193586223867111c83ad1e7dbb55",
+    "path_pattern": "output/api/game/notice/{REGION}/latest.json",
+    "note": "Projected archive response: English content and selected original numeric fields only. Not a raw live capture, health signal, licensed archive code or milestone contract. Direct ASIA/NA English page-tool responses independently inspected; EU/HMT direct full-locale first chunks only."
+  },
+  "regions": {
+    "ASIA": {
+      "archive_updated_at": "2026-12-14T17:30:43.517+00:00",
+      "source_sha256": "5f306047c38123235c1caa1b1073d42c2ed309adf0369562a9e45ffc7282d2a0",
+      "response": {
+        "code": 20000,
+        "ret": {
+          "data": [
+            {
+              "noticeId": 555,
+              "noticeType": 1,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Issue Feedback Channels",
+                  "noticeContent": "<Title1> Issue Feedback Channels</>\n<img id=\"announcement_45_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>To help us continually gather feedback on your experience and address issues as promptly as possible, if you encounter any problems while playing or have suggestions for improvements, please feel free to reach out to us through the following channels:</>\n\n<Title2> ▍Via the Player Support Centre</>\n<Text>◇ You can access the Player Support Centre by navigating to the in-game Main Menu > Settings > Account > Contact Player Support > Go. </>\n<Text>◇ Alternatively, you can access the Player Support Centre by clicking the Player Support button in the sidebar of the PC launcher. </>\n<Text>◇ When submitting a report, you may attach full-screen screenshots or video recordings to help us better identify and investigate the issue. </>\n\n<Title2> ▍Via Email</>\n<Text>◇ If you are unable to access the Player Support Centre, you can contact us for assistance by email. </>\n<Text>◇ Player Support Email: service_global@elementagames.com </>\n<Text>◇ When sending an email, please include the following information to help us better identify and investigate the issue.</>\n<Text>◆ Platform (PC/iOS/Android/PS5):</>\n<Text>◆ Device model and operating system version:</>\n<Text>◆ Description of the issue:</>\n<Text>◆ Screenshots or video recordings:</>\n\n<Text>Thank you for your continued support of Silver Palace!</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 547,
+              "noticeType": 2,
+              "noticeTimerType": 1,
+              "pushTime": 1796927136579,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Official Website and Social Media",
+                  "noticeContent": "<Title1> Official Website and Social Media</>\n<img id=\"announcement_40_EN\"/>\n<img id=\"Line\"/>\n\n<text>Official X: </><hyperlink href=\"https://x.com/SilverPalace_EN\">urlhe.com/xspen </>\n<text>Official YouTube: </><hyperlink href=\"https://www.youtube.com/@SilverPalace-Official\">urlhe.com/ytspen </>\n<text>Official Facebook: </><hyperlink href=\"https://www.facebook.com/SilverPalaceOfficial\">urlhe.com/fbsp </>\n<text>Official Discord: </><hyperlink href=\"https://urlhe.com/discordspen\">urlhe.com/discordspen </>\n<text>Official Reddit: </><hyperlink href=\"https://urlhe.com/redditspen\">urlhe.com/redditspen </>\n<text>Official Instagram: </><hyperlink href=\"https://www.instagram.com/silverpalace_official/\">urlhe.com/insspen </>\n<text>Official TikTok: </><hyperlink href=\"https://urlhe.com/ttspen\">urlhe.com/ttspen </>\n<text>Official Website: </><hyperlink href=\"https://urlhe.com/gwspos\">urlhe.com/gwspos </>"
+                }
+              ]
+            },
+            {
+              "noticeId": 552,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1799035200000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Limited-Time Repertoire \"The Ant's Revenge\" Now Open",
+                  "noticeContent": "<Title1>Limited-Time Repertoire \"The Ant's Revenge\" Now Open</>\n<img id=\"announcement_36_EN\"/>\n\n<Text>Dear Detective,</>\n<Text>The limited 5-star character \"Cinderella\" makes her limited-time debut! During the \"The Ant's Revenge\" banner, the drop rates for designated 4-star characters will also be increased.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/04 11:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Rate-Up Characters</>\n<Text>◆ Limited 5-star character \"Cinderella\" and 4-star characters \"Bentham\", \"Argos\", and \"Firtho\"</>\n\n<Title2>◇ Revelation Details</>\n<Text>◆ Detectives can use Judgement Shots to perform Revelations.</>\n<Text>◆ The base probability of obtaining the limited 5-star character \"Cinderella\" is 0.4%, with an overall probability of 1.4% (including guarantees). You are guaranteed to obtain at least one limited 5-star character within 100 Revelations.</>\n<Text>◆ All \"Limited-Time Repertoires\" share a single guarantee counter for limited 5-star characters. When the event banner changes, the guarantee counter carries over to subsequent \"Limited-Time Repertoires\". Guarantee counters are tracked separately from other banner types.</>\n\n<Title2>◇ Special Notes</>\n<Text>◆ The limited 5-star character \"Cinderella\" will not be added to the permanent \"Standard Repertoire\" pool.</>\n<Text>◆ For the complete drop rates, available rewards, and duplicate acquisition rules, please refer to the \"View Details\" page in the in-game draw interface.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 564,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1799035200000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open",
+                  "noticeContent": "<Title1>Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open</>\n<img id=\"announcement_35_EN\"/>\n\n<Text>Dear Detective,</>\n<Text>The limited 5-star Motive \"The Burning Stone Mystery\" makes its limited-time debut! During the \"Her Heart, the Flames Within\" banner, the drop rates for designated 4-star Motives will also be increased.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/04 11:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Rate-Up Motives</>\n<Text>◆ Limited 5-star Motive \"The Burning Stone Mystery\" and 4-star Motives \"The Office Mystery\", \"The Duplicity Mystery\", and \"The Heart Rate Mystery\"</>\n\n<Title2>◇ Revelation Details</>\n<Text>◆ Detectives can use Deduction Shots to perform Revelations.</>\n<Text>◆ The base probability of obtaining the limited 5-star Motive \"The Burning Stone Mystery\" is 0.4%, with an overall probability of 1.5% (including guarantees). You are guaranteed to obtain at least one limited 5-star Motive within 80 Revelations.</>\n<Text>◆ All \"Limited-Time Monologues\" share a single guarantee counter for limited 5-star Motives. When the event banner changes, the guarantee counter carries over to subsequent \"Limited-Time Monologues\". Guarantee counters are tracked separately from other banner types.</>\n\n<Title2>◇ Special Notes</>\n<Text>◆ The limited 5-star Motive \"The Burning Stone Mystery\" will not be added to the permanent \"Standard Monologue\" pool.</>\n<Text>◆ For the complete drop rates, available rewards, and duplicate acquisition rules, please refer to the \"View Details\" page in the in-game draw interface.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 561,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1802808000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Truthfinder's Warrant\" Details",
+                  "noticeContent": "<Title1>\"Truthfinder's Warrant\" Details</>\n<img id=\"announcement_51_EN\"/>\n\n<Text>While Truthfinder's Warrant is active, Detectives can complete Journal Records to earn Journal EXP, increase their Journal level, and obtain greater rewards.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/02/17 03:59:59 (server time).</>\n<Text>◆ Purchases of Beacon of Truth and Vision of Truth for this event will close on 2027/02/17 02:59:59 (server time). After purchases close, Detectives will still be able to complete Journal Records and claim rewards. Please take note of the purchase deadline and the event end time.</>\n\n<Title2>◇ Reward Details</>\n<Text>◆ Traces of Truth is unlocked by default at the start of each Truthfinder's Warrant period.</>\n<Text>◆ Increase your Journal Level to obtain rewards such as Simulation Shot ×5 and various character enhancement materials.</>\n<Text>◆ Purchasing the Beacon of Truth unlocks the Path of Truth, while purchasing the Vision of Truth unlocks the Path of Truth as well as additional rewards for the current event.</>\n<Text>◆ By increasing your Journal Level, you can additionally obtain Reactor Crystal ×680, Judgement Shot ×5, Simulation Shot ×2, Mysteries of the Truthfinder ×1, and various enhancement materials.</>\n<Text>◆ Purchasing Vision of Truth will immediately increase your Journal Level by 10 and grant the following rewards: Reactor Crystal ×600 + Truth Seeker Portrait + The Ultimate Answer to Truth Frame + Golden Crescent S.T.A.T.S Business Card + The Science of All Things: Volume II ×2, Crystal Bookmark of Provenance ×2, and Legacy Cache Crate ×2.</>\n\n<Title2>◇ Mission Details</>\n<Text>◆ Detectives can complete Journal Records to earn Journal EXP, increase their Journal level, and obtain greater rewards.</>\n<Text>◆ Journal Records include Daily Records, Weekly Records, and Period Records. Journal EXP earned from Period Records does not count towards the weekly limit.</>\n<Text>◆ Daily Records refresh daily at 04:00 server time, while Weekly Records refresh every Monday at 04:00 server time.</>\n<Text>◆ During each Truthfinder's Warrant period, Journal level cannot increase beyond its limit.</>\n\n<Title2>◇ Important Notes</>\n<Text>◆ If a Warrant is activated more than once due to exceptional circumstances (including unlocking Path of Truth, unlocking Vision of Truth, or upgrading from Path of Truth to Vision of Truth), the rewards will not stack. Instead, Philosopher's Stones equivalent to the duplicate purchase price will be refunded directly.</>\n<Text>◆ When a Truthfinder's Warrant period ends, any unclaimed Truthfinder's Warrant level rewards will be sent via in-game mail.</>\n\n<Title2>◇ For more details, please refer to the Truthfinder's Warrant in-game rules page.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 563,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1800827999000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Starlight Gleaning\" Event Details",
+                  "noticeContent": "<Title1>\"Starlight Gleaning\" Event Details</>\n<img id=\"announcement_52_EN\"/>\n\n<Text>During the event, Detectives can use Gleamdrift Keys to draw rewards from Starlight Gleaning, including the Silverium Pegasus: Nightstride, the Night of Enchantment character outfit, Judgement Shot ×10, A Maiden's Wish S.T.A.T.S Business Card, the New Raiment, Old Reveries title, the Night Remembered Frame, and more.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/01/25 05:59:59 (UTC+8).</>\n\n<Title2>◇ Event Rules</>\n<Text>◆ There are 10 Treasure Eggs available during the Starlight Gleaning event and each draw is guaranteed to award one of the rewards. As rewards are drawn, fewer items remain in the prize pool. Each reward can only be obtained once. The probability of obtaining each prize is recalculated in real time based on the remaining rewards in the pool.</>\n<Text>◆ The first draw is free. The number of Gleamdrift Keys needed for each draw differs, increasing with each draw. Redeem the Gleamdrift Keys you need using Philosopher's Stones, at a rate of Philosopher's Stones ×90 for Gleamdrift Key ×1.</>\n\n<Title2>◇ Prize Pool Details</>\n<Text>◆ This event features a limited prize pool. Draw 10 times to obtain every reward in the pool.</>\n<Text>◆ Obtaining Nightstride also grants Starlight of the Cosmos, Pathfinder of the Dawnstar, and Starlit Ascent as bonus gifts.</>\n<Text>◆ The prize pool includes the following rewards: Silverium Pegasus: Nightstride, the Night of Enchantment character outfit, Judgement Shot ×10, Simulation Shot ×5, Deduction Shot ×5, A Maiden's Wish S.T.A.T.S Business Card, the New Raiment, Old Reveries title, the Night Remembered Frame, The Science of All Things: Volume IV ×10, and Crystal Bookmark of Provenance ×10.</>\n\n<Title2>◇ For more details, including draw costs, reward details and the overall probability distribution, please refer to the Starlight Gleaning in-game rules page.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 553,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "New Discount Packs Overview",
+                  "noticeContent": "<Title1>New Discount Packs Overview</>\n<img id=\"announcement_50_EN\"/>\n\n<Text>With the release of Version 1.0, the Grand Opening bundle will be available in the in-game shop, alongside the limited-time Verity's Box and Puzzler's Box. Detectives can visit the in-game shop for more details.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/01/25 05:59:59 (UTC+8).</>\n\n<Title2>◇ Grand Opening</>\n<Text>◆ Log in daily to unlock rewards. Log in for a total of 3 days to obtain: Reactor Crystal ×160, The Doppelganger Mystery (5-Star Motive) ×1, Simulation Shot ×1, Ounces ×6,000, The Science of All Things: Volume II ×3, and Steel Bookmark of Deceit ×3</>\n<Text>◆ Bundle Details: Upon purchase, Detectives will immediately unlock the The Doppelganger Mystery (5-Star Motive) ×1 and Steel Bookmark of Deceit ×3. Log in on the following day to unlock Simulation Shot ×1 and The Science of All Things: Volume II ×3. Log in on the third day to unlock Reactor Crystal ×160 and Ounces ×6,000. Permanently available, with a purchase limit of 1.</>\n\n<Title2>◇ Verity's Box</>\n<Text>◆ Bundle Details: Purchase this bundle to obtain Judgement Shot ×10 and Ounces ×10,000. The bundle refreshes every 21 days, with a purchase limit of 1 per refresh.</>\n\n<Title2>◇ Puzzler's Box</>\n<Text>◆ Bundle Details: Purchase this bundle to obtain Deduction Shot ×10 and Ounces ×10,000. The bundle refreshes every 21 days, with a purchase limit of 1 per refresh.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 543,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797195844327,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Fair Play Statement",
+                  "noticeContent": "<Title1> Fair Play Statement</>\n<img id=\"announcement_23_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>Thank you for your interest in and support for Silver Palace! To maintain a fair and orderly gaming environment, we will strictly monitor and take action against the following violations.</>\n\n<Title2>I. Activities That Undermine Fair Play</>\n<img id=\"Line\"/>\n<Text>1. The use of third-party tools or software for automation, including unattended gameplay, simulated inputs or data modification, is strictly prohibited.</>\n<Text>2. Exploiting game glitches or bugs to gain virtual items, currency or character progression benefits is prohibited. Please report any bugs through official channels.</>\n<Text>3. Creating, distributing or selling cheats, hacks or cheating software, or assisting others in doing so, is strictly prohibited.</>\n\n<Title2>II. Account Policy Violations</>\n<img id=\"Line\"/>\n<Text>Sharing, renting, transferring or selling game accounts is prohibited. Please keep your account information secure.</>\n\n<Title2>III. Top-Ups, Virtual Items and Illicit Gains from Exploits</>\n<img id=\"Line\"/>\n<Text>1. Topping up accounts or purchasing virtual items through unofficial channels is prohibited. This includes third-party top-up services, exploiting payment system vulnerabilities and fraudulent refund claims.</>\n<Text>2. Obtaining, transferring or selling virtual items through account trading, exploiting game vulnerabilities or using third-party tools is prohibited.</>\n<Text>3. The operations team reserves the right to deduct or reclaim virtual items and gains obtained through violations. Depending on the severity of the violation, the operations team may issue warnings, freeze accounts or permanently ban offending accounts. We also reserve the right to pursue legal action where appropriate.</>\n\n<Text>If you encounter any violations, please report them via our player support email: (service_global@elementagames.com). We will investigate and take action as soon as possible.</>\n\n<Text>Thank you for your understanding and support. Let us work together to build a fair, friendly and harmonious gaming community!</>\n\n<Text>Silver Palace Operations Team</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 569,
+              "noticeType": 2,
+              "noticeTimerType": 1,
+              "pushTime": 1797205711411,
+              "endTimeType": 2,
+              "endTime": 1800647999000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Opening Sign In\" Event Details",
+                  "noticeContent": "<Title1>\"Opening Sign In\": Take part in the sign-in event to claim Judgement Shot ×10</>\n<img id=\"announcement_54_EN\"/>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/24 03:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Event Rewards</>\n<Text>◆ Judgement Shot ×10</>\n\n<Title2>◇ Eligibility Criteria</>\n<Text>◆ After unlocking the City Events function</>\n\n<Title2>◇ Event Details</>\n<Text>◆ During the event, you can claim a sign-in reward simply by logging into the game each day. Upon completing 7 cumulative days of logins, you can claim a total of Judgement Shot ×10.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 579,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797266190771,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Public Notice of Penalties for Violating Accounts",
+                  "noticeContent": "<Title1>Public Notice of Penalties for Violating Accounts</>\n<img id=\"announcement_42_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>Thank you for your interest and support for Silver Palace! To protect the interests and account security of all Detectives and maintain a fair gaming environment, the Silver Palace project team has always been committed to taking action against behaviour that undermines fair play.</>\n\n<Text>Recently, we have identified a number of accounts engaging in activities that severely compromise the fairness of the game, including the use of unauthorised third-party software (cheats) and the exploitation or distribution of in-game bugs and vulnerabilities. Depending on the severity and frequency of each violation, we will impose penalties including, but not limited to, the removal of illicitly obtained items, temporary account suspensions and permanent account bans.</>\n\n<Text>The list of accounts penalised in this enforcement action is as follows:<hyperlink href=\"https://silverpalace.elementagames.com/en-us/newsDetail?id=328\">List of Violating Accounts</></>\n\n<Text>We urge all Detectives to help maintain a fair and healthy gaming environment. Please refrain from buying or selling accounts and avoid using unauthorised third-party software, as such activities may result in the loss of your game account and personal property. We will continue to monitor and take firm action against any behaviour that compromises fair play. We also reserve the right to pursue legal action against those responsible.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 576,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797268250223,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Version 1.0 Known Issues",
+                  "noticeContent": "<Title1>Version 1.0 Known Issues</>\n<img id=\"announcement_44_EN\"/>\n<Text>Dear Detective,</>\n<Text>The following issues have been identified in the current version of the game and will be addressed in future updates. We sincerely apologise for any inconvenience or unpleasant experiences they may cause, and thank you for your understanding and continued support.</>\n\n<Text>■ Known Issues as of 12/14</>\n<Text>I. Some story scenes in the main quest \"Major Cases\" are missing voice lines.</>\n<Text>II. Some enemies are missing skill sound effects.</>\n<Text>III. Under certain circumstances, some characters, NPCs, environments, and buildings may experience model-related issues, including visual glitches and clipping.</>\n<Text>IV. Under certain circumstances, main or side quests may fail to progress as intended. If you encounter this issue, please try restarting the game.</>\n<Text>V. Under certain circumstances, the Detective and Sibling may appear in-game with their default names even after custom names have been entered. If this occurs, you can change their names via \"S.T.A.T.S Business Card\" under the \"Detective Circle\" feature once it has been unlocked.</>\n<Text>VI. In the current version, controller support has several issues, including control incompatibilities and key mapping conflicts. We will continue to optimise controller support in future updates.</>\n\n<Text>Thank you for your continued support.</>\n<Text>Silver Palace Project Team</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 577,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797269285329,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Fixes and Optimizations",
+                  "noticeContent": "<Title1>Fixes and Optimizations</>\n<img id=\"announcement_31_EN\"/>\n<Text>Dear Detective,</>\n<Text>To provide you with a better gaming experience, the developers will continue to fix and adjust various issues encountered in the game. We apologize for any inconvenience this may cause and thank you for your understanding, Detectives.</>\n\n<Text>■ 12/14 Update Details</>\n<Text>I. Fixed an issue that caused a white screen to appear in the story domain for the main quest \"Major Case\" under certain circumstances.</>\n<Text>II. Fixed an issue that caused the Detective's name to display incorrectly in the \"Character\" and \"Switch Motive\" interfaces.</>\n<Text>III. Fixed an issue in Riverside where certain actions could cause characters to fall out of the map.</>\n<Text>IV. Fixed an issue in Combat Approaches > Basic Training that prevented players from exiting the stage properly during the combat tutorial.</>\n<Text>V. Fixed an issue that caused the Claim All function in the Mail system to stop working.</>\n<Text>VI. Fixed an issue where obtaining the characters Captain Kaboom or Gucia did not unlock their corresponding portraits on the S.T.A.T.S Business Card.</>\n<Text>VII. Fixed an issue where Cinderella's Character Identity was not displayed correctly in the Character interface.</>\n\n<Text>Thank you for your continued support.</>\n<Text>Silver Palace Project Team</>"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "EU": {
+      "archive_updated_at": "2026-12-14T17:30:44.503+00:00",
+      "source_sha256": "60f771a0d986bcc1d4bd402e65fefbd42caf8e2a4cdb3ea54f3c84f6afca97ae",
+      "response": {
+        "code": 20000,
+        "ret": {
+          "data": [
+            {
+              "noticeId": 555,
+              "noticeType": 1,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Issue Feedback Channels",
+                  "noticeContent": "<Title1> Issue Feedback Channels</>\n<img id=\"announcement_45_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>To help us continually gather feedback on your experience and address issues as promptly as possible, if you encounter any problems while playing or have suggestions for improvements, please feel free to reach out to us through the following channels:</>\n\n<Title2> ▍Via the Player Support Centre</>\n<Text>◇ You can access the Player Support Centre by navigating to the in-game Main Menu > Settings > Account > Contact Player Support > Go. </>\n<Text>◇ Alternatively, you can access the Player Support Centre by clicking the Player Support button in the sidebar of the PC launcher. </>\n<Text>◇ When submitting a report, you may attach full-screen screenshots or video recordings to help us better identify and investigate the issue. </>\n\n<Title2> ▍Via Email</>\n<Text>◇ If you are unable to access the Player Support Centre, you can contact us for assistance by email. </>\n<Text>◇ Player Support Email: service_global@elementagames.com </>\n<Text>◇ When sending an email, please include the following information to help us better identify and investigate the issue.</>\n<Text>◆ Platform (PC/iOS/Android/PS5):</>\n<Text>◆ Device model and operating system version:</>\n<Text>◆ Description of the issue:</>\n<Text>◆ Screenshots or video recordings:</>\n\n<Text>Thank you for your continued support of Silver Palace!</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 547,
+              "noticeType": 2,
+              "noticeTimerType": 1,
+              "pushTime": 1796927136579,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Official Website and Social Media",
+                  "noticeContent": "<Title1> Official Website and Social Media</>\n<img id=\"announcement_40_EN\"/>\n<img id=\"Line\"/>\n\n<text>Official X: </><hyperlink href=\"https://x.com/SilverPalace_EN\">urlhe.com/xspen </>\n<text>Official YouTube: </><hyperlink href=\"https://www.youtube.com/@SilverPalace-Official\">urlhe.com/ytspen </>\n<text>Official Facebook: </><hyperlink href=\"https://www.facebook.com/SilverPalaceOfficial\">urlhe.com/fbsp </>\n<text>Official Discord: </><hyperlink href=\"https://urlhe.com/discordspen\">urlhe.com/discordspen </>\n<text>Official Reddit: </><hyperlink href=\"https://urlhe.com/redditspen\">urlhe.com/redditspen </>\n<text>Official Instagram: </><hyperlink href=\"https://www.instagram.com/silverpalace_official/\">urlhe.com/insspen </>\n<text>Official TikTok: </><hyperlink href=\"https://urlhe.com/ttspen\">urlhe.com/ttspen </>\n<text>Official Website: </><hyperlink href=\"https://urlhe.com/gwspos\">urlhe.com/gwspos </>"
+                }
+              ]
+            },
+            {
+              "noticeId": 552,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1799060400000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Limited-Time Repertoire \"The Ant's Revenge\" Now Open",
+                  "noticeContent": "<Title1>Limited-Time Repertoire \"The Ant's Revenge\" Now Open</>\n<img id=\"announcement_36_EN\"/>\n\n<Text>Dear Detective,</>\n<Text>The limited 5-star character \"Cinderella\" makes her limited-time debut! During the \"The Ant's Revenge\" banner, the drop rates for designated 4-star characters will also be increased.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/04 11:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Rate-Up Characters</>\n<Text>◆ Limited 5-star character \"Cinderella\" and 4-star characters \"Bentham\", \"Argos\", and \"Firtho\"</>\n\n<Title2>◇ Revelation Details</>\n<Text>◆ Detectives can use Judgement Shots to perform Revelations.</>\n<Text>◆ The base probability of obtaining the limited 5-star character \"Cinderella\" is 0.4%, with an overall probability of 1.4% (including guarantees). You are guaranteed to obtain at least one limited 5-star character within 100 Revelations.</>\n<Text>◆ All \"Limited-Time Repertoires\" share a single guarantee counter for limited 5-star characters. When the event banner changes, the guarantee counter carries over to subsequent \"Limited-Time Repertoires\". Guarantee counters are tracked separately from other banner types.</>\n\n<Title2>◇ Special Notes</>\n<Text>◆ The limited 5-star character \"Cinderella\" will not be added to the permanent \"Standard Repertoire\" pool.</>\n<Text>◆ For the complete drop rates, available rewards, and duplicate acquisition rules, please refer to the \"View Details\" page in the in-game draw interface.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 564,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1799060400000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open",
+                  "noticeContent": "<Title1>Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open</>\n<img id=\"announcement_35_EN\"/>\n\n<Text>Dear Detective,</>\n<Text>The limited 5-star Motive \"The Burning Stone Mystery\" makes its limited-time debut! During the \"Her Heart, the Flames Within\" banner, the drop rates for designated 4-star Motives will also be increased.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/04 11:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Rate-Up Motives</>\n<Text>◆ Limited 5-star Motive \"The Burning Stone Mystery\" and 4-star Motives \"The Office Mystery\", \"The Duplicity Mystery\", and \"The Heart Rate Mystery\"</>\n\n<Title2>◇ Revelation Details</>\n<Text>◆ Detectives can use Deduction Shots to perform Revelations.</>\n<Text>◆ The base probability of obtaining the limited 5-star Motive \"The Burning Stone Mystery\" is 0.4%, with an overall probability of 1.5% (including guarantees). You are guaranteed to obtain at least one limited 5-star Motive within 80 Revelations.</>\n<Text>◆ All \"Limited-Time Monologues\" share a single guarantee counter for limited 5-star Motives. When the event banner changes, the guarantee counter carries over to subsequent \"Limited-Time Monologues\". Guarantee counters are tracked separately from other banner types.</>\n\n<Title2>◇ Special Notes</>\n<Text>◆ The limited 5-star Motive \"The Burning Stone Mystery\" will not be added to the permanent \"Standard Monologue\" pool.</>\n<Text>◆ For the complete drop rates, available rewards, and duplicate acquisition rules, please refer to the \"View Details\" page in the in-game draw interface.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 561,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1802833200000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Truthfinder's Warrant\" Details",
+                  "noticeContent": "<Title1>\"Truthfinder's Warrant\" Details</>\n<img id=\"announcement_51_EN\"/>\n\n<Text>While Truthfinder's Warrant is active, Detectives can complete Journal Records to earn Journal EXP, increase their Journal level, and obtain greater rewards.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/02/17 03:59:59 (server time).</>\n<Text>◆ Purchases of Beacon of Truth and Vision of Truth for this event will close on 2027/02/17 02:59:59 (server time). After purchases close, Detectives will still be able to complete Journal Records and claim rewards. Please take note of the purchase deadline and the event end time.</>\n\n<Title2>◇ Reward Details</>\n<Text>◆ Traces of Truth is unlocked by default at the start of each Truthfinder's Warrant period.</>\n<Text>◆ Increase your Journal Level to obtain rewards such as Simulation Shot ×5 and various character enhancement materials.</>\n<Text>◆ Purchasing the Beacon of Truth unlocks the Path of Truth, while purchasing the Vision of Truth unlocks the Path of Truth as well as additional rewards for the current event.</>\n<Text>◆ By increasing your Journal Level, you can additionally obtain Reactor Crystal ×680, Judgement Shot ×5, Simulation Shot ×2, Mysteries of the Truthfinder ×1, and various enhancement materials.</>\n<Text>◆ Purchasing Vision of Truth will immediately increase your Journal Level by 10 and grant the following rewards: Reactor Crystal ×600 + Truth Seeker Portrait + The Ultimate Answer to Truth Frame + Golden Crescent S.T.A.T.S Business Card + The Science of All Things: Volume II ×2, Crystal Bookmark of Provenance ×2, and Legacy Cache Crate ×2.</>\n\n<Title2>◇ Mission Details</>\n<Text>◆ Detectives can complete Journal Records to earn Journal EXP, increase their Journal level, and obtain greater rewards.</>\n<Text>◆ Journal Records include Daily Records, Weekly Records, and Period Records. Journal EXP earned from Period Records does not count towards the weekly limit.</>\n<Text>◆ Daily Records refresh daily at 04:00 server time, while Weekly Records refresh every Monday at 04:00 server time.</>\n<Text>◆ During each Truthfinder's Warrant period, Journal level cannot increase beyond its limit.</>\n\n<Title2>◇ Important Notes</>\n<Text>◆ If a Warrant is activated more than once due to exceptional circumstances (including unlocking Path of Truth, unlocking Vision of Truth, or upgrading from Path of Truth to Vision of Truth), the rewards will not stack. Instead, Philosopher's Stones equivalent to the duplicate purchase price will be refunded directly.</>\n<Text>◆ When a Truthfinder's Warrant period ends, any unclaimed Truthfinder's Warrant level rewards will be sent via in-game mail.</>\n\n<Title2>◇ For more details, please refer to the Truthfinder's Warrant in-game rules page.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 563,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1800827999000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Starlight Gleaning\" Event Details",
+                  "noticeContent": "<Title1>\"Starlight Gleaning\" Event Details</>\n<img id=\"announcement_52_EN\"/>\n\n<Text>During the event, Detectives can use Gleamdrift Keys to draw rewards from Starlight Gleaning, including the Silverium Pegasus: Nightstride, the Night of Enchantment character outfit, Judgement Shot ×10, A Maiden's Wish S.T.A.T.S Business Card, the New Raiment, Old Reveries title, the Night Remembered Frame, and more.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/01/25 05:59:59 (UTC+8).</>\n\n<Title2>◇ Event Rules</>\n<Text>◆ There are 10 Treasure Eggs available during the Starlight Gleaning event and each draw is guaranteed to award one of the rewards. As rewards are drawn, fewer items remain in the prize pool. Each reward can only be obtained once. The probability of obtaining each prize is recalculated in real time based on the remaining rewards in the pool.</>\n<Text>◆ The first draw is free. The number of Gleamdrift Keys needed for each draw differs, increasing with each draw. Redeem the Gleamdrift Keys you need using Philosopher's Stones, at a rate of Philosopher's Stones ×90 for Gleamdrift Key ×1.</>\n\n<Title2>◇ Prize Pool Details</>\n<Text>◆ This event features a limited prize pool. Draw 10 times to obtain every reward in the pool.</>\n<Text>◆ Obtaining Nightstride also grants Starlight of the Cosmos, Pathfinder of the Dawnstar, and Starlit Ascent as bonus gifts.</>\n<Text>◆ The prize pool includes the following rewards: Silverium Pegasus: Nightstride, the Night of Enchantment character outfit, Judgement Shot ×10, Simulation Shot ×5, Deduction Shot ×5, A Maiden's Wish S.T.A.T.S Business Card, the New Raiment, Old Reveries title, the Night Remembered Frame, The Science of All Things: Volume IV ×10, and Crystal Bookmark of Provenance ×10.</>\n\n<Title2>◇ For more details, including draw costs, reward details and the overall probability distribution, please refer to the Starlight Gleaning in-game rules page.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 553,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "New Discount Packs Overview",
+                  "noticeContent": "<Title1>New Discount Packs Overview</>\n<img id=\"announcement_50_EN\"/>\n\n<Text>With the release of Version 1.0, the Grand Opening bundle will be available in the in-game shop, alongside the limited-time Verity's Box and Puzzler's Box. Detectives can visit the in-game shop for more details.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/01/25 05:59:59 (UTC+8).</>\n\n<Title2>◇ Grand Opening</>\n<Text>◆ Log in daily to unlock rewards. Log in for a total of 3 days to obtain: Reactor Crystal ×160, The Doppelganger Mystery (5-Star Motive) ×1, Simulation Shot ×1, Ounces ×6,000, The Science of All Things: Volume II ×3, and Steel Bookmark of Deceit ×3</>\n<Text>◆ Bundle Details: Upon purchase, Detectives will immediately unlock the The Doppelganger Mystery (5-Star Motive) ×1 and Steel Bookmark of Deceit ×3. Log in on the following day to unlock Simulation Shot ×1 and The Science of All Things: Volume II ×3. Log in on the third day to unlock Reactor Crystal ×160 and Ounces ×6,000. Permanently available, with a purchase limit of 1.</>\n\n<Title2>◇ Verity's Box</>\n<Text>◆ Bundle Details: Purchase this bundle to obtain Judgement Shot ×10 and Ounces ×10,000. The bundle refreshes every 21 days, with a purchase limit of 1 per refresh.</>\n\n<Title2>◇ Puzzler's Box</>\n<Text>◆ Bundle Details: Purchase this bundle to obtain Deduction Shot ×10 and Ounces ×10,000. The bundle refreshes every 21 days, with a purchase limit of 1 per refresh.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 543,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797195844327,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Fair Play Statement",
+                  "noticeContent": "<Title1> Fair Play Statement</>\n<img id=\"announcement_23_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>Thank you for your interest in and support for Silver Palace! To maintain a fair and orderly gaming environment, we will strictly monitor and take action against the following violations.</>\n\n<Title2>I. Activities That Undermine Fair Play</>\n<img id=\"Line\"/>\n<Text>1. The use of third-party tools or software for automation, including unattended gameplay, simulated inputs or data modification, is strictly prohibited.</>\n<Text>2. Exploiting game glitches or bugs to gain virtual items, currency or character progression benefits is prohibited. Please report any bugs through official channels.</>\n<Text>3. Creating, distributing or selling cheats, hacks or cheating software, or assisting others in doing so, is strictly prohibited.</>\n\n<Title2>II. Account Policy Violations</>\n<img id=\"Line\"/>\n<Text>Sharing, renting, transferring or selling game accounts is prohibited. Please keep your account information secure.</>\n\n<Title2>III. Top-Ups, Virtual Items and Illicit Gains from Exploits</>\n<img id=\"Line\"/>\n<Text>1. Topping up accounts or purchasing virtual items through unofficial channels is prohibited. This includes third-party top-up services, exploiting payment system vulnerabilities and fraudulent refund claims.</>\n<Text>2. Obtaining, transferring or selling virtual items through account trading, exploiting game vulnerabilities or using third-party tools is prohibited.</>\n<Text>3. The operations team reserves the right to deduct or reclaim virtual items and gains obtained through violations. Depending on the severity of the violation, the operations team may issue warnings, freeze accounts or permanently ban offending accounts. We also reserve the right to pursue legal action where appropriate.</>\n\n<Text>If you encounter any violations, please report them via our player support email: (service_global@elementagames.com). We will investigate and take action as soon as possible.</>\n\n<Text>Thank you for your understanding and support. Let us work together to build a fair, friendly and harmonious gaming community!</>\n\n<Text>Silver Palace Operations Team</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 569,
+              "noticeType": 2,
+              "noticeTimerType": 1,
+              "pushTime": 1797205711411,
+              "endTimeType": 2,
+              "endTime": 1800673199000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Opening Sign In\" Event Details",
+                  "noticeContent": "<Title1>\"Opening Sign In\": Take part in the sign-in event to claim Judgement Shot ×10</>\n<img id=\"announcement_54_EN\"/>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/24 03:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Event Rewards</>\n<Text>◆ Judgement Shot ×10</>\n\n<Title2>◇ Eligibility Criteria</>\n<Text>◆ After unlocking the City Events function</>\n\n<Title2>◇ Event Details</>\n<Text>◆ During the event, you can claim a sign-in reward simply by logging into the game each day. Upon completing 7 cumulative days of logins, you can claim a total of Judgement Shot ×10.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 579,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797266190771,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Public Notice of Penalties for Violating Accounts",
+                  "noticeContent": "<Title1>Public Notice of Penalties for Violating Accounts</>\n<img id=\"announcement_42_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>Thank you for your interest and support for Silver Palace! To protect the interests and account security of all Detectives and maintain a fair gaming environment, the Silver Palace project team has always been committed to taking action against behaviour that undermines fair play.</>\n\n<Text>Recently, we have identified a number of accounts engaging in activities that severely compromise the fairness of the game, including the use of unauthorised third-party software (cheats) and the exploitation or distribution of in-game bugs and vulnerabilities. Depending on the severity and frequency of each violation, we will impose penalties including, but not limited to, the removal of illicitly obtained items, temporary account suspensions and permanent account bans.</>\n\n<Text>The list of accounts penalised in this enforcement action is as follows:<hyperlink href=\"https://silverpalace.elementagames.com/en-us/newsDetail?id=328\">List of Violating Accounts</></>\n\n<Text>We urge all Detectives to help maintain a fair and healthy gaming environment. Please refrain from buying or selling accounts and avoid using unauthorised third-party software, as such activities may result in the loss of your game account and personal property. We will continue to monitor and take firm action against any behaviour that compromises fair play. We also reserve the right to pursue legal action against those responsible.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 576,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797268250223,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Version 1.0 Known Issues",
+                  "noticeContent": "<Title1>Version 1.0 Known Issues</>\n<img id=\"announcement_44_EN\"/>\n<Text>Dear Detective,</>\n<Text>The following issues have been identified in the current version of the game and will be addressed in future updates. We sincerely apologise for any inconvenience or unpleasant experiences they may cause, and thank you for your understanding and continued support.</>\n\n<Text>■ Known Issues as of 12/14</>\n<Text>I. Some story scenes in the main quest \"Major Cases\" are missing voice lines.</>\n<Text>II. Some enemies are missing skill sound effects.</>\n<Text>III. Under certain circumstances, some characters, NPCs, environments, and buildings may experience model-related issues, including visual glitches and clipping.</>\n<Text>IV. Under certain circumstances, main or side quests may fail to progress as intended. If you encounter this issue, please try restarting the game.</>\n<Text>V. Under certain circumstances, the Detective and Sibling may appear in-game with their default names even after custom names have been entered. If this occurs, you can change their names via \"S.T.A.T.S Business Card\" under the \"Detective Circle\" feature once it has been unlocked.</>\n<Text>VI. In the current version, controller support has several issues, including control incompatibilities and key mapping conflicts. We will continue to optimise controller support in future updates.</>\n\n<Text>Thank you for your continued support.</>\n<Text>Silver Palace Project Team</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 577,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797269285329,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Fixes and Optimizations",
+                  "noticeContent": "<Title1>Fixes and Optimizations</>\n<img id=\"announcement_31_EN\"/>\n<Text>Dear Detective,</>\n<Text>To provide you with a better gaming experience, the developers will continue to fix and adjust various issues encountered in the game. We apologize for any inconvenience this may cause and thank you for your understanding, Detectives.</>\n\n<Text>■ 12/14 Update Details</>\n<Text>I. Fixed an issue that caused a white screen to appear in the story domain for the main quest \"Major Case\" under certain circumstances.</>\n<Text>II. Fixed an issue that caused the Detective's name to display incorrectly in the \"Character\" and \"Switch Motive\" interfaces.</>\n<Text>III. Fixed an issue in Riverside where certain actions could cause characters to fall out of the map.</>\n<Text>IV. Fixed an issue in Combat Approaches > Basic Training that prevented players from exiting the stage properly during the combat tutorial.</>\n<Text>V. Fixed an issue that caused the Claim All function in the Mail system to stop working.</>\n<Text>VI. Fixed an issue where obtaining the characters Captain Kaboom or Gucia did not unlock their corresponding portraits on the S.T.A.T.S Business Card.</>\n<Text>VII. Fixed an issue where Cinderella's Character Identity was not displayed correctly in the Character interface.</>\n\n<Text>Thank you for your continued support.</>\n<Text>Silver Palace Project Team</>"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "HMT": {
+      "archive_updated_at": "2026-12-14T17:30:45.539+00:00",
+      "source_sha256": "0e3363f632820f4786595c093e22c285c5840f39dcd44c7ffe4bdb78cab14ba0",
+      "response": {
+        "code": 20000,
+        "ret": {
+          "data": [
+            {
+              "noticeId": 555,
+              "noticeType": 1,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Issue Feedback Channels",
+                  "noticeContent": "<Title1> Issue Feedback Channels</>\n<img id=\"announcement_45_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>To help us continually gather feedback on your experience and address issues as promptly as possible, if you encounter any problems while playing or have suggestions for improvements, please feel free to reach out to us through the following channels:</>\n\n<Title2> ▍Via the Player Support Centre</>\n<Text>◇ You can access the Player Support Centre by navigating to the in-game Main Menu > Settings > Account > Contact Player Support > Go. </>\n<Text>◇ Alternatively, you can access the Player Support Centre by clicking the Player Support button in the sidebar of the PC launcher. </>\n<Text>◇ When submitting a report, you may attach full-screen screenshots or video recordings to help us better identify and investigate the issue. </>\n\n<Title2> ▍Via Email</>\n<Text>◇ If you are unable to access the Player Support Centre, you can contact us for assistance by email. </>\n<Text>◇ Player Support Email: service_global@elementagames.com </>\n<Text>◇ When sending an email, please include the following information to help us better identify and investigate the issue.</>\n<Text>◆ Platform (PC/iOS/Android/PS5):</>\n<Text>◆ Device model and operating system version:</>\n<Text>◆ Description of the issue:</>\n<Text>◆ Screenshots or video recordings:</>\n\n<Text>Thank you for your continued support of Silver Palace!</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 547,
+              "noticeType": 2,
+              "noticeTimerType": 1,
+              "pushTime": 1796927136579,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Official Website and Social Media",
+                  "noticeContent": "<Title1> Official Website and Social Media</>\n<img id=\"announcement_40_EN\"/>\n<img id=\"Line\"/>\n\n<text>Official X: </><hyperlink href=\"https://x.com/SilverPalace_EN\">urlhe.com/xspen </>\n<text>Official YouTube: </><hyperlink href=\"https://www.youtube.com/@SilverPalace-Official\">urlhe.com/ytspen </>\n<text>Official Facebook: </><hyperlink href=\"https://www.facebook.com/SilverPalaceOfficial\">urlhe.com/fbsp </>\n<text>Official Discord: </><hyperlink href=\"https://urlhe.com/discordspen\">urlhe.com/discordspen </>\n<text>Official Reddit: </><hyperlink href=\"https://urlhe.com/redditspen\">urlhe.com/redditspen </>\n<text>Official Instagram: </><hyperlink href=\"https://www.instagram.com/silverpalace_official/\">urlhe.com/insspen </>\n<text>Official TikTok: </><hyperlink href=\"https://urlhe.com/ttspen\">urlhe.com/ttspen </>\n<text>Official Website: </><hyperlink href=\"https://urlhe.com/gwspos\">urlhe.com/gwspos </>"
+                }
+              ]
+            },
+            {
+              "noticeId": 552,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1799035200000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Limited-Time Repertoire \"The Ant's Revenge\" Now Open",
+                  "noticeContent": "<Title1>Limited-Time Repertoire \"The Ant's Revenge\" Now Open</>\n<img id=\"announcement_36_EN\"/>\n\n<Text>Dear Detective,</>\n<Text>The limited 5-star character \"Cinderella\" makes her limited-time debut! During the \"The Ant's Revenge\" banner, the drop rates for designated 4-star characters will also be increased.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/04 11:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Rate-Up Characters</>\n<Text>◆ Limited 5-star character \"Cinderella\" and 4-star characters \"Bentham\", \"Argos\", and \"Firtho\"</>\n\n<Title2>◇ Revelation Details</>\n<Text>◆ Detectives can use Judgement Shots to perform Revelations.</>\n<Text>◆ The base probability of obtaining the limited 5-star character \"Cinderella\" is 0.4%, with an overall probability of 1.4% (including guarantees). You are guaranteed to obtain at least one limited 5-star character within 100 Revelations.</>\n<Text>◆ All \"Limited-Time Repertoires\" share a single guarantee counter for limited 5-star characters. When the event banner changes, the guarantee counter carries over to subsequent \"Limited-Time Repertoires\". Guarantee counters are tracked separately from other banner types.</>\n\n<Title2>◇ Special Notes</>\n<Text>◆ The limited 5-star character \"Cinderella\" will not be added to the permanent \"Standard Repertoire\" pool.</>\n<Text>◆ For the complete drop rates, available rewards, and duplicate acquisition rules, please refer to the \"View Details\" page in the in-game draw interface.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 564,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1799035200000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open",
+                  "noticeContent": "<Title1>Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open</>\n<img id=\"announcement_35_EN\"/>\n\n<Text>Dear Detective,</>\n<Text>The limited 5-star Motive \"The Burning Stone Mystery\" makes its limited-time debut! During the \"Her Heart, the Flames Within\" banner, the drop rates for designated 4-star Motives will also be increased.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/04 11:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Rate-Up Motives</>\n<Text>◆ Limited 5-star Motive \"The Burning Stone Mystery\" and 4-star Motives \"The Office Mystery\", \"The Duplicity Mystery\", and \"The Heart Rate Mystery\"</>\n\n<Title2>◇ Revelation Details</>\n<Text>◆ Detectives can use Deduction Shots to perform Revelations.</>\n<Text>◆ The base probability of obtaining the limited 5-star Motive \"The Burning Stone Mystery\" is 0.4%, with an overall probability of 1.5% (including guarantees). You are guaranteed to obtain at least one limited 5-star Motive within 80 Revelations.</>\n<Text>◆ All \"Limited-Time Monologues\" share a single guarantee counter for limited 5-star Motives. When the event banner changes, the guarantee counter carries over to subsequent \"Limited-Time Monologues\". Guarantee counters are tracked separately from other banner types.</>\n\n<Title2>◇ Special Notes</>\n<Text>◆ The limited 5-star Motive \"The Burning Stone Mystery\" will not be added to the permanent \"Standard Monologue\" pool.</>\n<Text>◆ For the complete drop rates, available rewards, and duplicate acquisition rules, please refer to the \"View Details\" page in the in-game draw interface.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 561,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1802808000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Truthfinder's Warrant\" Details",
+                  "noticeContent": "<Title1>\"Truthfinder's Warrant\" Details</>\n<img id=\"announcement_51_EN\"/>\n\n<Text>While Truthfinder's Warrant is active, Detectives can complete Journal Records to earn Journal EXP, increase their Journal level, and obtain greater rewards.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/02/17 03:59:59 (server time).</>\n<Text>◆ Purchases of Beacon of Truth and Vision of Truth for this event will close on 2027/02/17 02:59:59 (server time). After purchases close, Detectives will still be able to complete Journal Records and claim rewards. Please take note of the purchase deadline and the event end time.</>\n\n<Title2>◇ Reward Details</>\n<Text>◆ Traces of Truth is unlocked by default at the start of each Truthfinder's Warrant period.</>\n<Text>◆ Increase your Journal Level to obtain rewards such as Simulation Shot ×5 and various character enhancement materials.</>\n<Text>◆ Purchasing the Beacon of Truth unlocks the Path of Truth, while purchasing the Vision of Truth unlocks the Path of Truth as well as additional rewards for the current event.</>\n<Text>◆ By increasing your Journal Level, you can additionally obtain Reactor Crystal ×680, Judgement Shot ×5, Simulation Shot ×2, Mysteries of the Truthfinder ×1, and various enhancement materials.</>\n<Text>◆ Purchasing Vision of Truth will immediately increase your Journal Level by 10 and grant the following rewards: Reactor Crystal ×600 + Truth Seeker Portrait + The Ultimate Answer to Truth Frame + Golden Crescent S.T.A.T.S Business Card + The Science of All Things: Volume II ×2, Crystal Bookmark of Provenance ×2, and Legacy Cache Crate ×2.</>\n\n<Title2>◇ Mission Details</>\n<Text>◆ Detectives can complete Journal Records to earn Journal EXP, increase their Journal level, and obtain greater rewards.</>\n<Text>◆ Journal Records include Daily Records, Weekly Records, and Period Records. Journal EXP earned from Period Records does not count towards the weekly limit.</>\n<Text>◆ Daily Records refresh daily at 04:00 server time, while Weekly Records refresh every Monday at 04:00 server time.</>\n<Text>◆ During each Truthfinder's Warrant period, Journal level cannot increase beyond its limit.</>\n\n<Title2>◇ Important Notes</>\n<Text>◆ If a Warrant is activated more than once due to exceptional circumstances (including unlocking Path of Truth, unlocking Vision of Truth, or upgrading from Path of Truth to Vision of Truth), the rewards will not stack. Instead, Philosopher's Stones equivalent to the duplicate purchase price will be refunded directly.</>\n<Text>◆ When a Truthfinder's Warrant period ends, any unclaimed Truthfinder's Warrant level rewards will be sent via in-game mail.</>\n\n<Title2>◇ For more details, please refer to the Truthfinder's Warrant in-game rules page.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 563,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1800827999000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Starlight Gleaning\" Event Details",
+                  "noticeContent": "<Title1>\"Starlight Gleaning\" Event Details</>\n<img id=\"announcement_52_EN\"/>\n\n<Text>During the event, Detectives can use Gleamdrift Keys to draw rewards from Starlight Gleaning, including the Silverium Pegasus: Nightstride, the Night of Enchantment character outfit, Judgement Shot ×10, A Maiden's Wish S.T.A.T.S Business Card, the New Raiment, Old Reveries title, the Night Remembered Frame, and more.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/01/25 05:59:59 (UTC+8).</>\n\n<Title2>◇ Event Rules</>\n<Text>◆ There are 10 Treasure Eggs available during the Starlight Gleaning event and each draw is guaranteed to award one of the rewards. As rewards are drawn, fewer items remain in the prize pool. Each reward can only be obtained once. The probability of obtaining each prize is recalculated in real time based on the remaining rewards in the pool.</>\n<Text>◆ The first draw is free. The number of Gleamdrift Keys needed for each draw differs, increasing with each draw. Redeem the Gleamdrift Keys you need using Philosopher's Stones, at a rate of Philosopher's Stones ×90 for Gleamdrift Key ×1.</>\n\n<Title2>◇ Prize Pool Details</>\n<Text>◆ This event features a limited prize pool. Draw 10 times to obtain every reward in the pool.</>\n<Text>◆ Obtaining Nightstride also grants Starlight of the Cosmos, Pathfinder of the Dawnstar, and Starlit Ascent as bonus gifts.</>\n<Text>◆ The prize pool includes the following rewards: Silverium Pegasus: Nightstride, the Night of Enchantment character outfit, Judgement Shot ×10, Simulation Shot ×5, Deduction Shot ×5, A Maiden's Wish S.T.A.T.S Business Card, the New Raiment, Old Reveries title, the Night Remembered Frame, The Science of All Things: Volume IV ×10, and Crystal Bookmark of Provenance ×10.</>\n\n<Title2>◇ For more details, including draw costs, reward details and the overall probability distribution, please refer to the Starlight Gleaning in-game rules page.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 553,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "New Discount Packs Overview",
+                  "noticeContent": "<Title1>New Discount Packs Overview</>\n<img id=\"announcement_50_EN\"/>\n\n<Text>With the release of Version 1.0, the Grand Opening bundle will be available in the in-game shop, alongside the limited-time Verity's Box and Puzzler's Box. Detectives can visit the in-game shop for more details.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/01/25 05:59:59 (UTC+8).</>\n\n<Title2>◇ Grand Opening</>\n<Text>◆ Log in daily to unlock rewards. Log in for a total of 3 days to obtain: Reactor Crystal ×160, The Doppelganger Mystery (5-Star Motive) ×1, Simulation Shot ×1, Ounces ×6,000, The Science of All Things: Volume II ×3, and Steel Bookmark of Deceit ×3</>\n<Text>◆ Bundle Details: Upon purchase, Detectives will immediately unlock the The Doppelganger Mystery (5-Star Motive) ×1 and Steel Bookmark of Deceit ×3. Log in on the following day to unlock Simulation Shot ×1 and The Science of All Things: Volume II ×3. Log in on the third day to unlock Reactor Crystal ×160 and Ounces ×6,000. Permanently available, with a purchase limit of 1.</>\n\n<Title2>◇ Verity's Box</>\n<Text>◆ Bundle Details: Purchase this bundle to obtain Judgement Shot ×10 and Ounces ×10,000. The bundle refreshes every 21 days, with a purchase limit of 1 per refresh.</>\n\n<Title2>◇ Puzzler's Box</>\n<Text>◆ Bundle Details: Purchase this bundle to obtain Deduction Shot ×10 and Ounces ×10,000. The bundle refreshes every 21 days, with a purchase limit of 1 per refresh.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 543,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797195844327,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Fair Play Statement",
+                  "noticeContent": "<Title1> Fair Play Statement</>\n<img id=\"announcement_23_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>Thank you for your interest in and support for Silver Palace! To maintain a fair and orderly gaming environment, we will strictly monitor and take action against the following violations.</>\n\n<Title2>I. Activities That Undermine Fair Play</>\n<img id=\"Line\"/>\n<Text>1. The use of third-party tools or software for automation, including unattended gameplay, simulated inputs or data modification, is strictly prohibited.</>\n<Text>2. Exploiting game glitches or bugs to gain virtual items, currency or character progression benefits is prohibited. Please report any bugs through official channels.</>\n<Text>3. Creating, distributing or selling cheats, hacks or cheating software, or assisting others in doing so, is strictly prohibited.</>\n\n<Title2>II. Account Policy Violations</>\n<img id=\"Line\"/>\n<Text>Sharing, renting, transferring or selling game accounts is prohibited. Please keep your account information secure.</>\n\n<Title2>III. Top-Ups, Virtual Items and Illicit Gains from Exploits</>\n<img id=\"Line\"/>\n<Text>1. Topping up accounts or purchasing virtual items through unofficial channels is prohibited. This includes third-party top-up services, exploiting payment system vulnerabilities and fraudulent refund claims.</>\n<Text>2. Obtaining, transferring or selling virtual items through account trading, exploiting game vulnerabilities or using third-party tools is prohibited.</>\n<Text>3. The operations team reserves the right to deduct or reclaim virtual items and gains obtained through violations. Depending on the severity of the violation, the operations team may issue warnings, freeze accounts or permanently ban offending accounts. We also reserve the right to pursue legal action where appropriate.</>\n\n<Text>If you encounter any violations, please report them via our player support email: (service_global@elementagames.com). We will investigate and take action as soon as possible.</>\n\n<Text>Thank you for your understanding and support. Let us work together to build a fair, friendly and harmonious gaming community!</>\n\n<Text>Silver Palace Operations Team</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 569,
+              "noticeType": 2,
+              "noticeTimerType": 1,
+              "pushTime": 1797205711411,
+              "endTimeType": 2,
+              "endTime": 1800647999000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Opening Sign In\" Event Details",
+                  "noticeContent": "<Title1>\"Opening Sign In\": Take part in the sign-in event to claim Judgement Shot ×10</>\n<img id=\"announcement_54_EN\"/>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/24 03:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Event Rewards</>\n<Text>◆ Judgement Shot ×10</>\n\n<Title2>◇ Eligibility Criteria</>\n<Text>◆ After unlocking the City Events function</>\n\n<Title2>◇ Event Details</>\n<Text>◆ During the event, you can claim a sign-in reward simply by logging into the game each day. Upon completing 7 cumulative days of logins, you can claim a total of Judgement Shot ×10.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 579,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797266190771,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Public Notice of Penalties for Violating Accounts",
+                  "noticeContent": "<Title1>Public Notice of Penalties for Violating Accounts</>\n<img id=\"announcement_42_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>Thank you for your interest and support for Silver Palace! To protect the interests and account security of all Detectives and maintain a fair gaming environment, the Silver Palace project team has always been committed to taking action against behaviour that undermines fair play.</>\n\n<Text>Recently, we have identified a number of accounts engaging in activities that severely compromise the fairness of the game, including the use of unauthorised third-party software (cheats) and the exploitation or distribution of in-game bugs and vulnerabilities. Depending on the severity and frequency of each violation, we will impose penalties including, but not limited to, the removal of illicitly obtained items, temporary account suspensions and permanent account bans.</>\n\n<Text>The list of accounts penalised in this enforcement action is as follows:<hyperlink href=\"https://silverpalace.elementagames.com/en-us/newsDetail?id=328\">List of Violating Accounts</></>\n\n<Text>We urge all Detectives to help maintain a fair and healthy gaming environment. Please refrain from buying or selling accounts and avoid using unauthorised third-party software, as such activities may result in the loss of your game account and personal property. We will continue to monitor and take firm action against any behaviour that compromises fair play. We also reserve the right to pursue legal action against those responsible.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 576,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797268250223,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Version 1.0 Known Issues",
+                  "noticeContent": "<Title1>Version 1.0 Known Issues</>\n<img id=\"announcement_44_EN\"/>\n<Text>Dear Detective,</>\n<Text>The following issues have been identified in the current version of the game and will be addressed in future updates. We sincerely apologise for any inconvenience or unpleasant experiences they may cause, and thank you for your understanding and continued support.</>\n\n<Text>■ Known Issues as of 12/14</>\n<Text>I. Some story scenes in the main quest \"Major Cases\" are missing voice lines.</>\n<Text>II. Some enemies are missing skill sound effects.</>\n<Text>III. Under certain circumstances, some characters, NPCs, environments, and buildings may experience model-related issues, including visual glitches and clipping.</>\n<Text>IV. Under certain circumstances, main or side quests may fail to progress as intended. If you encounter this issue, please try restarting the game.</>\n<Text>V. Under certain circumstances, the Detective and Sibling may appear in-game with their default names even after custom names have been entered. If this occurs, you can change their names via \"S.T.A.T.S Business Card\" under the \"Detective Circle\" feature once it has been unlocked.</>\n<Text>VI. In the current version, controller support has several issues, including control incompatibilities and key mapping conflicts. We will continue to optimise controller support in future updates.</>\n\n<Text>Thank you for your continued support.</>\n<Text>Silver Palace Project Team</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 577,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797269285329,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Fixes and Optimizations",
+                  "noticeContent": "<Title1>Fixes and Optimizations</>\n<img id=\"announcement_31_EN\"/>\n<Text>Dear Detective,</>\n<Text>To provide you with a better gaming experience, the developers will continue to fix and adjust various issues encountered in the game. We apologize for any inconvenience this may cause and thank you for your understanding, Detectives.</>\n\n<Text>■ 12/14 Update Details</>\n<Text>I. Fixed an issue that caused a white screen to appear in the story domain for the main quest \"Major Case\" under certain circumstances.</>\n<Text>II. Fixed an issue that caused the Detective's name to display incorrectly in the \"Character\" and \"Switch Motive\" interfaces.</>\n<Text>III. Fixed an issue in Riverside where certain actions could cause characters to fall out of the map.</>\n<Text>IV. Fixed an issue in Combat Approaches > Basic Training that prevented players from exiting the stage properly during the combat tutorial.</>\n<Text>V. Fixed an issue that caused the Claim All function in the Mail system to stop working.</>\n<Text>VI. Fixed an issue where obtaining the characters Captain Kaboom or Gucia did not unlock their corresponding portraits on the S.T.A.T.S Business Card.</>\n<Text>VII. Fixed an issue where Cinderella's Character Identity was not displayed correctly in the Character interface.</>\n\n<Text>Thank you for your continued support.</>\n<Text>Silver Palace Project Team</>"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "NA": {
+      "archive_updated_at": "2026-12-14T17:30:44.580+00:00",
+      "source_sha256": "72bfa21ece02748a26d375dc48cd73c67c20b28730a4f5e673253f2d58b56b4d",
+      "response": {
+        "code": 20000,
+        "ret": {
+          "data": [
+            {
+              "noticeId": 555,
+              "noticeType": 1,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Issue Feedback Channels",
+                  "noticeContent": "<Title1> Issue Feedback Channels</>\n<img id=\"announcement_45_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>To help us continually gather feedback on your experience and address issues as promptly as possible, if you encounter any problems while playing or have suggestions for improvements, please feel free to reach out to us through the following channels:</>\n\n<Title2> ▍Via the Player Support Centre</>\n<Text>◇ You can access the Player Support Centre by navigating to the in-game Main Menu > Settings > Account > Contact Player Support > Go. </>\n<Text>◇ Alternatively, you can access the Player Support Centre by clicking the Player Support button in the sidebar of the PC launcher. </>\n<Text>◇ When submitting a report, you may attach full-screen screenshots or video recordings to help us better identify and investigate the issue. </>\n\n<Title2> ▍Via Email</>\n<Text>◇ If you are unable to access the Player Support Centre, you can contact us for assistance by email. </>\n<Text>◇ Player Support Email: service_global@elementagames.com </>\n<Text>◇ When sending an email, please include the following information to help us better identify and investigate the issue.</>\n<Text>◆ Platform (PC/iOS/Android/PS5):</>\n<Text>◆ Device model and operating system version:</>\n<Text>◆ Description of the issue:</>\n<Text>◆ Screenshots or video recordings:</>\n\n<Text>Thank you for your continued support of Silver Palace!</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 547,
+              "noticeType": 2,
+              "noticeTimerType": 1,
+              "pushTime": 1796927136579,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Official Website and Social Media",
+                  "noticeContent": "<Title1> Official Website and Social Media</>\n<img id=\"announcement_40_EN\"/>\n<img id=\"Line\"/>\n\n<text>Official X: </><hyperlink href=\"https://x.com/SilverPalace_EN\">urlhe.com/xspen </>\n<text>Official YouTube: </><hyperlink href=\"https://www.youtube.com/@SilverPalace-Official\">urlhe.com/ytspen </>\n<text>Official Facebook: </><hyperlink href=\"https://www.facebook.com/SilverPalaceOfficial\">urlhe.com/fbsp </>\n<text>Official Discord: </><hyperlink href=\"https://urlhe.com/discordspen\">urlhe.com/discordspen </>\n<text>Official Reddit: </><hyperlink href=\"https://urlhe.com/redditspen\">urlhe.com/redditspen </>\n<text>Official Instagram: </><hyperlink href=\"https://www.instagram.com/silverpalace_official/\">urlhe.com/insspen </>\n<text>Official TikTok: </><hyperlink href=\"https://urlhe.com/ttspen\">urlhe.com/ttspen </>\n<text>Official Website: </><hyperlink href=\"https://urlhe.com/gwspos\">urlhe.com/gwspos </>"
+                }
+              ]
+            },
+            {
+              "noticeId": 552,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1799082000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Limited-Time Repertoire \"The Ant's Revenge\" Now Open",
+                  "noticeContent": "<Title1>Limited-Time Repertoire \"The Ant's Revenge\" Now Open</>\n<img id=\"announcement_36_EN\"/>\n\n<Text>Dear Detective,</>\n<Text>The limited 5-star character \"Cinderella\" makes her limited-time debut! During the \"The Ant's Revenge\" banner, the drop rates for designated 4-star characters will also be increased.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/04 11:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Rate-Up Characters</>\n<Text>◆ Limited 5-star character \"Cinderella\" and 4-star characters \"Bentham\", \"Argos\", and \"Firtho\"</>\n\n<Title2>◇ Revelation Details</>\n<Text>◆ Detectives can use Judgement Shots to perform Revelations.</>\n<Text>◆ The base probability of obtaining the limited 5-star character \"Cinderella\" is 0.4%, with an overall probability of 1.4% (including guarantees). You are guaranteed to obtain at least one limited 5-star character within 100 Revelations.</>\n<Text>◆ All \"Limited-Time Repertoires\" share a single guarantee counter for limited 5-star characters. When the event banner changes, the guarantee counter carries over to subsequent \"Limited-Time Repertoires\". Guarantee counters are tracked separately from other banner types.</>\n\n<Title2>◇ Special Notes</>\n<Text>◆ The limited 5-star character \"Cinderella\" will not be added to the permanent \"Standard Repertoire\" pool.</>\n<Text>◆ For the complete drop rates, available rewards, and duplicate acquisition rules, please refer to the \"View Details\" page in the in-game draw interface.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 564,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1799082000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open",
+                  "noticeContent": "<Title1>Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open</>\n<img id=\"announcement_35_EN\"/>\n\n<Text>Dear Detective,</>\n<Text>The limited 5-star Motive \"The Burning Stone Mystery\" makes its limited-time debut! During the \"Her Heart, the Flames Within\" banner, the drop rates for designated 4-star Motives will also be increased.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/04 11:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Rate-Up Motives</>\n<Text>◆ Limited 5-star Motive \"The Burning Stone Mystery\" and 4-star Motives \"The Office Mystery\", \"The Duplicity Mystery\", and \"The Heart Rate Mystery\"</>\n\n<Title2>◇ Revelation Details</>\n<Text>◆ Detectives can use Deduction Shots to perform Revelations.</>\n<Text>◆ The base probability of obtaining the limited 5-star Motive \"The Burning Stone Mystery\" is 0.4%, with an overall probability of 1.5% (including guarantees). You are guaranteed to obtain at least one limited 5-star Motive within 80 Revelations.</>\n<Text>◆ All \"Limited-Time Monologues\" share a single guarantee counter for limited 5-star Motives. When the event banner changes, the guarantee counter carries over to subsequent \"Limited-Time Monologues\". Guarantee counters are tracked separately from other banner types.</>\n\n<Title2>◇ Special Notes</>\n<Text>◆ The limited 5-star Motive \"The Burning Stone Mystery\" will not be added to the permanent \"Standard Monologue\" pool.</>\n<Text>◆ For the complete drop rates, available rewards, and duplicate acquisition rules, please refer to the \"View Details\" page in the in-game draw interface.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 561,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1802854800000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Truthfinder's Warrant\" Details",
+                  "noticeContent": "<Title1>\"Truthfinder's Warrant\" Details</>\n<img id=\"announcement_51_EN\"/>\n\n<Text>While Truthfinder's Warrant is active, Detectives can complete Journal Records to earn Journal EXP, increase their Journal level, and obtain greater rewards.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/02/17 03:59:59 (server time).</>\n<Text>◆ Purchases of Beacon of Truth and Vision of Truth for this event will close on 2027/02/17 02:59:59 (server time). After purchases close, Detectives will still be able to complete Journal Records and claim rewards. Please take note of the purchase deadline and the event end time.</>\n\n<Title2>◇ Reward Details</>\n<Text>◆ Traces of Truth is unlocked by default at the start of each Truthfinder's Warrant period.</>\n<Text>◆ Increase your Journal Level to obtain rewards such as Simulation Shot ×5 and various character enhancement materials.</>\n<Text>◆ Purchasing the Beacon of Truth unlocks the Path of Truth, while purchasing the Vision of Truth unlocks the Path of Truth as well as additional rewards for the current event.</>\n<Text>◆ By increasing your Journal Level, you can additionally obtain Reactor Crystal ×680, Judgement Shot ×5, Simulation Shot ×2, Mysteries of the Truthfinder ×1, and various enhancement materials.</>\n<Text>◆ Purchasing Vision of Truth will immediately increase your Journal Level by 10 and grant the following rewards: Reactor Crystal ×600 + Truth Seeker Portrait + The Ultimate Answer to Truth Frame + Golden Crescent S.T.A.T.S Business Card + The Science of All Things: Volume II ×2, Crystal Bookmark of Provenance ×2, and Legacy Cache Crate ×2.</>\n\n<Title2>◇ Mission Details</>\n<Text>◆ Detectives can complete Journal Records to earn Journal EXP, increase their Journal level, and obtain greater rewards.</>\n<Text>◆ Journal Records include Daily Records, Weekly Records, and Period Records. Journal EXP earned from Period Records does not count towards the weekly limit.</>\n<Text>◆ Daily Records refresh daily at 04:00 server time, while Weekly Records refresh every Monday at 04:00 server time.</>\n<Text>◆ During each Truthfinder's Warrant period, Journal level cannot increase beyond its limit.</>\n\n<Title2>◇ Important Notes</>\n<Text>◆ If a Warrant is activated more than once due to exceptional circumstances (including unlocking Path of Truth, unlocking Vision of Truth, or upgrading from Path of Truth to Vision of Truth), the rewards will not stack. Instead, Philosopher's Stones equivalent to the duplicate purchase price will be refunded directly.</>\n<Text>◆ When a Truthfinder's Warrant period ends, any unclaimed Truthfinder's Warrant level rewards will be sent via in-game mail.</>\n\n<Title2>◇ For more details, please refer to the Truthfinder's Warrant in-game rules page.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 563,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1800827999000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Starlight Gleaning\" Event Details",
+                  "noticeContent": "<Title1>\"Starlight Gleaning\" Event Details</>\n<img id=\"announcement_52_EN\"/>\n\n<Text>During the event, Detectives can use Gleamdrift Keys to draw rewards from Starlight Gleaning, including the Silverium Pegasus: Nightstride, the Night of Enchantment character outfit, Judgement Shot ×10, A Maiden's Wish S.T.A.T.S Business Card, the New Raiment, Old Reveries title, the Night Remembered Frame, and more.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/01/25 05:59:59 (UTC+8).</>\n\n<Title2>◇ Event Rules</>\n<Text>◆ There are 10 Treasure Eggs available during the Starlight Gleaning event and each draw is guaranteed to award one of the rewards. As rewards are drawn, fewer items remain in the prize pool. Each reward can only be obtained once. The probability of obtaining each prize is recalculated in real time based on the remaining rewards in the pool.</>\n<Text>◆ The first draw is free. The number of Gleamdrift Keys needed for each draw differs, increasing with each draw. Redeem the Gleamdrift Keys you need using Philosopher's Stones, at a rate of Philosopher's Stones ×90 for Gleamdrift Key ×1.</>\n\n<Title2>◇ Prize Pool Details</>\n<Text>◆ This event features a limited prize pool. Draw 10 times to obtain every reward in the pool.</>\n<Text>◆ Obtaining Nightstride also grants Starlight of the Cosmos, Pathfinder of the Dawnstar, and Starlit Ascent as bonus gifts.</>\n<Text>◆ The prize pool includes the following rewards: Silverium Pegasus: Nightstride, the Night of Enchantment character outfit, Judgement Shot ×10, Simulation Shot ×5, Deduction Shot ×5, A Maiden's Wish S.T.A.T.S Business Card, the New Raiment, Old Reveries title, the Night Remembered Frame, The Science of All Things: Volume IV ×10, and Crystal Bookmark of Provenance ×10.</>\n\n<Title2>◇ For more details, including draw costs, reward details and the overall probability distribution, please refer to the Starlight Gleaning in-game rules page.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 553,
+              "noticeType": 2,
+              "noticeTimerType": 2,
+              "pushTime": 1797192000000,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "New Discount Packs Overview",
+                  "noticeContent": "<Title1>New Discount Packs Overview</>\n<img id=\"announcement_50_EN\"/>\n\n<Text>With the release of Version 1.0, the Grand Opening bundle will be available in the in-game shop, alongside the limited-time Verity's Box and Puzzler's Box. Detectives can visit the in-game shop for more details.</>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From the Version 1.0 update until 2027/01/25 05:59:59 (UTC+8).</>\n\n<Title2>◇ Grand Opening</>\n<Text>◆ Log in daily to unlock rewards. Log in for a total of 3 days to obtain: Reactor Crystal ×160, The Doppelganger Mystery (5-Star Motive) ×1, Simulation Shot ×1, Ounces ×6,000, The Science of All Things: Volume II ×3, and Steel Bookmark of Deceit ×3</>\n<Text>◆ Bundle Details: Upon purchase, Detectives will immediately unlock the The Doppelganger Mystery (5-Star Motive) ×1 and Steel Bookmark of Deceit ×3. Log in on the following day to unlock Simulation Shot ×1 and The Science of All Things: Volume II ×3. Log in on the third day to unlock Reactor Crystal ×160 and Ounces ×6,000. Permanently available, with a purchase limit of 1.</>\n\n<Title2>◇ Verity's Box</>\n<Text>◆ Bundle Details: Purchase this bundle to obtain Judgement Shot ×10 and Ounces ×10,000. The bundle refreshes every 21 days, with a purchase limit of 1 per refresh.</>\n\n<Title2>◇ Puzzler's Box</>\n<Text>◆ Bundle Details: Purchase this bundle to obtain Deduction Shot ×10 and Ounces ×10,000. The bundle refreshes every 21 days, with a purchase limit of 1 per refresh.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 543,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797195844327,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Fair Play Statement",
+                  "noticeContent": "<Title1> Fair Play Statement</>\n<img id=\"announcement_23_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>Thank you for your interest in and support for Silver Palace! To maintain a fair and orderly gaming environment, we will strictly monitor and take action against the following violations.</>\n\n<Title2>I. Activities That Undermine Fair Play</>\n<img id=\"Line\"/>\n<Text>1. The use of third-party tools or software for automation, including unattended gameplay, simulated inputs or data modification, is strictly prohibited.</>\n<Text>2. Exploiting game glitches or bugs to gain virtual items, currency or character progression benefits is prohibited. Please report any bugs through official channels.</>\n<Text>3. Creating, distributing or selling cheats, hacks or cheating software, or assisting others in doing so, is strictly prohibited.</>\n\n<Title2>II. Account Policy Violations</>\n<img id=\"Line\"/>\n<Text>Sharing, renting, transferring or selling game accounts is prohibited. Please keep your account information secure.</>\n\n<Title2>III. Top-Ups, Virtual Items and Illicit Gains from Exploits</>\n<img id=\"Line\"/>\n<Text>1. Topping up accounts or purchasing virtual items through unofficial channels is prohibited. This includes third-party top-up services, exploiting payment system vulnerabilities and fraudulent refund claims.</>\n<Text>2. Obtaining, transferring or selling virtual items through account trading, exploiting game vulnerabilities or using third-party tools is prohibited.</>\n<Text>3. The operations team reserves the right to deduct or reclaim virtual items and gains obtained through violations. Depending on the severity of the violation, the operations team may issue warnings, freeze accounts or permanently ban offending accounts. We also reserve the right to pursue legal action where appropriate.</>\n\n<Text>If you encounter any violations, please report them via our player support email: (service_global@elementagames.com). We will investigate and take action as soon as possible.</>\n\n<Text>Thank you for your understanding and support. Let us work together to build a fair, friendly and harmonious gaming community!</>\n\n<Text>Silver Palace Operations Team</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 569,
+              "noticeType": 2,
+              "noticeTimerType": 1,
+              "pushTime": 1797205711411,
+              "endTimeType": 2,
+              "endTime": 1800694799000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "\"Opening Sign In\" Event Details",
+                  "noticeContent": "<Title1>\"Opening Sign In\": Take part in the sign-in event to claim Judgement Shot ×10</>\n<img id=\"announcement_54_EN\"/>\n\n<Title2>◇ Event Duration</>\n<Text>◆ From server launch until 2027/01/24 03:59:59 (server time).</>\n<Text>◆ The exact times for different regions are subject to the in-game display.</>\n\n<Title2>◇ Event Rewards</>\n<Text>◆ Judgement Shot ×10</>\n\n<Title2>◇ Eligibility Criteria</>\n<Text>◆ After unlocking the City Events function</>\n\n<Title2>◇ Event Details</>\n<Text>◆ During the event, you can claim a sign-in reward simply by logging into the game each day. Upon completing 7 cumulative days of logins, you can claim a total of Judgement Shot ×10.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 579,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797266190771,
+              "endTimeType": 1,
+              "endTime": 0,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Public Notice of Penalties for Violating Accounts",
+                  "noticeContent": "<Title1>Public Notice of Penalties for Violating Accounts</>\n<img id=\"announcement_42_EN\"/>\n<img id=\"Line\"/>\n\n<Text> Dear Detective,</>\n<Text>Thank you for your interest and support for Silver Palace! To protect the interests and account security of all Detectives and maintain a fair gaming environment, the Silver Palace project team has always been committed to taking action against behaviour that undermines fair play.</>\n\n<Text>Recently, we have identified a number of accounts engaging in activities that severely compromise the fairness of the game, including the use of unauthorised third-party software (cheats) and the exploitation or distribution of in-game bugs and vulnerabilities. Depending on the severity and frequency of each violation, we will impose penalties including, but not limited to, the removal of illicitly obtained items, temporary account suspensions and permanent account bans.</>\n\n<Text>The list of accounts penalised in this enforcement action is as follows:<hyperlink href=\"https://silverpalace.elementagames.com/en-us/newsDetail?id=328\">List of Violating Accounts</></>\n\n<Text>We urge all Detectives to help maintain a fair and healthy gaming environment. Please refrain from buying or selling accounts and avoid using unauthorised third-party software, as such activities may result in the loss of your game account and personal property. We will continue to monitor and take firm action against any behaviour that compromises fair play. We also reserve the right to pursue legal action against those responsible.</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 576,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797268250223,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Version 1.0 Known Issues",
+                  "noticeContent": "<Title1>Version 1.0 Known Issues</>\n<img id=\"announcement_44_EN\"/>\n<Text>Dear Detective,</>\n<Text>The following issues have been identified in the current version of the game and will be addressed in future updates. We sincerely apologise for any inconvenience or unpleasant experiences they may cause, and thank you for your understanding and continued support.</>\n\n<Text>■ Known Issues as of 12/14</>\n<Text>I. Some story scenes in the main quest \"Major Cases\" are missing voice lines.</>\n<Text>II. Some enemies are missing skill sound effects.</>\n<Text>III. Under certain circumstances, some characters, NPCs, environments, and buildings may experience model-related issues, including visual glitches and clipping.</>\n<Text>IV. Under certain circumstances, main or side quests may fail to progress as intended. If you encounter this issue, please try restarting the game.</>\n<Text>V. Under certain circumstances, the Detective and Sibling may appear in-game with their default names even after custom names have been entered. If this occurs, you can change their names via \"S.T.A.T.S Business Card\" under the \"Detective Circle\" feature once it has been unlocked.</>\n<Text>VI. In the current version, controller support has several issues, including control incompatibilities and key mapping conflicts. We will continue to optimise controller support in future updates.</>\n\n<Text>Thank you for your continued support.</>\n<Text>Silver Palace Project Team</>"
+                }
+              ]
+            },
+            {
+              "noticeId": 577,
+              "noticeType": 1,
+              "noticeTimerType": 1,
+              "pushTime": 1797269285329,
+              "endTimeType": 2,
+              "endTime": 1800828000000,
+              "noticeStatus": 0,
+              "isDelete": 0,
+              "contentList": [
+                {
+                  "languageType": "en_US",
+                  "shortTitle": "Fixes and Optimizations",
+                  "noticeContent": "<Title1>Fixes and Optimizations</>\n<img id=\"announcement_31_EN\"/>\n<Text>Dear Detective,</>\n<Text>To provide you with a better gaming experience, the developers will continue to fix and adjust various issues encountered in the game. We apologize for any inconvenience this may cause and thank you for your understanding, Detectives.</>\n\n<Text>■ 12/14 Update Details</>\n<Text>I. Fixed an issue that caused a white screen to appear in the story domain for the main quest \"Major Case\" under certain circumstances.</>\n<Text>II. Fixed an issue that caused the Detective's name to display incorrectly in the \"Character\" and \"Switch Motive\" interfaces.</>\n<Text>III. Fixed an issue in Riverside where certain actions could cause characters to fall out of the map.</>\n<Text>IV. Fixed an issue in Combat Approaches > Basic Training that prevented players from exiting the stage properly during the combat tutorial.</>\n<Text>V. Fixed an issue that caused the Claim All function in the Mail system to stop working.</>\n<Text>VI. Fixed an issue where obtaining the characters Captain Kaboom or Gucia did not unlock their corresponding portraits on the S.T.A.T.S Business Card.</>\n<Text>VII. Fixed an issue where Cinderella's Character Identity was not displayed correctly in the Character interface.</>\n\n<Text>Thank you for your continued support.</>\n<Text>Silver Palace Project Team</>"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
