@@ -3202,7 +3202,8 @@ def test_observation_explanations_are_presentation_only_for_all_games():
                                           observed=True, observed_source=source)
             plain = maintenance_payload(game, "1.0", "preload", start_ts=now)
             assert payload == plain, game.key  # dates, headings, buttons and media unchanged
-            assert f"<t:{now}:f>" in _flat(payload)
+            style = "D" if game.key == "silverpalace" else "f"
+            assert f"<t:{now}:{style}>" in _flat(payload)
             assert "Observed available in" not in _flat(payload)
         live = maintenance_payload(game, "1.0", "live", start_ts=now, observed=True,
                                    observed_source="official completion post")

@@ -205,6 +205,17 @@ def usable_guarded_seed(hit: CodeHit, grouped: dict, records: dict, now: int) ->
             and not retained_expired and rec.get("status") not in ("rejected", "ambiguous"))
 
 
+def redeem_hint_revision(game: Game) -> str:
+    """Only explicitly selected retained messages opt into a footer-only repair."""
+    selected = game.codes.get("redeem_hint_edit_messages")
+    if (not isinstance(selected, list) or not 0 < len(selected) <= 10
+            or any(not isinstance(mid, str) or not mid.isascii() or not mid.isdecimal()
+                   or not 1 <= len(mid) <= 32 for mid in selected)):
+        return ""
+    hint = game.codes.get("redeem_hint")
+    return hashlib.sha256(hint.encode()).hexdigest() if isinstance(hint, str) and hint else ""
+
+
 async def run(ctx) -> None:
     s, now = ctx.settings, ctx.now
     table = await prefetch(ctx)
@@ -560,8 +571,13 @@ async def run(ctx) -> None:
         source_updates = {code for code, rec in records.items()
                           if rec.get("status") == "posted" and "card_sources" in rec
                           and set(rec.get("sources", [])) != set(rec["card_sources"])}
-        if deadline_updates or source_updates:
-            await _update_posted_cards(ctx, game, records, deadline_updates | source_updates)
+        revision = redeem_hint_revision(game)
+        hint_updates = {code for code, rec in records.items()
+                        if revision and rec.get("status") == "posted"
+                        and str(rec.get("message_id")) in game.codes["redeem_hint_edit_messages"]
+                        and rec.get("card_redeem_hint") != revision}
+        if deadline_updates or source_updates or hint_updates:
+            await _update_posted_cards(ctx, game, records, deadline_updates | source_updates | hint_updates)
         if to_post:
             await _post(ctx, game, to_post, records)
 
@@ -605,6 +621,8 @@ async def _post(ctx, game: Game, codes: list[dict], records: dict) -> None:
                             "webhook_fp": webhook_fingerprint(webhook),
                             "msg_codes": [x["code"] for x in chunk], "msg_part": [i + 1, len(payloads)],
                             "card_sources": list(rec.get("sources", []))})
+                if redeem_hint_revision(game):
+                    rec["card_redeem_hint"] = redeem_hint_revision(game)
                 if guarded_codes(game) and c.get("valid_until"):
                     rec["card_valid_until"] = c["valid_until"]
             elif uncertain:
@@ -620,7 +638,7 @@ async def _post(ctx, game: Game, codes: list[dict], records: dict) -> None:
 
 
 async def _update_posted_cards(ctx, game: Game, records: dict, updates: set[str]) -> None:
-    """Silently PATCH owned messages for source attribution or known/disputed deadlines."""
+    """Silently PATCH owned messages for sources, deadlines or selected footer repairs."""
     s = ctx.settings
     webhook = s.webhook("codes", game.key)
     by_msg: dict[str, list[str]] = {}
@@ -665,6 +683,8 @@ async def _update_posted_cards(ctx, game: Game, records: dict, updates: set[str]
             for code in order:
                 if code in records:
                     records[code]["card_sources"] = list(records[code].get("sources", []))
+                    if redeem_hint_revision(game):
+                        records[code]["card_redeem_hint"] = redeem_hint_revision(game)
             if guarded_codes(game):
                 # This PATCH renders every row, including peers not individually changed this run.
                 for code in order:
@@ -674,6 +694,6 @@ async def _update_posted_cards(ctx, game: Game, records: dict, updates: set[str]
                         r["card_valid_until"] = until
                     else:
                         r.pop("card_valid_until", None)
-            ctx.report.append(f"ℹ️ {game.short}: updated sources/expiry on the posted card: {', '.join(affected)}")
+            ctx.report.append(f"ℹ️ {game.short}: updated the posted code card: {', '.join(affected)}")
         else:
             ctx.warnings.append(f"{game.short}: could not edit the code card {mid} ({res.status}) {res.error}")

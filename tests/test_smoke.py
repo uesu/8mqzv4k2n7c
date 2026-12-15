@@ -32033,7 +32033,8 @@ def test_silver_gift_literal_landing_link_preserves_each_code_content_and_other_
     url = "https://silverpalace.elementagames.com/special/gift/"
     assert game.redeem_url == url and "{" not in url and "?" not in url
     assert "does not fill in the code automatically" in game.codes["redeem_hint"]
-    assert "in-game" not in game.codes["redeem_hint"] and "per character" not in game.codes["redeem_hint"]
+    assert "in-game: Settings → Account → Redemption Code" in game.codes["redeem_hint"]
+    assert "per character" not in game.codes["redeem_hint"]
     codes = [{"code": code, "sources": ["gachafeed", "prydwen"], "rewards": "Reactor Crystal ×1600",
               "valid_until": LIVE_NOW + 86400} for code in ("SILVERPALACE1214", "MiXeDCase123")]
     saved = copy.deepcopy(codes)
@@ -32129,6 +32130,98 @@ def test_silver_gift_config_change_does_not_replay_or_force_edit_old_receipt():
         assert ctx.webhook.send.await_count == 1
         ctx.webhook.edit.assert_not_awaited()
         assert not ctx.errors and not ctx.warnings
+
+
+def test_launch_date_only_identity_does_not_change_evidence():
+    game = GAMES['silverpalace']
+    for version in ('launch:official-preview', '1.0'):
+        for kind in ('preload', 'maintenance', 'live'):
+            payload = cards.maintenance_payload(game, version, kind, start_ts=1797203340, end_ts=1797206940)
+            body = json.dumps(payload)
+            assert 'SILVERPALACE - 1.0' in body
+            assert '<t:1797203340:D>' in body
+            assert ':R>' not in body and ':f>' not in body and ':t>' not in body
+            assert not cards.validate_payload(payload)
+    exact = cards.maintenance_payload(game, '1.0', 'live', start_ts=1797203340, date_only=False)
+    assert '<t:1797203340:f>' in json.dumps(exact)
+    future = cards.maintenance_payload(game, '1.1', 'live', start_ts=1797203340)
+    assert '<t:1797203340:f>' in json.dumps(future)
+
+
+def test_selected_footer_repair_retries_without_post_or_receipt_changes():
+    with tempfile.TemporaryDirectory() as tmp:
+        _selected_footer_repair_case(Path(tmp))
+
+
+def _selected_footer_repair_case(tmp_path):
+    import copy
+    from unittest.mock import AsyncMock
+
+    ctx, _ = _reviewed_seed_ctx(tmp_path / 'state.json')
+    asyncio.run(codeposter.run(ctx))
+    records = ctx.state.code_records('silverpalace')
+    rec = records['SILVERPALACE1214']
+    rec['message_id'] = '1581820673410474045'
+    rec.pop('card_redeem_hint', None)
+    original = copy.deepcopy(rec)
+    ctx.webhook.send = AsyncMock(side_effect=AssertionError('must never repost'))
+    ctx.webhook.edit = AsyncMock(return_value=type('Result', (), {'ok': False, 'status': 503, 'error': 'offline'})())
+    ctx.now = LIVE_NOW + 300
+    asyncio.run(codeposter.run(ctx))
+    assert 'card_redeem_hint' not in rec
+    ctx.webhook.edit.assert_awaited_once()
+    ctx.webhook.edit.return_value.ok = True
+    asyncio.run(codeposter.run(ctx))
+    assert ctx.webhook.edit.await_count == 2
+    assert rec['card_redeem_hint'] == codeposter.redeem_hint_revision(ctx.games[0])
+    for key, value in original.items():
+        if key not in ('last_seen',):
+            assert rec[key] == value
+    payload = ctx.webhook.edit.call_args.args[2]
+    assert 'Settings → Account → Redemption Code' in json.dumps(payload, ensure_ascii=False)
+    assert not cards.validate_payload(payload)
+    asyncio.run(codeposter.run(ctx))
+    assert ctx.webhook.edit.await_count == 2
+    ctx.webhook.send.assert_not_awaited()
+
+
+def test_footer_repair_all_three_selected_messages_and_receipt_guards():
+    import copy
+    from unittest.mock import AsyncMock
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, _ = _reviewed_seed_ctx(Path(tmp) / "state.json")
+        asyncio.run(codeposter.run(ctx))
+        records = ctx.state.code_records("silverpalace")
+        first = copy.deepcopy(records["SILVERPALACE1214"])
+        selected = ctx.games[0].codes["redeem_hint_edit_messages"]
+        assert selected == ["1581820673410474045", "1581949032656408597", "1582039646886695004"]
+        for i, mid in enumerate(selected):
+            code = f"MiXeD{i}"
+            records[code] = {**copy.deepcopy(first), "message_id": mid, "msg_codes": [code]}
+            records[code].pop("card_redeem_hint", None)
+        ctx.webhook.send = AsyncMock(side_effect=AssertionError("no replacement POST"))
+        ctx.webhook.edit = AsyncMock(return_value=type("Result", (), {"ok": True})())
+        asyncio.run(codeposter.run(ctx))
+        assert [call.args[1] for call in ctx.webhook.edit.call_args_list] == selected
+        assert all(rec["card_redeem_hint"] == codeposter.redeem_hint_revision(ctx.games[0])
+                   for rec in records.values())
+        asyncio.run(codeposter.run(ctx))
+        assert ctx.webhook.edit.await_count == 3
+        for code, rec in records.items():
+            if code.startswith("MiXeD"):
+                rec.pop("card_redeem_hint")
+        records["MiXeD0"]["webhook_fp"] = "different-route"
+        records["MiXeD1"]["msg_codes"] = ["MiXeD1", "missing-peer"]
+        records["MiXeD2"]["msg_part"] = [2, 1]
+        asyncio.run(codeposter.run(ctx))
+        assert ctx.webhook.edit.await_count == 3
+        assert all("card_redeem_hint" not in rec for code, rec in records.items() if code.startswith("MiXeD"))
+        ctx.webhook.send.assert_not_awaited()
+        game = ctx.games[0]
+        for invalid in (None, [], "1581820673410474045", [True], ["１２３"], ["1"] * 11):
+            assert not codeposter.redeem_hint_revision(replace(game, codes={**game.codes,
+                                                                      "redeem_hint_edit_messages": invalid}))
 
 
 if __name__ == "__main__":

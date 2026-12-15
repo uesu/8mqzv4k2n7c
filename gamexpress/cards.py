@@ -825,6 +825,7 @@ def maintenance_payload(
     version_inferred: bool = False,
     media_version_level: bool = False,
     event_phase: int | None = None,
+    date_only: bool | None = None,
 ) -> dict:
     """Build a Pre-Load Started, Maintenance Started or Servers Live Components V2 payload.
 
@@ -875,6 +876,12 @@ def maintenance_payload(
             timing += ("\n-# Launcher change observed; version associated from timing, phase not confirmed"
                        if game.key == "endfield" else
                        "\n-# Phase 2 labels a newly observed launcher background; version associated from timing, not officially confirmed")
+    elif date_only is True or (date_only is None and game.key == "silverpalace"
+                               and version in ("launch:official-preview", "1.0")):
+        # Launch observations/publication clocks are not exact event clocks.
+        # This is display-only: it never authorizes a milestone or a route.
+        # A caller with authoritative exact event evidence may opt out explicitly.
+        timing = f"※ **Date:** <t:{int(start_ts)}:D> {MAINT_GEAR_EMOJI}"
     elif kind in ("preload", "live"):
         timing = (
             f"※ **Date Time:** <t:{int(start_ts)}:f> "
