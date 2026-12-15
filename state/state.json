@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49490041989:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -11329,7 +11328,7 @@
         ],
         "47800254": [
           1797319838,
-          0,
+          1,
           "f00884eceff10b3c"
         ]
       },
@@ -13387,7 +13386,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797319838
+            1797320432
           ],
           "program_name": [
             40,
