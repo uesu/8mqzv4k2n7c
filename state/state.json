@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49451455928:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -13314,7 +13313,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797303032
+            1797303654
           ],
           "program_name": [
             40,
@@ -15447,6 +15446,13 @@
           "published_ts": 1796392811,
           "status": "seeded"
         },
+        "cXCQOU-3n6o": {
+          "first_seen_ts": 1797303692,
+          "message_id": "1582231107665928373",
+          "posted_ts": 1797303693,
+          "published_ts": 1797303626,
+          "status": "posted"
+        },
         "ctYADnCX6Zw": {
           "first_seen_ts": 1796875281,
           "message_id": "1580434228095492223",
@@ -17126,6 +17132,13 @@
           "first_seen_ts": 1796712667,
           "published_ts": 1792897211,
           "status": "seeded"
+        },
+        "Mg-XMwvgn5g": {
+          "first_seen_ts": 1797303694,
+          "message_id": "1582231116138553386",
+          "posted_ts": 1797303694,
+          "published_ts": 1797303603,
+          "status": "posted"
         },
         "N5bYI5AH5as": {
           "first_seen_ts": 1796994100,
