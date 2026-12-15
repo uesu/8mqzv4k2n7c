@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49464855659:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10650,7 +10649,7 @@
   "heartbeat": {
     "every_min": 1440,
     "instance": "alpha",
-    "last_success": 1797223230
+    "last_success": 1797309639
   },
   "icons": {
     "ananta": "https://pbs.twimg.com/profile_images/1969952047505317888/5LMBg_8L_200x200.jpg",
@@ -13355,7 +13354,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797309039
+            1797309639
           ],
           "program_name": [
             40,
