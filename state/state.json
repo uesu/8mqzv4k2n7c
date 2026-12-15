@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49672669058:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7019,7 +7018,7 @@
         ],
         "first_seen": 1796391040,
         "gate": "redeem-validated",
-        "last_seen": 1797333035,
+        "last_seen": 1797376830,
         "message_id": "1579611163141087363",
         "msg_codes": [
           "KHTQ9H12ZRJO"
@@ -10765,7 +10764,7 @@
         "video": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm"
       },
       "maint_api": {
-        "last_set_at": 1797376228,
+        "last_set_at": 1797376830,
         "seen_set_at": 1797373232,
         "version": "7.3"
       },
