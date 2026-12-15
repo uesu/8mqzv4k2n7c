@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49460854376:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6799,7 +6798,7 @@
         ],
         "first_seen": 1797220848,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797264628,
+        "last_seen": 1797307836,
         "message_id": "1581883700868554904",
         "msg_codes": [
           "GS73XANALH"
@@ -8067,7 +8066,8 @@
       "SILVERGIFT": {
         "card_sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "durable": true,
         "first_seen": 1797236429,
@@ -8089,7 +8089,8 @@
         "rewards": "The Science of All Things: Volume III ×2, Gold Bookmark of Simulation ×2, Ounces ×20,000",
         "sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "status": "posted",
         "webhook_fp": "e69c99a40ff3"
@@ -8097,7 +8098,8 @@
       "SILVERPALACE1214": {
         "card_sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "card_valid_until": 1797868740,
         "durable": true,
@@ -8116,7 +8118,8 @@
         "rewards": "Reactor Crystal ×1600",
         "sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "status": "posted",
         "valid_until": 1797868740,
@@ -8156,7 +8159,8 @@
       "SP1214": {
         "card_sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "durable": true,
         "first_seen": 1797236429,
@@ -8178,7 +8182,8 @@
         "rewards": "The Science of All Things: Volume III ×2, Gold Bookmark of Simulation ×2, Ounces ×20,000",
         "sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "status": "posted",
         "webhook_fp": "e69c99a40ff3"
@@ -8186,7 +8191,8 @@
       "SP777": {
         "card_sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "durable": true,
         "first_seen": 1797236429,
@@ -8208,7 +8214,8 @@
         "rewards": "The Science of All Things: Volume III ×2, Gold Bookmark of Simulation ×2, Ounces ×20,000",
         "sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "status": "posted",
         "webhook_fp": "e69c99a40ff3"
@@ -8216,7 +8223,8 @@
       "SP888": {
         "card_sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "durable": true,
         "first_seen": 1797236429,
@@ -8238,7 +8246,8 @@
         "rewards": "The Science of All Things: Volume III ×2, Gold Bookmark of Simulation ×2, Ounces ×20,000",
         "sources": [
           "gachafeed",
-          "prydwen"
+          "prydwen",
+          "reddit"
         ],
         "status": "posted",
         "webhook_fp": "e69c99a40ff3"
@@ -11253,7 +11262,7 @@
         1797307205,
         "47798916"
       ],
-      "floor": 1794715206,
+      "floor": 1794715506,
       "paused": false,
       "rechecks": {
         "47787792": [
@@ -11293,23 +11302,16 @@
         ],
         "47798915": [
           1797307246,
-          0,
+          1,
           "ccaaa0fbe160c575"
         ],
         "47798916": [
           1797307246,
-          0,
+          1,
           "ff716e35738d573e"
         ]
       },
       "records": {
-        "47448142": {
-          "messages": [
-            "1571376809172410419"
-          ],
-          "status": "posted",
-          "ts": 1794715506
-        },
         "47459956": {
           "messages": [
             "1571736774047301663"
@@ -11841,7 +11843,7 @@
         ],
         "47798917": [
           1797307246,
-          0,
+          1,
           "d9c1750aae42aa00"
         ]
       },
@@ -12104,7 +12106,7 @@
         ],
         "5919": [
           1797307246,
-          0,
+          1,
           "e6cad3e7b7dd3083"
         ],
         "5930": [
@@ -13348,7 +13350,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797307246
+            1797307836
           ],
           "program_name": [
             40,
@@ -15366,6 +15368,20 @@
           "published_ts": 1796788981,
           "status": "posted"
         },
+        "HD_krxqJ9UA": {
+          "first_seen_ts": 1797307887,
+          "message_id": "1582248712716157013",
+          "posted_ts": 1797307890,
+          "published_ts": 1797307392,
+          "status": "posted"
+        },
+        "JzjhEkjTRXE": {
+          "first_seen_ts": 1797307887,
+          "message_id": "1582248709876351057",
+          "posted_ts": 1797307889,
+          "published_ts": 1797307340,
+          "status": "posted"
+        },
         "LpIv4B5oSlc": {
           "first_seen_ts": 1796712663,
           "published_ts": 1794456037,
@@ -15523,6 +15539,13 @@
           "published_ts": 1796703037,
           "status": "posted"
         },
+        "f1EQjYxPDP4": {
+          "first_seen_ts": 1797307887,
+          "message_id": "1582248717535154249",
+          "posted_ts": 1797307891,
+          "published_ts": 1797307458,
+          "status": "posted"
+        },
         "fpeZjZp5KpE": {
           "first_seen_ts": 1796875281,
           "message_id": "1580434223624364204",
@@ -15621,6 +15644,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1793678558,
           "status": "seeded"
+        },
+        "xu6GGNusOqU": {
+          "first_seen_ts": 1797307887,
+          "message_id": "1582248703014740039",
+          "posted_ts": 1797307887,
+          "published_ts": 1797307294,
+          "status": "posted"
         },
         "z71yRyhJL6o": {
           "first_seen_ts": 1797250273,
