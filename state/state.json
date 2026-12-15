@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49437299124:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7876,7 +7875,7 @@
         "durable": true,
         "expiry_disputed": true,
         "first_seen": 1796817647,
-        "last_seen": 1797253833,
+        "last_seen": 1797297631,
         "rewards": [
           "Annulith ×100",
           "Beetle Coin ×4000",
@@ -13291,7 +13290,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797297028
+            1797297631
           ],
           "program_name": [
             40,
