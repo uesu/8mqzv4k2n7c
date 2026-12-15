@@ -4468,11 +4468,12 @@ def _assert_runtime_python_docs_agree(root: Path) -> None:
 
 
 def test_every_doc_naming_the_runtime_python_agrees_with_the_pinned_pin():
-    """The Python bump rewrites the workflow pins and ruff's target-version and, by design, never
-    edits Markdown (a production repo has none — see docs/PYTHON_VERSION.md). So the prose that
-    names the pin is updated by hand, and PR #167 shows how easily one spot is missed: it moved the
-    pin to 3.15.2 and left a `(python-version: '3.14')` comment in ruff.toml plus a 3.14.10 badge in
-    the README. This test is the reminder, and the reason ruff.toml names no version at all."""
+    """Pins, Ruff target and the allowlisted current-runtime docs must agree.
+
+    Bumps update only identified current references, never historical prose. Keep
+    this independent consistency guard: unrecognized/missing references must not
+    silently produce a partially upgraded candidate.
+    """
     _assert_runtime_python_docs_agree(ROOT)
 
 
@@ -4515,97 +4516,153 @@ def test_the_python_doc_guard_is_safe_in_the_docless_production_repo():
             raise AssertionError("a tree without a pin must fail the guard")
 
 
-def test_python_bump_is_safe_in_a_docless_production_repo():
-    """The bump must run in a repo that has game_express.yml and nothing else.
-
-    A production repo carries no ci.yml, no ruff.toml, no README and no docs/. Before this
-    was fixed the script raised FileNotFoundError on ci.yml and the weekly run went red.
-    It must now read the pin from whatever workflow exists, rewrite only that, and never
-    open a Markdown file for writing.
-    """
+def _python_bump_fixture(tmp, shape):
+    """Isolated installed-workflow/doc subsets, never network or the working tree."""
     import importlib.util
-    import re
     import shutil
-    import tempfile
+
+    root = Path(tmp)
+    scripts = root / '.github/scripts'
+    scripts.mkdir(parents=True)
+    script = scripts / 'python_version_bump.py'
+    shutil.copy(ROOT / '.github/scripts/python_version_bump.py', script)
+    workflows = root / '.github/workflows'
+    workflows.mkdir()
+    names = WORKFLOW_PINS if shape == 'dev' else ('game_express.yml',)
+    for name in names:
+        source = ROOT / '.github/workflows' / name
+        if source.exists():
+            shutil.copy(source, workflows / name)
+    spec = importlib.util.spec_from_file_location('isolated_python_bump', script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    original = '.'.join(map(str, module.current_pin()))
+    if shape == 'dev':
+        for relative in module.CURRENT_DOC_REFERENCES:
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / relative, target)
+        module.apply_current_docs(module.plan_current_docs(original, '3.14.8'))
+        for relative in module.CURRENT_DOC_REFERENCES:
+            target = root / relative
+            target.write_text(target.read_text() + '\nHistorical note: Python 3.14.8 was used before this proposal.\n')
+        shutil.copy(ROOT / 'ruff.toml', root / 'ruff.toml')
+        (root / 'ruff.toml').write_text(module.RUFF_TARGET_RE.sub(
+            r'\g<1>py314\3', (root / 'ruff.toml').read_text()))
+    module.bump_workflow_files('3.14.8')
+    history = root / 'docs/changelog/history.md'
+    history.parent.mkdir(parents=True, exist_ok=True)
+    history.write_text('Historical Python 3.14.8 and 3.15.2 remain unchanged.\n')
+    return module, root
+
+
+def test_python_bump_updates_only_current_references_and_supports_docless_production():
     from unittest import mock
 
-    fake = [{"version": "3.15.99", "stable": True, "files": [{"platform": "linux", "arch": "x64"}]}]
-    script = ROOT / ".github" / "scripts" / "python_version_bump.py"
-
-    for shape in ("prod", "dev"):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / ".github" / "workflows").mkdir(parents=True)
-            (root / ".github" / "scripts").mkdir(parents=True)
-            shutil.copy(script, root / ".github" / "scripts" / "python_version_bump.py")
-            shutil.copy(ROOT / ".github" / "workflows" / "game_express.yml",
-                        root / ".github" / "workflows" / "game_express.yml")
-            (root / "README.md").write_text("pinned to 3.14\n", encoding="utf-8")
-            (root / "docs").mkdir()
-            (root / "docs" / "PYTHON_VERSION.md").write_text("3.14\n", encoding="utf-8")
-            if shape == "dev":
-                shutil.copy(ROOT / ".github" / "workflows" / "ci.yml",
-                            root / ".github" / "workflows" / "ci.yml")
-                shutil.copy(ROOT / "ruff.toml", root / "ruff.toml")
-
-            # Fixed synthetic pins keep this fixture valid after future real bumps.
-            for workflow in (root / ".github" / "workflows").glob("*.yml"):
-                text = workflow.read_text(encoding="utf-8")
-                workflow.write_text(re.sub(r"(python-version:\s*')\d+\.\d+\.\d+(')",
-                                           r"\g<1>3.14.8\2", text), encoding="utf-8")
-            ruff = root / "ruff.toml"
-            if ruff.exists():
-                text = ruff.read_text(encoding="utf-8")
-                ruff.write_text(re.sub(r'(target-version\s*=\s*")py\d+(")',
-                                       r'\g<1>py314\2', text), encoding="utf-8")
-
-            spec = importlib.util.spec_from_file_location(
-                f"bump_{shape}", root / ".github" / "scripts" / "python_version_bump.py")
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            mod.fetch_manifest = lambda: fake
-
-            out = root / "out.txt"
-            env = dict(GITHUB_OUTPUT=str(out), PR_BODY_PATH=str(root / "body.md"))
-            old = {k: os.environ.get(k) for k in env}
-            os.environ.update(env)
-            output = io.StringIO()
-            try:
-                # Python 3.15.99 is synthetic: never consult the runner's Ruff.
-                with (mock.patch.object(mod, "ruff_understands", return_value=False) as supports,
-                      contextlib.redirect_stdout(output)):
-                    assert mod.main() == 0
-                if shape == "dev":
-                    supports.assert_called_once_with("py315")
-                    assert "ruff does not recognise --target-version py315" in output.getvalue()
+    for shape in ('dev', 'prod'):
+        for candidate in ('3.14.9', '3.15.10'):
+            with tempfile.TemporaryDirectory() as tmp:
+                module, root = _python_bump_fixture(tmp, shape)
+                history = (root / 'docs/changelog/history.md').read_bytes()
+                originals = {p: p.read_text() for p in root.rglob('*.md')}
+                fake = [{'version': candidate, 'stable': True,
+                         'files': [{'platform': 'linux', 'arch': 'x64'}]}]
+                out = root / 'out.txt'
+                with (mock.patch.dict(os.environ, GITHUB_OUTPUT=str(out), PR_BODY_PATH=str(root / 'body.md')),
+                      mock.patch.object(module, 'fetch_manifest', return_value=fake),
+                      mock.patch.object(module, 'ruff_understands', return_value=True) as supports):
+                    assert module.main() == 0
+                assert (root / 'docs/changelog/history.md').read_bytes() == history
+                _assert_runtime_python_docs_agree(root)
+                output = out.read_text()
+                assert 'changed=true' in output and f'new_version={candidate}' in output
+                if shape == 'dev':
+                    for path, before in originals.items():
+                        relative = path.relative_to(root).as_posix()
+                        if relative in module.CURRENT_DOC_REFERENCES:
+                            assert 'Historical note: Python 3.14.8 was used before this proposal.' in path.read_text()
+                            # A patch leaves AGENTS' major/minor series unchanged.
+                            changed = path.read_text() != before
+                            assert changed == (relative != 'AGENTS.md' or candidate.startswith('3.15.'))
+                            assert (relative in output.splitlines()) == changed
+                    if candidate.startswith('3.15.'):
+                        supports.assert_called_once_with('py315')
+                    else:
+                        supports.assert_not_called()
                 else:
                     supports.assert_not_called()
-                    assert "::warning::" not in output.getvalue()
-            finally:
-                for k, v in old.items():
-                    if v is None:
-                        os.environ.pop(k, None)
-                    else:
-                        os.environ[k] = v
+                    assert not (root / 'README.md').exists()
+                    assert not (root / 'docs/PYTHON_VERSION.md').exists()
+                    assert not (root / 'AGENTS.md').exists()
+                    assert not (root / 'ruff.toml').exists()
+                    assert 'changed_files=.github/workflows/game_express.yml' in output
+                # Idempotent: no newer candidate means no rewrite and no proposal.
+                before = {p: p.read_bytes() for p in root.rglob('*') if p.is_file() and p != out}
+                out.write_text('')
+                with (mock.patch.dict(os.environ, GITHUB_OUTPUT=str(out)),
+                      mock.patch.object(module, 'fetch_manifest', return_value=fake)):
+                    assert module.main() == 0
+                assert 'changed=false' in out.read_text()
+                assert {p: p.read_bytes() for p in before} == before
 
-            text = out.read_text(encoding="utf-8")
-            assert "old_version=3.14.8" in text               # read from whatever exists
-            assert "changed=true" in text
-            # the Markdown in the repo is byte-identical afterwards
-            assert (root / "README.md").read_text(encoding="utf-8") == "pinned to 3.14\n"
-            assert (root / "docs" / "PYTHON_VERSION.md").read_text(encoding="utf-8") == "3.14\n"
-            # and the staged set never names one
-            staged = [ln for ln in text.splitlines()
-                      if ln.endswith((".yml", ".toml")) or ln.startswith("changed_files")]
-            assert staged and not any(".md" in ln for ln in staged), staged
-            assert "'3.15.99'" in (root / ".github" / "workflows" / "game_express.yml").read_text(
-                encoding="utf-8")
-            if shape == "prod":
-                assert "changed_files=.github/workflows/game_express.yml" in text
-                assert "ruff_bumped=false" in text
 
-    src = script.read_text(encoding="utf-8")
-    assert "ALLOWED_WRITES" in src and '"ci.yml", "game_express.yml", "python_version_bump.yml", "ruff.toml"' in src
+def test_python_bump_preserves_line_endings_and_unrelated_markdown_bytes():
+    with tempfile.TemporaryDirectory() as tmp:
+        module, root = _python_bump_fixture(tmp, 'dev')
+        readme = root / 'README.md'
+        workflow = root / '.github/workflows/game_express.yml'
+        for path in (readme, workflow):
+            path.write_bytes(path.read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
+        before = readme.read_bytes()
+        old_workflow = workflow.read_bytes()
+        plan = module.plan_current_docs('3.14.8', '3.14.9')
+        module.bump_workflow_files('3.14.9')
+        module.apply_current_docs(plan)
+        expected = before.replace(b'badge/python-3.14.8-', b'badge/python-3.14.9-').replace(
+            b'Runtime updates use exact CPython **3.14.8**', b'Runtime updates use exact CPython **3.14.9**')
+        assert readme.read_bytes() == expected
+        assert workflow.read_bytes() == old_workflow.replace(b"python-version: '3.14.8'", b"python-version: '3.14.9'")
+
+
+def test_python_bump_defers_ambiguous_docs_before_any_candidate_write():
+    from unittest import mock
+
+    for mode in ('missing-reference', 'duplicate-reference', 'stale-reference', 'symlink', 'parent-symlink'):
+        with tempfile.TemporaryDirectory() as tmp:
+            module, root = _python_bump_fixture(tmp, 'dev')
+            readme = root / 'README.md'
+            if mode == 'missing-reference':
+                readme.write_text(readme.read_text().replace('Runtime updates use exact CPython', 'Changed wording'))
+            elif mode == 'duplicate-reference':
+                line = next(line for line in readme.read_text().splitlines()
+                            if line.startswith('Runtime updates use exact CPython'))
+                readme.write_text(readme.read_text() + '\n' + line + '\n')
+            elif mode == 'stale-reference':
+                readme.write_text(readme.read_text().replace('badge/python-3.14.8-', 'badge/python-3.14.7-'))
+            elif mode == 'symlink':
+                readme.unlink()
+                readme.symlink_to(root / 'docs/changelog/history.md')
+            else:
+                (root / 'docs').rename(root / 'historical-docs')
+                (root / 'docs').symlink_to(root / 'historical-docs', target_is_directory=True)
+            before = {p: p.read_bytes() for p in root.rglob('*') if p.is_file()}
+            out = root / 'out.txt'
+            fake = [{'version': '3.14.9', 'stable': True,
+                     'files': [{'platform': 'linux', 'arch': 'x64'}]}]
+            diagnostic = io.StringIO()
+            with (mock.patch.dict(os.environ, GITHUB_OUTPUT=str(out), PR_BODY_PATH=str(root / 'body.md')),
+                  mock.patch.object(module, 'fetch_manifest', return_value=fake),
+                  mock.patch.object(module, 'bump_workflow_files') as workflows,
+                  mock.patch.object(module, 'bump_ruff_toml') as ruff,
+                  contextlib.redirect_stdout(diagnostic)):
+                assert module.main() == 0
+            assert '::warning::' in diagnostic.getvalue()
+            assert 'no candidate files rewritten' in diagnostic.getvalue()
+            assert 'changed=false' in out.read_text()
+            workflows.assert_not_called()
+            ruff.assert_not_called()
+            assert not (root / 'body.md').exists()
+            assert {p: p.read_bytes() for p in before} == before
 
 
 def _check_fleet_documentation(root, configured, live):

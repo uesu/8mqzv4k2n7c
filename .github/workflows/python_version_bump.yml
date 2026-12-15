@@ -62,7 +62,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
 
       - name: Install ruff (used only to confirm a target-version bump is safe to propose)
         run: python -m pip install --disable-pip-version-check -q ruff
@@ -173,10 +173,10 @@ jobs:
           branch: auto/python-${{ steps.bump.outputs.new_version }}
           delete-branch: true
           labels: python-bump
-          # Exactly the files the script reported rewriting — never a fixed list. A repo that
-          # has no ci.yml and no ruff.toml (a production repo carries only game_express.yml) stages
-          # only what it actually has, so ONE workflow serves dev and prod unmodified. It also
-          # makes it structurally impossible for a bump to stage a README or anything in docs/.
+          # Stage exactly the files the script reported rewriting. Documentation-free
+          # deployments stage only their installed targets; one workflow serves both shapes.
+          # This includes only identified current-runtime doc references when they exist;
+          # absent production docs and historical text are never invented or rewritten.
           add-paths: ${{ steps.bump.outputs.changed_files }}
 
       - name: Summary
