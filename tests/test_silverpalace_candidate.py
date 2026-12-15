@@ -275,6 +275,62 @@ class SilverTableTests(unittest.TestCase):
         self.assertEqual((changed, notices, len(edits)), (0, [], 3))
         self.assertEqual(again['posted']['328']['messages'], receipt['messages'])
 
+    def test_production_328_applied_signature_matches_polish_and_replay_is_quiet(self):
+        """Pin the payload confirmed by production, not just a synthetic color-zero card."""
+        import copy
+        import json
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+
+        from gamexpress import candidate_news_delivery as delivery
+        from gamexpress import candidate_news_revision as revision
+
+        fixture = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_reconstruction.json').read_text())
+        exported = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_refinements.json').read_text())
+        # Freeze the deployed display identity/color, not mutable process environment.
+        game = Game(key='silverpalace', name='Silver Palace', short='SILVERPALACE', enabled=True, color=14922399)
+        item = asyncio.run(silverpalace.news_article(Fetcher([fixture['response']]), game, fixture['row']))
+        pages = news_payloads(game, item, expand_full=True)
+        original = '793519114466e9e48f407495ec990605bf9d90368a6bd1de3ab629ce1d716da3'
+        applied = 'fcffd1ea70e46cca27593aa7a1cc4d7238df317e6551ccf2d0d3d47de32c02f6'
+        self.assertEqual(revision.signature(pages), applied)
+        self.assertEqual([max((c.get('content', '') for box in p['components']
+                               for c in box.get('components', [])), key=len).strip() for p in pages],
+                         [body.strip() for body in exported['requested_body_pages']])
+        self.assertTrue(all(not delivery.validate_payload(p) for p in pages))
+        route = 'a' * 16
+        state = delivery.ingest('silverpalace', route, None, [fixture['row']])
+        state['pending'] = []
+        # Sanitized IDs; signatures and confirmation epoch are from the observed ledger.
+        receipt = {'signature': original, 'messages': ['101', '102', '103'],
+                   'recheck': {'at': 1797292841, 'signature': original, 'pending': True}}
+        state['posted']['328'] = copy.deepcopy(receipt)
+        checkpoint = AsyncMock(return_value=True)
+        render = AsyncMock(return_value=(pages, {}))
+        edit = AsyncMock(return_value=SimpleNamespace(ok=True, status=200))
+        now = 1797294636
+        result, changed, notices = asyncio.run(revision.revise_recent(state, 'silverpalace', route,
+            [fixture['row']], now=now, checkpoint=checkpoint, render=render, edit=edit))
+        self.assertEqual((changed, notices), (1, []))
+        self.assertEqual([c.args[0] for c in edit.await_args_list], receipt['messages'])
+        self.assertEqual([c.args[1] for c in edit.await_args_list], pages)
+        self.assertEqual(checkpoint.await_args_list[0].args[0]['posted']['328']['recheck'],
+                         {'at': now, 'signature': original, 'pending': True})
+        self.assertEqual(result['posted']['328'], {'signature': original, 'messages': receipt['messages'],
+                                                 'recheck': {'at': now, 'signature': applied}})
+        self.assertEqual(state['posted']['328'], receipt)
+        # Next due official-detail check may render, but must not PATCH or repost.
+        edit.reset_mock()
+        checkpoint.reset_mock()
+        again, changed, notices = asyncio.run(revision.revise_recent(result, 'silverpalace', route,
+            [fixture['row']], now=now + 1800, checkpoint=checkpoint, render=render, edit=edit))
+        self.assertEqual((changed, notices), (0, []))
+        edit.assert_not_awaited()
+        checkpoint.assert_awaited_once()
+        self.assertEqual(again['posted']['328']['signature'], original)
+        self.assertEqual(again['posted']['328']['messages'], receipt['messages'])
+        self.assertEqual(again['posted']['328']['recheck']['signature'], applied)
+
     def test_public_328_before_utc_midnight_real_snapshot_detail_render_delivery_and_replay(self):
         import copy
         import json
