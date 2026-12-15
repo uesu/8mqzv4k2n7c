@@ -6206,7 +6206,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49459526081:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10656,7 +10655,7 @@
         "history": [],
         "image": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/b7/c2/b7c23b1626958a976a6140fe27a3621b.webp",
         "image_hash_history": [],
-        "last_seen": 1797285037,
+        "last_seen": 1797307246,
         "locator": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
         "owner": "",
         "previous_seen": 0,
@@ -10669,7 +10668,7 @@
       "endfield_mirror_background": {
         "first_seen": 1796258432,
         "history": [],
-        "last_seen": 1797285037,
+        "last_seen": 1797307246,
         "owner": "",
         "previous_seen": 0,
         "reused": false,
@@ -10685,7 +10684,7 @@
     "genshin": {
       "genshin_background": {
         "image_tracking": true,
-        "last_seen": 1797285037,
+        "last_seen": 1797307246,
         "seen": [
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/11/23/b84ebf1d8aee4cab929395c3379af262_4973967156223102248.webp",
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/10/29/139e495b8869b33e0aa9a7a5ad0ae850_2710396922579135344.webp",
@@ -10825,7 +10824,7 @@
       "nte_background": {
         "first_seen": 1796127630,
         "history": [],
-        "last_seen": 1797285037,
+        "last_seen": 1797307246,
         "owner": "",
         "previous_seen": 0,
         "reused": false,
@@ -10875,7 +10874,7 @@
       "seeded_at": 1794362701,
       "starrail_background": {
         "image_tracking": true,
-        "last_seen": 1797285037,
+        "last_seen": 1797307246,
         "seen": [
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/710a2f8876cd135cb631c8ea52b1341a_6140674871532348054.webp",
@@ -11237,7 +11236,7 @@
       },
       "zzz_background": {
         "image_tracking": true,
-        "last_seen": 1797285037,
+        "last_seen": 1797307246,
         "seen": [
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/5ec745ea3d0e834498370b88a8ee767c_7681296575276399853.webm",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f4d339e8f6fe9f94d123abb5ebef49d1_1654432811875979207.webp",
@@ -11250,10 +11249,10 @@
   "news": {
     "genshin": {
       "cursor": [
-        1797221407,
-        "47788213"
+        1797307205,
+        "47798916"
       ],
-      "floor": 1794628804,
+      "floor": 1794715206,
       "paused": false,
       "rechecks": {
         "47787792": [
@@ -11290,16 +11289,19 @@
           1797221428,
           2,
           "f5bc926aaeb83220"
+        ],
+        "47798915": [
+          1797307246,
+          0,
+          "ccaaa0fbe160c575"
+        ],
+        "47798916": [
+          1797307246,
+          0,
+          "ff716e35738d573e"
         ]
       },
       "records": {
-        "47448094": {
-          "messages": [
-            "1571374345979174913"
-          ],
-          "status": "posted",
-          "ts": 1794715206
-        },
         "47448142": {
           "messages": [
             "1571376809172410419"
@@ -11722,6 +11724,20 @@
           ],
           "status": "posted",
           "ts": 1797221407
+        },
+        "47798915": {
+          "messages": [
+            "1582246117842886738"
+          ],
+          "status": "posted",
+          "ts": 1797307204
+        },
+        "47798916": {
+          "messages": [
+            "1582246122666201159"
+          ],
+          "status": "posted",
+          "ts": 1797307205
         }
       },
       "route": "a0f2147590c35140"
@@ -11731,16 +11747,9 @@
         1795572003,
         "47557745"
       ],
-      "floor": 1794542407,
+      "floor": 1794715207,
       "paused": false,
       "records": {
-        "47448095": {
-          "messages": [
-            "1571374363457101955"
-          ],
-          "status": "posted",
-          "ts": 1794715207
-        },
         "47451195": {
           "messages": [
             "1571465005763788893"
@@ -11818,8 +11827,8 @@
     },
     "starrail": {
       "cursor": [
-        1797220806,
-        "47788144"
+        1797307206,
+        "47798917"
       ],
       "floor": 1794628807,
       "paused": false,
@@ -11828,6 +11837,11 @@
           1797220848,
           2,
           "29c585c27a459d49"
+        ],
+        "47798917": [
+          1797307246,
+          0,
+          "d9c1750aae42aa00"
         ]
       },
       "records": {
@@ -12063,14 +12077,21 @@
           ],
           "status": "posted",
           "ts": 1797220806
+        },
+        "47798917": {
+          "messages": [
+            "1582246136322850837"
+          ],
+          "status": "posted",
+          "ts": 1797307206
         }
       },
       "route": "d6cfe8654063c7ee"
     },
     "wuwa": {
       "cursor": [
-        1797300000,
-        "5930"
+        1797307200,
+        "5919"
       ],
       "floor": 1794472200,
       "paused": false,
@@ -12079,6 +12100,11 @@
           1797217245,
           2,
           "d752ec6327cba9de"
+        ],
+        "5919": [
+          1797307246,
+          0,
+          "e6cad3e7b7dd3083"
         ],
         "5930": [
           1797300644,
@@ -12158,6 +12184,13 @@
           ],
           "status": "posted",
           "ts": 1797217200
+        },
+        "5919": {
+          "messages": [
+            "1582246149589569677"
+          ],
+          "status": "posted",
+          "ts": 1797307200
         },
         "5930": {
           "messages": [
@@ -13180,7 +13213,7 @@
       "7.3": {
         "calendar": {
           "banners": [],
-          "ts": 1797295837
+          "ts": 1797307246
         },
         "data": {
           "announcement_locked": true,
@@ -13211,13 +13244,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797295837,
-          "banners_search_ts": 1797295837,
+          "banners_checked_ts": 1797307246,
+          "banners_search_ts": 1797307246,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797295837,
+          "calendar_ts": 1797307246,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13314,7 +13347,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797306633
+            1797307246
           ],
           "program_name": [
             40,
@@ -14249,7 +14282,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797295837,
+          "banners_checked_ts": 1797307246,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -14377,8 +14410,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797295837,
-          "banners_search_ts": 1797295837,
+          "banners_checked_ts": 1797307246,
+          "banners_search_ts": 1797307246,
           "compensation": "Astrite x300, Crystal Solvent x2",
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
@@ -14653,7 +14686,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1797285037
+          "ts": 1797307246
         },
         "data": {
           "announcement_locked": true,
@@ -14692,17 +14725,17 @@
             ]
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797285037,
+          "banners_checked_ts": 1797307246,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1797285037,
+          "banners_search_ts": 1797307246,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1797285037,
+          "calendar_ts": 1797307246,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
@@ -15313,6 +15346,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1794715215,
           "status": "seeded"
+        },
+        "FKS98trxNgM": {
+          "first_seen_ts": 1797307299,
+          "message_id": "1582246235706753185",
+          "posted_ts": 1797307299,
+          "published_ts": 1797307212,
+          "status": "posted"
         },
         "FzdB38oDVQQ": {
           "published_ts": 1796464807,
@@ -16985,6 +17025,13 @@
           "first_seen_ts": 1796712665,
           "published_ts": 1793765713,
           "status": "seeded"
+        },
+        "o0WDpIO7ZkI": {
+          "first_seen_ts": 1797307300,
+          "message_id": "1582246240509239436",
+          "posted_ts": 1797307300,
+          "published_ts": 1797307203,
+          "status": "posted"
         },
         "psifFhA2QAA": {
           "first_seen_ts": 1796712665,
