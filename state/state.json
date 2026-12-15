@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49557415285:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -9628,7 +9627,7 @@
         ],
         "first_seen": 1796992235,
         "gate": "official",
-        "last_seen": 1797299430,
+        "last_seen": 1797343240,
         "message_id": "1580934873231654973",
         "msg_codes": [
           "MECHREADY"
@@ -13468,7 +13467,7 @@
           ],
           "preinstall_ts": [
             20,
-            1797342630
+            1797343240
           ],
           "program_name": [
             40,
