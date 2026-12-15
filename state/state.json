@@ -4148,7 +4148,13 @@
     },
     "endfield": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "id": "0733",
+          "title": "[Precious Scarlet] RE-Factor Headhunting #1 and [Scarlet Claws Issue] RE-Factor Issue #1 Available",
+          "ts": 1797330600
+        }
+      ],
       "posted": {
         "0740": {
           "messages": [
