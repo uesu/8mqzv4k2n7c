@@ -5899,7 +5899,13 @@
     },
     "silverpalace": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "date": "2026-12-16",
+          "id": "340",
+          "title": "Special Supplies: Stabiliser"
+        }
+      ],
       "posted": {
         "1": {
           "messages": [
