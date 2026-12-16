@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49724131788:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6777,6 +6776,16 @@
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
       },
+      "GA4DIE5HDN": {
+        "first_seen": 1797397838,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1797397838,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
       "GA6W3H4U9N": {
         "card_sources": [
           "reddit"
@@ -6801,6 +6810,16 @@
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
       },
+      "GACOX598IN": {
+        "first_seen": 1797397838,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1797397838,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
       "GAETSS7WDN": {
         "card_sources": [
           "reddit"
@@ -6824,6 +6843,16 @@
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
+      },
+      "GB3L6APLHN": {
+        "first_seen": 1797397838,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1797397838,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
       },
       "GBCRES0MUN": {
         "card_sources": [
