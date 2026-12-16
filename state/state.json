@@ -6222,7 +6222,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49791518504:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8496,7 +8495,7 @@
         "durable": true,
         "first_seen": 1796882446,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797379237,
+        "last_seen": 1797422450,
         "message_id": "1581820673410474045",
         "msg_codes": [
           "SILVERPALACE1214"
@@ -10750,7 +10749,7 @@
         ],
         "first_seen": 1796556638,
         "gate": "2 independent sources",
-        "last_seen": 1797379237,
+        "last_seen": 1797422450,
         "message_id": "1579256343125164033",
         "msg_codes": [
           "SUNBRINGERCOMBAT34"
@@ -12455,7 +12454,7 @@
         1797393606,
         "47811354"
       ],
-      "floor": 1794628807,
+      "floor": 1794830405,
       "paused": false,
       "rechecks": {
         "47798917": [
@@ -12475,13 +12474,6 @@
         ]
       },
       "records": {
-        "47464625": {
-          "messages": [
-            "1571857578433052753"
-          ],
-          "status": "posted",
-          "ts": 1794830405
-        },
         "47507004": {
           "messages": [
             "1573296980069974058"
