@@ -6236,7 +6236,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49928628679:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -11177,7 +11176,7 @@
         "first_seen": 1797418237,
         "image": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/20b0e78434c12353f498f092c5898e18_8815557064942772743.webp",
         "image_tracking": true,
-        "last_seen": 1797440450,
+        "last_seen": 1797462630,
         "locator": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm",
         "previous_seen": 1797397237,
         "seen": [
@@ -13982,7 +13981,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1797451829
+          "ts": 1797462630
         },
         "data": {
           "announcement_locked": true,
@@ -14013,13 +14012,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797451829,
-          "banners_search_ts": 1797451829,
+          "banners_checked_ts": 1797462630,
+          "banners_search_ts": 1797462630,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797451829,
+          "calendar_ts": 1797462630,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -15051,7 +15050,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797451829,
+          "banners_checked_ts": 1797462630,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -15179,8 +15178,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797451829,
-          "banners_search_ts": 1797451829,
+          "banners_checked_ts": 1797462630,
+          "banners_search_ts": 1797462630,
           "compensation": "Astrite x300, Crystal Solvent x2",
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
