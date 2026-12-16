@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49725565170:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6753,6 +6752,16 @@
         ],
         "status": "seeded"
       },
+      "GA024OK5DN": {
+        "first_seen": 1797398431,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1797398431,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
       "GA2DR8Z8DN": {
         "card_sources": [
           "reddit"
@@ -6878,6 +6887,16 @@
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
+      },
+      "GC3U0RR8QN": {
+        "first_seen": 1797398431,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1797398431,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
       },
       "GC8X7ASSHN": {
         "card_sources": [
