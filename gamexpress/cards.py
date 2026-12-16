@@ -1020,31 +1020,42 @@ def _split_expanded_text(content: str, max_chars: int) -> list[str] | None:
 
 
 
-def _keep_headings_with_following_text(units: list[dict]) -> list[dict]:
-    """Keep a short trailing bold heading with its next text paragraph when safe.
+# A layout hint, not source/article-specific content classification. Literal bullet
+# headings followed by ordered lists must not become Markdown unordered lists.
+_ARTICLE_HEADING_TAIL = re.compile(
+    r"(?:^|\n\n)(\*\*[^\n*]{1,120}\*\*|[●•][ \t]+[^\n]{1,120}|\#{1,6}[ \t]+[^\n]{1,120})(?:\n\n)?$"
+)
 
-    This conservative layout hint never joins across media and never changes
-    article characters. Long or complex paragraphs retain the existing fitter.
+
+def _keep_headings_with_following_text(units: list[dict]) -> list[dict]:
+    """Keep short section labels with the start of their body, across all sources.
+
+    Work backwards so consecutive headings stay together too. Do not cross media,
+    add/remove characters, or insist on keeping an oversized section on one page.
+    A very long body keeps only a bounded Markdown-safe opening with its heading.
+    The normal payload validator, controls reserve and page ceilings still apply.
     """
     result: list[dict] = []
-    i = 0
-    while i < len(units):
-        unit = units[i]
-        if unit.get("type") == 10 and i + 1 < len(units) and units[i + 1].get("type") == 10:
+    for unit in reversed(units):
+        if unit.get("type") == 10 and result and result[-1].get("type") == 10:
             value = unit["content"]
-            match = re.search(r"(?:^|\n\n)(\*\*[^\n*]{1,120}\*\*)(?:\n\n)?$", value)
+            match = _ARTICLE_HEADING_TAIL.search(value)
             if match:
                 split = match.start(1)
-                heading, following = value[split:], units[i + 1]["content"]
-                if len(heading + following) <= MAX_TEXT_TOTAL - 512:
+                heading, following = value[split:], result[-1]["content"]
+                pieces = [following]
+                if len(heading + following) > MAX_TEXT_TOTAL - 512:
+                    pieces = _split_expanded_text(following, 512)
+                if pieces and len(heading + pieces[0]) <= MAX_TEXT_TOTAL - 512:
+                    result.pop()
+                    if len(pieces) > 1:
+                        result.append(text("".join(pieces[1:])))
+                    result.append(text(heading + pieces[0]))
                     if value[:split]:
                         result.append(text(value[:split]))
-                    result.append(text(heading + following))
-                    i += 2
                     continue
         result.append(unit)
-        i += 1
-    return result
+    return list(reversed(result))
 
 
 def _smart_fit_news(
@@ -1054,7 +1065,6 @@ def _smart_fit_news(
     page_payload,
     max_pages: int,
     reserve: int = 0,
-    keep_nte_headings: bool = False,
 ) -> tuple[list[dict] | None, str]:
     """Fit the WHOLE article into at most `max_pages` messages, or explain why it cannot be.
 
@@ -1081,8 +1091,7 @@ def _smart_fit_news(
             return None, content_notice
         page_units.extend(text(piece) for piece in pieces)
 
-    if keep_nte_headings:
-        page_units = _keep_headings_with_following_text(page_units)
+    page_units = _keep_headings_with_following_text(page_units)
     if not any(unit["type"] == 10 for unit in page_units):
         return None, limit_notice
 
@@ -1104,6 +1113,15 @@ def _smart_fit_news(
         if unit["type"] == 10:
             room = MAX_TEXT_TOTAL - text_length(current) - 40 - reserve
             pieces = _split_expanded_text(unit["content"], room) if room > 160 else None
+            if pieces and len(pieces) > 1:
+                # Filling the remaining room must not undo the keep-with-next
+                # hint by leaving a section label at the bottom of this page.
+                heading = _ARTICLE_HEADING_TAIL.search(pieces[0])
+                if heading:
+                    at = heading.start(1)
+                    pieces = [pieces[0][:at], pieces[0][at:] + "".join(pieces[1:])]
+                    if not pieces[0].strip():
+                        pieces = None
             if pieces and len(pieces) > 1:
                 trial = list(current)
                 if have_body and trial[-1]["type"] == 10:
@@ -1335,8 +1353,7 @@ def news_payloads(
                     splittable = False
                     break
                 page_units.extend(text(piece) for piece in pieces)
-            if item.source == "nte" and item.game == "nte":
-                page_units = _keep_headings_with_following_text(page_units)
+            page_units = _keep_headings_with_following_text(page_units)
             if not splittable:
                 excerpt_notice = (
                     "**Excerpt — this article contains content that exceeds single-message limits.** "
@@ -1394,8 +1411,7 @@ def news_payloads(
             else:
                 page_units.extend(text(piece) for piece in pieces)
 
-        if item.source == "nte" and item.game == "nte":
-            page_units = _keep_headings_with_following_text(page_units)
+        page_units = _keep_headings_with_following_text(page_units)
         pages, current = [], page_prefix(1)
         have_body = False
         for unit in page_units:
@@ -1429,7 +1445,6 @@ def news_payloads(
             units, page_prefix=page_prefix, page_payload=page_payload,
             max_pages=max(1, NEWS_DEFAULT_MAX_PAGES),
             reserve=text_length(news_controls(buttons)),
-            keep_nte_headings=item.source == "nte" and item.game == "nte",
         )
         if pages:
             return pages
@@ -1443,7 +1458,6 @@ def news_payloads(
             units, page_prefix=page_prefix, page_payload=page_payload,
             max_pages=max(1, NEWS_DEFAULT_MAX_PAGES),
             reserve=text_length(news_controls(buttons)),
-            keep_nte_headings=item.source == "nte" and item.game == "nte",
         )
         if pages:
             return pages

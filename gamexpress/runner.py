@@ -1074,18 +1074,18 @@ async def run_news(ctx: Ctx) -> None:
                     need_recheck = target_stage > cur_stage
                 else:
                     deliv_at, cur_stage, rc_sig, target_stage, need_recheck = 0, 0, "", 0, False
-                # One bounded migration for the shared mixed-list rendering fix.
+                # One bounded migration for the shared heading/body fitting refinement.
                 # Discovery/route/48h/receipt guards above still apply. Only the
                 # explicitly reviewed delivery receipts can request this migration;
                 # the ordinary CMS edit path remains independent.
-                from .news_format_repair import eligible as list_repair_eligible
+                from .news_format_repair import eligible as layout_repair_eligible
 
-                format_checks = record.get("list_format_checks")
+                format_checks = record.get("heading_fit_checks")
                 if not isinstance(format_checks, dict):
                     format_checks = {}
                 format_status = format_checks.get(row["id"], 0)
                 format_recheck = (type(format_status) is int and -3 < format_status < 1
-                                  and list_repair_eligible(game.key, row, rec))
+                                  and layout_repair_eligible(game.key, row, rec))
                 if (
                     rec.get("excluded")
                     or (row_mod <= prev_mod and not need_recheck and not format_recheck)
@@ -1095,7 +1095,7 @@ async def run_news(ctx: Ctx) -> None:
                 ):
                     continue
                 if format_recheck:
-                    record["list_format_checks"] = format_checks
+                    record["heading_fit_checks"] = format_checks
                     format_checks[row["id"]] = format_status - 1
                     if not ephemeral:
                         ctx.state.save()

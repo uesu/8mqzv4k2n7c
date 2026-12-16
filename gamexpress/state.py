@@ -762,11 +762,12 @@ class State:
                     if rec.get("status") == "posted" and rec_ts < now - 48 * 3600:
                         game["floor"] = max(_safe_int(game.get("floor"), 0), rec_ts)
                         records.pop(key)
-            format_checks = game.get("list_format_checks")
-            if isinstance(format_checks, dict):
-                for key in list(format_checks):
-                    if key not in records:
-                        format_checks.pop(key, None)
+            for checks_key in ("list_format_checks", "heading_fit_checks"):
+                format_checks = game.get(checks_key)
+                if isinstance(format_checks, dict):
+                    for key in list(format_checks):
+                        if key not in records:
+                            format_checks.pop(key, None)
             rechecks = game.get("rechecks")
             if isinstance(rechecks, dict):
                 for key in list(rechecks.keys()):

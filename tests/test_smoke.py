@@ -8028,8 +8028,13 @@ def test_news_cleanup_bounded_safe_floor_and_partial_protection():
     assert len(recent["records"]) == 500 and recent["floor"] == 1
     old = state.news_record("wuwa")
     old.update(floor=1, records={"old": {"status": "posted", "ts": now - 31 * 86400}})
+    for checks_key in ("list_format_checks", "heading_fit_checks"):
+        old[checks_key] = {"old": 1}
+        recent[checks_key] = {"0": 1, "removed": -2}
     state.prune_news(now)
     assert not old["records"] and old["floor"] == now - 31 * 86400
+    for checks_key in ("list_format_checks", "heading_fit_checks"):
+        assert old[checks_key] == {} and recent[checks_key] == {"0": 1}
 
 
 def test_manual_nov29_hoyolab_records_survive_shared_conversion_and_do_not_repost():
@@ -32302,7 +32307,7 @@ def test_legacy_mixed_article_lists_patch_once_with_receipt_and_window_guards():
                 rec["records"]["sample"] = {"status": "posted", "ts": ts, "messages": ["original"]}
                 source_text = "● Audio\n1. First official item\n2. Second official item"
                 if mode == "bad-metadata":
-                    rec["list_format_checks"] = ["invalid optional metadata"]
+                    rec["heading_fit_checks"] = ["invalid optional metadata"]
                 if mode == "unaffected":
                     source_text = "Already good prose."
                 if mode == "page-change":
@@ -32323,7 +32328,7 @@ def test_legacy_mixed_article_lists_patch_once_with_receipt_and_window_guards():
                 assert len(ctx.webhook.edits) == expected, (key, mode, ctx.warnings)
                 assert rec["records"]["sample"]["messages"] == (["original", "second"] if mode == "page-change" else ["original"])
                 if mode == "eligible":
-                    assert rec["list_format_checks"]["sample"] == 1
+                    assert rec["heading_fit_checks"]["sample"] == 1
                     assert "● Audio\n\n1. First" in json.dumps(ctx.webhook.edits[0][1], ensure_ascii=False).replace("\\n", "\n")
 
 
@@ -32346,6 +32351,7 @@ def test_real_genshin_eight_page_list_migration_keeps_exact_production_receipts(
             asyncio.run(run_news(ctx))
         ctx.now = ts + 7200
         record = ctx.state.news_record("genshin")
+        record["list_format_checks"] = {post["post_id"]: 1}  # previous revision already applied
         receipt = {"status": "posted", "ts": ts, "messages": list(ids)}
         record["records"][post["post_id"]] = receipt
         row = {"id": post["post_id"], "ts": ts}
@@ -32364,7 +32370,11 @@ def test_real_genshin_eight_page_list_migration_keeps_exact_production_receipts(
         assert article.await_count == 1
         assert [mid for mid, _ in ctx.webhook.edits] == list(ids)
         assert receipt["messages"] == list(ids) and not ctx.webhook.sends
+        assert record["heading_fit_checks"][post["post_id"]] == 1
         assert record["list_format_checks"][post["post_id"]] == 1
+        bodies = [json.dumps(p, ensure_ascii=False).replace("\\n", "\n") for _, p in ctx.webhook.edits]
+        assert "● Characters\n\n1. Fixes" in bodies[5] and "● Characters" not in bodies[4]
+        assert "● Miliastra Wonderland\n\n1. Fixes" in bodies[6]
         assert all(p["allowed_mentions"] == {"parse": []} for _, p in ctx.webhook.edits)
 
 
@@ -32381,6 +32391,111 @@ def test_captured_wuwa_notice_numbered_paragraphs_keep_their_markers():
     # This live WuWa notice uses literal circled-number paragraphs, not <ol>/Quill.
     # The HTML/Quill ordered-list cases are separately exercised synthetically.
     assert "<ol" not in raw and '"list":"ordered"' not in raw
+
+
+def test_article_heading_fit_real_eight_pages_all_games_preserves_sections_and_numbers():
+    from gamexpress.textutil import news_blocks
+
+    post = fx("news/hoyolab_47807626_lists.json")["data"]["post"]["post"]
+    for content, structured in ((post["content"], ""), ("", post["structured_content"])):
+        blocks = news_blocks(content, structured)
+        source = "".join(b.get("text", "") for b in blocks)
+        for key, game in GAMES.items():
+            item = Item("kuro" if key == "wuwa" else "nte" if key == "nte" else "hoyolab", key,
+                        post["post_id"], "https://www.hoyolab.com/article/47807626",
+                        post["subject"], "", post["created_at"], article_blocks=blocks)
+            pages = cards.news_payloads(game, item, expand_full=True)
+            assert len(pages) == 8 and all(not cards.validate_payload(p) for p in pages), key
+            bodies = ["".join(c.get("content", "") for box in p["components"]
+                              for c in box.get("components", [])) for p in pages]
+            for label, first in (("Characters", "1. Fixes an issue whereby a black line"),
+                                 ("Miliastra Wonderland", "1. Fixes display errors of certain cosmetics"),
+                                 ("Other Systems", "1. Fixes an issue whereby Linnea")):
+                page = next(body for body in bodies if f"● {label}\n" in body)
+                assert f"● {label}\n\n{first}" in page, (key, label)
+            assert "● Characters" not in bodies[4] and "● Characters" in bodies[5]
+            assert "● Miliastra Wonderland" not in bodies[5] and "● Miliastra Wonderland" in bodies[6]
+            for body in bodies[:-1]:
+                assert not cards._ARTICLE_HEADING_TAIL.search(body), (key, body[-150:])
+            # All six supplied Other Systems entries survive verbatim, once and
+            # in publisher order. Native ordered-list indentation is not a text loss.
+            expected = source.split("● Other Systems", 1)[1].split("● Other", 1)[0].strip()
+            expected_lines = [line for line in expected.splitlines() if line.strip()]
+            actual = bodies[6].split("● Other Systems", 1)[1].split("● Other", 1)[0].strip()
+            assert actual.splitlines() == expected_lines and len(expected_lines) == 6
+            assert [line[:2] for line in expected_lines] == [f"{n}." for n in range(1, 7)]
+            assert "● Audio\n\n1. Optimizes some Korean" in "".join(bodies)
+
+
+def test_article_heading_fit_shared_default_and_expanded_policies():
+    # Same normalized source, independent of the adapter/game that supplied it.
+    for key, game in GAMES.items():
+        for expand in (False, True):
+            for marker in ("● Section", "**Section**", "### Section"):
+                body = "Earlier prose. " * 230 + "\n\n" + marker + "\n\n1. First item. " + "word " * 190
+                item = Item("kuro" if key == "wuwa" else "hoyolab", key, "sample", "https://example.com/news",
+                            "Official update", "", 0, article_blocks=[{"kind": "text", "text": body}])
+                pages = cards.news_payloads(game, item, expand_full=expand)
+                assert len(pages) == 2 and all(not cards.validate_payload(p) for p in pages)
+                bodies = ["".join(c.get("content", "") for box in p["components"]
+                                  for c in box.get("components", [])) for p in pages]
+                assert marker not in bodies[0] and marker + "\n\n1. First item." in bodies[1], (key, expand)
+                assert all(p["allowed_mentions"] == {"parse": []} for p in pages)
+
+
+def test_article_heading_keep_hint_is_lossless_bounded_and_does_not_cross_media():
+    from gamexpress.cards import gallery, text
+
+    keep = cards._keep_headings_with_following_text
+    heading = text("Previous paragraph.\n\n● Section\n\n")
+    body = text("1. First item.\n2. Second item.\n\n")
+    units = [heading, body]
+    fitted = keep(units)
+    assert "".join(u["content"] for u in fitted) == "".join(u["content"] for u in units)
+    assert fitted[-1]["content"] == "● Section\n\n" + body["content"]
+    assert units == [heading, body]  # no mutation of the caller's article
+    image = gallery(["https://example.com/inline.png"])
+    assert keep([heading, image, body]) == [heading, image, body]
+    assert keep([body, heading]) == [body, heading]  # no invented missing body
+    for marker in ("**Section**", "● Section", "• Section", "### Section"):
+        chain = [text(marker + "\n\n"), text("**Subsection**\n\n"), text("Body paragraph.\n\n")]
+        fitted = keep(chain)
+        assert len(fitted) == 1
+        assert fitted[0]["content"] == "".join(u["content"] for u in chain)
+        long_body = text("A safe body word. " * 400)
+        fitted = keep([text(marker + "\n\n"), long_body])
+        assert fitted[0]["content"].startswith(marker + "\n\nA safe body")
+        assert len(fitted[0]["content"]) <= cards.MAX_TEXT_TOTAL - 512
+        assert "".join(u["content"] for u in fitted) == marker + "\n\n" + long_body["content"]
+    # An indivisible link/formatting token is never cut just to satisfy a layout hint.
+    token = text("[" + "x" * 5000 + "](https://example.com)")
+    assert keep([heading, token]) == [heading, token]
+
+
+def test_article_heading_smart_fitter_does_not_split_hint_to_fill_previous_page():
+    from gamexpress.cards import container, sep, text
+
+    def prefix(n):
+        return [text(f"-# Page {n}"), sep()]
+
+    def payload(kids, final=False):
+        return {"flags": cards.IS_COMPONENTS_V2, "allowed_mentions": {"parse": []},
+                "components": [container(kids + ([text("Footer reserved")] if final else []), None)]}
+
+    for marker in ("● Section", "**Section**", "### Section"):
+        units = [text("Earlier prose. " * 230 + "\n\n" + marker + "\n\n"),
+                 text("1. First item " + "word " * 190 + "\n\n")]
+        pages, notice = cards._smart_fit_news(units, page_prefix=prefix, page_payload=payload,
+                                             max_pages=3, reserve=len("Footer reserved"))
+        assert pages and not notice and all(not cards.validate_payload(p) for p in pages)
+        bodies = ["".join(c.get("content", "") for box in p["components"]
+                          for c in box.get("components", [])) for p in pages]
+        assert len(pages) == 2 and marker not in bodies[0]
+        assert marker + "\n\n1. First item" in bodies[1]
+        held, reason = cards._smart_fit_news(units, page_prefix=prefix, page_payload=payload,
+                                            max_pages=1, reserve=len("Footer reserved"))
+        assert held is None and reason.startswith("**Excerpt")
+
 
 
 if __name__ == "__main__":
