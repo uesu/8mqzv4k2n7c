@@ -84,6 +84,17 @@ async def select(ctx, game, version, plan, primary, secondary, *, basic_info, ve
         background = plan.get(game.key + "_observed_background") or {}
         if background.get("owner") == version and primary == background.get("video"):
             candidates.append((background.get("image"), background.get("image_sha256") or ""))
+    if game.key == "silverpalace":
+        from .sources import silver_launcher
+
+        # The two exact reviewed launch stills are visual aliases, not two KVs.
+        # Keep a delivered mirror primary instead of adding a duplicate official
+        # encoding; never infer equivalence for a future feed row/unknown URL.
+        alias = next((u for u in [*retained_urls, primary] if silver_launcher.reviewed_digest(u)), None)
+        if alias:
+            candidates = [(alias, silver_launcher.reviewed_digest(alias))
+                          if silver_launcher.valid_reviewed_image(u, digest) else (u, digest)
+                          for u, digest in candidates]
     # Add only missing companions. Never rotate a delivered KV merely because
     # a launcher slot changed; transient failures also retain its receipt.
     result = list(retained_urls)
@@ -92,9 +103,10 @@ async def select(ctx, game, version, plan, primary, secondary, *, basic_info, ve
                 and await m._verify_launch_artwork(ctx.fetcher, url, ctx.now, cache=cache,
                                                    expected_sha256=digest)):
             prefixes = getattr(ctx.fetcher, "media_prefixes", None)
-            # Mirror images were just checked in full against their required
+            # Reviewed mirror/Silver images were checked in full against their required
             # SHA-256 and image signature by the dedicated verifier above.
-            if isinstance(prefixes, dict) and not url.startswith("https://peebify.net/"):
+            if (isinstance(prefixes, dict) and not url.startswith("https://peebify.net/")
+                    and not (game.key == "silverpalace" and silver_launcher.valid_reviewed_image(url, digest))):
                 observed = prefixes.get(url)
                 if not isinstance(observed, tuple) or len(observed) != 2:
                     continue

@@ -1,0 +1,238 @@
+{
+  "_provenance": {
+    "kind": "English-only projection of owner-supplied findings on that file.txt; screenshots show extracted template15 and matching launcher display. Not independently downloaded or hash-verified ZIP/image bytes.",
+    "attachment_sha256": "1cdf60b68818d59b06fa1e6adc7a667effa45cecbad9241f87c75c7fbd20b21a",
+    "source_template_metadata": "tests/fixtures/silverpalace/feature4_stabiliser_template_projection.json",
+    "screenshot_observation": "Main image visibly says 2026 12.14 Global Launch; 2560x1440 still JPG. Carousel and social icons are separate assets. Locale config says language=en_US, version=2.0; not game version evidence."
+  },
+  "schemaVersion": 2,
+  "templateId": 15,
+  "version": "v20261216001",
+  "serverTime": 1797420533113,
+  "modules": {
+    "mainThumbnail": [
+      {
+        "endTime": 1800827940000,
+        "slotId": 244,
+        "sort": 0,
+        "langs": {
+          "en_US": {
+            "cdn": "https://p7m2vn8h.elementagames.com/lch/0b50/2a6064bc998af504/mUw9ENnh/OB启动器底图-2560X1440_EN.jpg",
+            "hash": "00603ea1d30893eab18c657b520b509e05523e10e7556123092ca84e7433a5c2",
+            "local": "localization/en_US/assets/OB启动器底图-2560X1440_EN.jpg",
+            "md5": "3133ee29fe911551a81fed824d6bb7a8"
+          }
+        }
+      }
+    ],
+    "carousel": [
+      {
+        "endTime": 1797217200000,
+        "slotId": 237,
+        "sort": 0,
+        "langs": {
+          "en_US": {
+            "image": {
+              "cdn": "https://p7m2vn8h.elementagames.com/lch/bdfa/03a1f8975464ea22/znC3wZXW/440x220_EN.jpg",
+              "hash": "26055d629e6d9bd72b8e659e9c543db5ec0f23cf5fccf1bd8a226dc5c437abb6",
+              "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=244",
+              "local": "localization/en_US/assets/carousel/440x220_EN.jpg",
+              "md5": "7f52f55048df9a0419d3d790e7047695"
+            }
+          }
+        }
+      },
+      {
+        "endTime": 1799035199000,
+        "slotId": 238,
+        "sort": 0,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "image": {
+              "cdn": "https://p7m2vn8h.elementagames.com/lch/bdfa/9b81cc60097c2951/3VF3VmKV/灰姑娘卡池配图_游戏内_440×220_EN.png",
+              "hash": "ddf264888ed5a75d40ef105ecbf963a9774f6a41f07d6a000a7200dff770c514",
+              "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=256",
+              "local": "localization/en_US/assets/carousel/灰姑娘卡池配图_游戏内_440×220_EN.png",
+              "md5": "f6d821555adac9c14b6cea291e8c595d"
+            }
+          }
+        }
+      },
+      {
+        "endTime": 1799035199000,
+        "slotId": 239,
+        "sort": 0,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "image": {
+              "cdn": "https://p7m2vn8h.elementagames.com/lch/bdfa/f0a6b0497a4a1814/QIZH9YlI/灰姑娘动机卡卡池配图_游戏内_440×220_EN.jpg",
+              "hash": "3929f8c8d5be491a8ecaf5fe88d5f4dd3e87ed0122d0d18c76f631c31d43a70a",
+              "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=292",
+              "local": "localization/en_US/assets/carousel/灰姑娘动机卡卡池配图_游戏内_440×220_EN.jpg",
+              "md5": "a6947c34b499e636c870f58aeb8dd22c"
+            }
+          }
+        }
+      },
+      {
+        "endTime": 1802807999000,
+        "slotId": 240,
+        "sort": 0,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "image": {
+              "cdn": "https://p7m2vn8h.elementagames.com/lch/bdfa/886c5ee085d1a576/h46tEgPh/OB通行证说明_游戏内_440×220_EN.jpg",
+              "hash": "83a406a45b0021b89509a7c598cbf08dfdfec621030ac0d949ae384ae27b0cb2",
+              "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=280",
+              "local": "localization/en_US/assets/carousel/OB通行证说明_游戏内_440×220_EN.jpg",
+              "md5": "a6ba145ccad7e623e0311fd4f74e9940"
+            }
+          }
+        }
+      },
+      {
+        "endTime": 1800827999000,
+        "slotId": 241,
+        "sort": 0,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "image": {
+              "cdn": "https://p7m2vn8h.elementagames.com/lch/bdfa/6f36395926592ea5/xDLLEefC/礼包上新说明配图_游戏内_440×220_EN.jpg",
+              "hash": "1967581dc4fd96d089fa60bd3324635e29ee7f590e083e8a8d8ec34d215730bf",
+              "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=268",
+              "local": "localization/en_US/assets/carousel/礼包上新说明配图_游戏内_440×220_EN.jpg",
+              "md5": "3c6e83c09001c22199d1b445b8e104c0"
+            }
+          }
+        }
+      },
+      {
+        "endTime": 1800827999000,
+        "slotId": 242,
+        "sort": 0,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "image": {
+              "cdn": "https://p7m2vn8h.elementagames.com/lch/bdfa/4d8956d5a4b7a3b3/yhrBjzk4/盲盒活动配图_游戏内_440×220_EN.png",
+              "hash": "4a9b89ff8f647e66df91dbbcec2e133e17b7e238c85b1d156eecd5d896cfe653",
+              "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=304",
+              "local": "localization/en_US/assets/carousel/盲盒活动配图_游戏内_440×220_EN.png",
+              "md5": "41a4dfd291dd76d594f7ea57e14d56a7"
+            }
+          }
+        }
+      },
+      {
+        "endTime": 1800828000000,
+        "slotId": 243,
+        "sort": -1,
+        "startTime": 1797249600000,
+        "langs": {
+          "en_US": {
+            "image": {
+              "cdn": "https://p7m2vn8h.elementagames.com/lch/bdfa/8b22117e92880418/VjADcNtC/EN-440×220.jpg",
+              "hash": "641b1ab72d3bec201cbbe4d2507037bc8b8c7004622f9a10c7f17df8e143bb18",
+              "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=316",
+              "local": "localization/en_US/assets/carousel/EN-440×220.jpg",
+              "md5": "372c592a64f323d26cbae059b3b41217"
+            }
+          }
+        }
+      }
+    ],
+    "active": [
+      {
+        "endTime": 1800827999000,
+        "slotId": 246,
+        "sort": 2,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "content": "New Discount Packs Overview",
+            "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=268"
+          }
+        }
+      },
+      {
+        "endTime": 1802807999000,
+        "slotId": 247,
+        "sort": 3,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "content": "\"Truthfinder's Warrant\" Details",
+            "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=280"
+          }
+        }
+      },
+      {
+        "endTime": 1800827999000,
+        "slotId": 248,
+        "sort": 4,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "content": "\"Starlight Gleaning\" Event Details",
+            "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=304"
+          }
+        }
+      },
+      {
+        "endTime": 1800827999000,
+        "slotId": 249,
+        "sort": 1,
+        "startTime": 1797422400000,
+        "langs": {
+          "en_US": {
+            "content": "Special Supplies: Stabiliser",
+            "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=340"
+          }
+        }
+      }
+    ],
+    "announcements": [
+      {
+        "endTime": 1797217200000,
+        "slotId": 234,
+        "sort": 0,
+        "langs": {
+          "en_US": {
+            "content": "Silver Palace Global Launch FAQs",
+            "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=244"
+          }
+        }
+      },
+      {
+        "endTime": 1799035199000,
+        "slotId": 235,
+        "sort": 0,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "content": "Limited-Time Repertoire \"The Ant's Revenge\" Now Open",
+            "date": "",
+            "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=256"
+          }
+        }
+      },
+      {
+        "endTime": 1799035199000,
+        "slotId": 236,
+        "sort": 0,
+        "startTime": 1797213600000,
+        "langs": {
+          "en_US": {
+            "content": "Limited-Time Monologue \"Her Heart, the Flames Within\" Now Open",
+            "date": "",
+            "link": "https://silverpalace.elementagames.com/en-us/newsDetail?id=292"
+          }
+        }
+      }
+    ]
+  }
+}

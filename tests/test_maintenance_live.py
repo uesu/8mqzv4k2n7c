@@ -2200,7 +2200,7 @@ def test_zzz_observed_background_guards_and_silent_delivery():
         assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
         payload = ctx.webhook.sends[0]
         assert _gallery_urls(payload) == [video] and payload["allowed_mentions"] == {"parse": []}
-        assert "Phase 2 Dynamic Background" in _flat(payload) and "Phase 2 labels a newly observed launcher background" in _flat(payload)
+        assert "New Dynamic Background" in _flat(payload) and "Phase 2 labels" not in _flat(payload)
         asyncio.run(maintenance._send_observed_background(ctx, GAMES["zzz"], record, plans, HOOK,
                                                          ephemeral=False, verified_cache={}))
         assert len(ctx.webhook.sends) == 1
@@ -2270,7 +2270,7 @@ def test_zzz_mid_update_launcher_changes_post_new_card_without_editing_first():
         _run(ctx, {gid: [{"video": new, "background": new_image}]})
         assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
         assert _gallery_urls(ctx.webhook.sends[0]) == [new]
-        assert "Phase 2 Dynamic Background" in _flat(ctx.webhook.sends[0])
+        assert "New Dynamic Background" in _flat(ctx.webhook.sends[0])
         assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
         assert record["versions"]["3.3"]["maintenance"]["media_url"] == old
         ctx.state = type(ctx.state).load(path)
@@ -2349,7 +2349,7 @@ def test_genshin_and_starrail_observed_background_mirror_zzz_gates():
 
 def test_genshin_mid_update_launcher_change_posts_silent_background_card():
     """Full-runner wiring for Genshin: a mid-patch launcher slot posts the silent
-    `Phase 2 Dynamic Background` card without touching the delivered maintenance card."""
+    `New Dynamic Background` card without touching the delivered maintenance card."""
     start, first = GI_START, GI_START + 20 * 86400
     old = GI_VIDEO
     new = "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/11/23/midpatch.webm"
@@ -2369,7 +2369,7 @@ def test_genshin_mid_update_launcher_change_posts_silent_background_card():
         _run(ctx, {gid: [{"video": new}]})
         assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
         assert _gallery_urls(ctx.webhook.sends[0]) == [new]
-        assert "Phase 2 Dynamic Background" in _flat(ctx.webhook.sends[0])
+        assert "New Dynamic Background" in _flat(ctx.webhook.sends[0])
         assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
         assert record["versions"]["7.2"]["maintenance"]["media_url"] == old
         ctx.state = type(ctx.state).load(path)
@@ -2394,7 +2394,7 @@ def test_zzz_detected_still_image_fallback_is_separate():
                                                          ephemeral=False, verified_cache={}))
         assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
         assert _gallery_urls(ctx.webhook.sends[0]) == [new]
-        assert "Phase 2 Dynamic Background" in _flat(ctx.webhook.sends[0])
+        assert "New Dynamic Background" in _flat(ctx.webhook.sends[0])
 
 
 def test_endfield_archived_snapshots_replay_hash_alias_and_identified_video_change():
@@ -2487,8 +2487,8 @@ def test_endfield_observed_background_inference_and_ambiguous_replay_hold():
         asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], rec, plans, HOOK,
                                                          ephemeral=False, verified_cache={}))
         assert len(ctx.webhook.sends) == 1 and next(iter(rec["observed_background_posts"].values()))["status"] == "ambiguous"
-        assert "Dynamic Background Updated" in _flat(ctx.webhook.sends[0])
-        assert "version associated from timing, phase not confirmed" in _flat(ctx.webhook.sends[0])
+        assert "New Dynamic Background" in _flat(ctx.webhook.sends[0])
+        assert "version associated from timing, phase not confirmed" not in _flat(ctx.webhook.sends[0])
         assert "Phase 2 Dynamic Background" not in _flat(ctx.webhook.sends[0])
         assert _gallery_urls(ctx.webhook.sends[0]) == [video]
         assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
@@ -2925,7 +2925,7 @@ def test_endfield_mirror_midversion_change_uses_verified_baseline_and_no_replay(
         assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
         # The mid-version change inside the owning window with a locked phase-1
         # video is the version's second phase: the numbered Phase 2 card.
-        assert "Phase 2: Dynamic Background" in _flat(ctx.webhook.sends[0])
+        assert "New Dynamic Background" in _flat(ctx.webhook.sends[0])
         assert _gallery_urls(ctx.webhook.sends[0]) == [base + new[:8]]
         assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
         assert record["versions"][version]["phase2"]["status"] == "posted"
@@ -2976,7 +2976,8 @@ def test_endfield_mirror_real_runner_outage_hash_failure_and_peer_replay():
             ctx.fetcher.digest = b
             asyncio.run(maintenance.run(ctx))
             assert len(ctx.webhook.sends) == 1 and _gallery_urls(ctx.webhook.sends[0]) == [base + b[:8]]
-            assert "Phase 2" in _flat(ctx.webhook.sends[0])
+            assert "New Dynamic Background" in _flat(ctx.webhook.sends[0])
+            assert "Phase 2" not in _flat(ctx.webhook.sends[0])
             ctx.state = type(ctx.state).load(path)
             asyncio.run(maintenance.run(ctx))
             assert len(ctx.webhook.sends) == 1
@@ -3791,6 +3792,206 @@ def test_servers_live_opt_in_ambiguous_or_idless_send_stays_held_after_reload():
             _run(again)
             assert not again.webhook.sends
             assert _vstate(again)["live"]["status"] == "ambiguous"
+
+
+def test_background_wording_is_phase_neutral_for_every_game_and_preserves_reviewed_phase():
+    from gamexpress.config import Ping
+
+    for game in GAMES.values():
+        card = maintenance_payload(game, "7.3", "background", start_ts=GI_START,
+                                   ping=Ping(roles=[PING]), live_ping=Ping(roles=[PING]), media_url=GI_VIDEO)
+        assert "New Dynamic Background" in _flat(card)
+        assert "Phase 1" not in _flat(card) and "Phase 2" not in _flat(card)
+        assert "version associated" not in _flat(card) and "not confirmed" not in _flat(card)
+        assert card["components"][0]["components"][2]["content"].startswith("※ **Observed:** <t:")
+        assert _gallery_urls(card) == [GI_VIDEO] and card["allowed_mentions"] == {"parse": []}
+        assert not validate_payload(card)
+    reviewed = maintenance_payload(GAMES["endfield"], "name:Sanctuary of Ink", "phase2", start_ts=GI_START)
+    assert "Phase 2: Dynamic Background" in _flat(reviewed)
+    nte = maintenance_payload(GAMES["nte"], "1.5", "maintenance", start_ts=GI_START, event_phase=2)
+    assert "Phase 2: Maintenance Started" in _flat(nte)
+
+
+def test_multiple_backgrounds_on_launch_day_or_later_do_not_manufacture_phase_numbers():
+    # Transport-mocked policy regression, not a reconstruction of publisher history.
+    for game_key in ("genshin", "starrail", "zzz"):
+        for delay in (6 * 3600, 20 * 86400):
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx = make_ctx(Path(tmp) / "state.json", now=GI_START + delay, ONLY="maintenance")
+                base = ("https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/"
+                        if game_key == "genshin" else "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/16/")
+                urls = [base + f"background-{i}.webm" for i in range(4)]
+                ctx.fetcher = _Fetcher(available=set(urls))
+                ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, f"bg-{i}") for i in range(3)])
+                record = ctx.state.maintenance_record(game_key)
+                record.update(seeded_at=GI_START - 100, versions={"7.3": {"maintenance": {
+                    "status": "posted", "media_url": urls[0], "media_tier": 1, "posted_at": GI_START}}})
+                plans = {"7.3": {"maint_start_ts": GI_START, "maint_provenance": "official"}}
+                maintenance._hoyoplay_background_observation(record, [{"video": urls[0]}], ctx.now - 60, key=game_key)
+                for url in urls[1:]:
+                    maintenance._hoyoplay_background_observation(record, [{"video": url}], ctx.now, key=game_key)
+                    for _ in range(2):
+                        asyncio.run(maintenance._send_observed_background(ctx, GAMES[game_key], record, plans, HOOK,
+                                                                         ephemeral=False, verified_cache={}))
+                    ctx.now += 60
+                assert len(ctx.webhook.sends) == 3 and not ctx.webhook.edits
+                assert len(record["observed_background_posts"]) == 3
+                assert "phase2" not in record["versions"]["7.3"]
+                for card, url in zip(ctx.webhook.sends, urls[1:]):
+                    assert "New Dynamic Background" in _flat(card) and "Phase 2" not in _flat(card)
+                    assert _gallery_urls(card) == [url] and card["allowed_mentions"] == {"parse": []}
+                ctx.state = type(ctx.state).load(ctx.state.path)
+                persisted = ctx.state.maintenance_record(game_key)
+                asyncio.run(maintenance._send_observed_background(ctx, GAMES[game_key], persisted, plans, HOOK,
+                                                                 ephemeral=False, verified_cache={}))
+                assert len(ctx.webhook.sends) == 3
+
+
+def _wording_context(path, result=None):
+    import copy
+
+    from gamexpress import background_wording as wording
+    from gamexpress.discord import webhook_fingerprint
+    from gamexpress.state import stable_hash
+
+    ctx = _gi_ctx(path, now=GI_START + 30 * 86400)
+    message = json.loads((ROOT / "tests/fixtures/launcher/genshin_73_background_message.json").read_text())["message"]
+    record = ctx.state.maintenance_record("genshin")
+    record.update(route=stable_hash([webhook_fingerprint(HOOK), HOOK.partition("?")[2]]),
+                  observed_background_posts={"unchanged-key": {"status": "posted", "version": "7.3",
+                  "message_id": wording.MESSAGE_ID, "observed_at": wording.OBSERVED_AT, "media_url": wording.MEDIA_URL}})
+    ctx.webhook = ScriptedWebhook([result or SendResult(True, 200)])
+    ctx.webhook.fetch = AsyncMock(return_value=copy.deepcopy(message))
+    return ctx, record, message
+
+
+def test_owner_background_wording_repair_is_exact_and_preserves_every_nonwording_field():
+    import copy
+
+    from gamexpress import background_wording as wording
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, record, message = _wording_context(Path(tmp) / "state.json")
+        before = copy.deepcopy(record["observed_background_posts"])
+        payload = wording.repair_payload(GAMES["genshin"], message)
+        assert payload and not validate_payload(payload)
+        old = wording._normalized(message["components"])
+        new = wording._normalized(payload["components"])
+        old[0]["components"][0]["content"] = old[0]["components"][0]["content"].replace(
+            "Phase 2 Dynamic Background", "New Dynamic Background")
+        old[0]["components"][2]["content"] = old[0]["components"][2]["content"].removesuffix(wording.OLD_NOTE)
+        assert old == new  # exact timestamp, gallery URL/order, footer, links, emojis, layout
+        _run(ctx, {})  # actual runner integration, well outside normal late-media edit window
+        assert ctx.webhook.fetch.await_count == 1 and len(ctx.webhook.edits) == 1
+        assert ctx.webhook.edits[0] == (wording.MESSAGE_ID, payload) and not ctx.webhook.sends
+        assert record["observed_background_posts"] == before and record["background_wording_repair"]["status"] == "edited"
+        ctx.state = type(ctx.state).load(ctx.state.path)
+        _run(ctx, {})
+        assert ctx.webhook.fetch.await_count == 1 and len(ctx.webhook.edits) == 1
+
+
+def test_owner_background_wording_repair_refuses_wrong_receipts_routes_and_nonlive_contexts():
+    from gamexpress import background_wording as wording
+
+    for case in ("route", "message", "status", "version", "time", "media", "duplicate", "game", "ephemeral", "dry", "force", "test"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, record, _ = _wording_context(Path(tmp) / "state.json")
+            row = record["observed_background_posts"]["unchanged-key"]
+            changes = {"message": ("message_id", "other"), "status": ("status", "ambiguous"),
+                       "version": ("version", "7.2"), "time": ("observed_at", wording.OBSERVED_AT + 1),
+                       "media": ("media_url", GI_VIDEO)}
+            if case in changes:
+                key, value = changes[case]
+                row[key] = value
+            if case == "route":
+                record["route"] = "different"
+            if case == "duplicate":
+                record["observed_background_posts"]["second"] = dict(row)
+            if case in ("dry", "force", "test"):
+                ctx.settings = type(ctx.settings)(**{**ctx.settings.__dict__,
+                    {"dry": "dry_run", "force": "force_webhook", "test": "test_mode"}[case]: HOOK if case == "force" else True})
+            asyncio.run(wording.repair(ctx, GAMES["zzz" if case == "game" else "genshin"], HOOK, record,
+                                      ephemeral=case == "ephemeral"))
+            assert not ctx.webhook.fetch.await_count and not ctx.webhook.edits and not ctx.webhook.sends, case
+
+
+def test_owner_background_wording_repair_rejects_manual_edits_and_bounds_unavailable_gets():
+    import copy
+
+    from gamexpress import background_wording as wording
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, record, original = _wording_context(Path(tmp) / "state.json")
+        for case in ("id", "webhook", "timestamp", "media", "footer", "emoji", "attachment", "content", "flags"):
+            msg = copy.deepcopy(original)
+            children = msg["components"][0]["components"]
+            if case == "id":
+                msg["id"] = "other"
+            if case == "webhook":
+                msg["webhook_id"] = "other"
+            if case == "timestamp":
+                children[2]["content"] = children[2]["content"].replace(str(wording.OBSERVED_AT), "1")
+            if case == "media":
+                children[3]["items"][0]["media"]["url"] = GI_VIDEO
+            if case == "footer":
+                children[-1]["accessory"]["url"] = "https://example.com/changed"
+            if case == "emoji":
+                children[-1]["accessory"]["emoji"]["id"] = "other"
+            if case == "attachment":
+                msg["attachments"] = [{"id": "1"}]
+            if case == "content":
+                msg["content"] = "manual addition"
+            if case == "flags":
+                msg["flags"] = 0
+            assert wording.repair_payload(GAMES["genshin"], msg) is None, case
+        ctx.webhook.fetch.return_value = None
+        for _ in range(5):
+            asyncio.run(wording.repair(ctx, GAMES["genshin"], HOOK, record, ephemeral=False))
+            ctx.state = type(ctx.state).load(ctx.state.path)
+            record = ctx.state.maintenance_record("genshin")
+        assert ctx.webhook.fetch.await_count == wording.CHECK_LIMIT and not ctx.webhook.edits and not ctx.webhook.sends
+
+
+def test_owner_background_wording_repair_holds_failed_unknown_or_interrupted_patch_and_accepts_current():
+    from gamexpress import background_wording as wording
+
+    for outcome in (SendResult(False, 500), SendResult(False, 0, ambiguous=True), "interrupted", "current", "save-fails", "claim-save-fails"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, record, message = _wording_context(Path(tmp) / "state.json", outcome if isinstance(outcome, SendResult) else None)
+            if outcome == "interrupted":
+                ctx.webhook.edit = AsyncMock(side_effect=RuntimeError("lost response"))
+            if outcome == "current":
+                ctx.webhook.fetch.return_value = {**message, **wording.repair_payload(GAMES["genshin"], message)}
+            raised = False
+            try:
+                if outcome in ("save-fails", "claim-save-fails"):
+                    save = ctx.state.save
+                    calls = []
+                    def persist(calls=calls, outcome=outcome, save=save):
+                        calls.append(1)
+                        if outcome == "save-fails" or len(calls) == 2:
+                            raise OSError("no disk")
+                        save()
+                    with patch.object(ctx.state, "save", side_effect=persist):
+                        asyncio.run(wording.repair(ctx, GAMES["genshin"], HOOK, record, ephemeral=False))
+                else:
+                    asyncio.run(wording.repair(ctx, GAMES["genshin"], HOOK, record, ephemeral=False))
+            except (RuntimeError, OSError):
+                raised = True
+                assert outcome in ("interrupted", "save-fails", "claim-save-fails")
+            assert raised == (outcome in ("interrupted", "save-fails", "claim-save-fails"))
+            if outcome in ("save-fails", "claim-save-fails"):
+                assert ctx.webhook.fetch.await_count == (0 if outcome == "save-fails" else 1)
+                assert not ctx.webhook.edits and not ctx.webhook.sends
+                continue
+            ctx.state = type(ctx.state).load(ctx.state.path)
+            record = ctx.state.maintenance_record("genshin")
+            asyncio.run(wording.repair(ctx, GAMES["genshin"], HOOK, record, ephemeral=False))
+            assert ctx.webhook.fetch.await_count == 1 and not ctx.webhook.sends
+            assert record["background_wording_repair"]["status"] == (
+                "claimed" if outcome == "interrupted" else "already-current" if outcome == "current" else "unconfirmed")
+            if outcome != "interrupted":
+                assert len(ctx.webhook.edits) == (0 if outcome == "current" else 1)
 
 
 if __name__ == "__main__":

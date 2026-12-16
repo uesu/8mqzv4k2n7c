@@ -856,7 +856,7 @@ def maintenance_payload(
              "live": "Servers Live",
              "phase2": ("Phase 2: Dynamic Background" if game.key != "zzz"
                         else "Phase 2 Dynamic Background"),
-             "background": "Dynamic Background Updated" if game.key == "endfield" else "Phase 2 Dynamic Background"}[kind]
+             "background": "New Dynamic Background"}[kind]
     # The preferred card abbreviation must not change routing aliases derived from game.short.
     short = "AKE" if game.key == "endfield" else game.short
     identity = f"{short} - {ver}" if ver else short
@@ -875,10 +875,6 @@ def maintenance_payload(
         headline += f"\n{ping_obj.text}"
     if kind in ("phase2", "background"):
         timing = f"※ **Observed:** <t:{int(start_ts)}:f> {MAINT_GEAR_EMOJI}"
-        if kind == "background":
-            timing += ("\n-# Launcher change observed; version associated from timing, phase not confirmed"
-                       if game.key == "endfield" else
-                       "\n-# Phase 2 labels a newly observed launcher background; version associated from timing, not officially confirmed")
     elif date_only is True or (date_only is None and game.key == "silverpalace"
                                and version in ("launch:official-preview", "1.0")):
         # Launch observations/publication clocks are not exact event clocks.

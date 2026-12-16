@@ -5945,12 +5945,12 @@ def test_silver_reviewed_artwork_selection_is_hashed_and_launch_scoped():
         state, cache = {}, {}
         chosen = await maintenance.resolve_launch_media(ctx, game, version, plan, state,
                             basic_info={}, program_pins={}, verified_cache=cache)
-        assert chosen == (2, silver.LAUNCH_IMAGE)
-        assert fetcher.calls == [(silver.LAUNCH_IMAGE, silver.LAUNCH_IMAGE_SHA256)]
+        assert chosen == (2, silver.OFFICIAL_LAUNCH_IMAGE)
+        assert fetcher.calls == [(silver.OFFICIAL_LAUNCH_IMAGE, silver.OFFICIAL_LAUNCH_IMAGE_SHA256)]
         assert state["launch_media"]["version"] == version
-        assert state["launch_media"]["artwork_meta"]["hash"] == silver.LAUNCH_IMAGE_SHA256
+        assert state["launch_media"]["artwork_meta"]["hash"] == silver.OFFICIAL_LAUNCH_IMAGE_SHA256
         payload = cards.maintenance_payload(game, version, "preload", start_ts=now, media_url=chosen[1])
-        assert silver.LAUNCH_IMAGE in json.dumps(payload) and "1.0" in json.dumps(payload)
+        assert silver.OFFICIAL_LAUNCH_IMAGE in json.dumps(payload, ensure_ascii=False) and "1.0" in json.dumps(payload)
         assert not cards.validate_payload(payload)
         # Cache is digest-keyed; a repeated selection in this run makes no second GET.
         assert await maintenance.resolve_launch_media(ctx, game, version, plan, state,
@@ -6068,6 +6068,179 @@ def test_silver_regional_notice_research_does_not_invent_feature4_milestones():
         plans = maintenance.resolve_version_plans(game, {}, items, {}, {}, 1797287100)
         assert plans == {}, (region, plans)
     assert json.loads(raw) == capture
+
+
+def test_silver_stabiliser_gift_and_new_template_do_not_authorize_feature4():
+    """Real archived gift dates/UI revisions must not become downtime or phases.
+
+    Display pushTime is used as a simulated publication epoch only for this
+    negative experiment, not proposed as a production timestamp contract.
+    """
+    from test_smoke import HOOK, make_ctx
+
+    from gamexpress.sources import silver_launcher
+    from gamexpress.textutil import html_to_text
+
+    capture = json.loads((ROOT / "tests/fixtures/silverpalace/feature4_stabiliser_template_projection.json").read_text())
+    row, template = capture["notice"], capture["template"]
+    en = row["contentList"][0]
+    text, links, images = html_to_text(en["noticeContent"])
+    game = GAMES["silverpalace"]
+    item = Item(source="silverpalace", game=game.key, id="580",
+                url="https://pd-release-asia-notice.silverpalacegame.com/1.0/Release",
+                title=en["shortTitle"], text=text, published_ts=row["pushTime"] // 1000,
+                links=links, images=images, official=True)
+    assert "until the commencement of version update maintenance" in item.full
+    assert "2027/01/25" in item.full
+    assert schedule.extract(game, item) is None
+    assert not {"preinstall_ts", "maint_start_ts", "maint_end_ts", "maint_completed_ts"} & schedule.extract_maintenance(item).keys()
+    assert not schedule.maintenance_completed(item)
+    assert template["templateVersion"] == "v20261216001" and capture["client_build"] == "1.0.1.0"
+    assert not silver_launcher.valid_reviewed_image(template["cdnPath"], template["zipMd5"])
+    assert not silver_launcher.valid_reviewed_image(template["cdnPath"], template["manifestJsonHash"])
+    for version_info in ({}, {"live": "1.0"}):
+        for now in (item.published_ts + 60, row["endTime"] // 1000):
+            plans = maintenance.resolve_version_plans(game, {}, [item], version_info, {}, now)
+            assert "1.1" not in plans  # package/UI revisions do not name a content update
+            assert not any(p.get(k) for p in plans.values()
+                           for k in ("preinstall_ts", "maint_start_ts", "maint_end_ts", "live_ts"))
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = make_ctx(Path(tmp) / "state.json", items={game.key: [item]}, now=item.published_ts + 60,
+                       ONLY="maintenance", MAINTENANCE_GAMES=game.key,
+                       DISCORD_WEBHOOK_MAINTENANCE_SILVERPALACE=HOOK)
+        ctx.games, ctx.versions = [game], {game.key: {"live": "1.0"}}
+        for _ in range(2):
+            asyncio.run(maintenance.run(ctx))
+            assert not ctx.errors and not ctx.webhook.sent
+            ctx.state.save()
+            ctx.state = type(ctx.state).load(ctx.state.path)
+        assert not ctx.state.maintenance_record(game.key).get("observed_background_posts")
+
+
+def test_silver_owner_template_separates_main_launch_art_from_promotional_carousel():
+    from gamexpress.sources import silver_launcher
+
+    capture = json.loads((ROOT / "tests/fixtures/silverpalace/template15_owner_manifest_projection.json").read_text())
+    assert (capture["schemaVersion"], capture["templateId"], capture["version"]) == (2, 15, "v20261216001")
+    modules = capture["modules"]
+    assert len(modules["mainThumbnail"]) == 1 and len(modules["carousel"]) == 7
+    main = modules["mainThumbnail"][0]
+    image = main["langs"]["en_US"]
+    assert main["slotId"] == 244
+    assert image["local"] == "localization/en_US/assets/OB启动器底图-2560X1440_EN.jpg"
+    assert image["hash"] == "00603ea1d30893eab18c657b520b509e05523e10e7556123092ca84e7433a5c2"
+    # Owner-reviewed mapping is allowed, but admission still verifies actual bytes.
+    assert silver_launcher.valid_reviewed_image(image["cdn"], image["hash"])
+    for slot in modules["carousel"]:
+        promo = slot["langs"]["en_US"]["image"]
+        assert "/carousel/" in promo["local"]
+        assert promo["hash"] != image["hash"] and slot["slotId"] != main["slotId"]
+        assert not silver_launcher.valid_reviewed_image(promo["cdn"], promo["hash"])
+    assert silver_launcher.valid_reviewed_image(silver_launcher.LAUNCH_IMAGE, silver_launcher.LAUNCH_IMAGE_SHA256)
+
+
+def test_silver_official_launch_image_exact_policy_and_full_byte_transport():
+    import hashlib
+
+    import gamexpress.http as http
+    from gamexpress.sources import silver_launcher as silver
+
+    url, digest = silver.OFFICIAL_LAUNCH_IMAGE, silver.OFFICIAL_LAUNCH_IMAGE_SHA256
+    async def policy():
+        fetcher = http.Fetcher(None)
+        with patch.object(fetcher, "_verify_wallpaper_image", new=AsyncMock(return_value=True)) as full:
+            assert await fetcher.verify_silver_launch_image(url, digest)
+            full.assert_awaited_once_with(url, digest, "silver-reviewed-image")
+            for bad, sha in ((url, ""), (url, "0" * 64), (url, silver.LAUNCH_IMAGE_SHA256),
+                             (url + "?x=1", digest), (url + "#x", digest),
+                             (url.replace("_EN.jpg", "_JP.jpg"), digest),
+                             (url.replace("https:", "http:"), digest),
+                             (url.replace("p7m2vn8h.elementagames.com", "evil.test"), digest),
+                             (url.replace("https://", "https://user@"), digest)):
+                assert not await fetcher.verify_silver_launch_image(bad, sha)
+            # Unknown official-host media must not fall through a generic URL probe.
+            fetcher.verify_media = AsyncMock(side_effect=AssertionError("generic bypass"))
+            assert not await maintenance._verify_launch_artwork(fetcher, url + "?x=1", 1, expected_sha256=digest)
+            assert not await maintenance._verify_launch_artwork(fetcher, url, 1, expected_sha256="0" * 64)
+            assert not await maintenance._verify_launch_artwork(fetcher, "https://[malformed/", 1, expected_sha256=digest)
+            assert full.await_count == 1
+    asyncio.run(policy())
+    # Synthetic transport bytes exercise the real bounded verifier. This is not
+    # an assertion that these bytes/hash are the production JPG or its manifest.
+    body = b"\xff\xd8\xff" + b"synthetic jpeg signature test" * 4
+    synthetic_digest = hashlib.sha256(body).hexdigest()
+    class Response:
+        def __init__(self, data=body, status=200, mime="image/jpeg", encoding="identity", length=None):
+            self.body, self.status, self.content = data, status, self
+            self.headers = {"Content-Type": mime, "Content-Encoding": encoding,
+                            "Content-Length": str(len(data) if length is None else length)}
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_): return False
+        async def iter_chunked(self, _):
+            yield self.body[:2]
+            yield self.body[2:]
+    class Session:
+        def __init__(self): self.response = Response()
+        def get(self, target, **kw):
+            assert target == url and kw["allow_redirects"] is False
+            assert kw["headers"]["Accept-Encoding"] == "identity" and kw["timeout"].total == 30
+            return self.response
+    async def transport():
+        session = Session()
+        fetcher = http.Fetcher(session)
+        with patch.dict(silver.REVIEWED_IMAGES, {url: synthetic_digest}):
+            assert await fetcher.verify_silver_launch_image(url, synthetic_digest)
+            for response in (Response(data=body + b"changed"), Response(status=302), Response(status=404),
+                             Response(mime="text/html"), Response(encoding="gzip"),
+                             Response(length=http.MAX_BYTES + 1), Response(data=b"not an image"),
+                             Response(length=len(body) + 1)):
+                session.response = response
+                assert not await fetcher.verify_silver_launch_image(url, synthetic_digest)
+    asyncio.run(transport())
+
+
+def test_silver_launch_alias_preserves_locked_mirror_and_deduplicates_kv():
+    from gamexpress import launch_kv
+    from gamexpress.config import load_overrides
+    from gamexpress.sources import silver_launcher as silver
+
+    feed = json.loads((ROOT / "tests/fixtures/silverpalace/peebify_launch_still_projection.json").read_text())["response"]
+    assert feed["backgroundFileType"] == "image" and len(feed["backgrounds"]) == 1
+    assert feed["backgrounds"][0]["backgroundFileType"] == "image"
+    assert silver.valid_reviewed_image(feed["backgroundFile"], feed["backgroundFileHash"])
+    game, version = GAMES["silverpalace"], schedule.SILVER_LAUNCH_ID
+    override = load_overrides()[game.key][version]
+    plan = {"override": override}
+    async def check():
+        fetcher = types.SimpleNamespace(verify_silver_launch_image=AsyncMock(return_value=True), media_prefixes={})
+        ctx = types.SimpleNamespace(fetcher=fetcher, now=ts("2026-12-16T12:30:00"), versions={})
+        state = {"launch_media": {"version": version, "locked": True,
+                  "artwork": silver.LAUNCH_IMAGE, "artwork_meta": {"hash": silver.LAUNCH_IMAGE_SHA256}}}
+        snapshot = copy.deepcopy(state)
+        chosen = await maintenance.resolve_launch_media(ctx, game, version, plan, state,
+                      basic_info={}, program_pins={}, verified_cache={})
+        assert chosen == (2, silver.LAUNCH_IMAGE) and state == snapshot
+        for primary, expected in ((silver.LAUNCH_IMAGE, silver.LAUNCH_IMAGE),
+                                  (silver.OFFICIAL_LAUNCH_IMAGE, silver.OFFICIAL_LAUNCH_IMAGE),
+                                  (None, silver.OFFICIAL_LAUNCH_IMAGE)):
+            companions = await launch_kv.select(ctx, game, version, plan, primary, None,
+                                  basic_info={}, versions_state={}, cache={})
+            assert companions == [expected]
+            payload = cards.maintenance_payload(game, version, "preload", start_ts=ctx.now,
+                                                media_url=primary, kv_media_urls=companions)
+            galleries = [c for c in payload["components"][0]["components"] if c["type"] == 12]
+            assert sum(len(g["items"]) for g in galleries) == 1
+            assert not cards.validate_payload(payload)
+        assert await launch_kv.select(ctx, game, version, plan, None, None,
+                      basic_info={}, versions_state={}, cache={}, retained=[silver.LAUNCH_IMAGE]) == [silver.LAUNCH_IMAGE]
+        # A failed byte/hash check supplies no companion, not a generic fallback.
+        fetcher.verify_silver_launch_image.return_value = False
+        assert await launch_kv.select(ctx, game, version, plan, None, None,
+                                     basic_info={}, versions_state={}, cache={}) == []
+        future_plan = {"override": load_overrides()[game.key].get("1.1", {})}
+        assert await launch_kv.select(ctx, game, "1.1", future_plan, None, None,
+                                     basic_info={}, versions_state={}, cache={}) == []
+    asyncio.run(check())
 
 
 if __name__ == "__main__":

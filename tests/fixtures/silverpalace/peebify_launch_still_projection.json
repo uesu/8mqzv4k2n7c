@@ -1,0 +1,18 @@
+{
+  "_provenance": {
+    "url": "https://peebify.net/launcher/wallpaper/silver-palace/wallpapers-slogan.json",
+    "kind": "Public read-only page-tool JSON response. One current snapshot, not a complete launcher history or version/health contract. Exact reviewed bytes were previously checked separately; this refresh reads metadata only."
+  },
+  "response": {
+    "backgroundFile": "https://peebify.net/launcher/wallpaper/silver-palace/static_0.webp?v=5269e49f",
+    "backgroundFileType": "image",
+    "backgroundFileHash": "5269e49fd9462bbe6eb0ac2c3aeeee8f3ecb4a44c42862e39bbece3dcb18bb5b",
+    "backgrounds": [
+      {
+        "backgroundFile": "https://peebify.net/launcher/wallpaper/silver-palace/static_0.webp?v=5269e49f",
+        "backgroundFileType": "image",
+        "backgroundFileHash": "5269e49fd9462bbe6eb0ac2c3aeeee8f3ecb4a44c42862e39bbece3dcb18bb5b"
+      }
+    ]
+  }
+}

@@ -54,7 +54,7 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
 
-from . import launch_kv, nte_maintenance, schedule
+from . import background_wording, launch_kv, nte_maintenance, schedule
 from .cards import maintenance_payload, safe_url
 from .config import CONFIG_DIR, Game
 from .discord import webhook_fingerprint
@@ -887,7 +887,11 @@ async def _verify_launch_video(fetcher, url: str, now: int, *, cache: dict[str, 
 
 async def _verify_launch_artwork(fetcher, url: str, now: int, *, cache: dict[str, bool] | None = None,
                                  expected_sha256: str = "") -> bool:
-    if url.startswith("https://peebify.net/"):
+    try:
+        host = urlsplit(url).hostname
+    except ValueError:
+        return False
+    if url.startswith("https://peebify.net/") or host == "p7m2vn8h.elementagames.com":
         silver = silver_launcher.valid_reviewed_image(url, expected_sha256)
         if not silver and not nte_launcher.valid_image(url, expected_sha256):
             return False
@@ -2102,7 +2106,7 @@ def _reviewed_phase2(plan: dict, now: int) -> tuple[str, int] | None:
 
 def _observed_background_version(game: Game, record: dict, plans: dict, now: int,
                                  *, mirror: bool = False) -> tuple[str, dict, str] | None:
-    """Infer a current update and phase for a fresh mid-update launcher change.
+    """Associate a current update (never a phase) with a fresh launcher change.
 
     Bounds are safety policy, not a publisher schedule: stale observations, an imminent
     next update, competing starts, and installs without a posted or seeded milestone are held.
@@ -2247,14 +2251,11 @@ async def _send_endfield_phase2_from_change(ctx, game: Game, record: dict, plans
                                             *, ephemeral: bool, verified_cache: dict) -> bool:
     """A later launcher video inside a launch whose phase-1 video this install delivered.
 
-    The phase-1 patch video detection must also detect a phase-2 video: when the
-    fresh change lands inside the owning version's launch window while that
-    version's locked tier-1 launch media is still the phase-1 clip, the change is
-    the version's second phase and posts its own silent versioned card — not the
-    unattributed background card. Provenance is the same timing association the
-    phase-1 delivery used (unique official window), plus the locked-video
-    identity; nothing is inferred from an unowned slot, an estimated window, or
-    a version still waiting for its own delivery.
+    A fresh change inside the owning version's window after a locked launch clip
+    is a new background, not proof of a second patch phase. Keep the legacy phase2
+    state slot and delivery guards for compatibility, but use the phase-neutral
+    background title. Provenance remains the unique official timing association
+    plus the locked-video identity; no phase calendar is manufactured.
     """
     if game.key != "endfield":
         return False
@@ -2320,7 +2321,7 @@ async def _send_endfield_phase2_from_change(ctx, game: Game, record: dict, plans
         if not await _verify_launch_video(ctx.fetcher, url, ctx.now, cache=verified_cache,
                                           expected_sha256=str(memo.get("sha256") or "") if mirror else ""):
             continue
-        payload = maintenance_payload(game, _display_identity(game, ver, plan, vstate), "phase2",
+        payload = maintenance_payload(game, _display_identity(game, ver, plan, vstate), "background",
                                       start_ts=first, media_url=url)
         result = await ctx.webhook.send(hook, payload, stop_on_ambiguous=True)
         if result.ambiguous or (result.ok and not result.message_id):
@@ -3047,6 +3048,7 @@ async def _run_game_maintenance(
     for _once in (1,):
         record = ctx.state.maintenance_record(game.key)
         versions_state = record.setdefault("versions", {})
+        await background_wording.repair(ctx, game, hook, record, ephemeral=ephemeral)
         sched_records = ctx.state.data.get("schedule", {}).get(game.key, {})
         plans = resolve_version_plans(
             game,

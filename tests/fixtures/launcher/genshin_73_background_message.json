@@ -1,0 +1,83 @@
+{
+  "_provenance": {
+    "kind": "Owner-supplied Discord component capture from Game-Express Live Monitor #1914.txt; message ID supplied separately by owner, not independently fetched from Discord. UI _key and response metadata retained for repair-normalization tests.",
+    "monitor_run": "https://github.com/uesu/8mqzv4k2n7c/actions/runs/49779148287"
+  },
+  "message": {
+    "attachments": [],
+    "webhook_id": "1548224352686968922",
+    "flags": 32768,
+    "components": [
+      {
+        "id": 1,
+        "type": 17,
+        "accent_color": null,
+        "spoiler": false,
+        "components": [
+          {
+            "id": 2,
+            "type": 10,
+            "content": "## [GI - 7.3] Phase 2 Dynamic Background <a:starwardlove:1483082509439733893><a:starwardspark3:1483083423290490891>",
+            "_key": "yVHZysUg8T"
+          },
+          {
+            "id": 3,
+            "type": 14,
+            "divider": true,
+            "spacing": 1,
+            "_key": "sA0NMFisil"
+          },
+          {
+            "id": 4,
+            "type": 10,
+            "content": "\u203b **Observed:** <t:1797418237:f> <a:gearfinal:1483076702551805983>\n-# Phase 2 labels a newly observed launcher background; version associated from timing, not officially confirmed",
+            "_key": "NBw8LorRNS"
+          },
+          {
+            "id": 5,
+            "type": 12,
+            "items": [
+              {
+                "media": {
+                  "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm",
+                  "proxy_url": "https://images-ext-1.discordapp.net/external/zE2OjDD4rWmEUi_jYvOPcUqWXjsD_NiXPfg8xiniTPk/https/launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm",
+                  "width": 1920,
+                  "height": 1080,
+                  "content_type": "video/webm"
+                },
+                "description": null,
+                "spoiler": false
+              }
+            ],
+            "_key": "VUENZr1WHl"
+          },
+          {
+            "id": 6,
+            "type": 9,
+            "components": [
+              {
+                "id": 7,
+                "type": 10,
+                "content": "<a:starwardsleepywink:1483078175436050432> **Citlali News**\n-# Delivering news and official updates"
+              }
+            ],
+            "accessory": {
+              "type": 2,
+              "style": 5,
+              "label": "Citlali News",
+              "emoji": {
+                "id": "1483074533073223843",
+                "name": "starwardyayy",
+                "animated": true
+              },
+              "url": "https://discord.gg/HyrVP9wRXu"
+            },
+            "_key": "95UWHKq2di"
+          }
+        ],
+        "_key": "b3BTDQJiUe"
+      }
+    ],
+    "id": "1582711608533188632"
+  }
+}

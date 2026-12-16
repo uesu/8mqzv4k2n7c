@@ -1,0 +1,42 @@
+{
+  "_provenance": {
+    "repository": "daydreamer-json/silver-palace-api-archive",
+    "revision": "66523af533b57017ecf2d773689ff564490661137f67e352fb8405b3881380a6",
+    "notice_path": "output/api/game/notice/ASIA/latest.json",
+    "notice_archive_updated_at": "2026-12-16T12:00:55.134+00:00",
+    "template_path": "output/api/launchServer/v2/template/getCurrentVersionV2/latest.json",
+    "template_archive_updated_at": "2026-12-16T11:40:31.519+00:00",
+    "kind": "Projected English notice and selected template metadata from an untrusted third-party archive; not a raw first-party capture, publication contract, asset manifest, health signal or phase mapping. ZIP contents not obtained."
+  },
+  "notice": {
+    "noticeId": 580,
+    "noticeType": 2,
+    "noticeTimerType": 2,
+    "pushTime": 1797422400000,
+    "endTimeType": 2,
+    "endTime": 1800827999000,
+    "loginForcePopup": 0,
+    "noticeStatus": 0,
+    "isDelete": 0,
+    "createTime": 1797415212405,
+    "updateTime": 1797421217623,
+    "priority": 10,
+    "redDotPush": false,
+    "contentList": [
+      {
+        "languageType": "en_US",
+        "shortTitle": "Special Supplies: Stabiliser",
+        "noticeContent": "<Title1>Special Supplies: Stabiliser</>\n<img id=\"announcement_44_EN\"/>\n\n<Text>A parcel from the Corner Clinic, delivered by the Sparrow Post. Several precious vials of Stabiliser rest securely nestled amidst layers of cushioning.</>\n\n<Title2>\u25c7 Distribution Period</>\n<Text>\u25c6 2026/12/16 20:00 (UTC+8) \u2013 until the commencement of version update maintenance</>\n\n<Title2>\u25c7 Eligibility</>\n<Text>\u25c6 Create a game character and unlock the Mail feature before 2027/01/25, 05:59:59 (UTC+8).</>\n\n<Title2>\u25c7 Issued Items</>\n<Text>\u25c6 Stabiliser \u00d710</>\n\n<Text>Please note that this mail will expire after 30 days. Please claim your gift in time.</>\n\n<Text>The pursuit of truth need not be a lonely one. May this little gift help you dispel the mist that lies ahead.</>"
+      }
+    ]
+  },
+  "template": {
+    "templateVersion": "v20261216001",
+    "templateId": 15,
+    "parentTemplateVersion": "v20261214002",
+    "cdnPath": "https://sdk-static.elementagames.com/launch/template-v2-zip/template_v2_15_v20261216001_1797420533112.zip",
+    "zipMd5": "5a6278dac7932fc9d02f21771e744025",
+    "manifestJsonHash": "f9c6e73bb8b3a4ce9ca8d7d963d640cc894f25a78fffb4d3320e3047fc723999"
+  },
+  "client_build": "1.0.1.0"
+}
