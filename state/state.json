@@ -6232,7 +6232,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49833460863:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8072,7 +8071,8 @@
       },
       "ULBBS93Q1I7R": {
         "card_sources": [
-          "ennead"
+          "ennead",
+          "seria"
         ],
         "first_seen": 1797433257,
         "gate": "active source report (redemption unverified)",
@@ -8094,7 +8094,8 @@
           "Stir-Fried Fish Noodles ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "seria"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
