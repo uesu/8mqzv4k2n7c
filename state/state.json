@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49707683308:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6591,7 +6590,7 @@
         ],
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1797346841,
+        "last_seen": 1797390628,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -7637,7 +7636,7 @@
         ],
         "first_seen": 1796388034,
         "gate": "redeem-validated",
-        "last_seen": 1797346841,
+        "last_seen": 1797390628,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -7695,6 +7694,29 @@
           "reddit",
           "seria",
           "x"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
+      },
+      "TSARITSASCALLTOARMS": {
+        "card_sources": [
+          "seria"
+        ],
+        "first_seen": 1797390628,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797390628,
+        "message_id": "1582595792374472716",
+        "msg_codes": [
+          "TSARITSASCALLTOARMS"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797390628,
+        "rewards": null,
+        "sources": [
+          "seria"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
@@ -11409,11 +11431,6 @@
       },
       "paused": false,
       "rechecks": {
-        "47787792": [
-          1797217832,
-          2,
-          "a8819655aed9278e"
-        ],
         "47788140": [
           1797220848,
           2,
@@ -12086,8 +12103,8 @@
     },
     "starrail": {
       "cursor": [
-        1797307206,
-        "47798917"
+        1797390011,
+        "47809826"
       ],
       "floor": 1794628807,
       "paused": false,
@@ -12101,6 +12118,11 @@
           1797307246,
           2,
           "d9c1750aae42aa00"
+        ],
+        "47809826": [
+          1797390628,
+          0,
+          "9b44ec9806e6d1a8"
         ]
       },
       "records": {
@@ -12343,6 +12365,13 @@
           ],
           "status": "posted",
           "ts": 1797307206
+        },
+        "47809826": {
+          "messages": [
+            "1582595826088288398"
+          ],
+          "status": "posted",
+          "ts": 1797390011
         }
       },
       "route": "d6cfe8654063c7ee"
