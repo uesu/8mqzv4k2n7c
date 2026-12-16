@@ -3994,6 +3994,49 @@ def test_owner_background_wording_repair_holds_failed_unknown_or_interrupted_pat
                 assert len(ctx.webhook.edits) == (0 if outcome == "current" else 1)
 
 
+def test_owner_wording_accepts_audited_crosspost_and_media_processing_metadata_only():
+    import copy
+
+    from gamexpress import background_wording as wording
+
+    # Response shape independently observed by GET-only audit49803098214.
+    # Placeholder/id values below are synthetic; this is not a raw API capture.
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, rec, original = _wording_context(Path(tmp) / "state.json")
+        published = copy.deepcopy(original)
+        published["flags"] = 32769  # IS_COMPONENTS_V2 | CROSSPOSTED (server-managed)
+        media = published["components"][0]["components"][3]["items"][0]["media"]
+        media.update(id="synthetic-unfurled-media-id", flags=1, loading_state=2,
+                     placeholder="synthetic-thumbnail", placeholder_version=1,
+                     content_scan_metadata={"flags": 0, "version": 1})
+        expected = wording.repair_payload(GAMES["genshin"], original)
+        assert wording.repair_payload(GAMES["genshin"], published) == expected
+        assert expected["flags"] == 32768  # never author the immutable publication bit
+        for flag in (0, 1, 32770, 32773, 32768 | 4096, "32769", True):
+            assert wording.repair_payload(GAMES["genshin"], {**published, "flags": flag}) is None
+        for case in ("source-url", "unknown-media-field", "emoji-id", "layout", "gallery-spoiler"):
+            changed = copy.deepcopy(published)
+            children = changed["components"][0]["components"]
+            if case == "source-url":
+                children[3]["items"][0]["media"]["url"] += "?changed=1"
+            if case == "unknown-media-field":
+                children[3]["items"][0]["media"]["unknown"] = "refuse"
+            if case == "emoji-id":
+                children[-1]["accessory"]["emoji"]["id"] = "different"
+            if case == "layout":
+                children[1]["spacing"] = 2
+            if case == "gallery-spoiler":
+                children[3]["items"][0]["spoiler"] = True
+            assert wording.repair_payload(GAMES["genshin"], changed) is None, case
+        ctx.webhook.fetch.return_value = published
+        _run(ctx, {})
+        assert len(ctx.webhook.edits) == 1 and ctx.webhook.edits[0] == (wording.MESSAGE_ID, expected)
+        assert not ctx.webhook.sends and not ctx.warnings and not ctx.errors
+        ctx.state = type(ctx.state).load(ctx.state.path)
+        _run(ctx, {})
+        assert len(ctx.webhook.edits) == 1 and ctx.webhook.fetch.await_count == 1
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):

@@ -513,5 +513,16 @@ class SilverFeature4ResearchTests(unittest.TestCase):
         self.assertEqual(result.testsRun, 12)
 
 
+class BackgroundWordingAuditTests(unittest.TestCase):
+    def test_readonly_incident_audit_contracts(self):
+        import background_wording_audit
+
+        output = io.StringIO()
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(background_wording_audit.AuditTests)
+        result = unittest.TextTestRunner(stream=output).run(suite)
+        self.assertTrue(result.wasSuccessful(), output.getvalue())
+        self.assertEqual(result.testsRun, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7816,6 +7816,58 @@ def test_shared_unavailable_announcement_scans_warn_without_global_hold():
         assert State.load(path).data["schedule"] == {}  # no false source baseline
 
 
+def test_shared_wording_read_refusal_does_not_hold_monitor_but_patch_uncertainty_does():
+    from unittest.mock import AsyncMock, patch
+
+    from gamexpress import background_wording as wording
+    from gamexpress import runner as monitor
+    from gamexpress.state import stable_hash
+
+    for outcome in ("unavailable", "changed", "patch-failed", "other-warning", "unknown-post"):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "state.json"
+            st = State.load(path)
+            st.data["candidate_news_storage"] = "shared-v1"
+            rec = st.maintenance_record("genshin")
+            rec.update(route=stable_hash([webhook_fingerprint(HOOK), HOOK.partition("?")[2]]),
+                       observed_background_posts={"receipt": {"status": "posted", "version": "7.3",
+                       "message_id": wording.MESSAGE_ID, "observed_at": wording.OBSERVED_AT,
+                       "media_url": wording.MEDIA_URL}})
+            st.save()
+            message = fx("launcher/genshin_73_background_message.json")["message"]
+            if outcome == "changed":
+                message["content"] = "manual change"
+            webhook = WebhookClient(None)
+            webhook.fetch = AsyncMock(return_value=None if outcome == "unavailable" else message)
+            webhook.edit = AsyncMock(return_value=SendResult(False, 0, ambiguous=True))
+            async def attempt(ctx, outcome=outcome):
+                if outcome == "other-warning":
+                    ctx.warnings.append("unknown failure still holds")
+                elif outcome == "unknown-post":
+                    ctx.webhook.unconfirmed_post = True
+                else:
+                    await wording.repair(ctx, GAMES["genshin"], HOOK,
+                                         ctx.state.maintenance_record("genshin"), ephemeral=False)
+            config = settings(STATE_PATH=str(path), ONLY="maintenance", REDDIT_ENABLED="0",
+                              MAINTENANCE_GAMES="genshin", DISCORD_WEBHOOK_MAINTENANCE_GENSHIN=HOOK)
+            with (patch("gamexpress.candidate_news_checkpoint.verify_monitor_run"),
+                  patch.object(monitor, "WebhookClient", return_value=webhook),
+                  patch.object(monitor, "gather_nte_completion", new_callable=AsyncMock),
+                  patch.object(monitor.maintenance, "run", side_effect=attempt),
+                  contextlib.redirect_stdout(io.StringIO())):
+                ctx = asyncio.run(monitor.run_once(config, games_all={"genshin": GAMES["genshin"]},
+                                                  overrides={}, session=object()))
+            held = outcome in ("patch-failed", "other-warning", "unknown-post")
+            assert bool(ctx.errors) == held, (outcome, ctx.errors, ctx.warnings)
+            if not held:
+                assert len(ctx.warnings) == 1 and isinstance(ctx.warnings[0], monitor.RetryableWarning)
+                assert not webhook.edit.await_count
+                assert "status" not in State.load(path).maintenance_record("genshin")["background_wording_repair"]
+            if outcome == "patch-failed":
+                assert webhook.edit.await_count == 1
+                assert State.load(path).maintenance_record("genshin")["background_wording_repair"]["status"] == "unconfirmed"
+
+
 def test_all_official_news_article_outages_retry_but_ambiguous_records_stay_held():
     from unittest.mock import AsyncMock, patch
 

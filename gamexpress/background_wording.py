@@ -11,6 +11,7 @@ import copy
 
 from .cards import maintenance_payload
 from .discord import webhook_fingerprint
+from .models import RetryableWarning
 from .state import stable_hash
 
 MESSAGE_ID = "1582711608533188632"
@@ -36,7 +37,10 @@ def _normalized(value):
     if "type" in value:
         ignored.add("id")  # component ID, never an emoji ID
     if "url" in value and any(k in value for k in ("proxy_url", "content_type", "width", "height")):
-        ignored.update(("proxy_url", "content_type", "width", "height"))
+        # GET adds unfurled-media processing/cache metadata after publication.
+        # These fields cannot alter the source URL, gallery layout or emoji IDs.
+        ignored.update(("proxy_url", "content_type", "width", "height", "id", "flags",
+                        "loading_state", "placeholder", "placeholder_version", "content_scan_metadata"))
     return {k: _normalized(v) for k, v in value.items() if k not in ignored
             and v is not None and not (k == "spoiler" and v is False)}
 
@@ -45,7 +49,10 @@ def repair_payload(game, message):
     """Return only an exact old/new captured-card match; None refuses the edit."""
     if (game.key != "genshin" or not isinstance(message, dict)
             or message.get("id") != MESSAGE_ID or message.get("webhook_id") != WEBHOOK_ID
-            or message.get("flags") != 32768 or message.get("attachments")
+            # CROSSPOSTED(1) is server-managed on announcement-channel messages.
+            # Author only IS_COMPONENTS_V2 in PATCH; never set/clear publication.
+            or type(message.get("flags")) is not int or message.get("flags") not in (32768, 32769)
+            or message.get("attachments")
             or message.get("content") or message.get("embeds")):
         return None
     new = maintenance_payload(game, "7.3", "background", start_ts=OBSERVED_AT, media_url=MEDIA_URL)
@@ -84,7 +91,10 @@ async def repair(ctx, game, hook, record, *, ephemeral):
     message = await ctx.webhook.fetch(hook, MESSAGE_ID)
     payload = repair_payload(game, message)
     if payload is None:
-        ctx.warnings.append("GI background wording: message unavailable or changed; no edit")
+        # This branch has made only a GET: no claim, POST or PATCH. Refusal is
+        # bounded and safe to revisit; it must not hold every live feature.
+        reason = "message unavailable" if message is None else "message did not match reviewed body"
+        ctx.warnings.append(RetryableWarning(f"GI background wording: {reason}; no edit"))
         return
     if _normalized(message["components"]) == _normalized(payload["components"]):
         check["status"] = "already-current"
@@ -95,4 +105,6 @@ async def repair(ctx, game, hook, record, *, ephemeral):
     result = await ctx.webhook.edit(hook, MESSAGE_ID, payload)
     check["status"] = "edited" if result.ok else "unconfirmed"
     ctx.state.save()
+    if not result.ok:
+        ctx.warnings.append("GI background wording: PATCH unconfirmed; held for review, no retry")
     ctx.report.append(f"GI background wording: same-message PATCH {check['status']}; no repost")

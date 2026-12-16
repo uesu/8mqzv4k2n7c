@@ -963,5 +963,24 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(trigger["push"]["branches"], ["main"])
 
 
+@unittest.skipUnless((ROOT / ".github/workflows/background_wording_audit.yml").exists(),
+                     "incident diagnostic workflow is development-only")
+class BackgroundAuditWorkflowTests(unittest.TestCase):
+    def test_fixed_message_audit_is_manual_readonly_and_separate(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/background_wording_audit.yml").read_text())
+        self.assertEqual(set(workflow[True]), {"workflow_dispatch"})
+        self.assertEqual(workflow["permissions"], {"contents": "read"})
+        self.assertEqual(set(workflow["jobs"]), {"gi-background-wording-audit"})
+        job = workflow["jobs"]["gi-background-wording-audit"]
+        for guard in ("github.repository == 'uesu/Game-Express'", "github.ref == 'refs/heads/main'", "github.run_attempt == 1"):
+            self.assertIn(guard, job["if"])
+        secret_steps = [step for step in job["steps"] if "secrets." in json.dumps(step)]
+        self.assertEqual(len(secret_steps), 1)
+        self.assertEqual(secret_steps[0]["env"], {"DISCORD_WEBHOOK_MAINTENANCE_GENSHIN":
+                                               "${{ secrets.DISCORD_WEBHOOK_MAINTENANCE_GENSHIN }}"})
+        self.assertEqual(secret_steps[0]["run"], "python tools/background_wording_audit.py")
+        self.assertNotIn('"contents": "write"', json.dumps(workflow))
+
+
 if __name__ == "__main__":
     unittest.main()
