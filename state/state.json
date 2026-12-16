@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49721414816:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6794,6 +6793,54 @@
           1
         ],
         "posted_at": 1797396034,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
+      },
+      "GAETSS7WDN": {
+        "card_sources": [
+          "reddit"
+        ],
+        "first_seen": 1797396631,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797396631,
+        "message_id": "1582620969422557235",
+        "msg_codes": [
+          "GAETSS7WDN",
+          "GBCRES0MUN"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797396631,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
+      },
+      "GBCRES0MUN": {
+        "card_sources": [
+          "reddit"
+        ],
+        "first_seen": 1797396631,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797396631,
+        "message_id": "1582620969422557235",
+        "msg_codes": [
+          "GAETSS7WDN",
+          "GBCRES0MUN"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797396631,
         "rewards": null,
         "sources": [
           "reddit"
@@ -10813,7 +10860,7 @@
   "heartbeat": {
     "every_min": 1440,
     "instance": "alpha",
-    "last_success": 1797309639
+    "last_success": 1797396631
   },
   "icons": {
     "ananta": "https://pbs.twimg.com/profile_images/1969952047505317888/5LMBg_8L_200x200.jpg",
