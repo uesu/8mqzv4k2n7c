@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49720083354:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6752,6 +6751,54 @@
           "ogc"
         ],
         "status": "seeded"
+      },
+      "GA2DR8Z8DN": {
+        "card_sources": [
+          "reddit"
+        ],
+        "first_seen": 1797396034,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797396034,
+        "message_id": "1582618490118995990",
+        "msg_codes": [
+          "GA2DR8Z8DN",
+          "GA6W3H4U9N"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797396034,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
+      },
+      "GA6W3H4U9N": {
+        "card_sources": [
+          "reddit"
+        ],
+        "first_seen": 1797396034,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797396034,
+        "message_id": "1582618490118995990",
+        "msg_codes": [
+          "GA2DR8Z8DN",
+          "GA6W3H4U9N"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797396034,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
       },
       "GC8X7ASSHN": {
         "card_sources": [
@@ -11545,7 +11592,7 @@
         ],
         "47811503": [
           1797394239,
-          1,
+          2,
           "544391aa369ccceb"
         ]
       },
@@ -13539,8 +13586,37 @@
       },
       "7.3": {
         "calendar": {
-          "banners": [],
-          "ts": 1797385230
+          "banners": [
+            {
+              "endsAt": 1799143140,
+              "featured": [
+                "Anastasya"
+              ],
+              "featured4": [
+                "Alyosha",
+                "Layla",
+                "Sucrose"
+              ],
+              "startsAt": 1797375600,
+              "title": "",
+              "version": "7.3"
+            },
+            {
+              "endsAt": 1799143140,
+              "featured": [
+                "Danica"
+              ],
+              "featured4": [
+                "Alyosha",
+                "Layla",
+                "Sucrose"
+              ],
+              "startsAt": 1797375600,
+              "title": "",
+              "version": "7.3"
+            }
+          ],
+          "ts": 1797396034
         },
         "data": {
           "announcement_locked": true,
@@ -13571,13 +13647,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797385230,
-          "banners_search_ts": 1797385230,
+          "banners_checked_ts": 1797396034,
+          "banners_search_ts": 1797396034,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797385230,
+          "calendar_ts": 1797396034,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14609,7 +14685,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797385230,
+          "banners_checked_ts": 1797396034,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -14737,8 +14813,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797385230,
-          "banners_search_ts": 1797385230,
+          "banners_checked_ts": 1797396034,
+          "banners_search_ts": 1797396034,
           "compensation": "Astrite x300, Crystal Solvent x2",
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
