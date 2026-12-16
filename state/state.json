@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49688694437:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10765,7 +10764,7 @@
         "video": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm"
       },
       "maint_api": {
-        "last_set_at": 1797382231,
+        "last_set_at": 1797382836,
         "seen_set_at": 1797373232,
         "version": "7.3"
       },
@@ -10881,12 +10880,16 @@
             }
           },
           "maintenance": {
-            "additional_media_url": "",
+            "additional_media_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/e15dcf47b1df43badc0e63ddda0acdc6_33590311483356217.webm",
             "edit_attempts": 0,
-            "edit_count": 1,
-            "edited_at": 1797375633,
+            "edit_count": 2,
+            "edited_at": 1797382836,
             "end_ts": 1797390000,
             "estimate_source": "",
+            "kv_media_tier": 1,
+            "kv_media_urls": [
+              "https://launcher-webstatic.mihoyo.com/launcher-public/2026/11/26/e40611b9de73a0fcae82a840b59a2c34_1430401973605591412.webp"
+            ],
             "media_inferred": false,
             "media_tier": 1,
             "media_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm",
@@ -11374,6 +11377,9 @@
         "47807626"
       ],
       "floor": 1794715506,
+      "list_format_checks": {
+        "47807626": 1
+      },
       "paused": false,
       "rechecks": {
         "47787792": [
@@ -11449,7 +11455,7 @@
         "47807626": [
           1797375633,
           2,
-          "7baa82042ce8dda9"
+          "598544e6c85e7320"
         ]
       },
       "records": {
