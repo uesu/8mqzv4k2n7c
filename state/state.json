@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49732474779:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6889,6 +6888,16 @@
         "first_seen": 1797397838,
         "gate": "Reddit-only report; awaiting an active non-Reddit source",
         "last_seen": 1797397838,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
+      "GBAGUAOA6N": {
+        "first_seen": 1797401432,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1797401432,
         "rewards": null,
         "sources": [
           "reddit"
