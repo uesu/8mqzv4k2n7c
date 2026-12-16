@@ -6236,7 +6236,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49880956628:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7063,7 +7062,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1797404444,
+        "last_seen": 1797448230,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -11930,7 +11929,7 @@
         ],
         "47832778": [
           1797447642,
-          0,
+          1,
           "aa54b94590711809"
         ]
       },
