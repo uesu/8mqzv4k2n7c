@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49779148287:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -11084,12 +11083,12 @@
     },
     "genshin": {
       "genshin_background": {
-        "first_seen": 1797375633,
+        "first_seen": 1797418237,
         "image": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/20b0e78434c12353f498f092c5898e18_8815557064942772743.webp",
         "image_tracking": true,
-        "last_seen": 1797397237,
-        "locator": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm",
-        "previous_seen": 1797373838,
+        "last_seen": 1797418237,
+        "locator": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm",
+        "previous_seen": 1797397237,
         "seen": [
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/11/23/b84ebf1d8aee4cab929395c3379af262_4973967156223102248.webp",
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/10/29/139e495b8869b33e0aa9a7a5ad0ae850_2710396922579135344.webp",
@@ -11100,16 +11099,25 @@
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/e15dcf47b1df43badc0e63ddda0acdc6_33590311483356217.webm",
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/e2cfdbfb7349b9cdda208675d6a6cc22_792264566159484750.webp",
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/11/914b29f44c89d84a4500b678776c9efd_5152430094255548656.webp",
-          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/c8d406d332778267511d1a56a241d288_7100801350605112254.webp"
+          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/c8d406d332778267511d1a56a241d288_7100801350605112254.webp",
+          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm"
         ],
-        "video": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm"
+        "video": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm"
       },
       "maint_api": {
         "last_set_at": 1797384635,
         "seen_set_at": 1797373232,
         "version": "7.3"
       },
-      "observed_background_posts": {},
+      "observed_background_posts": {
+        "f108d89cb96ff25b47059613b5cdb140444ba69cf0c36c2f55b28a6d363f191e": {
+          "media_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm",
+          "message_id": "1582711608533188632",
+          "observed_at": 1797418237,
+          "status": "posted",
+          "version": "7.3"
+        }
+      },
       "paused": false,
       "route": "a0f2147590c35140",
       "seeded_at": 1794362701,
@@ -13876,7 +13884,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1797407436
+          "ts": 1797418237
         },
         "data": {
           "announcement_locked": true,
@@ -13907,13 +13915,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797407436,
-          "banners_search_ts": 1797407436,
+          "banners_checked_ts": 1797418237,
+          "banners_search_ts": 1797418237,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797407436,
+          "calendar_ts": 1797418237,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14945,7 +14953,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797407436,
+          "banners_checked_ts": 1797418237,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -15073,8 +15081,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797407436,
-          "banners_search_ts": 1797407436,
+          "banners_checked_ts": 1797418237,
+          "banners_search_ts": 1797418237,
           "compensation": "Astrite x300, Crystal Solvent x2",
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
