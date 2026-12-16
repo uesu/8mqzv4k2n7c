@@ -5898,20 +5898,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "340",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "3f1c88e755b0b88e51c0a2cb7c813802418938b30018ac3203adb1327d901ea6"
-      },
-      "pending": [
-        {
-          "date": "2026-12-16",
-          "id": "340",
-          "title": "Special Supplies: Stabiliser"
-        }
-      ],
+      "partial": null,
+      "pending": [],
       "posted": {
         "1": {
           "messages": [
@@ -6142,6 +6130,12 @@
             "1576229917916406014"
           ],
           "signature": "6aa05a1d09c723b3f38df93accb0abf7def83ff2bdb03c09f3097d00f87eca62"
+        },
+        "340": {
+          "messages": [
+            "1582729412384784556"
+          ],
+          "signature": "3f1c88e755b0b88e51c0a2cb7c813802418938b30018ac3203adb1327d901ea6"
         },
         "38": {
           "messages": [
