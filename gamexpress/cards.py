@@ -815,6 +815,7 @@ def maintenance_payload(
     ping: Ping | None = None,
     media_url: str | None = None,
     additional_media_url: str | None = None,
+    kv_media_urls: list[str] | None = None,
     estimated: bool = False,
     estimate_source: str = "",
     observed: bool = False,
@@ -835,9 +836,9 @@ def maintenance_payload(
       * Type 10 header with `[SHORT - VERSION]` + approved emojis + configured ping
       * Type 14 divider (`spacing: 1`)
       * Type 10 timestamp line (`:f` + `:R` for preload and live; `:f` + known `:t` for maintenance)
-      * Up to two separate type 12 media galleries, in order, for caller-verified media.
-        A secondary is only shown alongside a distinct valid primary; this builder does not
-        establish a version/phase association or check media bytes.
+      * Up to two verified KV galleries first, then the distinct primary and secondary
+        media. KV and video identity are independent; absent KV slots are omitted.
+        This builder does not establish version/phase association or verify media bytes.
       * Type 9 Citlali News section footer with `starwardyayy` link button accessory
     """
     if kind not in ("preload", "maintenance", "live", "phase2", "background"):
@@ -914,12 +915,21 @@ def maintenance_payload(
         sep(),
         text(timing),
     ]
+    # KV artwork is independent tier-one media, displayed before retained
+    # videos. Deduplicate across all slots; no placeholder for an absent KV.
+    shown = set()
+    from .launch_kv import image_url
+
+    for url in (kv_media_urls or [])[:2]:
+        if image_url(url) and safe_url(url) and url not in shown:
+            children.append(gallery([url]))
+            shown.add(url)
     safe_media = safe_url(media_url) if media_url else None
     if safe_media:
-        children.append(gallery([safe_media]))
-        safe_additional = safe_url(additional_media_url) if additional_media_url else None
-        if safe_additional and safe_additional != safe_media:
-            children.append(gallery([safe_additional]))
+        for url in (safe_media, safe_url(additional_media_url) if additional_media_url else None):
+            if url and url not in shown:
+                children.append(gallery([url]))
+                shown.add(url)
     footer_btn = link_button("Citlali News", NEWS_COMMUNITY, CITLALI_FOOTER_EMOJI)
     if footer_btn:
         children.append(section([CITLALI_FOOTER_TEXT], footer_btn))
@@ -1198,8 +1208,16 @@ def news_payloads(
 
     def polish(value):
         value = strip_invisible(value).strip()
+        # A publisher's literal bullet is not a Markdown list delimiter. In
+        # Discord, rewriting "● Audio\n1. ..." as "- Audio\n1. ..." merges
+        # the mixed list and displays the numbered entries as bullets.
+        # Retain that heading glyph; ordinary bullet-only lists keep their
+        # established normalized style (no unrelated card redesign).
         value = re.sub(r"(?m)^([ \t]*)(\*\*)?[•●][ \t]*",
-                       lambda m: m[1] + "- " + (m[2] or ""), value)
+                       lambda m: m[0] if re.match(r"[^\n]*\n(?:[ \t]*\n)*[ \t]*\d+[.)][ \t]+", value[m.end():])
+                       else m[1] + "- " + (m[2] or ""), value)
+        value = re.sub(r"(?m)^([^\n]*[•●][^\n]*)\n(?=[ \t]*\d+[.)][ \t]+)",
+                       r"\1\n\n", value)
         # Marker padding, not blanket paragraph insertion before every footnote.
         value = re.sub(r"([※✦])(?=[\w[(])", r"\1 ", value)
         value = re.sub(r"(?<=[\w)\]])✦", " ✦", value)

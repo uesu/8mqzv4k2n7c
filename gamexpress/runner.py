@@ -1074,20 +1074,48 @@ async def run_news(ctx: Ctx) -> None:
                     need_recheck = target_stage > cur_stage
                 else:
                     deliv_at, cur_stage, rc_sig, target_stage, need_recheck = 0, 0, "", 0, False
+                # One bounded migration for the shared mixed-list rendering fix.
+                # Discovery/route/48h/receipt guards above still apply. Only the
+                # explicitly reviewed delivery receipts can request this migration;
+                # the ordinary CMS edit path remains independent.
+                from .news_format_repair import eligible as list_repair_eligible
+
+                format_checks = record.get("list_format_checks")
+                if not isinstance(format_checks, dict):
+                    format_checks = {}
+                format_status = format_checks.get(row["id"], 0)
+                format_recheck = (type(format_status) is int and -3 < format_status < 1
+                                  and list_repair_eligible(game.key, row, rec))
                 if (
                     rec.get("excluded")
-                    or (row_mod <= prev_mod and not need_recheck)
+                    or (row_mod <= prev_mod and not need_recheck and not format_recheck)
                     or not isinstance(msgs, list)
                     or not msgs
                     or any(not isinstance(m, str) or not m for m in msgs)
                 ):
                     continue
+                if format_recheck:
+                    record["list_format_checks"] = format_checks
+                    format_checks[row["id"]] = format_status - 1
+                    if not ephemeral:
+                        ctx.state.save()
                 try:
                     item, payloads, signature, eff_mod, animation_assets = await _render_article(source, game, row)
+                    if format_recheck:
+                        from .textutil import has_mixed_article_list
+
+                        if not has_mixed_article_list(item.article_blocks):
+                            format_checks[row["id"]] = 1
+                            if not ephemeral:
+                                ctx.state.save()
+                            if row_mod <= prev_mod and not need_recheck:
+                                continue
                     eff_mod = max(eff_mod, row_mod)
                     known_sig = rc_sig or rec.get("edit_sig")
                     next_stage = max(cur_stage, target_stage)
                     if known_sig == signature:
+                        if format_recheck:
+                            format_checks[row["id"]] = 1
                         if eff_mod > prev_mod:
                             rec["modified_ts"] = eff_mod
                         if deliv_at > 0:
@@ -1101,6 +1129,8 @@ async def run_news(ctx: Ctx) -> None:
                         )
                         continue
                     if len(payloads) != len(msgs):
+                        if format_recheck:
+                            format_checks[row["id"]] = 1
                         if eff_mod > prev_mod:
                             rec["modified_ts"] = eff_mod
                         if deliv_at > 0:
@@ -1157,6 +1187,8 @@ async def run_news(ctx: Ctx) -> None:
                         _queue_media_heal(row["id"], mid, payload, res.message)
                     if eff_mod > rec_ts:
                         rec["modified_ts"] = eff_mod
+                    if format_recheck:
+                        format_checks[row["id"]] = 1
                     if not deleted_404:
                         record.setdefault("rechecks", {})[row["id"]] = [deliv_at or ctx.now, next_stage or 2, signature]
                         if eff_mod > rec_ts:

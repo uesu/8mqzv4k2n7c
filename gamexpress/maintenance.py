@@ -25,10 +25,12 @@ Design guarantees:
       3. Explicitly version-matched WuWa launcher carousel artwork
       4. Reviewed override, program pin, qualifying schedule or Special Program artwork
       5. Omit gallery cleanly
-    The card's second gallery follows the operator-reviewed scenario ladder: a WuWa
-    launcher-KV video pairs with the same slot's full-resolution KV artwork; without a
-    KV video the program art pairs with the official notice's full-res article cover;
-    with neither the card carries on without a gallery.
+    HoYoPlay pairs up to two distinct, verified, same-snapshot launch videos;
+    missing second galleries can be appended inside the existing bounded edit window.
+    Independent tier-one KV companions precede the retained videos, without
+    changing their primary/secondary identity or legacy primary tier numbers.
+    With no verified KV, the existing program/notice-art fallback ladder remains;
+    with no verified media at all the card carries on without a gallery.
   * Launch/version identity is separated from selected media tier:
       - Matching-version launch video upgrades an initial artwork/fallback post silently via
         webhook `PATCH` inside `LATE_MEDIA_EDIT_WINDOW_S` (`24 h`) without reposting or re-pinging.
@@ -51,7 +53,7 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
 
-from . import nte_maintenance, schedule
+from . import launch_kv, nte_maintenance, schedule
 from .cards import maintenance_payload, safe_url
 from .config import CONFIG_DIR, Game
 from .discord import webhook_fingerprint
@@ -197,7 +199,9 @@ def _url_used_by_prior_version(
         if not isinstance(other_state, dict) or version_key(other_ver) >= cur_key:
             continue
         lock = other_state.get("launch_media") if isinstance(other_state.get("launch_media"), dict) else {}
-        for prev in (lock.get("video"), lock.get("artwork")):
+        retained_kvs = [url for kind in ("preload", "maintenance", "live")
+                        for url in (other_state.get(kind) or {}).get("kv_media_urls", [])]
+        for prev in (lock.get("video"), lock.get("artwork"), *retained_kvs):
             if prev and _canonical_url_locator(str(prev)) == loc:
                 return True
         if provably_ours:
@@ -2010,14 +2014,14 @@ def _media_inferred(vstate: dict, media_url: str | None) -> bool:
                 for kind in ("video", "artwork")))
 
 
-async def _zzz_concurrent_video(ctx, game: Game, version: str, plan: dict, primary: str | None,
-                                basic_info: dict, versions_state: dict, cache: dict) -> str | None:
+async def _hoyoplay_concurrent_video(ctx, game: Game, version: str, plan: dict, primary: str | None,
+                                    basic_info: dict, versions_state: dict, cache: dict) -> str | None:
     """One additional launch video only when the same live launcher snapshot contains both.
 
     A feed change later is handled by the separate background-observation path;
     this function never manufactures a future phase from a URL or an upload date.
     """
-    if game.key != "zzz" or not primary or not _is_video_url(primary):
+    if game.launcher.get("type") != "hoyoplay" or not primary or not _is_video_url(primary):
         return None
     vinfo = ctx.versions.get(game.key) or {}
     launcher_matches = version in (vinfo.get("pre"), vinfo.get("live"))
@@ -2029,18 +2033,29 @@ async def _zzz_concurrent_video(ctx, game: Game, version: str, plan: dict, prima
         url = entry.get("video") or ""
         links = entry.get("links") or []
         linked = [find_version(u) for u in links if find_version(u)]
-        if (not url or (linked and version not in linked) or (not linked and not launcher_matches)
+        if (not url or urlsplit(url).hostname not in _HOYOPLAY_BACKGROUND_HOSTS.get(game.key, ())
+                or not _is_video_url(url) or (linked and version not in linked) or (not linked and not launcher_matches)
                 or not _is_launch_window_compatible(url, now=ctx.now, preinstall_ts=plan.get("preinstall_ts"),
                     maint_start_ts=plan.get("maint_start_ts"), explicit_version_link=version in linked)
                 or (version not in linked and _url_used_by_prior_version(url, version, versions_state,
                     preinstall_ts=plan.get("preinstall_ts"), maint_start_ts=plan.get("maint_start_ts")))):
             continue
-        if url not in eligible:
+        if not any(_same_url_locator(url, prior) for prior in eligible):
             eligible.append(url)
     if primary not in eligible:
         return None  # A reviewed/pinned primary is not proof the second was co-observed.
+    # A separately delivered/ambiguous later background is not a missing launch
+    # gallery. Keep its independent delivery identity instead of duplicating it.
+    state = getattr(ctx, "state", None)
+    record = ((state.data.get("maintenance") or {}).get(game.key) or {}) if state else {}
+    separate = {e.get("media_url") for e in (record.get("observed_background_posts") or {}).values()
+                if isinstance(e, dict) and e.get("status") in ("posted", "ambiguous")}
+    phase2 = (versions_state.get(version) or {}).get("phase2") or {}
+    if phase2.get("status") in ("posted", "ambiguous"):
+        separate.add(phase2.get("media_url"))
     for url in eligible:
-        if url != primary and await _verify_launch_video(ctx.fetcher, url, ctx.now, cache=cache):
+        if (url != primary and not any(_same_url_locator(url, other) for other in separate if other)
+                and await _verify_launch_video(ctx.fetcher, url, ctx.now, cache=cache)):
             return url
     return None
 
@@ -2446,6 +2461,7 @@ async def _correct_maintenance_end(ctx, game: Game, ver: str, plan: dict, vstate
         game, _display_identity(game, ver, plan, vstate), "maintenance", start_ts=start_ts, end_ts=int(live_ts), ping=ping,
         media_url=entry.get("media_url") or None,
         additional_media_url=entry.get("additional_media_url") or None,
+        kv_media_urls=entry.get("kv_media_urls"),
         estimated=bool(plan.get("maint_estimated")) and entry.get("provenance") == "estimated",
         estimate_source=plan.get("maint_source") or "",
         media_inferred=bool(entry.get("media_inferred")),
@@ -3349,8 +3365,27 @@ async def _run_game_maintenance(
                             locked_video = game.key in ("zzz", "endfield") and cur_tier == 1 and bool(cur_url)
                             want_media_check = media_allowed and in_media_window and not locked_video and (
                                 cur_tier > 1 or cur_url_unusable)
-                            if want_media_check or auth_ts_upgrade or presentation_update:
-                                if in_media_window and media_allowed and not locked_video:
+                            # A tier-1 primary can still lack its co-observed second
+                            # video (including cards written by older code). This
+                            # is additive only: never rotate an already retained pair.
+                            concurrent = None
+                            if (game.launcher.get("type") == "hoyoplay" and media_allowed and in_media_window
+                                    and cur_tier == 1 and cur_url and not cur_url_unusable
+                                    and not entry.get("additional_media_url")):
+                                concurrent = await _hoyoplay_concurrent_video(
+                                    ctx, game, ver, plan, cur_url, await get_basic_info(), versions_state, verified_cache)
+                            kvs = []
+                            if media_allowed and in_media_window and len(entry.get("kv_media_urls") or []) < 2:
+                                kvs = await launch_kv.select(
+                                    ctx, game, ver, plan, cur_url, concurrent or entry.get("additional_media_url"),
+                                    basic_info=(await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {}),
+                                    versions_state=versions_state, cache=verified_cache,
+                                    kuro_media=(await kuro_media_tagged() if is_kuro else None),
+                                    retained=entry.get("kv_media_urls"))
+                                if kvs == (entry.get("kv_media_urls") or []):
+                                    kvs = []
+                            if want_media_check or auth_ts_upgrade or presentation_update or concurrent or kvs:
+                                if in_media_window and media_allowed and not locked_video and want_media_check:
                                     binfo = await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {}
                                     kmedia = await kuro_media_tagged() if is_kuro else {}
                                     staged_vstate = copy.deepcopy(vstate)
@@ -3387,7 +3422,7 @@ async def _run_game_maintenance(
                                 should_edit = (
                                     (in_media_window and bool(new_url) and new_tier < cur_tier)
                                     or (in_media_window and cur_url_unusable and (new_url or "") != cur_url)
-                                    or auth_ts_upgrade or presentation_update
+                                    or auth_ts_upgrade or presentation_update or bool(concurrent) or bool(kvs)
                                 )
                                 if should_edit:
                                     effective_ts = (
@@ -3395,7 +3430,13 @@ async def _run_game_maintenance(
                                         if auth_ts_upgrade and start_ts is not None
                                         else int(entry.get("ts") or start_ts or ctx.now)
                                     )
-                                    edit_gallery = None
+                                    edit_gallery = concurrent
+                                    if (game.launcher.get("type") == "hoyoplay" and new_tier == 1 and new_url
+                                            and not entry.get("additional_media_url") and not edit_gallery
+                                            and media_allowed and in_media_window):
+                                        edit_gallery = await _hoyoplay_concurrent_video(
+                                            ctx, game, ver, plan, new_url, await get_basic_info(),
+                                            versions_state, verified_cache)
                                     if ((game.key in ("nte", "endfield")
                                          or game.launcher.get("type") == "kuro")
                                             and new_url
@@ -3404,6 +3445,14 @@ async def _run_game_maintenance(
                                             ctx, game, plan, new_url, verified_cache,
                                             kuro_media=(await kuro_media_tagged()
                                                         if is_kuro else None))
+                                    selected_kvs = entry.get("kv_media_urls") or []
+                                    if in_media_window and media_allowed:
+                                        selected_kvs = await launch_kv.select(
+                                            ctx, game, ver, plan, new_url, edit_gallery or entry.get("additional_media_url"),
+                                            basic_info=(await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {}),
+                                            versions_state=versions_state, cache=verified_cache,
+                                            kuro_media=(await kuro_media_tagged() if is_kuro else None),
+                                            retained=entry.get("kv_media_urls"))
                                     edit_card = maintenance_payload(
                                         game,
                                         _display_identity(game, ver, plan, vstate),
@@ -3417,6 +3466,7 @@ async def _run_game_maintenance(
                                         ping=ping,
                                         media_url=new_url,
                                         additional_media_url=edit_gallery or entry.get("additional_media_url") or None,
+                                        kv_media_urls=selected_kvs,
                                         estimated=is_est if auth_ts_upgrade else entry.get("provenance") == "estimated",
                                         estimate_source=(est_src if auth_ts_upgrade else
                                                          entry.get("estimate_source", est_src)),
@@ -3430,8 +3480,14 @@ async def _run_game_maintenance(
                                         vstate["launch_media"] = staged_vstate.get("launch_media", {})
                                         entry["media_tier"] = new_tier
                                         entry["media_url"] = new_url or ""
+                                        entry["kv_media_urls"] = selected_kvs
+                                        entry["kv_media_tier"] = 1 if selected_kvs else None
                                         entry["media_inferred"] = _media_inferred(staged_vstate, new_url)
                                         entry["ts"] = effective_ts
+                                        if (game.key == "zzz" and edit_gallery and _is_video_url(edit_gallery)
+                                                and not vstate.get("phase2")):
+                                            vstate["phase2"] = {"status": "included", "media_url": edit_gallery,
+                                                                "message_id": msg_id, "included_in": kind}
                                         entry["additional_media_url"] = (edit_gallery
                                                                          or entry.get("additional_media_url") or "")
                                         if auth_ts_upgrade:
@@ -3512,12 +3568,16 @@ async def _run_game_maintenance(
                             for k in ("preload", "maintenance")
                         )
                     ):
-                        additional = await _zzz_concurrent_video(ctx, game, ver, plan, media_url, binfo,
+                        additional = await _hoyoplay_concurrent_video(ctx, game, ver, plan, media_url, binfo,
                                                                staged_all, verified_cache)
                         reviewed = _reviewed_phase2(plan, ctx.now)
                         if (not additional and safe_url(media_url) and reviewed and reviewed[0] != safe_url(media_url)
                                 and await _verify_launch_video(ctx.fetcher, reviewed[0], ctx.now, cache=verified_cache)):
                             additional = reviewed[0]
+                if (additional is None and game.launcher.get("type") == "hoyoplay"
+                        and (game.key != "zzz" or kind == "live")):
+                    additional = await _hoyoplay_concurrent_video(
+                        ctx, game, ver, plan, media_url, binfo, staged_all, verified_cache)
                 gallery_additional = None
                 if (additional is None
                         and (game.key in ("nte", "endfield") or game.launcher.get("type") == "kuro")
@@ -3525,6 +3585,9 @@ async def _run_game_maintenance(
                     gallery_additional = await _milestone_additional_media(
                         ctx, game, plan, media_url, verified_cache,
                         kuro_media=kmedia if game.launcher.get("type") == "kuro" else None)
+                selected_kvs = await launch_kv.select(
+                    ctx, game, ver, plan, media_url, additional or gallery_additional,
+                    basic_info=binfo, versions_state=versions_state, cache=verified_cache, kuro_media=kmedia)
                 payload = maintenance_payload(
                     game,
                     _display_identity(game, ver, plan, vstate),
@@ -3534,6 +3597,7 @@ async def _run_game_maintenance(
                     ping=ping,
                     media_url=media_url,
                     additional_media_url=additional or gallery_additional,
+                    kv_media_urls=selected_kvs,
                     estimated=is_est,
                     estimate_source=est_src,
                     observed=is_obs or (kind == "live" and prov_tag == "override"),
@@ -3543,7 +3607,7 @@ async def _run_game_maintenance(
                 )
                 result = await ctx.webhook.send(hook, payload, stop_on_ambiguous=True)
                 if result.ambiguous or (result.ok and not result.message_id):
-                    if additional and not phase2_included:
+                    if additional and not phase2_included and game.key in ("zzz", "endfield"):
                         vstate["phase2"] = {"status": "ambiguous", "media_url": additional, "attempted_at": ctx.now}
                     vstate[kind] = {
                         "status": "ambiguous",
@@ -3568,7 +3632,7 @@ async def _run_game_maintenance(
                     continue
 
                 vstate["launch_media"] = staged_vstate.get("launch_media", {})
-                if additional and not phase2_included:
+                if additional and not phase2_included and game.key in ("zzz", "endfield"):
                     vstate["phase2"] = {"status": "included", "media_url": additional,
                                         "message_id": result.message_id, "included_in": kind}
                 vstate[kind] = {
@@ -3585,6 +3649,8 @@ async def _run_game_maintenance(
                     "media_url": media_url or "",
                     "media_inferred": _media_inferred(staged_vstate, media_url),
                     "additional_media_url": additional or gallery_additional or "",
+                    "kv_media_urls": selected_kvs,
+                    "kv_media_tier": 1 if selected_kvs else None,
                     "edit_attempts": 0,
                     "edit_count": 0,
                 }

@@ -159,9 +159,16 @@ def strip_invisible(text: str) -> str:
     return _INVISIBLE.sub("", text or "")
 
 
-def clean_text(text: str) -> str:
+def clean_text(text: str, *, preserve_list_indent: bool = False) -> str:
     text = html.unescape(text or "").replace("\r", "")
     text = strip_invisible(text).replace("\u00a0", " ")
+    if preserve_list_indent:
+        lines = []
+        for line in text.split("\n"):
+            marker = re.match(r"^( *)(?=(?:- |\d+\. ))", line)
+            indent = marker[1] if marker else ""
+            lines.append(indent + re.sub(r"[ \t]+", " ", line).strip())
+        return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r" *\n *", "\n", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
@@ -630,6 +637,7 @@ class _NewsHTML(HTMLParser):
         self.strike_depth = 0
         self.strike_open = False
         self.list_prefix_pending = False
+        self.list_stack = []
 
     def _lift_trailing_ws(self) -> str:
         trailing = ""
@@ -655,7 +663,7 @@ class _NewsHTML(HTMLParser):
 
     def flush(self):
         self.close_inline()
-        value = clean_text("".join(self.parts))
+        value = clean_text("".join(self.parts), preserve_list_indent=True)
         # Adjacent HTML spans carrying the same emphasis form one run.
         value = _coalesce_bold(value)
         self.parts = []
@@ -710,9 +718,23 @@ class _NewsHTML(HTMLParser):
         elif tag in ("s", "strike", "del"):
             self.close_inline()
             self.strike_depth += 1
+        elif tag in ("ol", "ul"):
+            if tag == "ol" and ("reversed" in a or a.get("type", "1") != "1"):
+                raise ValueError("non-decimal or reversed article list requires review")
+            # Keep ordered/unordered identity and nested counters. CMS start /
+            # item value attributes are real publisher numbering, not prose.
+            start = str(a.get("start") or "1")
+            self.list_stack.append([tag, int(start) if re.fullmatch(r"-?\d{1,9}", start) else 1])
         elif tag == "li":
             self.close_inline()
-            self.parts.append("- ")
+            marker = "- "
+            if self.list_stack and self.list_stack[-1][0] == "ol":
+                value = str(a.get("value") or "")
+                if re.fullmatch(r"-?\d{1,9}", value):
+                    self.list_stack[-1][1] = int(value)
+                marker = f"{self.list_stack[-1][1]}. "
+                self.list_stack[-1][1] += 1
+            self.parts.append("  " * max(0, len(self.list_stack) - 1) + marker)
             self.list_prefix_pending = True
         if tag == "a":
             self.anchor = (a.get("href"), len(self.parts), self.bold_open)
@@ -794,6 +816,8 @@ class _NewsHTML(HTMLParser):
                 self.anchor = None
             if tag == "li":
                 self.list_prefix_pending = False
+            if tag in ("ol", "ul") and self.list_stack:
+                self.list_stack.pop()
             if tag in _HTMLText.BLOCK:
                 self.close_inline()
                 self.parts.append("\n")
@@ -855,6 +879,7 @@ def news_blocks(content: str, structured: str = "", videos: dict[str, str] | Non
             raise ValueError("unrecognised article structure")
         blocks: list[dict] = []
         last_was_str = False
+        ordered_counts: dict[int, int] = {}
         for op in ops:
             if not isinstance(op, dict) or "insert" not in op:
                 continue
@@ -866,10 +891,22 @@ def news_blocks(content: str, structured: str = "", videos: dict[str, str] | Non
                     prefix, delimiter, line = previous.rpartition("\n")
                     if attributes.get("header") and line.strip():
                         line = _bold_text_run(line)
-                    elif attributes.get("list") and line.strip() and not line.lstrip().startswith(("- ", "• ")):
-                        line = "- " + line.lstrip()
+                    elif attributes.get("list") and line.strip():
+                        raw_indent = attributes.get("indent", 0)
+                        indent = raw_indent if type(raw_indent) is int and 0 <= raw_indent <= 8 else 0
+                        ordered_counts = {k: v for k, v in ordered_counts.items() if k <= indent}
+                        if attributes["list"] == "ordered":
+                            ordered_counts[indent] = ordered_counts.get(indent, 0) + 1
+                            marker = f"{ordered_counts[indent]}. "
+                        else:
+                            ordered_counts.pop(indent, None)
+                            marker = "- "
+                        if not re.match(r"(?:[-•●] |\d+[.)] )", line.lstrip()):
+                            line = "  " * indent + marker + line.lstrip()
                     blocks[-1]["text"] = prefix + delimiter + line
                 else:
+                    if "\n" in value:
+                        ordered_counts.clear()
                     link = attributes.get("link")
                     is_bold = bool(attributes.get("bold") and value.strip())
                     is_italic = bool(attributes.get("italic") and value.strip())
@@ -899,6 +936,7 @@ def news_blocks(content: str, structured: str = "", videos: dict[str, str] | Non
                     blocks.append({"kind": "text", "text": value})
                 last_was_str = True
             elif isinstance(value, dict):
+                ordered_counts.clear()
                 last_was_str = False
                 if "divider" in value:
                     blocks.append({"kind": "text", "text": "\n──────────\n"})
@@ -940,3 +978,16 @@ def news_blocks(content: str, structured: str = "", videos: dict[str, str] | Non
         raise ValueError("unclosed article table")
     parser.flush()
     return parser.blocks
+
+
+def has_mixed_article_list(blocks: list[dict]) -> bool:
+    """Whether old marker normalization can turn publisher numbers into bullets."""
+    pending = ""
+    for block in [*blocks, {"kind": "end"}]:
+        if block.get("kind") == "text":
+            pending += block.get("text", "")
+        else:
+            if re.search(r"(?m)^[^\n]*[•●][^\n]*\n(?:[ \t]*\n)*[ \t]*\d+[.)][ \t]+", pending):
+                return True
+            pending = ""
+    return False

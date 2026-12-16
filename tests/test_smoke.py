@@ -10984,7 +10984,7 @@ def test_correction_1_launch_media_lock_vs_tier_upgrade_window_and_edit_failure(
             for c in ctx.webhook.edits[0][1]["components"][0]["components"]
             if c["type"] == 12
             for it in c["items"]
-        ] == [zzz_vid]
+        ] == [zzz_art, zzz_vid]
         assert posted_entry["media_tier"] == 1 and posted_entry["media_url"] == zzz_vid
 
         # 4) Phase II, different-version (`3.4`), and unverified media never replace the locked launch selection.
@@ -11401,7 +11401,10 @@ def test_followup_1_deterministic_media_refresh_request_and_edit_bounds():
             assert len(ctx.webhook.edits) == 1 and len(ctx.webhook.sends) == 0
             assert entry["media_tier"] == 1 and entry["edit_count"] == 1 and entry["edit_attempts"] == 0
 
-            # Case 1: Healthy existing Tier-1 video across 5 repeated polls -> 5 verifies, 0 binfo, 0 edits, 0 sends!
+            # Case 1: Healthy Tier-1 primary with no second gallery: 5 verifies,
+            # 5 shared snapshot checks, no edits/sends. This minimal fetcher lacks
+            # get_json; production's background observer already requests that
+            # memoized snapshot, so the pair check adds no second publisher GET.
             verify_log.clear()
             basic_calls = 0
             ctx.webhook = ScriptedWebhook([], [])
@@ -11409,7 +11412,7 @@ def test_followup_1_deterministic_media_refresh_request_and_edit_bounds():
                 ctx.now = 1792382460 + poll * 300
                 asyncio.run(maintenance.run(ctx))
             assert verify_log == [vid_33] * 5
-            assert basic_calls == 0
+            assert basic_calls == 5
             assert len(ctx.webhook.edits) == 0 and len(ctx.webhook.sends) == 0
             assert entry["edit_count"] == 1 and entry["edit_attempts"] == 0
 
@@ -32222,6 +32225,162 @@ def test_footer_repair_all_three_selected_messages_and_receipt_guards():
         for invalid in (None, [], "1581820673410474045", [True], ["１２３"], ["1"] * 11):
             assert not codeposter.redeem_hint_revision(replace(game, codes={**game.codes,
                                                                       "redeem_hint_edit_messages": invalid}))
+
+
+def test_article_audio_numbering_real_capture_shared_sources_and_layouts():
+    from gamexpress.cards import news_payloads, validate_payload
+    from gamexpress.textutil import has_mixed_article_list, news_blocks
+
+    post = fx("news/hoyolab_47807626_lists.json")["data"]["post"]["post"]
+    for content, structured in ((post["content"], ""), ("en-us", post["structured_content"])):
+        blocks = news_blocks(content, structured)
+        for key, game in GAMES.items():
+            for expanded in (False, True):
+                item = Item("hoyolab" if key != "wuwa" else "kuro", key, post["post_id"],
+                            "https://www.hoyolab.com/article/47807626", post["subject"], "",
+                            post["created_at"], article_blocks=blocks)
+                pages = news_payloads(game, item, expand_full=expanded, max_pages=120)
+                assert all(not validate_payload(p) for p in pages), (key, expanded)
+                body = "\n".join(c.get("content", "") for p in pages for box in p["components"]
+                                 for c in box.get("components", []))
+                if expanded:
+                    assert "● Audio\n\n1. Optimizes some Korean" in body, (key, expanded)
+                    assert '2. Optimizes the wording of some Japanese' in body
+                    assert "- Audio\n1." not in body
+                else:
+                    assert "Excerpt" in body  # the disabled legacy policy is intentionally unchanged
+        if structured:
+            assert has_mixed_article_list(blocks)
+    # The supplied export had eight pages. The shared default renderer still
+    # produces eight, allowing PATCH of exactly those eight existing IDs.
+    item = Item("hoyolab", "genshin", post["post_id"], "https://www.hoyolab.com/article/47807626",
+                post["subject"], "", post["created_at"],
+                article_blocks=news_blocks("en-us", post["structured_content"]))
+    assert len(news_payloads(GAMES["genshin"], item, expand_full=True)) == 8
+
+
+def test_article_ordered_html_and_quill_counters_and_bullets():
+    from gamexpress.textutil import news_blocks
+
+    html = '<ol start="3"><li>Third</li><li value="8"><p>Eighth</p><ul><li>Child</li></ul></li><li>Ninth</li></ol>'
+    value = "".join(b.get("text", "") for b in news_blocks(html))
+    assert "3. Third" in value and "8. Eighth" in value and "9. Ninth" in value
+    assert "  - Child" in value
+    ops = [{"insert": "First"}, {"insert": "\n", "attributes": {"list": "ordered"}},
+           {"insert": "Second"}, {"insert": "\n", "attributes": {"list": "ordered"}},
+           {"insert": "Bullet"}, {"insert": "\n", "attributes": {"list": "bullet"}},
+           {"insert": "New first"}, {"insert": "\n", "attributes": {"list": "ordered"}}]
+    value = "".join(b.get("text", "") for b in news_blocks("", json.dumps(ops)))
+    assert value == "1. First\n2. Second\n- Bullet\n1. New first\n"
+    for source in ('<ol reversed><li>No guessed numbering</li></ol>', '<ol type="a"><li>Letter</li></ol>'):
+        try:
+            news_blocks(source)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("unsupported list silently misnumbered")
+
+
+def test_legacy_mixed_article_lists_patch_once_with_receipt_and_window_guards():
+    from unittest.mock import AsyncMock, patch
+
+    from gamexpress.runner import run_news
+    from gamexpress.sources import hoyolab, kuro
+
+    for key, module in (("genshin", hoyolab), ("wuwa", kuro)):
+        for mode in ("eligible", "unaffected", "old", "deleted", "page-change", "fail", "bad-metadata"):
+            with tempfile.TemporaryDirectory() as directory:
+                ts = 1797375606
+                ctx = make_ctx(Path(directory) / "state.json", NEWS_ENABLED="1", NEWS_GAMES=key,
+                               **{f"DISCORD_WEBHOOK_NEWS_{key.upper()}": HOOK})
+                ctx.games = [GAMES[key]]
+                ctx.now = ts - 60
+                with patch.object(module, "discover_news", new=AsyncMock(return_value=[])):
+                    asyncio.run(run_news(ctx))
+                ctx.now = ts + (172801 if mode == "old" else 1800)
+                rec = ctx.state.news_record(key)
+                rec["records"]["sample"] = {"status": "posted", "ts": ts, "messages": ["original"]}
+                source_text = "● Audio\n1. First official item\n2. Second official item"
+                if mode == "bad-metadata":
+                    rec["list_format_checks"] = ["invalid optional metadata"]
+                if mode == "unaffected":
+                    source_text = "Already good prose."
+                if mode == "page-change":
+                    rec["records"]["sample"]["messages"].append("second")
+                art = Item("hoyolab" if key != "wuwa" else "kuro", key, "sample", "https://example.com/article",
+                           "Update Details", "", ts, article_blocks=[{"kind": "text", "text": source_text}])
+                result = SendResult(mode not in ("deleted", "fail"), 404 if mode == "deleted" else 500 if mode == "fail" else 200)
+                ctx.webhook = ScriptedWebhook([result] * 4, [])
+                with (patch.object(module, "discover_news", new=AsyncMock(return_value=[{"id": "sample", "ts": ts}])),
+                      patch.object(module, "news_article", new=AsyncMock(return_value=art)),
+                      patch("gamexpress.media.news_media_available", new=AsyncMock(return_value=True)),
+                      patch.dict("gamexpress.news_format_repair.RECEIPTS",
+                                 {(key, "sample"): (ts, tuple(rec["records"]["sample"]["messages"]))})):
+                    for _ in range(4):
+                        asyncio.run(run_news(ctx))
+                assert not ctx.webhook.sends, (key, mode)
+                expected = 3 if mode == "fail" else 0 if mode in ("unaffected", "old", "page-change") else 1
+                assert len(ctx.webhook.edits) == expected, (key, mode, ctx.warnings)
+                assert rec["records"]["sample"]["messages"] == (["original", "second"] if mode == "page-change" else ["original"])
+                if mode == "eligible":
+                    assert rec["list_format_checks"]["sample"] == 1
+                    assert "● Audio\n\n1. First" in json.dumps(ctx.webhook.edits[0][1], ensure_ascii=False).replace("\\n", "\n")
+
+
+def test_real_genshin_eight_page_list_migration_keeps_exact_production_receipts():
+    from unittest.mock import AsyncMock, patch
+
+    from gamexpress.news_format_repair import RECEIPTS, eligible
+    from gamexpress.runner import run_news
+    from gamexpress.sources import hoyolab
+    from gamexpress.textutil import news_blocks
+
+    post = fx("news/hoyolab_47807626_lists.json")["data"]["post"]["post"]
+    ts, ids = RECEIPTS[("genshin", post["post_id"])]
+    with tempfile.TemporaryDirectory() as directory:
+        ctx = make_ctx(Path(directory) / "state.json", NEWS_ENABLED="1", NEWS_GAMES="genshin",
+                       NEWS_EXPAND_FULL="1", DISCORD_WEBHOOK_NEWS_GENSHIN=HOOK)
+        ctx.games = [GAMES["genshin"]]
+        ctx.now = ts - 60
+        with patch.object(hoyolab, "discover_news", new=AsyncMock(return_value=[])):
+            asyncio.run(run_news(ctx))
+        ctx.now = ts + 7200
+        record = ctx.state.news_record("genshin")
+        receipt = {"status": "posted", "ts": ts, "messages": list(ids)}
+        record["records"][post["post_id"]] = receipt
+        row = {"id": post["post_id"], "ts": ts}
+        assert eligible("genshin", row, receipt)
+        assert not eligible("wuwa", row, receipt)
+        assert not eligible("genshin", row, {**receipt, "ambiguous": True})
+        assert not eligible("genshin", row, {**receipt, "messages": list(reversed(ids))})
+        item = Item("hoyolab", "genshin", post["post_id"], hoyolab.ARTICLE_URL.format(post["post_id"]),
+                    post["subject"], "", ts, article_blocks=news_blocks("", post["structured_content"]))
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)] * 8, [])
+        with (patch.object(hoyolab, "discover_news", new=AsyncMock(return_value=[row])),
+              patch.object(hoyolab, "news_article", new=AsyncMock(return_value=item)) as article,
+              patch("gamexpress.media.news_media_available", new=AsyncMock(return_value=True))):
+            asyncio.run(run_news(ctx))
+            asyncio.run(run_news(ctx))
+        assert article.await_count == 1
+        assert [mid for mid, _ in ctx.webhook.edits] == list(ids)
+        assert receipt["messages"] == list(ids) and not ctx.webhook.sends
+        assert record["list_format_checks"][post["post_id"]] == 1
+        assert all(p["allowed_mentions"] == {"parse": []} for _, p in ctx.webhook.edits)
+
+
+def test_captured_wuwa_notice_numbered_paragraphs_keep_their_markers():
+    import re
+
+    from gamexpress.textutil import html_to_text, news_blocks
+
+    raw = fx("news/wuwa_5930_lists.json")["articleContent"]
+    original = html_to_text(raw)[0]
+    parsed = "\n".join(b.get("text", "") for b in news_blocks(raw))
+    numbered = lambda s: re.findall(r"(?m)^([①-⑳]|\d+[.)])", s.replace("**", ""))
+    assert numbered(original) and numbered(parsed) == numbered(original)
+    # This live WuWa notice uses literal circled-number paragraphs, not <ol>/Quill.
+    # The HTML/Quill ordered-list cases are separately exercised synthetically.
+    assert "<ol" not in raw and '"list":"ordered"' not in raw
 
 
 if __name__ == "__main__":

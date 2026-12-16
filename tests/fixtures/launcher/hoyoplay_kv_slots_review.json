@@ -1,0 +1,275 @@
+{
+  "retcode": 0,
+  "message": "OK",
+  "data": {
+    "game_info_list": [
+      {
+        "game": {
+          "id": "yneO4yGc4x",
+          "biz": "abc_global"
+        },
+        "backgrounds": [
+          {
+            "id": "H90mCdGjm6",
+            "background": {
+              "url": "https://launcher-webstatic.mihoyo.com/launcher-public/2026/09/07/2417552a6ad877ab519fecee0458259c_2587511393124034005.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "icon": {
+              "url": "",
+              "hover_url": "",
+              "link": "",
+              "login_state_in_link": false,
+              "md5": "",
+              "size": 0
+            },
+            "video": {
+              "url": "",
+              "size": 0
+            },
+            "theme": {
+              "url": "",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "type": "BACKGROUND_TYPE_UNSPECIFIED"
+          }
+        ]
+      },
+      {
+        "game": {
+          "id": "U5hbdsT9W7",
+          "biz": "nap_global"
+        },
+        "backgrounds": [
+          {
+            "id": "AkZWH8L57m",
+            "background": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f4d339e8f6fe9f94d123abb5ebef49d1_1654432811875979207.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "icon": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2025/06/03/4476259785084961b25dfe292be96124_2486290085869753152.png",
+              "hover_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2025/06/03/dea2e868dd8633fc50e9d1b799eed339_5102313695954158922.png",
+              "link": "https://www.hoyolab.com/article/47607045?utm_source=launcher&utm_medium=backgroundbanner&utm_id=8",
+              "login_state_in_link": true,
+              "md5": "",
+              "size": 0
+            },
+            "video": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/5ec745ea3d0e834498370b88a8ee767c_7681296575276399853.webm",
+              "size": 0
+            },
+            "theme": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/30b0a2c498bea6b1d8600ec625a3f001_2845049284581698005.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "type": "BACKGROUND_TYPE_VIDEO"
+          },
+          {
+            "id": "kz5LF7kfeR",
+            "background": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/6093d04f1ba0dfd8f8ff75d9184695b0_2742441847253741452.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "icon": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2025/06/03/4476259785084961b25dfe292be96124_2486290085869753152.png",
+              "hover_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2025/06/03/dea2e868dd8633fc50e9d1b799eed339_5102313695954158922.png",
+              "link": "https://www.hoyolab.com/article/47610417?utm_source=launcher&utm_medium=backgroundbanner&utm_id=8",
+              "login_state_in_link": true,
+              "md5": "",
+              "size": 0
+            },
+            "video": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f94e3f6a9a4aaddc97e1b963a95c1ed4_7011465053234754089.webm",
+              "size": 0
+            },
+            "theme": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/9fd61d53918e1c94bcee7dc89e9cc39e_1987769606636842558.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "type": "BACKGROUND_TYPE_VIDEO"
+          }
+        ]
+      },
+      {
+        "game": {
+          "id": "4ziysqXOQ8",
+          "biz": "hkrpg_global"
+        },
+        "backgrounds": [
+          {
+            "id": "L3IC2dStg2",
+            "background": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/710a2f8876cd135cb631c8ea52b1341a_6140674871532348054.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "icon": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/05/28/0e99c429151ef87dfdf15367c414ec3d_7099026932737954350.png",
+              "hover_url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/05/28/0e99c429151ef87dfdf15367c414ec3d_7099026932737954350.png",
+              "link": "https://hoyo.link/YXoNSPT2Y",
+              "login_state_in_link": false,
+              "md5": "",
+              "size": 0
+            },
+            "video": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
+              "size": 0
+            },
+            "theme": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/6d96371fec01756bc7b223eb303b2873_7638666578647816801.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "type": "BACKGROUND_TYPE_VIDEO"
+          },
+          {
+            "id": "g4MctJJJv4",
+            "background": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/f383fc632a50870add2ac3a95b7a6dc9_481814734637372119.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "icon": {
+              "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/05/28/f01b3dbe2b891cb4005bfa129e727037_9087494077404061083.png",
+              "hover_url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/05/28/f01b3dbe2b891cb4005bfa129e727037_9087494077404061083.png",
+              "link": "https://hoyo.link/YduzxSd8o",
+              "login_state_in_link": false,
+              "md5": "",
+              "size": 0
+            },
+            "video": {
+              "url": "",
+              "size": 0
+            },
+            "theme": {
+              "url": "",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "type": "BACKGROUND_TYPE_UNSPECIFIED"
+          }
+        ]
+      },
+      {
+        "game": {
+          "id": "gopR6Cufr3",
+          "biz": "hk4e_global"
+        },
+        "backgrounds": [
+          {
+            "id": "PPfo95fN4y",
+            "background": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/20b0e78434c12353f498f092c5898e18_8815557064942772743.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "icon": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/cded96ea5ddf66963363e7ac1493779f_3500196468842501987.png",
+              "hover_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/ceba62bead5c6d7caa0bc21646dfa724_8260428300262926370.png",
+              "link": "https://act.hoyoverse.com/ys/event/blue-post/index.html?page_sn=b62de7a2c0f0499c&mhy_presentation_style=fullscreen&utm_source=launchergenshin&utm_medium=news#/index",
+              "login_state_in_link": false,
+              "md5": "",
+              "size": 0
+            },
+            "video": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm",
+              "size": 0
+            },
+            "theme": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/de96c490ff16f7043bf33c6fe10f97c2_920647077335936698.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "type": "BACKGROUND_TYPE_VIDEO"
+          },
+          {
+            "id": "i59M9QBPvK",
+            "background": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/e2cfdbfb7349b9cdda208675d6a6cc22_792264566159484750.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "icon": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/cded96ea5ddf66963363e7ac1493779f_1288259885708445352.png",
+              "hover_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/ceba62bead5c6d7caa0bc21646dfa724_7294041295552765329.png",
+              "link": "https://act.hoyoverse.com/ys/event/blue-post/index.html?page_sn=b62de7a2c0f0499c&mhy_presentation_style=fullscreen&utm_source=launchergenshin&utm_medium=news#/index",
+              "login_state_in_link": false,
+              "md5": "",
+              "size": 0
+            },
+            "video": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/e15dcf47b1df43badc0e63ddda0acdc6_33590311483356217.webm",
+              "size": 0
+            },
+            "theme": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/a6000ec1750b1a3836a402afaa5b72bd_701462256159291079.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "type": "BACKGROUND_TYPE_VIDEO"
+          },
+          {
+            "id": "aaCdHnQQ3s",
+            "background": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/11/914b29f44c89d84a4500b678776c9efd_5152430094255548656.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "icon": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/11/5de03c4de4924b0d433d0cd72e60ad31_4804453768699315887.png",
+              "hover_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/11/c23eb36692fcefb3385b1acd3862212f_7218740617335147230.png",
+              "link": "https://act.hoyoverse.com/ys/event/blue-post/index.html?page_sn=b62de7a2c0f0499c&mhy_presentation_style=fullscreen&utm_source=launchergenshin&utm_medium=news#/index",
+              "login_state_in_link": false,
+              "md5": "",
+              "size": 0
+            },
+            "video": {
+              "url": "",
+              "size": 0
+            },
+            "theme": {
+              "url": "",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "type": "BACKGROUND_TYPE_UNSPECIFIED"
+          },
+          {
+            "id": "waCkVkDI9Z",
+            "background": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/c8d406d332778267511d1a56a241d288_7100801350605112254.webp",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "icon": {
+              "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/cded96ea5ddf66963363e7ac1493779f_5543181782413698954.png",
+              "hover_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/ceba62bead5c6d7caa0bc21646dfa724_2007489705218368932.png",
+              "link": "https://act.hoyoverse.com/ys/event/blue-post/index.html?page_sn=b62de7a2c0f0499c&mhy_presentation_style=fullscreen&utm_source=launchergenshin&utm_medium=news#/index",
+              "login_state_in_link": false,
+              "md5": "",
+              "size": 0
+            },
+            "video": {
+              "url": "",
+              "size": 0
+            },
+            "theme": {
+              "url": "",
+              "link": "",
+              "login_state_in_link": false
+            },
+            "type": "BACKGROUND_TYPE_UNSPECIFIED"
+          }
+        ]
+      }
+    ]
+  },
+  "_capture": "Trimmed official getAllGameBasicInfo from read-only Actions capture 49685122652; raw slots retain publisher IDs and do not assert version or phase identity."
+}

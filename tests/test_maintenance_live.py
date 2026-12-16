@@ -487,8 +487,8 @@ def test_wuwa_milestone_cards_carry_the_launcher_kv_video_and_its_full_resolutio
         ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww-pre")])
         _run(ctx)
         assert not ctx.errors and len(ctx.webhook.sends) == 1
-        # The scenario payload order: the KV video first, the full-res KV artwork second.
-        assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_VIDEO, _WUWA_38_KV]
+        # The refined scenario order: tier-one KV artwork first, then its retained video.
+        assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_KV, _WUWA_38_VIDEO]
         flat = _flat(ctx.webhook.sends[0])
         assert "Pre-Load Started" in flat and _WUWA_38_SLOGAN not in flat and not validate_payload(
             ctx.webhook.sends[0])
@@ -500,7 +500,7 @@ def test_wuwa_milestone_cards_carry_the_launcher_kv_video_and_its_full_resolutio
         ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww-maint")])
         _run(ctx)
         assert len(ctx.webhook.sends) == 1
-        assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_VIDEO, _WUWA_38_KV]
+        assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_KV, _WUWA_38_VIDEO]
         ctx.state.save()
         # Servers Live carries the same pair, and a replay reposts nothing.
         done = ww_end - 300
@@ -509,7 +509,7 @@ def test_wuwa_milestone_cards_carry_the_launcher_kv_video_and_its_full_resolutio
         ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [SendResult(True, 200, "ww-live")])
         _run(ctx)
         assert len(ctx.webhook.sends) == 1
-        assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_VIDEO, _WUWA_38_KV]
+        assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_KV, _WUWA_38_VIDEO]
         live = _vstate(ctx, "wuwa", "3.8")["live"]
         assert live["status"] == "posted" and live["additional_media_url"] == _WUWA_38_KV
         ctx.state.save()
@@ -2151,7 +2151,7 @@ def test_endfield_observed_background_silently_upgrades_real_runner_card():
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
         mid, payload = ctx.webhook.edits[0]
-        assert mid == "maint" and _gallery_urls(payload) == [new] and payload["allowed_mentions"] == {"parse": []}
+        assert mid == "maint" and _gallery_urls(payload) == [art, new] and payload["allowed_mentions"] == {"parse": []}
         assert "matched by observation and timing; version unconfirmed" in _flat(payload)
         assert rec["maintenance"]["media_tier"] == 1 and rec["maintenance"]["media_inferred"]
         assert rec["launch_media"]["video_meta"]["slot"] == "observed-launch-background"
@@ -2574,7 +2574,7 @@ def test_zzz_concurrent_launcher_videos_initial_posts_and_single_feed_fallback()
                             "fetcher": _Fetcher(available={first, second})})()
     plan = {"preinstall_ts": GI_PRE, "maint_start_ts": GI_START}
     async def check():
-        choose = maintenance._zzz_concurrent_video
+        choose = maintenance._hoyoplay_concurrent_video
         assert await choose(ctx, GAMES["zzz"], "7.2", plan, first, {gid: entries[:1]}, {}, {}) is None
         bad = [{"video": first, "links": []}, {"video": second, "links": ["https://hoyo.link/v7.1"]}]
         assert await choose(ctx, GAMES["zzz"], "7.2", plan, first, {gid: bad}, {}, {}) is None
@@ -2725,7 +2725,7 @@ def test_endfield_bound_program_runtime_upgrades_existing_card_without_reposting
         rec = ctx.state.maintenance_record("endfield")["versions"][ver]
         assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
         mid, payload = ctx.webhook.edits[0]
-        assert mid == "maint" and _gallery_urls(payload) == [new]
+        assert mid == "maint" and _gallery_urls(payload) == [art, new]
         assert "version unconfirmed" in _flat(payload) and rec["maintenance"]["media_inferred"]
         ctx.webhook = ScriptedWebhook([])
         asyncio.run(maintenance.run(ctx))
@@ -3279,6 +3279,371 @@ def test_preload_note_cleanup_failure_retries_patch_only_without_losing_provenan
         _run(ctx)
         assert [mid for mid, _ in ctx.webhook.edits] == ["original", "original"]
         assert not ctx.webhook.sends
+
+def _hoyo_concurrent_ctx(path, key, kind, *, tier=1, age=60):
+    """Synthetic cross-game 7.2 cycle, deliberately sharing GI fixture clocks."""
+    ctx = make_ctx(path, now=(GI_PRE if kind == "preload" else GI_START) + age,
+                   MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES=key,
+                   **{f"DISCORD_WEBHOOK_MAINTENANCE_{key.upper()}": HOOK,
+                      f"PING_MAINTENANCE_{key.upper()}": PING})
+    ctx.games = [GAMES[key]]
+    ctx.versions[key] = {"live": "7.2", "pre": "7.2", "live_tag": "7.2.0"}
+    ctx.items[key] = []
+    ctx.overrides = {}
+    ctx.state.schedule_records(key)["7.2"] = {
+        "status": "seeded", "data": {"version": "7.2", "preinstall_ts": GI_PRE,
+                                       "maint_start_ts": GI_START, "maint_end_ts": GI_END},
+        "prov": {"preinstall_ts": [50, 1], "maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
+    first = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/first.webm"
+    second = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/second.webm"
+    art = "https://pbs.twimg.com/media/fallback.jpg"
+    ctx.fetcher = _Fetcher(available={first, second, art})
+    record = ctx.state.maintenance_record(key)
+    record["seeded_at"] = GI_PRE - 3600
+    vs = {k: {"status": "seeded", "ts": t} for k, t in (
+        ("preload", GI_PRE), ("maintenance", GI_START), ("live", GI_END))}
+    record["versions"] = {"7.2": vs}
+    if tier == 1:
+        vs["launch_media"] = {"version": "7.2", "video": first, "locked": True}
+    event = GI_PRE if kind == "preload" else GI_START
+    vs[kind] = {"status": "posted", "message_id": "original-message", "posted_at": event,
+                "ts": event, "provenance": "official", "media_tier": tier,
+                "media_url": first if tier == 1 else art, "additional_media_url": "",
+                "edit_count": 0, "edit_attempts": 0}
+    if kind == "maintenance":
+        vs[kind]["end_ts"] = GI_END
+    entries = [{"video": first, "links": []}, {"video": second, "links": []}]
+    return ctx, vs, {GAMES[key].launcher["game_id"]: entries}, first, second
+
+
+def test_hoyoplay_two_videos_initial_preload_maintenance_and_live_all_three_games():
+    for key in ("genshin", "starrail", "zzz"):
+        for kind in ("preload", "maintenance", "live"):
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx, vs, binfo, first, second = _hoyo_concurrent_ctx(Path(tmp) / "s.json", key, kind)
+                vs.pop(kind)
+                ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "new-message")])
+                if kind == "live":
+                    ctx.now = GI_END + 60
+                    vs["maintenance"] = {"status": "posted", "message_id": "maintenance", "ts": GI_START,
+                                         "posted_at": GI_START, "provenance": "official", "media_tier": 1,
+                                         "media_url": first, "additional_media_url": second,
+                                         "end_actual": True, "end_ts": ctx.now}
+                    ctx.state.maintenance_record(key)["maint_api"] = {"version": "7.2", "seen_set_at": GI_START + 1200}
+                    ctx.fetcher.get_json = AsyncMock(return_value=OPEN)
+                with patch.object(launcher_mod, "hoyoplay_basic_info", new=AsyncMock(return_value=binfo)) as feed:
+                    asyncio.run(maintenance.run(ctx))
+                assert feed.await_count == 1, (key, kind)
+                assert len(ctx.webhook.sends) == 1, (key, kind, ctx.errors)
+                payload = ctx.webhook.sends[0]
+                assert _gallery_urls(payload) == [first, second], (key, kind)
+                assert not validate_payload(payload) and not ctx.errors
+                if key != "zzz":
+                    assert "phase2" not in vs  # two simultaneous videos do not prove a phase
+                if kind == "live":
+                    assert payload["allowed_mentions"] == {"parse": []}
+
+
+def test_hoyoplay_late_upgrade_and_tier_one_missing_pair_repair_all_milestones():
+    from copy import deepcopy
+
+    for key in ("genshin", "starrail", "zzz"):
+        for kind in ("preload", "maintenance", "live"):
+            for tier in (1, 4):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "s.json"
+                    ctx, vs, binfo, first, second = _hoyo_concurrent_ctx(path, key, kind, tier=tier)
+                    original = deepcopy(vs[kind])
+                    ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+                    with patch.object(launcher_mod, "hoyoplay_basic_info", new=AsyncMock(return_value=binfo)) as feed:
+                        asyncio.run(maintenance.run(ctx))
+                    assert feed.await_count == 1
+                    assert len(ctx.webhook.edits) == 1 and not ctx.webhook.sends, (key, kind, tier)
+                    mid, payload = ctx.webhook.edits[0]
+                    assert mid == original["message_id"] and _gallery_urls(payload) == [first, second]
+                    assert not validate_payload(payload)
+                    for field in ("ts", "posted_at", "message_id", "provenance", "end_ts"):
+                        assert vs[kind].get(field) == original.get(field), (key, kind, field)
+                    assert vs[kind]["media_tier"] == 1 and vs[kind]["additional_media_url"] == second
+                    assert vs[kind]["edit_count"] == 1 and not vs[kind].get("timing_edit_count")
+                    ctx.state.save()
+                    ctx.state = type(ctx.state).load(path)
+                    _run(ctx, binfo)
+                    assert len(ctx.webhook.edits) == 1 and not ctx.webhook.sends
+                    assert not ctx.errors
+
+
+def test_hoyoplay_pair_failure_budgets_outages_and_no_rotation():
+    for key in ("genshin", "starrail", "zzz"):
+        for case in ("failure-retry", "deleted", "too-old", "attempt-cap", "edit-cap", "outage", "single",
+                     "missing-primary", "secondary-unavailable", "retained-pair", "already-separate", "ambiguous-phase"):
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx, vs, binfo, first, second = _hoyo_concurrent_ctx(Path(tmp) / "s.json", key, "maintenance")
+                entry = vs["maintenance"]
+                entries = binfo[GAMES[key].launcher["game_id"]]
+                if case == "too-old":
+                    ctx.now = GI_START + maintenance.LATE_MEDIA_EDIT_WINDOW_S + 1
+                elif case == "attempt-cap":
+                    entry["edit_attempts"] = maintenance.MAX_LATE_MEDIA_ATTEMPTS
+                elif case == "edit-cap":
+                    entry["edit_count"] = maintenance.MAX_LATE_EDITS
+                elif case == "outage":
+                    binfo = {}
+                elif case == "single":
+                    entries.pop()
+                elif case == "missing-primary":
+                    entries.pop(0)
+                elif case == "secondary-unavailable":
+                    ctx.fetcher.available.remove(second)
+                elif case == "retained-pair":
+                    entry["additional_media_url"] = second
+                    entries.reverse()
+                    third = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/third.webm"
+                    entries.append({"video": third, "links": []})
+                    ctx.fetcher.available.add(third)
+                elif case == "already-separate":
+                    ctx.state.maintenance_record(key)["observed_background_posts"] = {
+                        "old": {"status": "posted", "media_url": second}}
+                elif case == "ambiguous-phase":
+                    vs["phase2"] = {"status": "ambiguous", "media_url": second}
+                ctx.webhook = ScriptedWebhook([SendResult(False, 404 if case == "deleted" else 503),
+                                                SendResult(True, 200)], [])
+                _run(ctx, binfo)
+                assert not ctx.webhook.sends, (key, case)
+                if case in ("failure-retry", "deleted"):
+                    assert len(ctx.webhook.edits) == 1
+                    assert entry["additional_media_url"] == "" and entry["edit_count"] == 0
+                    assert entry["edit_attempts"] == 1
+                    assert not vs.get("phase2")
+                    _run(ctx, binfo)
+                    assert len(ctx.webhook.edits) == 2 and entry["additional_media_url"] == second
+                    assert entry["edit_attempts"] == 0 and entry["edit_count"] == 1
+                else:
+                    assert not ctx.webhook.edits, (key, case)
+
+
+def test_hoyoplay_pair_selector_rejects_wrong_versions_stale_future_duplicate_and_static():
+    for key in ("genshin", "starrail", "zzz"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, vs, binfo, first, second = _hoyo_concurrent_ctx(Path(tmp) / "s.json", key, "maintenance")
+            gid = GAMES[key].launcher["game_id"]
+            plan = {"preinstall_ts": GI_PRE, "maint_start_ts": GI_START}
+            async def check(ctx=ctx, key=key, vs=vs, binfo=binfo, first=first, second=second, gid=gid, plan=plan):
+                choose = maintenance._hoyoplay_concurrent_video
+                for bad in (
+                    {"video": second, "links": ["https://example.com/v7.1"]},
+                    {"video": second.replace("2026/11/03", "2026/09/01"), "links": []},
+                    {"video": second.replace("2026/11/03", "2026/12/20"), "links": []},
+                    {"video": first + "?different-signature=1", "links": []},
+                    {"video": "https://untrusted.example/second.webm", "links": []},
+                    {"background": second.replace(".webm", ".webp"), "links": []},
+                ):
+                    ctx.fetcher.available.add(bad.get("video"))
+                    result = await choose(ctx, GAMES[key], "7.2", plan, first,
+                                          {gid: [binfo[gid][0], bad]}, {"7.2": vs}, {})
+                    assert result is None, (key, bad)
+                prior = {"7.1": {"launch_media": {"video": second}}}
+                assert await choose(ctx, GAMES[key], "7.2", plan, first, binfo, prior, {}) is None
+                ctx.versions[key] = {"live": "7.1"}
+                assert await choose(ctx, GAMES[key], "7.2", plan, first, binfo, {}, {}) is None
+            asyncio.run(check())
+
+
+def test_genshin_73_owner_log_retained_receipt_pair_reproduction():
+    from copy import deepcopy
+
+    fixture = fx("launcher/genshin_73_concurrent_projection.json")
+    binfo = launcher_mod.parse_basic_info(fixture["response"])
+    entries = binfo[GAMES["genshin"].launcher["game_id"]]
+    first, second = [e["video"] for e in entries if e["video"]]
+    assert len(entries) == 4 and sum(bool(e["video"]) for e in entries) == 2
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, _, _, _, _ = _hoyo_concurrent_ctx(Path(tmp) / "s.json", "genshin", "maintenance")
+        start = fixture["maint_start_ts"]
+        ctx.now = start + 5400
+        ctx.versions["genshin"] = {"live": "7.3", "pre": None}
+        ctx.state.data["schedule"]["genshin"] = {"7.3": {
+            "status": "seeded", "data": {"version": "7.3", "preinstall_ts": fixture["preinstall_ts"],
+                                          "maint_start_ts": start, "maint_end_ts": fixture["maint_end_ts"]},
+            "prov": {"preinstall_ts": [50, 1], "maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}}
+        original = deepcopy(fixture["retained_maintenance"])
+        assert original["media_url"] == first and not original["additional_media_url"]
+        vs = {"launch_media": deepcopy(fixture["retained_launch_media"]), "maintenance": deepcopy(original),
+              "preload": {"status": "seeded", "ts": fixture["preinstall_ts"]}}
+        ctx.state.maintenance_record("genshin")["versions"] = {"7.3": vs}
+        ctx.overrides = {"genshin": json.loads((ROOT / "config/overrides.json").read_text())["genshin"]}
+        kv = ctx.overrides["genshin"]["7.3"]["launch_kv"]["urls"][0]
+        ctx.fetcher = _Fetcher(available={first, second, kv})
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+        _run(ctx, binfo)
+        assert [mid for mid, _ in ctx.webhook.edits] == [original["message_id"]]
+        assert _gallery_urls(ctx.webhook.edits[0][1]) == [kv, first, second]
+        assert vs["maintenance"]["kv_media_tier"] == 1
+        assert not validate_payload(ctx.webhook.edits[0][1]) and not ctx.webhook.sends
+        for field in ("message_id", "posted_at", "ts", "end_ts", "provenance"):
+            assert vs["maintenance"][field] == original[field]
+        _run(ctx, binfo)
+        assert len(ctx.webhook.edits) == 1 and not ctx.errors
+
+
+
+def test_hoyoplay_missing_pair_exact_window_boundary_and_secondary_format_preflight():
+    for key in ("genshin", "starrail", "zzz"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, vs, binfo, first, second = _hoyo_concurrent_ctx(
+                Path(tmp) / "s.json", key, "maintenance", age=maintenance.LATE_MEDIA_EDIT_WINDOW_S)
+            ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+            _run(ctx, binfo)
+            assert len(ctx.webhook.edits) == 1 and vs["maintenance"]["additional_media_url"] == second
+            assert not ctx.webhook.sends
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, vs, binfo, first, second = _hoyo_concurrent_ctx(Path(tmp) / "s.json", key, "maintenance")
+            ctx.fetcher.media_prefixes = {first: (b"\x1aE\xdf\xa3video", "video/webm"),
+                                          second: (b"\x89PNG\r\n\x1a\nimage", "image/png")}
+            ctx.webhook = ScriptedWebhook([], [])
+            _run(ctx, binfo)
+            assert not ctx.webhook.edits and not ctx.webhook.sends
+            assert not vs["maintenance"]["additional_media_url"]
+
+
+def test_tier_one_kv_precedes_both_videos_and_retains_video_identity():
+    for key in ("genshin", "starrail", "zzz"):
+        for kind in ("preload", "maintenance", "live"):
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx, vs, info, first, second = _hoyo_concurrent_ctx(Path(tmp) / "s.json", key, kind)
+                kv = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/patch.webp"
+                ctx.fetcher.available.add(kv)
+                ctx.overrides = {key: {"7.2": {"launch_kv": {"reviewed": True, "urls": [kv]}}}}
+                vs[kind]["additional_media_url"] = second
+                ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+                _run(ctx, info)
+                assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1, (key, kind, ctx.errors)
+                assert _gallery_urls(ctx.webhook.edits[0][1]) == [kv, first, second]
+                assert vs[kind]["media_url"] == first and vs[kind]["additional_media_url"] == second
+                assert vs[kind]["kv_media_urls"] == [kv] and vs[kind]["kv_media_tier"] == 1
+                _run(ctx, info)
+                assert len(ctx.webhook.edits) == 1
+
+
+def test_kv_source_pair_identity_and_format_guards():
+    from copy import deepcopy
+
+    from gamexpress.launch_kv import select
+
+    for key in ("genshin", "starrail", "zzz"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, vs, info, first, second = _hoyo_concurrent_ctx(Path(tmp) / "s.json", key, "maintenance")
+            gid = GAMES[key].launcher["game_id"]
+            kv = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/pair.webp"
+            unrelated = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/banner.webp"
+            info[gid][0]["background"] = kv
+            info[gid].append({"background": unrelated, "links": []})
+            ctx.fetcher.available.update([kv, unrelated])
+            plan = {"maint_start_ts": GI_START, "preinstall_ts": GI_PRE}
+            async def choose(data, ctx=ctx, key=key, plan=plan, first=first, second=second, vs=vs, **kwargs):
+                return await select(ctx, GAMES[key], "7.2", plan, first, second,
+                                    basic_info=data, versions_state={"7.2": vs}, cache={}, **kwargs)
+            assert asyncio.run(choose(info)) == [kv]
+            for mutation in ("wrong-version", "wrong-host", "stale", "not-same-video", "mime", "unavailable"):
+                changed = deepcopy(info)
+                row = changed[gid][0]
+                ctx.fetcher.media_prefixes = {kv: (b"RIFFxxxxWEBPimage", "image/webp")}
+                if mutation == "wrong-version":
+                    row["links"] = ["https://example.com/Version7.1"]
+                if mutation == "wrong-host":
+                    row["background"] = kv.replace("fastcdn.hoyoverse.com", "evil.test")
+                if mutation == "stale":
+                    row["background"] = kv.replace("2026/11/03", "2026/08/01")
+                if mutation == "not-same-video":
+                    row["video"] = first.replace("first", "other")
+                if mutation == "mime":
+                    ctx.fetcher.media_prefixes[kv] = (b"\x1aE\xdf\xa3video", "video/webm")
+                if mutation == "unavailable":
+                    ctx.fetcher.available.remove(kv)
+                assert asyncio.run(choose(changed)) == [], (key, mutation)
+            ctx.fetcher.available.add(kv)
+            ctx.fetcher.media_prefixes = {kv: (b"RIFFxxxxWEBPimage", "image/webp")}
+            assert asyncio.run(choose(info)) == [kv]
+            assert asyncio.run(choose({}, retained=[kv])) == [kv]
+
+
+def test_kv_gallery_deduplication_and_omission_all_games():
+    kv = "https://example.com/kv.webp"
+    video = "https://example.com/video.webm"
+    for game in GAMES.values():
+        payload = maintenance_payload(game, "1.0", "maintenance", start_ts=GI_START,
+                                      media_url=video, additional_media_url=kv, kv_media_urls=[kv, kv])
+        assert _gallery_urls(payload) == [kv, video], game.key
+        assert not validate_payload(payload), game.key
+        image_only = maintenance_payload(game, "1.0", "preload", start_ts=GI_PRE,
+                                         media_url=kv, kv_media_urls=[kv])
+        assert _gallery_urls(image_only) == [kv]
+        absent = maintenance_payload(game, "1.0", "preload", start_ts=GI_PRE, media_url=video)
+        assert _gallery_urls(absent) == [video]
+        bad = maintenance_payload(game, "1.0", "preload", start_ts=GI_PRE,
+                                   media_url=video, kv_media_urls=["https://evil.test/fake.webm"])
+        assert _gallery_urls(bad) == [video]
+
+
+def test_kv_additive_repair_failure_window_caps_and_late_second_companion():
+    for mode in ("initial", "failure", "old", "capped", "second-late"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx, vs, info, first, second = _hoyo_concurrent_ctx(Path(tmp) / "s.json", "genshin", "maintenance")
+            gid = GAMES["genshin"].launcher["game_id"]
+            kv1 = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/one.webp"
+            kv2 = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/two.webp"
+            info[gid][0]["background"] = kv1
+            info[gid][1]["background"] = kv2
+            ctx.fetcher.available.update([kv1, kv2])
+            entry = vs["maintenance"]
+            entry["additional_media_url"] = second
+            if mode == "initial":
+                vs.pop("maintenance")
+                ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "fresh")])
+            elif mode == "failure":
+                ctx.webhook = ScriptedWebhook([SendResult(False, 500)], [])
+            else:
+                ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+            if mode == "old":
+                ctx.now = GI_START + 86401
+            if mode == "capped":
+                entry["edit_count"] = 6
+            if mode == "second-late":
+                entry["kv_media_urls"] = [kv1]
+            _run(ctx, info)
+            if mode in ("old", "capped"):
+                assert not ctx.webhook.edits and not ctx.webhook.sends
+                assert not entry.get("kv_media_urls")
+            elif mode == "failure":
+                assert len(ctx.webhook.edits) == 1 and not entry.get("kv_media_urls")
+                assert entry["media_url"] == first and entry["additional_media_url"] == second
+                ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+                _run(ctx, info)
+                assert entry["kv_media_urls"] == [kv1, kv2]
+            else:
+                payload = ctx.webhook.sends[0] if mode == "initial" else ctx.webhook.edits[0][1]
+                assert _gallery_urls(payload) == [kv1, kv2, first, second]
+                assert vs["maintenance"]["kv_media_urls"] == [kv1, kv2]
+                assert not validate_payload(payload)
+                before = len(ctx.webhook.sends), len(ctx.webhook.edits)
+                _run(ctx, info)
+                assert (len(ctx.webhook.sends), len(ctx.webhook.edits)) == before
+
+
+def test_captured_hoyoplay_kv_slots_keep_exact_video_and_static_associations():
+    raw = fx("launcher/hoyoplay_kv_slots_review.json")
+    parsed = launcher_mod.parse_basic_info(raw)
+    assert [r["id"] for r in parsed["U5hbdsT9W7"] if r["video"]] == ["AkZWH8L57m", "kz5LF7kfeR"]
+    hsr = parsed["4ziysqXOQ8"]
+    assert [r["id"] for r in hsr if r["video"]] == ["L3IC2dStg2"]
+    assert "710a2f8876cd135cb631c8ea52b1341a" in hsr[0]["background"]
+    assert "9a062ecd9e08884c85e56b578b53a658" in hsr[0]["video"]
+    gi = parsed["gopR6Cufr3"]
+    assert [r["id"] for r in gi if r["video"]] == ["PPfo95fN4y", "i59M9QBPvK"]
+    assert next(r for r in gi if r["id"] == "aaCdHnQQ3s")["video"] == ""
+    hna = parsed["yneO4yGc4x"]
+    assert len(hna) == 1 and hna[0]["video"] == "" and hna[0]["links"] == []
+    assert not GAMES["hna"].released and GAMES["hna"].launcher == {}
 
 
 if __name__ == "__main__":

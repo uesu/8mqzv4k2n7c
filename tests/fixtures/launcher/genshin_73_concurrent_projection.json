@@ -1,0 +1,90 @@
+{
+  "_provenance": {
+    "source": "https://sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getAllGameBasicInfo?launcher_id=VYTpXlbWo8&language=en-us",
+    "kind": "Manually projected publisher response plus retained production receipt, not a complete raw capture. Media transport is mocked offline.",
+    "owner_log": "Game-Express Live Monitor #1843.txt: tier 4 to 1 PATCH with only the first video; no application warnings.",
+    "limitations": "Source-recorded asset dates are not capture timestamps or phase proof. Screenshots show two video backgrounds and additional static carousel slides."
+  },
+  "response": {
+    "retcode": 0,
+    "data": {
+      "game_info_list": [
+        {
+          "game": {
+            "id": "gopR6Cufr3",
+            "biz": "hk4e_global"
+          },
+          "backgrounds": [
+            {
+              "id": "PPfo95fN4y",
+              "video": {
+                "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm"
+              },
+              "background": {
+                "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/20b0e78434c12353f498f092c5898e18_8815557064942772743.webp"
+              }
+            },
+            {
+              "id": "i59M9QBPvK",
+              "video": {
+                "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/e15dcf47b1df43badc0e63ddda0acdc6_33590311483356217.webm"
+              },
+              "background": {
+                "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/e2cfdbfb7349b9cdda208675d6a6cc22_792264566159484750.webp"
+              }
+            },
+            {
+              "id": "aaCdHnQQ3s",
+              "background": {
+                "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/11/914b29f44c89d84a4500b678776c9efd_5152430094255548656.webp"
+              }
+            },
+            {
+              "background": {
+                "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/c8d406d332778267511d1a56a241d288_7100801350605112254.webp"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "version": "7.3",
+  "preinstall_ts": 1797217245,
+  "maint_start_ts": 1797372000,
+  "maint_end_ts": 1797390000,
+  "retained_maintenance": {
+    "additional_media_url": "",
+    "edit_attempts": 0,
+    "edit_count": 1,
+    "edited_at": 1797375633,
+    "end_ts": 1797390000,
+    "estimate_source": "",
+    "media_inferred": false,
+    "media_tier": 1,
+    "media_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm",
+    "message_id": "1582517820867092605",
+    "observed_source": "",
+    "posted_at": 1797372039,
+    "provenance": "official",
+    "status": "posted",
+    "ts": 1797372000
+  },
+  "retained_launch_media": {
+    "artwork": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/20b0e78434c12353f498f092c5898e18_8815557064942772743.webp",
+    "artwork_meta": {
+      "asset_id": "PPfo95fN4y",
+      "upload_ts": 1797336000,
+      "version": "7.3"
+    },
+    "locked": true,
+    "locked_at": 1797375633,
+    "version": "7.3",
+    "video": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm",
+    "video_meta": {
+      "asset_id": "PPfo95fN4y",
+      "upload_ts": 1797336000,
+      "version": "7.3"
+    }
+  }
+}
