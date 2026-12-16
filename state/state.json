@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49739753818:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6834,6 +6833,16 @@
         ],
         "status": "pending"
       },
+      "GA5OLUSEPN": {
+        "first_seen": 1797404444,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1797404444,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
       "GA6W3H4U9N": {
         "card_sources": [
           "reddit"
@@ -7011,7 +7020,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1796962228,
+        "last_seen": 1797404444,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -7981,6 +7990,7 @@
       "TSARITSASCALLTOARMS": {
         "card_sources": [
           "ennead",
+          "ogc",
           "seria"
         ],
         "first_seen": 1797390628,
@@ -8002,6 +8012,7 @@
         ],
         "sources": [
           "ennead",
+          "ogc",
           "seria"
         ],
         "status": "posted",
