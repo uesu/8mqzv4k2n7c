@@ -368,7 +368,8 @@ def test_kuro_completion_notice_posts_servers_live_for_wuthering_waves():
 
         def ctx_at(now, items):
             c = make_ctx(path, now=now, MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES="wuwa",
-                         DISCORD_WEBHOOK_MAINTENANCE_WUWA=HOOK, PING_MAINTENANCE_WUWA=PING)
+                         DISCORD_WEBHOOK_MAINTENANCE_WUWA=HOOK, PING_MAINTENANCE_WUWA=PING,
+                         PING_SERVERS_LIVE_WUWA="123456789012345678")
             # The Kuro launcher lists the pre-download from 3.8's pre-load moment and 3.8 as live
             # from maintenance start, exactly as the real index does.
             pre_open, live_now = now >= ww_start - 2 * 86400 + 6 * 3600, now >= ww_start
@@ -399,6 +400,8 @@ def test_kuro_completion_notice_posts_servers_live_for_wuthering_waves():
         _run(ctx)
         assert len(ctx.webhook.sends) == 1 and len(ctx.webhook.edits) == 1
         flat = _flat(ctx.webhook.sends[0])
+        assert "<@&123456789012345678>" in flat and f"<@&{PING}>" not in flat
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": [], "roles": ["123456789012345678"]}
         assert "[WW - 3.8] Servers Live" in flat and f"<t:{done}:f>" in flat and "Detected from" not in flat
         assert _vstate(ctx, "wuwa", "3.8")["live"] == {
             **_vstate(ctx, "wuwa", "3.8")["live"], "status": "posted", "provenance": "official", "ts": done}
@@ -3644,6 +3647,149 @@ def test_captured_hoyoplay_kv_slots_keep_exact_video_and_static_associations():
     hna = parsed["yneO4yGc4x"]
     assert len(hna) == 1 and hna[0]["video"] == "" and hna[0]["links"] == []
     assert not GAMES["hna"].released and GAMES["hna"].launcher == {}
+
+
+def test_servers_live_ping_settings_are_independent_opt_in_and_generic_vars_work():
+    from gamexpress.config import load_settings
+
+    role, override = PING, "123456789012345678"
+    for key in GAMES:
+        inherited = {"PING_ROLE_ID": role, "PING_SCHEDULE": role,
+                     "PING_MAINTENANCE": role, f"PING_MAINTENANCE_{key.upper()}": role}
+        assert not load_settings(inherited).ping("servers_live", key)
+        assert load_settings({**inherited, "PING_SERVERS_LIVE": role}).ping("servers_live", key).roles == [role]
+        assert load_settings({**inherited, f"PING_SERVERS_LIVE_{key.upper()}": override}).ping("servers_live", key).roles == [override]
+        for off in ("none", "off", "0", "invalid", "1"):
+            s = load_settings({**inherited, "PING_SERVERS_LIVE": role, f"PING_SERVERS_LIVE_{key.upper()}": off})
+            assert not s.ping("servers_live", key)
+        for value in (role, f"<@&{role}>"):
+            s = load_settings({"GE_VARS_JSON": json.dumps({"PING_SERVERS_LIVE": value})})
+            assert s.ping("servers_live", key).allowed_mentions == {"parse": [], "roles": [role]}
+            assert not load_settings({"NO_PING": "1", "PING_SERVERS_LIVE": value}).ping("servers_live", key)
+        # Explicit per-game off overrides global; deleting both returns to silent.
+        s = load_settings({"PING_SERVERS_LIVE": role, f"PING_SERVERS_LIVE_{key.upper()}": "none"})
+        assert not s.ping("servers_live", key)
+        assert not load_settings({}).ping("servers_live", key)
+
+
+def test_servers_live_payload_opt_in_never_changes_other_milestone_pings():
+    from gamexpress.config import Ping
+
+    live = Ping(roles=["123456789012345678"])
+    maint = Ping(roles=[PING])
+    for game in GAMES.values():
+        for kind in ("preload", "maintenance", "live", "phase2", "background"):
+            card = maintenance_payload(game, "7.2", kind, start_ts=GI_START, ping=maint, live_ping=live)
+            expected = live if kind == "live" else maint if kind in ("preload", "maintenance") else Ping()
+            assert card["allowed_mentions"] == expected.allowed_mentions
+            header = card["components"][0]["components"][0]["content"]
+            assert (live.text in header) == (kind == "live")
+            assert (maint.text in header) == (kind in ("preload", "maintenance"))
+            assert not validate_payload(card)
+        silent = maintenance_payload(game, "7.2", "live", start_ts=GI_START, ping=maint)
+        assert silent["allowed_mentions"] == {"parse": []}
+
+
+def test_servers_live_opt_in_gateway_post_reload_and_variable_toggle_do_not_repost():
+    modes = ({}, {"PING_SERVERS_LIVE": f"<@&{PING}>"},
+             {"PING_SERVERS_LIVE_GENSHIN": PING},
+             {"PING_SERVERS_LIVE": PING, "PING_SERVERS_LIVE_GENSHIN": "none"},
+             {"PING_SERVERS_LIVE": PING, "NO_PING": "1"})
+    for env in modes:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "state.json"
+            _post_maintenance_card(path, binfo={})
+            def step(now, answer, variables, sends=(), edits=(), path=path):
+                ctx = _gi_ctx(path, now=now, **variables)
+                ctx.versions["genshin"] = {"live": "7.2", "pre": None, "live_tag": "7.2.0"}
+                ctx.fetcher = _Fetcher(maint=answer)
+                ctx.webhook = ScriptedWebhook(list(edits), list(sends))
+                _run(ctx)
+                ctx.state.save()
+                return ctx
+            step(GI_START + 1800, IN_MAINT, env)
+            live_at = GI_START + 4 * 3600
+            ctx = step(live_at, OPEN, env, sends=[SendResult(True, 200, "live-opt-in")],
+                       edits=[SendResult(True, 200)])
+            assert len(ctx.webhook.sends) == 1
+            payload = ctx.webhook.sends[0]
+            expected = ctx.settings.ping("servers_live", "genshin")
+            assert payload["allowed_mentions"] == expected.allowed_mentions
+            assert (f"<@&{PING}>" in _flat(payload)) == bool(expected)
+            assert not validate_payload(payload)
+            # Adding/changing/removing the variable after delivery is not a new
+            # milestone and must not POST or force-edit a historical message.
+            for i, later_env in enumerate(({"PING_SERVERS_LIVE": "123456789012345678"}, {}), 1):
+                later = step(live_at + 300 * i, OPEN, later_env)
+                assert not later.webhook.sends and not later.webhook.edits
+                assert _vstate(later)["live"]["message_id"] == "live-opt-in"
+
+
+def test_servers_live_opt_in_official_upgrade_uses_same_message_not_another_ping_post():
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "state.json"
+        _post_maintenance_card(path, binfo={})
+        live_at = GI_START + 4 * 3600
+        for now, answer in ((GI_START + 1800, IN_MAINT), (live_at, OPEN)):
+            ctx = _gi_ctx(path, now=now, PING_SERVERS_LIVE=PING)
+            ctx.versions["genshin"] = {"live": "7.2", "pre": None, "live_tag": "7.2.0"}
+            ctx.fetcher = _Fetcher(maint=answer)
+            ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [SendResult(True, 200, "live-opt-in")])
+            _run(ctx)
+            ctx.state.save()
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": [], "roles": [PING]}
+        ctx = _gi_ctx(path, now=live_at + 420, PING_SERVERS_LIVE=PING)
+        ctx.versions["genshin"] = {"live": "7.2", "pre": None, "live_tag": "7.2.0"}
+        ctx.items["genshin"] = [Item("hoyolab", "genshin", "complete", "https://www.hoyolab.com/article/7",
+                                     "Version 7.2 Update Maintenance Completed",
+                                     "The Version 7.2 update maintenance has been completed. Travelers can now log in.",
+                                     live_at + 300)]
+        ctx.fetcher = _Fetcher(maint=OPEN)
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+        _run(ctx)
+        assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        mid, card = ctx.webhook.edits[0]
+        assert mid == "live-opt-in" and f"<@&{PING}>" in _flat(card)
+        assert card["allowed_mentions"] == {"parse": [], "roles": [PING]}
+        assert _vstate(ctx)["live"]["provenance"] == "official"
+
+
+def test_servers_live_preview_uses_the_same_opt_in_and_test_suppression():
+    from gamexpress.__main__ import sample_payloads
+    from gamexpress.config import load_settings
+
+    s = load_settings({"PING_SERVERS_LIVE": PING})
+    with patch("gamexpress.__main__.load_settings", return_value=s):
+        for allow in (False, True):
+            card = next(p for _, n, p in sample_payloads("maintenance", "genshin", ping=allow)
+                        if n == "maintenance_genshin_live")
+            assert (f"<@&{PING}>" in _flat(card)) == allow
+            assert card["allowed_mentions"] == ({"parse": [], "roles": [PING]} if allow else {"parse": []})
+            assert not validate_payload(card)
+
+
+
+def test_servers_live_opt_in_ambiguous_or_idless_send_stays_held_after_reload():
+    for result in (SendResult(False, 0, ambiguous=True), SendResult(True, 200)):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "state.json"
+            _post_maintenance_card(path, binfo={})
+            for now, answer in ((GI_START + 1800, IN_MAINT), (GI_START + 4 * 3600, OPEN)):
+                ctx = _gi_ctx(path, now=now, PING_SERVERS_LIVE=PING)
+                ctx.versions["genshin"] = {"live": "7.2", "pre": None, "live_tag": "7.2.0"}
+                ctx.fetcher = _Fetcher(maint=answer)
+                ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [result])
+                _run(ctx)
+                ctx.state.save()
+            assert len(ctx.webhook.sends) == 1 and ctx.webhook.stop_flags == [True]
+            assert _vstate(ctx)["live"]["status"] == "ambiguous"
+            again = _gi_ctx(path, now=GI_START + 4 * 3600 + 300, PING_SERVERS_LIVE=PING)
+            again.versions["genshin"] = {"live": "7.2", "pre": None, "live_tag": "7.2.0"}
+            again.fetcher = _Fetcher(maint=OPEN)
+            again.webhook = ScriptedWebhook([], [])
+            _run(again)
+            assert not again.webhook.sends
+            assert _vstate(again)["live"]["status"] == "ambiguous"
 
 
 if __name__ == "__main__":

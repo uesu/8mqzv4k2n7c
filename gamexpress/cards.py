@@ -813,6 +813,7 @@ def maintenance_payload(
     start_ts: int,
     end_ts: int | None = None,
     ping: Ping | None = None,
+    live_ping: Ping | None = None,
     media_url: str | None = None,
     additional_media_url: str | None = None,
     kv_media_urls: list[str] | None = None,
@@ -830,7 +831,8 @@ def maintenance_payload(
 ) -> dict:
     """Build a Pre-Load Started, Maintenance Started or Servers Live Components V2 payload.
 
-    Configured pings apply only to preload and maintenance; Servers Live is always silent.
+    Preload/maintenance use ping; Servers Live is silent unless live_ping is supplied.
+    Phase/background-only announcements remain silent regardless of either setting.
     Follows the approved Components V2 template without any third-party social button:
       * Flags 32768 (`IS_COMPONENTS_V2`), type 17 container (`accent_color: None`)
       * Type 10 header with `[SHORT - VERSION]` + approved emojis + configured ping
@@ -846,10 +848,10 @@ def maintenance_payload(
     ver = strip_invisible(_display_version(game, version)).strip()
     if not ver and not (unversioned and game.key == "nte"):
         raise ValueError("maintenance announcement requires a non-empty version")
-    # Servers Live is intentionally silent across every game. Keep this invariant at the
-    # payload boundary so both initial posts and subsequent media/timing PATCHes cannot ping,
-    # even though the runner passes the same configured maintenance Ping for each milestone.
-    ping_obj = Ping() if kind in ("live", "phase2", "background") else (ping or Ping())
+    # Separate opt-in prevents existing maintenance/global pings from activating
+    # Servers Live on upgrade. Background-only cards never inherit either ping.
+    ping_obj = ((live_ping or Ping()) if kind == "live" else
+                Ping() if kind in ("phase2", "background") else (ping or Ping()))
     label = {"preload": "Pre-Load Started", "maintenance": "Maintenance Started",
              "live": "Servers Live",
              "phase2": ("Phase 2: Dynamic Background" if game.key != "zzz"

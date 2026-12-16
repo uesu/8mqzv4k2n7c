@@ -28156,7 +28156,7 @@ def test_edit_allowed_mentions_only_ever_narrows_and_never_invents_a_mention():
     assert len(capped["roles"]) == 100
 
 
-def test_servers_live_is_silent_for_every_game_while_earlier_milestones_keep_the_ping():
+def test_servers_live_is_silent_without_its_own_opt_in_while_earlier_milestones_keep_the_ping():
     from gamexpress.config import Ping
 
     configured_ping = Ping(roles=["1296268365593186426"], everyone=True, here=True)

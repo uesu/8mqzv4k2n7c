@@ -4,7 +4,8 @@ Design guarantees:
   * On by default (`MAINTENANCE_ENABLED=0` opts out) and per-game opt-in through
     `MAINTENANCE_GAMES` (empty = no game active, so an unconfigured install does nothing),
     dedicated per-game webhooks (`DISCORD_WEBHOOK_MAINTENANCE_<GAME>`), and optional per-game
-    pings (`PING_MAINTENANCE_<GAME>`).
+    pings (`PING_MAINTENANCE_<GAME>` for preload/start; independently opt-in
+    `PING_SERVERS_LIVE_<GAME>` for Servers Live, both with feature defaults).
   * Works with or without schedule, codes, or news enabled, keeping the existing 5-minute
     `cron-job.org` cadence unchanged.
   * Precedence: official notices/tweets > explicit `config/overrides.json` entries > persisted
@@ -2964,6 +2965,7 @@ async def _run_nte_standalone(ctx, game, hook, fp, record, plans, *, ephemeral, 
                 selected_video = video or await _nte_midversion_video(ctx, display_version, start, verified_cache)
                 tier, primary, additional = await _nte_event_media(ctx, game, display_version, event, selected_video, verified_cache)
                 payload = maintenance_payload(game, display_version, "live", start_ts=observed_at,
+                                              live_ping=ctx.settings.ping("servers_live", game.key),
                                               observed=True, observed_source="official completion post",
                                               unversioned=not bool(display_version), version_inferred=bool(display_version),
                                               event_phase=event.get("event_phase"),
@@ -3253,6 +3255,7 @@ async def _run_game_maintenance(
         record.setdefault("route", fp)
         seeded_at = int(record.get("seeded_at") or 0)
         ping = ctx.settings.ping("maintenance", game.key)
+        live_ping = ctx.settings.ping("servers_live", game.key)
 
         for ver, plan in sorted(plans.items(), key=lambda pair: version_key(pair[0])):
             vstate = versions_state.setdefault(ver, {})
@@ -3464,6 +3467,7 @@ async def _run_game_maintenance(
                                             if kind == "maintenance" else None
                                         ),
                                         ping=ping,
+                                        live_ping=live_ping,
                                         media_url=new_url,
                                         additional_media_url=edit_gallery or entry.get("additional_media_url") or None,
                                         kv_media_urls=selected_kvs,
@@ -3595,6 +3599,7 @@ async def _run_game_maintenance(
                     start_ts=int(start_ts),
                     end_ts=int(end_ts) if (kind == "maintenance" and end_ts) else None,
                     ping=ping,
+                    live_ping=live_ping,
                     media_url=media_url,
                     additional_media_url=additional or gallery_additional,
                     kv_media_urls=selected_kvs,

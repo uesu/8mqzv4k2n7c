@@ -688,7 +688,7 @@ class Settings:
             return Ping()
         f = slug(feature)
         names = [f"PING_{f}_{g}" for g in self._game_slugs(game_key)] + [f"PING_{f}"]
-        if feature not in ("maintenance", "beta"):
+        if feature not in ("maintenance", "servers_live", "beta"):
             names.append("PING_ROLE_ID")
         for name in names:
             p = parse_ping(_env(self.env, name))

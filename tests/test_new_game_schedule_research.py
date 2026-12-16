@@ -3689,7 +3689,7 @@ def test_nte_standalone_completion_delivery_correction_and_peer_safety():
         "Maintenance is complete and the servers are back online. "
         "If you run into any issues logging in or playing, please contact support."))
     opts = {"ONLY": "maintenance", "MAINTENANCE_ENABLED": "1", "MAINTENANCE_GAMES": "nte",
-            "DISCORD_WEBHOOK_MAINTENANCE_NTE": HOOK}
+            "DISCORD_WEBHOOK_MAINTENANCE_NTE": HOOK, "PING_SERVERS_LIVE_NTE": "1296268365593186426"}
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "state.json"
         def step(now, posts=(), evidence=(), sends=()):
@@ -3711,6 +3711,8 @@ def test_nte_standalone_completion_delivery_correction_and_peer_safety():
         rendered = json.dumps(ctx.webhook.sends[0])
         assert "Servers Live" in rendered and "exact reopening time is not established" in rendered
         assert "@everyone" not in rendered
+        assert "<@&1296268365593186426>" in rendered
+        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": [], "roles": ["1296268365593186426"]}
         event = ctx.state.maintenance_record("nte")["nte_events"]["2026-12-02"]
         assert event["live_status"] == "posted"
         assert not step(completion.published_ts + 100, evidence=[completion]).webhook.sends
