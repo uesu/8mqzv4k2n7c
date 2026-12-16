@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49700594396:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7676,7 +7675,7 @@
         ],
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1797344436,
+        "last_seen": 1797387641,
         "message_id": "1578388119885971640",
         "msg_codes": [
           "THEWORLDSHELOVES"
@@ -8313,7 +8312,7 @@
         ],
         "first_seen": 1796995234,
         "gate": "redeem-validated",
-        "last_seen": 1797344436,
+        "last_seen": 1797387641,
         "message_id": "1580942432437010448",
         "msg_codes": [
           "2026HYFXOXO",
@@ -9095,7 +9094,7 @@
         ],
         "first_seen": 1796995234,
         "gate": "redeem-validated",
-        "last_seen": 1797344436,
+        "last_seen": 1797387641,
         "message_id": "1580942432437010448",
         "msg_codes": [
           "2026HYFXOXO",
@@ -11496,7 +11495,7 @@
         ],
         "47808675": [
           1797387033,
-          0,
+          1,
           "7391a4ac6734cfbe"
         ]
       },
