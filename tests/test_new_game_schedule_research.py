@@ -3689,7 +3689,7 @@ def test_nte_standalone_completion_delivery_correction_and_peer_safety():
         "Maintenance is complete and the servers are back online. "
         "If you run into any issues logging in or playing, please contact support."))
     opts = {"ONLY": "maintenance", "MAINTENANCE_ENABLED": "1", "MAINTENANCE_GAMES": "nte",
-            "DISCORD_WEBHOOK_MAINTENANCE_NTE": HOOK, "PING_SERVERS_LIVE_NTE": "1296268365593186426"}
+            "DISCORD_WEBHOOK_MAINTENANCE_NTE": HOOK, "PING_SERVERS_LIVE": "1296268365593186426"}
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "state.json"
         def step(now, posts=(), evidence=(), sends=()):

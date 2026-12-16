@@ -340,10 +340,11 @@ def test_ping_resolution():
     assert s.ping("schedule", "genshin").text == "<@&1296268365593186426>"
     s = settings(PING_ROLE_ID="")
     assert not s.ping("schedule", "genshin") and s.ping("codes", "zzz").allowed_mentions == {"parse": []}
-    s = settings(PING_CODES="none", PING_SCHEDULE_WUWA="111111111111111111,222222222222222222")
+    s = settings(PING_CODES="none", PING_SCHEDULE="111111111111111111,222222222222222222",
+                 PING_SCHEDULE_WUWA="none")
     assert not s.ping("codes", "genshin")
     assert s.ping("schedule", "wuwa").roles == ["111111111111111111", "222222222222222222"]
-    assert s.ping("schedule", "genshin").roles == ["1296268365593186426"]
+    assert s.ping("schedule", "genshin").roles == ["111111111111111111", "222222222222222222"]
     assert parse_ping("everyone").allowed_mentions == {"parse": ["everyone"]}
     assert parse_ping("<@&1296268365593186426>").roles == ["1296268365593186426"]
 
@@ -662,7 +663,7 @@ def test_per_game_codes_webhooks_and_aliases():
 
 
 def test_no_ping_and_test_marker():
-    s = settings(NO_PING="1", PING_CODES_GENSHIN="111111111111111111")
+    s = settings(NO_PING="1", PING_CODES="111111111111111111")
     assert not s.ping("codes", "genshin") and not s.ping("schedule", "wuwa")
     s = settings()
     p = cards.codes_payloads(GAMES["genshin"], CODE_SAMPLES["genshin"], s, s.ping("codes", "genshin"), 1)[0]
@@ -10033,7 +10034,7 @@ def test_three_additions_independent_matrix_and_validation():
     for standby in ("none", "off", "standby", "0"):
         assert not settings(MAINTENANCE_ENABLED="1", NEWS_ENABLED="1", ENABLED_FEATURES=standby).features
 
-    # Per-game activation, isolated per-game webhooks, and scoped per-game pings.
+    # Per-game activation and isolated webhooks, but one shared maintenance ping.
     s_route = settings(
         MAINTENANCE_ENABLED="1",
         MAINTENANCE_GAMES="hsr,zzz,ww",
@@ -10043,7 +10044,7 @@ def test_three_additions_independent_matrix_and_validation():
         DISCORD_WEBHOOK_MAINTENANCE_HSR=HOOK + "hsr",
         DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK + "zzz",
         PING_ROLE_ID="111111111111111111",
-        PING_MAINTENANCE_ZZZ="1296268365593186426",
+        PING_MAINTENANCE="1296268365593186426",
         PING_MAINTENANCE_HSR="none",
     )
     assert s_route.maintenance_games == {"starrail", "zzz", "wuwa"}
@@ -10053,9 +10054,10 @@ def test_three_additions_independent_matrix_and_validation():
     assert s_route.webhook("maintenance", "genshin") is None
     assert s_route.webhook("maintenance", "wuwa") is None
     assert s_route.ping("maintenance", "zzz").text == "<@&1296268365593186426>"
-    assert s_route.ping("maintenance", "starrail").text == ""
-    # Global schedule PING_ROLE_ID never leaks onto unconfigured per-game maintenance routes.
-    assert s_route.ping("maintenance", "genshin").text == ""
+    assert s_route.ping("maintenance", "starrail").text == "<@&1296268365593186426>"
+    # Shared role selection never activates a game or creates a missing route.
+    assert s_route.ping("maintenance", "genshin").text == "<@&1296268365593186426>"
+    assert not settings(PING_MAINTENANCE="", PING_ROLE_ID="111111111111111111").ping("maintenance", "genshin")
     assert settings(PING_MAINTENANCE_ZZZ="1296268365593186426", NO_PING="1").ping("maintenance", "zzz").text == ""
 
     # Invalid configuration values are flagged cleanly by `gamexpress validate`.
@@ -10065,7 +10067,8 @@ def test_three_additions_independent_matrix_and_validation():
         {"MAINTENANCE_ENABLED": "sometimes"},
         {"MAINTENANCE_GAMES": "wangyue"},
         {"DISCORD_WEBHOOK_MAINTENANCE_ZZZ": "https://example.com/not-discord"},
-        {"PING_MAINTENANCE_ZZZ": "not-a-snowflake"},
+        {"PING_MAINTENANCE": "not-a-snowflake"},
+        {"PING_SERVERS_LIVE": "not-a-snowflake"},
     ):
         buf = io.StringIO()
         with patch.object(gxmain, "load_settings", return_value=settings(**bad_env)), contextlib.redirect_stdout(buf):
@@ -10430,7 +10433,7 @@ def test_maintenance_separate_dedup_silent_seed_late_edit_and_isolated_collectio
             ONLY="maintenance",
             MAINTENANCE_GAMES="zzz",
             DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK,
-            PING_MAINTENANCE_ZZZ="1296268365593186426",
+            PING_MAINTENANCE="1296268365593186426",
         )
         # Pre-existing settled schedule history must NEVER repost on first activation.
         ctx.state.schedule_records("zzz")["3.2"] = {
@@ -10921,7 +10924,7 @@ def test_correction_1_launch_media_lock_vs_tier_upgrade_window_and_edit_failure(
             ONLY="maintenance",
             MAINTENANCE_GAMES="zzz",
             DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK,
-            PING_MAINTENANCE_ZZZ="1296268365593186426",
+            PING_MAINTENANCE="1296268365593186426",
         )
         ctx.state.schedule_records("zzz")["3.3"] = {
             "status": "posted",
@@ -32630,6 +32633,76 @@ def test_reddit_code_failed_delivery_requires_fresh_confirmation_before_retry():
             table["fandom:fixture"] = []
             asyncio.run(codeposter.run(ctx))
             assert ctx.webhook.send.await_count == 2  # no recall/repost of an existing receipt
+
+
+def test_shared_feature_pings_ignore_every_legacy_game_and_alias_override():
+    from gamexpress.config import load_settings
+
+    role, other = "111111111111111111", "222222222222222222"
+    for feature in ("schedule", "codes", "maintenance", "servers_live"):
+        name = f"PING_{feature.upper()}"
+        baseline = load_settings({})
+        for game in GAMES:
+            for old in (other, "none", "off", "invalid"):
+                stale = {f"{name}_{alias}": old for alias in baseline._game_slugs(game)}
+                for transport in (stale, {"GE_VARS_JSON": json.dumps(stale)}):
+                    # A removed per-game override cannot enable or mute a ping.
+                    assert not load_settings(transport).ping(feature, game)
+                    shared = load_settings({**transport, name: role})
+                    assert shared.ping(feature, game).allowed_mentions == {"parse": [], "roles": [role]}
+                    for off in ("none", "off", "0", "invalid", "1"):
+                        assert not load_settings({**transport, name: off, "PING_ROLE_ID": role}).ping(feature, game)
+                    fallback = load_settings({**transport, "PING_ROLE_ID": role}).ping(feature, game)
+                    assert bool(fallback) == (feature in ("schedule", "codes"))
+                    assert not load_settings({**transport, name: role, "NO_PING": "1"}).ping(feature, game)
+            s = load_settings({"GE_VARS_JSON": json.dumps({name: f"<@&{role}>"})})
+            assert s.ping(feature, game).roles == [role]
+    # Feature5 isn't part of this change; its opt-in/per-game behavior is retained.
+    assert load_settings({"PING_BETA": role, "PING_BETA_ZZZ": other}).ping("beta", "zzz").roles == [other]
+
+
+def test_shared_feature_pings_actual_preview_payloads_and_suppression():
+    from unittest.mock import patch
+
+    from gamexpress import __main__ as gxmain
+    from gamexpress.config import load_settings
+
+    roles = {"schedule": "111111111111111111", "codes": "222222222222222222",
+             "maintenance": "333333333333333333", "servers_live": "444444444444444444"}
+    env = {f"PING_{feature.upper()}": role for feature, role in roles.items()}
+    for feature in roles:
+        for game in GAMES:
+            env[f"PING_{feature.upper()}_{game.upper()}"] = "none"
+    with patch.object(gxmain, "load_settings", return_value=load_settings(env)):
+        for kind in ("schedule", "codes", "maintenance"):
+            enabled = gxmain.sample_payloads(kind, ping=True)
+            quiet = gxmain.sample_payloads(kind, ping=False)
+            assert enabled and len(enabled) == len(quiet)
+            for (feature, name, payload), (_, _, silent) in zip(enabled, quiet):
+                ping_feature = "servers_live" if feature == "maintenance" and name.endswith("_live") else feature
+                role = roles[ping_feature]
+                flat = json.dumps(payload)
+                assert f"<@&{role}>" in flat, name
+                assert payload["allowed_mentions"] == {"parse": [], "roles": [role]}, name
+                assert all(f"<@&{other}>" not in flat for other in roles.values() if other != role)
+                assert silent["allowed_mentions"] == {"parse": []}, name
+                assert not cards.validate_payload(payload) and not cards.validate_payload(silent)
+
+
+def test_validate_shared_live_ping_and_ignore_retired_game_settings():
+    from unittest.mock import patch
+
+    from gamexpress import __main__ as gxmain
+    from gamexpress.config import load_settings
+
+    stale = {f"PING_{feature.upper()}_{key.upper()}": "not-a-role"
+             for feature in ("schedule", "codes", "maintenance", "servers_live") for key in GAMES}
+    for env, expected in ((stale, 0), ({**stale, "PING_SERVERS_LIVE": "not-a-role"}, 1)):
+        output = io.StringIO()
+        with patch.object(gxmain, "load_settings", return_value=load_settings(env)), contextlib.redirect_stdout(output):
+            assert gxmain.cmd_validate(None) == expected
+        if expected:
+            assert "PING_SERVERS_LIVE=" in output.getvalue()
 
 
 if __name__ == "__main__":

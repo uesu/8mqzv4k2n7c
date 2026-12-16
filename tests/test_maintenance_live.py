@@ -74,7 +74,7 @@ class _Fetcher:
 
 def _gi_ctx(path, now, **extra):
     ctx = make_ctx(path, now=now, MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES="genshin",
-                   DISCORD_WEBHOOK_MAINTENANCE_GENSHIN=HOOK, PING_MAINTENANCE_GENSHIN=PING, **extra)
+                   DISCORD_WEBHOOK_MAINTENANCE_GENSHIN=HOOK, PING_MAINTENANCE=PING, **extra)
     ctx.state.schedule_records("genshin")["7.2"] = {
         "status": "posted",
         "data": {"version": "7.2", "preinstall_ts": GI_PRE, "maint_start_ts": GI_START, "maint_end_ts": GI_END},
@@ -368,8 +368,8 @@ def test_kuro_completion_notice_posts_servers_live_for_wuthering_waves():
 
         def ctx_at(now, items):
             c = make_ctx(path, now=now, MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES="wuwa",
-                         DISCORD_WEBHOOK_MAINTENANCE_WUWA=HOOK, PING_MAINTENANCE_WUWA=PING,
-                         PING_SERVERS_LIVE_WUWA="123456789012345678")
+                         DISCORD_WEBHOOK_MAINTENANCE_WUWA=HOOK, PING_MAINTENANCE=PING,
+                         PING_SERVERS_LIVE="123456789012345678")
             # The Kuro launcher lists the pre-download from 3.8's pre-load moment and 3.8 as live
             # from maintenance start, exactly as the real index does.
             pre_open, live_now = now >= ww_start - 2 * 86400 + 6 * 3600, now >= ww_start
@@ -452,7 +452,7 @@ def _wuwa_ctx(path, now, items, *, json_map=None, available=()):
     """The real 3.8 cycle: pre-download opens 2026-11-10, maintenance 2026-11-12 (UTC+8)."""
     ww_pre, ww_start = 1794276000, 1794427200
     c = make_ctx(path, now=now, MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES="wuwa",
-                 DISCORD_WEBHOOK_MAINTENANCE_WUWA=HOOK, PING_MAINTENANCE_WUWA=PING)
+                 DISCORD_WEBHOOK_MAINTENANCE_WUWA=HOOK, PING_MAINTENANCE=PING)
     pre_open, live_now = now >= ww_pre, now >= ww_start
     # The Kuro launcher version dict carries the background function code, exactly
     # as `kuro.launcher_versions` returns it (`{"live", "pre", "bg_code"}`).
@@ -953,7 +953,7 @@ PHASE2_VIDEO = "https://fastcdn.hoyoverse.com/static-resource-v2/fixture/phase2.
 
 def _phase2_ctx(path, now, observed_at, *, first=True):
     ctx = make_ctx(path, now=now, MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES="zzz",
-                   DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK, PING_MAINTENANCE_ZZZ=PING)
+                   DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK, PING_MAINTENANCE=PING)
     ctx.games = [GAMES["zzz"]]
     ctx.state.schedule_records("zzz")["7.2"] = {
         "status": "posted", "data": {"version": "7.2", "preinstall_ts": GI_PRE,
@@ -1307,7 +1307,7 @@ def test_zzz_34_sample_fallback_stale_background_and_silent_art_upgrade():
     with tempfile.TemporaryDirectory() as directory:
         ctx = make_ctx(Path(directory) / "state.json", now=pre - 60,
                        MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES="zzz",
-                       DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK, PING_MAINTENANCE_ZZZ=PING)
+                       DISCORD_WEBHOOK_MAINTENANCE_ZZZ=HOOK, PING_MAINTENANCE=PING)
         ctx.state.schedule_records("zzz")["3.4"] = {
             "status": "posted",
             "data": {"version": "3.4", "preinstall_ts": pre, "maint_start_ts": start, "images": [program]},
@@ -3288,7 +3288,7 @@ def _hoyo_concurrent_ctx(path, key, kind, *, tier=1, age=60):
     ctx = make_ctx(path, now=(GI_PRE if kind == "preload" else GI_START) + age,
                    MAINTENANCE_ENABLED="1", ONLY="maintenance", MAINTENANCE_GAMES=key,
                    **{f"DISCORD_WEBHOOK_MAINTENANCE_{key.upper()}": HOOK,
-                      f"PING_MAINTENANCE_{key.upper()}": PING})
+                      "PING_MAINTENANCE": PING})
     ctx.games = [GAMES[key]]
     ctx.versions[key] = {"live": "7.2", "pre": "7.2", "live_tag": "7.2.0"}
     ctx.items[key] = []
@@ -3658,17 +3658,18 @@ def test_servers_live_ping_settings_are_independent_opt_in_and_generic_vars_work
                      "PING_MAINTENANCE": role, f"PING_MAINTENANCE_{key.upper()}": role}
         assert not load_settings(inherited).ping("servers_live", key)
         assert load_settings({**inherited, "PING_SERVERS_LIVE": role}).ping("servers_live", key).roles == [role]
-        assert load_settings({**inherited, f"PING_SERVERS_LIVE_{key.upper()}": override}).ping("servers_live", key).roles == [override]
-        for off in ("none", "off", "0", "invalid", "1"):
-            s = load_settings({**inherited, "PING_SERVERS_LIVE": role, f"PING_SERVERS_LIVE_{key.upper()}": off})
-            assert not s.ping("servers_live", key)
+        # Game-specific role and mute values are ignored, not another fallback.
+        assert not load_settings({**inherited, f"PING_SERVERS_LIVE_{key.upper()}": override}).ping("servers_live", key)
+        for old_value in (override, "none", "off", "0", "invalid", "1"):
+            s = load_settings({**inherited, "PING_SERVERS_LIVE": role, f"PING_SERVERS_LIVE_{key.upper()}": old_value})
+            assert s.ping("servers_live", key).roles == [role]
         for value in (role, f"<@&{role}>"):
             s = load_settings({"GE_VARS_JSON": json.dumps({"PING_SERVERS_LIVE": value})})
             assert s.ping("servers_live", key).allowed_mentions == {"parse": [], "roles": [role]}
             assert not load_settings({"NO_PING": "1", "PING_SERVERS_LIVE": value}).ping("servers_live", key)
-        # Explicit per-game off overrides global; deleting both returns to silent.
+        # Obsolete per-game off cannot mute the shared setting; deleting it is silent.
         s = load_settings({"PING_SERVERS_LIVE": role, f"PING_SERVERS_LIVE_{key.upper()}": "none"})
-        assert not s.ping("servers_live", key)
+        assert s.ping("servers_live", key).roles == [role]
         assert not load_settings({}).ping("servers_live", key)
 
 

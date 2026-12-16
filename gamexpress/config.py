@@ -682,12 +682,19 @@ class Settings:
         return f"DISCORD_WEBHOOK_{f}_{slug(game_key)} (or DISCORD_WEBHOOK_{f})"
 
     def ping(self, feature: str, game_key: str) -> Ping:
-        """PING_<FEATURE>_<GAME>  >  PING_<FEATURE>  (>  PING_ROLE_ID for schedule/codes).
-        'none' = explicit off. NO_PING=1 (test runs) silences everything."""
+        """One shared ping per schedule/codes/maintenance/live feature, not per game.
+
+        Schedule/codes retain PING_ROLE_ID fallback; maintenance/live are opt-in.
+        Legacy game-suffixed variables for these features are ignored (including
+        aliases and per-game mute values). Other features retain their resolution.
+        'none' = explicit off. NO_PING=1 (test runs) silences everything.
+        """
         if self.no_ping:
             return Ping()
         f = slug(feature)
-        names = [f"PING_{f}_{g}" for g in self._game_slugs(game_key)] + [f"PING_{f}"]
+        shared = feature in ("schedule", "codes", "maintenance", "servers_live")
+        names = [] if shared else [f"PING_{f}_{g}" for g in self._game_slugs(game_key)]
+        names.append(f"PING_{f}")
         if feature not in ("maintenance", "servers_live", "beta"):
             names.append("PING_ROLE_ID")
         for name in names:
@@ -906,7 +913,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
 
 def _game_aliases() -> dict[str, list[str]]:
     """key -> [SHORT] from config/games.json, so DISCORD_WEBHOOK_CODES_HSR works like
-    DISCORD_WEBHOOK_CODES_STARRAIL (and PING_CODES_GI like PING_CODES_GENSHIN)."""
+    DISCORD_WEBHOOK_CODES_STARRAIL. Ping settings for Features 1/2/4 are shared,
+    not game-aliased."""
     try:
         raw = json.loads((CONFIG_DIR / "games.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):

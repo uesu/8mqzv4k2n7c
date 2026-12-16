@@ -3,9 +3,9 @@
 Design guarantees:
   * On by default (`MAINTENANCE_ENABLED=0` opts out) and per-game opt-in through
     `MAINTENANCE_GAMES` (empty = no game active, so an unconfigured install does nothing),
-    dedicated per-game webhooks (`DISCORD_WEBHOOK_MAINTENANCE_<GAME>`), and optional per-game
-    pings (`PING_MAINTENANCE_<GAME>` for preload/start; independently opt-in
-    `PING_SERVERS_LIVE_<GAME>` for Servers Live, both with feature defaults).
+    dedicated per-game webhooks (`DISCORD_WEBHOOK_MAINTENANCE_<GAME>`), and optional shared
+    pings (`PING_MAINTENANCE` for preload/start; independently opt-in
+    `PING_SERVERS_LIVE` for Servers Live).
   * Works with or without schedule, codes, or news enabled, keeping the existing 5-minute
     `cron-job.org` cadence unchanged.
   * Precedence: official notices/tweets > explicit `config/overrides.json` entries > persisted

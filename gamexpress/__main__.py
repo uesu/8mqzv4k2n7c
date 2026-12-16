@@ -523,10 +523,7 @@ def cmd_validate(_args) -> int:
         if g is not None and not g.beta:
             print(f"  ! BETA_GAMES includes {key}, which has no 'beta' block in config/games.json")
             ok = False
-    ping_env_names = ["PING_ROLE_ID", "PING_SCHEDULE", "PING_CODES", "PING_MAINTENANCE"]
-    for g in games.values():
-        for slug_name in settings._game_slugs(g.key):
-            ping_env_names.append(f"PING_MAINTENANCE_{slug_name}")
+    ping_env_names = ["PING_ROLE_ID", "PING_SCHEDULE", "PING_CODES", "PING_MAINTENANCE", "PING_SERVERS_LIVE"]
     ping_env_names.extend(_beta_ping_names(settings, games))
     for name in ping_env_names:
         v = str(settings.env.get(name, "") or "")
