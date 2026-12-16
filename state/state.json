@@ -5898,20 +5898,8 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": {
-        "id": "352",
-        "inflight": true,
-        "messages": [],
-        "pages": 1,
-        "signature": "88f764373ef0ba57cbaa31e28a29ea7c6fbf7b3aa96d8fa8b9d4e77858f6f6f7"
-      },
-      "pending": [
-        {
-          "date": "2026-12-16",
-          "id": "352",
-          "title": "Public Notice of Penalties for Violating Accounts-2026/12/16"
-        }
-      ],
+      "partial": null,
+      "pending": [],
       "posted": {
         "1": {
           "messages": [
@@ -6152,6 +6140,12 @@
             "signature": "3f1c88e755b0b88e51c0a2cb7c813802418938b30018ac3203adb1327d901ea6"
           },
           "signature": "3f1c88e755b0b88e51c0a2cb7c813802418938b30018ac3203adb1327d901ea6"
+        },
+        "352": {
+          "messages": [
+            "1582782269603450932"
+          ],
+          "signature": "88f764373ef0ba57cbaa31e28a29ea7c6fbf7b3aa96d8fa8b9d4e77858f6f6f7"
         },
         "38": {
           "messages": [
