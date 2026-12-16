@@ -6236,7 +6236,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49846800877:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6365,12 +6364,13 @@
       },
       "AMONGSNEZHNAYA": {
         "card_sources": [
+          "codehub",
           "ennead",
           "seria"
         ],
         "first_seen": 1797394832,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797394832,
+        "last_seen": 1797438639,
         "message_id": "1582613418488238232",
         "msg_codes": [
           "AMONGSNEZHNAYA"
@@ -6387,6 +6387,7 @@
           "Mint Jelly ×1"
         ],
         "sources": [
+          "codehub",
           "ennead",
           "seria"
         ],
@@ -8030,6 +8031,7 @@
       },
       "TSARITSASCALLTOARMS": {
         "card_sources": [
+          "codehub",
           "ennead",
           "ogc",
           "seria"
@@ -8052,6 +8054,7 @@
           "Hero's Wit ×20000"
         ],
         "sources": [
+          "codehub",
           "ennead",
           "ogc",
           "seria"
@@ -8076,6 +8079,7 @@
       },
       "ULBBS93Q1I7R": {
         "card_sources": [
+          "codehub",
           "ennead",
           "seria"
         ],
@@ -8099,6 +8103,7 @@
           "Stir-Fried Fish Noodles ×5"
         ],
         "sources": [
+          "codehub",
           "ennead",
           "seria"
         ],
