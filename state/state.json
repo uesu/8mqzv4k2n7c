@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49769991832:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -11737,8 +11736,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1797411903,
-        "47820217"
+        1797415202,
+        "47821413"
       ],
       "floor": 1794801607,
       "heading_fit_checks": {
@@ -11823,6 +11822,11 @@
           1797412238,
           2,
           "80ba331efd2e1ca6"
+        ],
+        "47821413": [
+          1797415239,
+          0,
+          "7b62bfc66672af3c"
         ]
       },
       "records": {
@@ -12350,6 +12354,13 @@
           ],
           "status": "posted",
           "ts": 1797411903
+        },
+        "47821413": {
+          "messages": [
+            "1582699033221406751"
+          ],
+          "status": "posted",
+          "ts": 1797415202
         }
       },
       "route": "a0f2147590c35140"
@@ -12707,8 +12718,8 @@
     },
     "wuwa": {
       "cursor": [
-        1797328800,
-        "5903"
+        1797415200,
+        "5937"
       ],
       "floor": 1794472200,
       "paused": false,
@@ -12727,6 +12738,11 @@
           1797300644,
           2,
           "12af799a6f137929"
+        ],
+        "5937": [
+          1797415239,
+          0,
+          "5bc8a06e371388d2"
         ]
       },
       "records": {
@@ -12824,6 +12840,13 @@
           ],
           "status": "posted",
           "ts": 1797300000
+        },
+        "5937": {
+          "messages": [
+            "1582699058974171248"
+          ],
+          "status": "posted",
+          "ts": 1797415200
         }
       },
       "route": "f7e18488aac788d3"
@@ -15718,6 +15741,13 @@
           "published_ts": 1793851237,
           "status": "seeded"
         },
+        "JTclu7ZsjgI": {
+          "first_seen_ts": 1797415291,
+          "message_id": "1582699188125179915",
+          "posted_ts": 1797415291,
+          "published_ts": 1797415211,
+          "status": "posted"
+        },
         "LWgZjx3QkYw": {
           "first_seen_ts": 1796712663,
           "published_ts": 1794457835,
@@ -16273,6 +16303,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1793329211,
           "status": "seeded"
+        },
+        "o7ey3VK6jps": {
+          "first_seen_ts": 1797415292,
+          "message_id": "1582699192210563095",
+          "posted_ts": 1797415292,
+          "published_ts": 1797415214,
+          "status": "posted"
         },
         "oPsT3sXOxOg": {
           "published_ts": 1796388914,
