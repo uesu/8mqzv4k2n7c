@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49716000737:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6729,6 +6728,29 @@
           "ogc"
         ],
         "status": "seeded"
+      },
+      "GC8X7ASSHN": {
+        "card_sources": [
+          "reddit"
+        ],
+        "first_seen": 1797394239,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797394239,
+        "message_id": "1582610931161108614",
+        "msg_codes": [
+          "GC8X7ASSHN"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797394239,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
@@ -11420,8 +11442,8 @@
   "news": {
     "genshin": {
       "cursor": [
-        1797393607,
-        "47811355"
+        1797393906,
+        "47811503"
       ],
       "floor": 1794801607,
       "heading_fit_checks": {
@@ -11432,11 +11454,6 @@
       },
       "paused": false,
       "rechecks": {
-        "47788213": [
-          1797221428,
-          2,
-          "f5bc926aaeb83220"
-        ],
         "47798915": [
           1797307246,
           2,
@@ -11494,13 +11511,18 @@
         ],
         "47811352": [
           1797393637,
-          0,
+          1,
           "975e0c3e8f121e7b"
         ],
         "47811355": [
           1797393637,
-          0,
+          1,
           "f3e18f5bf7940c80"
+        ],
+        "47811503": [
+          1797394239,
+          0,
+          "544391aa369ccceb"
         ]
       },
       "records": {
@@ -12014,6 +12036,13 @@
           ],
           "status": "posted",
           "ts": 1797393607
+        },
+        "47811503": {
+          "messages": [
+            "1582610954326245458"
+          ],
+          "status": "posted",
+          "ts": 1797393906
         }
       },
       "route": "a0f2147590c35140"
@@ -12107,7 +12136,7 @@
         ],
         "47811354": [
           1797393637,
-          0,
+          1,
           "3ba29a6b47d94305"
         ]
       },
