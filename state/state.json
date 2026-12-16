@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49713270841:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7867,7 +7866,7 @@
         "sources": [
           "reddit"
         ],
-        "status": "pending"
+        "status": "rejected"
       },
       "BLACKBIRDHERE": {
         "card_sources": [
