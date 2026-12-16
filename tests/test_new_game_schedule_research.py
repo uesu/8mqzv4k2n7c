@@ -3151,7 +3151,7 @@ def test_endfield_prydwen_and_silverpalace_gachafeed_prydwen_code_pipeline():
         red_hits = asyncio.run(rc.community_codes("SilverPalaceOfficial", preserve_case=True))
     assert [h.code for h in red_hits] == ["LAUNCHDAY2026"]
 
-    # End-to-end Silver Palace silent seed -> tracker-only hold -> tracker + Reddit 2-family post.
+    # End-to-end Silver Palace silent seed -> tracker post -> Reddit source enrichment.
     with tempfile.TemporaryDirectory() as tmp:
         table = {
             "gachafeed:silverpalace": list(sp_gf),
@@ -3174,12 +3174,13 @@ def test_endfield_prydwen_and_silverpalace_gachafeed_prydwen_code_pipeline():
         assert len(ctx.webhook.sent) == 1
         assert ctx.state.code_records("silverpalace")["SILVERLAUNCH99"]["status"] == "posted"
 
-        # Later Reddit report enriches the existing card; its distinct code posts once too.
+        # Later Reddit enriches the existing card; a distinct Reddit-only code stays pending.
         table["reddit-case:SilverPalaceOfficial"] = red_hits + [
             replace(red_hits[0], code="SILVERLAUNCH99")
         ]
         asyncio.run(codeposter.run(ctx))
-        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH", "POST"]
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH"]
+        assert ctx.state.code_records("silverpalace")["LAUNCHDAY2026"]["status"] == "pending"
         sent_payload = ctx.webhook.sent[1]["payload"]
         sent_json = json.dumps(sent_payload, ensure_ascii=False)
         assert "SILVERLAUNCH99" in sent_json
@@ -3199,8 +3200,8 @@ def test_endfield_prydwen_and_silverpalace_gachafeed_prydwen_code_pipeline():
             ]
         }
         asyncio.run(codeposter.run(ctx))
-        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH", "POST", "POST"]
-        second_json = json.dumps(ctx.webhook.sent[3]["payload"], ensure_ascii=False)
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH", "POST"]
+        second_json = json.dumps(ctx.webhook.sent[2]["payload"], ensure_ascii=False)
         assert "SILVEROFFICIAL1" in second_json and "Expiry: TBA" in second_json
         assert "Silver Palace official news" in second_json
 

@@ -754,24 +754,24 @@ def test_relay_edited_revision_supersedes_older_recheck_and_corroborates_nte_cod
         assert len(webhook.sent) == 1
         first_body = json.dumps(webhook.sent[0]["payload"])
         assert "CRAZYPUKALAND" in first_body and "FINALE1223" in first_body
-        assert "RVromance" in first_body and "RVRomance" in first_body  # no external spelling proof is claimed
+        assert "RVromance" not in first_body and "RVRomance" in first_body  # Reddit-only case typo waits
         assert "COMEBACK" not in first_body and "BaselineSeed" not in first_body
-        assert state.code_records("nte")["RVromance"]["status"] == "posted"
+        assert state.code_records("nte")["RVromance"]["status"] == "pending"
         assert state.code_records("nte")["CRAZYPUKALAND"]["status"] == "posted"
 
-        # Author edit updates attribution for RVRomance; posted tokens are not silently renamed.
+        # Author edit confirms the exact tracker spelling; the unmatched typo was never posted.
         relay_holder["msgs"] = _msgs([rev2, rev1], [20, 120])
         run_tick(int(NOW))
         assert len(webhook.sent) == 2
         second_body = json.dumps(webhook.sent[1]["payload"])
-        assert "RVRomance" in second_body and "RVromance" in second_body
+        assert "RVRomance" in second_body and "RVromance" not in second_body
         assert webhook.sent[1]["method"] == "PATCH"  # source enrichment, never a second code POST
         assert "COMEBACK" not in second_body and "BaselineSeed" not in second_body
         assert state.code_records("nte")["RVRomance"]["status"] == "posted"
 
 
 
-def test_new_relay_code_posts_without_wait_and_later_report_enriches_sources():
+def test_new_relay_code_waits_for_a_current_tracker_report_then_posts_once():
     from dataclasses import replace
     from tempfile import TemporaryDirectory
     from unittest.mock import patch
@@ -806,18 +806,20 @@ def test_new_relay_code_posts_without_wait_and_later_report_enriches_sources():
 
     async def scenario(ctx):
         await codeposter.run(ctx)
-        assert len(ctx.webhook.sent) == 1
-        assert ctx.state.code_records("nte")["MixCase123"]["status"] == "posted"
+        assert not ctx.webhook.sent
+        assert ctx.state.code_records("nte")["MixCase123"]["status"] == "pending"
+        assert ctx.state.code_records("nte")["OtherCode456"]["status"] == "pending"
         assert set(ctx.state.code_records("nte")["MixCase123"]["sources"]) == {"reddit"}
         ctx.code_sources.tracker_active = True
         await codeposter.run(ctx)
-        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH"]
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST"]
         from gamexpress.discord import webhook_fingerprint
         assert ctx.webhook.sent[0]["fp"] == webhook_fingerprint(settings.env["DISCORD_WEBHOOK_NEWS_NTE"])
         assert "MixCase123" in json.dumps(ctx.webhook.sent[0]["payload"])
         assert ctx.state.code_records("nte")["MixCase123"]["status"] == "posted"
         await codeposter.run(ctx)
-        assert len(ctx.webhook.sent) == 2
+        assert len(ctx.webhook.sent) == 1
+        assert ctx.state.code_records("nte")["OtherCode456"]["status"] == "pending"
 
     with TemporaryDirectory() as tmp, patch("gamexpress.sources.reddit.time.time", return_value=NOW):
         state = State.load(Path(tmp) / "state.json")
@@ -829,7 +831,7 @@ def test_new_relay_code_posts_without_wait_and_later_report_enriches_sources():
     assert len(fetcher.calls) == 1 and "discord.com" in fetcher.calls[0][0]
 
 
-def test_endfield_relay_posts_alone_and_keeps_expiry_dispute_tba():
+def test_endfield_relay_waits_for_active_confirmation_and_keeps_expiry_dispute_tba():
     from dataclasses import replace
     from tempfile import TemporaryDirectory
     from unittest.mock import patch
@@ -868,15 +870,16 @@ def test_endfield_relay_posts_alone_and_keeps_expiry_dispute_tba():
                   webhook=WebhookClient(None, dry_run=True), x=None, code_sources=Sources(),
                   overrides={}, now=int(NOW))
         _run(codeposter.run(ctx))
-        assert ctx.state.code_records("endfield")["EndMix123"]["status"] == "posted"
-        assert len(ctx.webhook.sent) == 1
+        assert ctx.state.code_records("endfield")["EndMix123"]["status"] == "pending"
+        assert not ctx.webhook.sent
         ctx.code_sources.tracker = [CodeHit("EndMix123", "ogc", expired=True)]
         _run(codeposter.run(ctx))
-        assert len(ctx.webhook.sent) == 1 and ctx.state.code_records("endfield")["EndMix123"]["gate"] == "active source report (redemption unverified)"
+        assert not ctx.webhook.sent
+        assert "non-Reddit" in ctx.state.code_records("endfield")["EndMix123"]["gate"]
         assert ctx.state.code_records("endfield")["EndMix123"]["expiry_disputed"] is True
         ctx.code_sources.tracker = [CodeHit("EndMix123", "ogc", expires_at=int(NOW + 3600))]
         _run(codeposter.run(ctx))
-        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH"]
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST"]
         assert ctx.webhook.sent[0]["fp"] == webhook_fingerprint(settings.env["DISCORD_WEBHOOK_NEWS_ENDFIELD"])
         assert "EndMix123" in json.dumps(ctx.webhook.sent[0]["payload"])
         rec = ctx.state.code_records("endfield")["EndMix123"]
@@ -886,7 +889,7 @@ def test_endfield_relay_posts_alone_and_keeps_expiry_dispute_tba():
         assert state.save()
         ctx.state = State.load(Path(tmp) / "state.json")
         _run(codeposter.run(ctx))
-        assert len(ctx.webhook.sent) == 2
+        assert len(ctx.webhook.sent) == 1
         assert ctx.state.code_records("endfield")["EndMix123"]["status"] == "posted"
     assert len(fetcher.calls) == 1
 
@@ -924,7 +927,8 @@ def test_candidate_reddit_cited_tracker_is_not_a_second_vote():
     assert gate(grouped["MixCase123"])[0]
     reddit_only = group_hits(hits, NOW, codes_only=True)
     assert reddit_only["MixCase123"]["families"] == {"reddit"}
-    assert gate(reddit_only["MixCase123"])[0]
+    assert not gate(reddit_only["MixCase123"])[0]
+    assert not gate(reddit_only["CopyCode123"])[0]
     assert len(fetcher.calls) == 1
 
 

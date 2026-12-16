@@ -1,7 +1,8 @@
 """Redemption-code poster.
 
-Admission: one current active report from any configured adapter is sufficient.
-Source type, family, validator status and publisher count do not rank admission.
+Admission: a current active non-Reddit report is required. Reddit-only codes wait
+for another configured source; official Reddit and citations cannot self-confirm.
+Non-Reddit source type, family and validator status do not rank admission.
 Parser/freshness/expiry checks, quiet baselines and delivery receipts still apply.
 First run for a game = silent seed (existing codes are recorded, not posted).
 
@@ -42,6 +43,7 @@ MAX_GUARDED_CODE_RECORDS = 10_000  # fail closed rather than evicting dedup/ambi
 REWARD_PREFERENCE = ("seria", "ennead", "gachafeed", "ntebuild", "prydwen", "ogc", "hoyolab", "codehub", "wuthering.gg", "fandom", "wiki.gg", "humbao",
                      "x", "kuro", "reddit_official", "reddit")
 OFFICIAL = {"hoyolab", "x", "kuro", "reddit_official", "nte_official", "endfield_official", "silverpalace_official"}
+REDDIT_SOURCES = frozenset({"reddit", "reddit_official"})
 PENDING_DAYS = 14
 LAST_SEEN_GRANULARITY = 12 * 3600
 
@@ -148,8 +150,10 @@ def group_hits(hits: list[CodeHit], now: float | None = None, *, codes_only: boo
 
 
 def gate(info: dict, *, guarded: bool = False) -> tuple[bool, str]:
-    """A current active report suffices; absence elsewhere is not a negative vote.
+    """A current non-Reddit active report suffices; Reddit-only evidence waits.
 
+    Check current hits, never the retained source-history union. A Reddit citation,
+    verified publisher account or multiple Reddit reports is not another source.
     Explicit expiry guards remain separate from admission. Some guarded games
     normalize disputed expiry to TBA in run(); that existing policy is unchanged.
     This checks parsed reports, not actual in-game redemption validity.
@@ -160,6 +164,8 @@ def gate(info: dict, *, guarded: bool = False) -> tuple[bool, str]:
     if info["expired_by"]:
         return False, f"listed as expired by {', '.join(sorted(info['expired_by']))}"
     if info["sources"]:
+        if not info["sources"] - REDDIT_SOURCES:
+            return False, "Reddit-only report; awaiting an active non-Reddit source"
         return True, "active source report (redemption unverified)"
     return False, "no current active source report"
 

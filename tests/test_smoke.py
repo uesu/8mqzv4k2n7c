@@ -15553,11 +15553,11 @@ def test_reddit_single_report_source_enrichment_and_program_backup():
         ctx.reddit = RedditClient(lone_f, ctx.settings)
         ctx.code_sources = CodeSources(lone_f, reddit=ctx.reddit)
         asyncio.run(codeposter.run(ctx))
-        # One parsed community Reddit report now qualifies without waiting.
-        assert len(ctx.webhook.sent) == 1
-        assert ctx.state.code_records("ananta")["ANANTA2027GIFT"]["status"] == "posted"
+        # Reddit alone waits, even though it is a well-formed current report.
+        assert not ctx.webhook.sent
+        assert ctx.state.code_records("ananta")["ANANTA2027GIFT"]["status"] == "pending"
 
-        # A later Fandom report enriches the same card without a duplicate POST!
+        # A fetched active Fandom report releases the same candidate exactly once.
         class _CorroboratedFetcher(_LoneRedditFetcher):
             async def get_json(self, url, **kw):
                 if "fandom.com/api.php" in url:
@@ -15568,8 +15568,10 @@ def test_reddit_single_report_source_enrichment_and_program_backup():
         ctx.reddit = RedditClient(corr_f, ctx.settings)
         ctx.code_sources = CodeSources(corr_f, reddit=ctx.reddit)
         asyncio.run(codeposter.run(ctx))
-        assert [x["method"] for x in ctx.webhook.sent] == ["POST", "PATCH"]
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST"]
         assert "ANANTA2027GIFT" in json.dumps(ctx.webhook.sent[0])
+        asyncio.run(codeposter.run(ctx))
+        assert [x["method"] for x in ctx.webhook.sent] == ["POST"]
 
         # `find_program`: X first when present; official Reddit backup when X/HoYoLAB/newspage miss;
         # card locked to `reddit` upgrades automatically to `x` once X returns.
@@ -17005,7 +17007,7 @@ def test_hotfix_monitor_764_765_none_extracts_runner_isolation_ananta_hna_and_st
     off_hits = codeposter.official_hits_from_items([ananta_reddit_code_item])
     assert len(off_hits) == 1 and off_hits[0].source == "reddit_official" and off_hits[0].verified is True
     ok_off, why_off = codeposter.gate(codeposter.group_hits(off_hits)['ANANTALAUNCH10'])
-    assert ok_off is True and why_off == "active source report (redemption unverified)"
+    assert ok_off is False and "non-Reddit" in why_off
     ananta_card_json = json.dumps(
         cards.codes_payloads(
             GAMES["ananta"],
@@ -17017,10 +17019,10 @@ def test_hotfix_monitor_764_765_none_extracts_runner_isolation_ananta_hna_and_st
     )
     assert "Official Reddit" in ananta_card_json and "HoYoLAB" not in ananta_card_json
 
-    # An unverified parsed community report now qualifies without a second source.
+    # Neither a verified publisher account nor a community Reddit report self-confirms.
     comm_hits = [CodeHit("ANANTACOMM99", "reddit", None, verified=False)]
     ok_comm, _why_comm = codeposter.gate(codeposter.group_hits(comm_hits)['ANANTACOMM99'])
-    assert ok_comm is True
+    assert ok_comm is False
 
     # NetEase / ANANTA CDN hosts pass URL policy inside Fetcher._news_media_prefix
     png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x10\x00\x00\x00\x10"
@@ -31226,9 +31228,9 @@ def test_render_only_does_not_retry_normal_pipeline_edits_in_same_tick():
         ctx.webhook.send.assert_not_awaited()
         assert rec["payload_hash"] == rec["mirror_hash"] == "pre-renderer-change"
 
-# Admission is source-neutral; diagnostics must never become a quorum again.
+# Non-Reddit admission stays source-neutral; Reddit has the explicit wait rule.
 def test_first_source_gate_has_no_quorum_family_or_validator_ranking():
-    for source in ("reddit", "gachafeed", "ntebuild", "prydwen", "ogc", "fandom", "codehub", "x", "future"):
+    for source in ("gachafeed", "ntebuild", "prydwen", "ogc", "fandom", "codehub", "x", "future"):
         hits = [CodeHit("CaseCode1", source, origin="copied-publisher")]
         for guarded in (False, True):
             info = codeposter.group_hits(hits, 1789300000, codes_only=guarded)["CaseCode1"]
@@ -31426,7 +31428,7 @@ def test_first_source_ntebuild_bad_or_outside_day_windows_do_not_vote():
 def test_first_source_all_configured_and_future_games_without_a_game_allowlist():
     # Same admission for mature/candidate/upcoming games; source kind is not authority.
     for key in ("genshin", "starrail", "zzz", "wuwa", "nte", "endfield", "silverpalace", "hna", "ananta", "futuregame"):
-        for reporter in ("reddit", "gachafeed", "codehub"):
+        for reporter in ("gachafeed", "codehub"):
             with tempfile.TemporaryDirectory() as tmp:
                 base = GAMES.get(key, GAMES["nte"])
                 # No quorum setting is consulted, including legacy deployed configuration.
@@ -32496,6 +32498,138 @@ def test_article_heading_smart_fitter_does_not_split_hint_to_fill_previous_page(
                                             max_pages=1, reserve=len("Footer reserved"))
         assert held is None and reason.startswith("**Excerpt")
 
+
+
+def test_reddit_code_gate_requires_a_current_active_non_reddit_report():
+    now = 1789300000
+    for guarded in (False, True):
+        for hits in (
+            [CodeHit("WAITCODE123", "reddit")],
+            [CodeHit("WAITCODE123", "reddit_official", verified=True)],
+            [CodeHit("WAITCODE123", "reddit", origin="unverified-trackers"),
+             CodeHit("WAITCODE123", "reddit", origin="fandom"),
+             CodeHit("WAITCODE123", "reddit_official", verified=True)],
+        ):
+            info = codeposter.group_hits(hits, now, codes_only=guarded)["WAITCODE123"]
+            ok, why = codeposter.gate(info, guarded=guarded)
+            assert not ok and "non-Reddit" in why
+            for source in ("fandom", "wiki.gg", "seria", "x", "hoyolab", "gachafeed", "silverpalace_official"):
+                confirmed = codeposter.group_hits(hits + [CodeHit("WAITCODE123", source)], now,
+                                                  codes_only=guarded)["WAITCODE123"]
+                assert codeposter.gate(confirmed, guarded=guarded)[0], source
+            expired = codeposter.group_hits(hits + [CodeHit("WAITCODE123", "fandom", expired=True)],
+                                            now, codes_only=guarded)["WAITCODE123"]
+            assert not codeposter.gate(expired, guarded=guarded)[0]
+        # The same exact code is required; another active token does not corroborate.
+        grouped = codeposter.group_hits([CodeHit("WAITCODE123", "reddit"), CodeHit("DIFFERENT1", "seria")],
+                                        now, codes_only=guarded)
+        assert not codeposter.gate(grouped["WAITCODE123"], guarded=guarded)[0]
+        assert codeposter.gate(grouped["DIFFERENT1"], guarded=guarded)[0]
+
+
+def test_reddit_candidates_wait_across_restart_and_release_once_all_game_routes():
+    from unittest.mock import AsyncMock
+
+    for key, original in GAMES.items():
+        with tempfile.TemporaryDirectory() as tmp:
+            code, spec, other = "WAITCODE123", f"reddit:{key}", f"fandom:{key}/Redemption_Code"
+            game = replace(original, codes={**original.codes, "ready": True, "sources": [spec, other]})
+            table = {spec: [CodeHit(code, "reddit", origin="unverified-trackers")], other: []}
+            ctx = make_ctx(Path(tmp) / "state.json", codes_table=table,
+                           **{f"DISCORD_WEBHOOK_CODES_{key.upper()}": HOOK})
+            ctx.games = [game]
+            ctx.state.mark_bootstrapped("codes", key)
+            asyncio.run(codeposter.run(ctx))
+            records = ctx.state.code_records(key)
+            assert records[code]["status"] == "pending" and not ctx.webhook.sent, key
+            first_seen = records[code]["first_seen"]
+            # Retained attribution is history, not a current confirming report.
+            records[code]["sources"].append("fandom")
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            ctx.code_sources.fetch = AsyncMock(wraps=ctx.code_sources.fetch)
+            for response in (None, [], [CodeHit("DIFFERENT1", "fandom", expired=True)],
+                             [CodeHit(code, "fandom", expired=True)]):
+                table[other] = response
+                ctx.now += 60
+                asyncio.run(codeposter.run(ctx))
+                assert ctx.state.code_records(key)[code]["status"] == "pending", key
+                assert not ctx.webhook.sent, key
+            # Both sources now actually report this active token in this poll.
+            table[other] = [CodeHit(code, "fandom", "100 currency")]
+            ctx.now += 60
+            asyncio.run(codeposter.run(ctx))
+            assert [row["method"] for row in ctx.webhook.sent] == ["POST"], (key, ctx.report, ctx.warnings)
+            receipt = ctx.state.code_records(key)[code]
+            assert receipt["status"] == "posted" and receipt["first_seen"] == first_seen
+            assert receipt["sources"] == ["fandom", "reddit"]
+            assert not cards.validate_payload(ctx.webhook.sent[0]["payload"])
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            ctx.now += 60
+            asyncio.run(codeposter.run(ctx))
+            assert [row["method"] for row in ctx.webhook.sent] == ["POST"], key
+            # Existing prefetch is still one request per configured spec per run.
+            assert ctx.code_sources.fetch.await_count == 12
+            assert not ctx.errors, (key, ctx.errors)
+
+
+def test_official_reddit_codes_wait_for_non_reddit_even_when_verified():
+    for key in ("genshin", "nte", "endfield", "silverpalace"):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = replace(GAMES[key], codes={**GAMES[key].codes, "ready": True,
+                                             "sources": ["x", "fandom:fixture"]})
+            table = {"fandom:fixture": []}
+            ctx = make_ctx(Path(tmp) / "state.json", codes_table=table,
+                           **{f"DISCORD_WEBHOOK_CODES_{key.upper()}": HOOK})
+            ctx.games = [game]
+            ctx.state.mark_bootstrapped("codes", key)
+            item = Item("reddit", key, "official", "https://www.reddit.com/r/example/comments/official/",
+                        "Redemption Code", "Redemption Code: WAITCODE123", ctx.now - 60, official=True)
+            ctx.items = {key: [item]}
+            asyncio.run(codeposter.run(ctx))
+            assert not ctx.webhook.sent
+            assert ctx.state.code_records(key)["WAITCODE123"]["status"] == "pending"
+            # A non-Reddit official feed can confirm without a separate tracker quorum.
+            ctx.items[key].append(replace(item, source="hoyolab", id="nonreddit"))
+            asyncio.run(codeposter.run(ctx))
+            assert [row["method"] for row in ctx.webhook.sent] == ["POST"]
+            assert ctx.state.code_records(key)["WAITCODE123"]["sources"] == ["hoyolab", "reddit_official"]
+            asyncio.run(codeposter.run(ctx))
+            assert len(ctx.webhook.sent) == 1
+
+
+
+def test_reddit_code_failed_delivery_requires_fresh_confirmation_before_retry():
+    from unittest.mock import AsyncMock
+
+    for key in ("genshin", "nte", "endfield", "silverpalace"):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = replace(GAMES[key], codes={**GAMES[key].codes, "ready": True,
+                                             "sources": ["reddit:fixture", "fandom:fixture"]})
+            table = {"reddit:fixture": [CodeHit("WAITCODE123", "reddit")],
+                     "fandom:fixture": [CodeHit("WAITCODE123", "fandom")]}
+            ctx = make_ctx(Path(tmp) / "state.json", codes_table=table,
+                           **{f"DISCORD_WEBHOOK_CODES_{key.upper()}": HOOK})
+            ctx.games = [game]
+            ctx.state.mark_bootstrapped("codes", key)
+            ctx.webhook.send = AsyncMock(return_value=SendResult(False, 500))
+            asyncio.run(codeposter.run(ctx))
+            assert ctx.webhook.send.await_count == 1
+            assert ctx.state.code_records(key)["WAITCODE123"]["status"] == "pending"
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            table["fandom:fixture"] = None
+            ctx.webhook.send.return_value = SendResult(True, 200, "1234567890")
+            asyncio.run(codeposter.run(ctx))
+            assert ctx.webhook.send.await_count == 1  # old confirmation cannot authorize a retry
+            table["fandom:fixture"] = [CodeHit("WAITCODE123", "fandom")]
+            asyncio.run(codeposter.run(ctx))
+            assert ctx.webhook.send.await_count == 2
+            assert ctx.state.code_records(key)["WAITCODE123"]["status"] == "posted"
+            table["fandom:fixture"] = []
+            asyncio.run(codeposter.run(ctx))
+            assert ctx.webhook.send.await_count == 2  # no recall/repost of an existing receipt
 
 
 if __name__ == "__main__":

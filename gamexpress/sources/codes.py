@@ -6,8 +6,8 @@
   humbao        github.com/Hum-Bao/hoyoverse-codes  GENSHIN|HSR|ZZZ.txt  (redeem-validated daily, US region)
   ogc           Open Gacha Codes  https://api.ennead.cc/codes/genshin|starrail|zenless|wuwa
                 (NEW 2026: multi-source collector by the ennead author — the only JSON API with
-                Wuthering Waves; NOISY: it also lists stale / concatenated entries, so it can only
-                CONFIRM a code, never post one alone)
+                Wuthering Waves; can contain stale/concatenated entries, so parser and
+                expiry checks still apply; this is a listing, not redemption proof)
   ennead        https://api.ennead.cc/mihoyo/{genshin|starrail|zenless}/codes  ({active, inactive})
   fandom        MediaWiki API wikitext (same query seria + PromoGacha use); 'valid until' dates
                 are parsed — a passed date marks the code expired even under 'Active'
@@ -20,8 +20,10 @@
 
 Every parser also reports codes a source explicitly marks EXPIRED (seria NOT_OK, ennead
 `inactive`, fandom expired rows, wuthering.gg "Expired") as CodeHit(expired=True): the
-code gate never posts a code that a source calls expired unless an official source or a
-redeem-validator vouches for it.
+shared code gate requires a current active non-Reddit report before a Reddit-only candidate can
+post. Official Reddit, multiple posts and citations cannot self-confirm. Non-Reddit adapters
+retain single-report admission. Expiry conflicts follow codeposter.run/gate, including the
+existing guarded NTE/Endfield/Silver TBA policy; validator metadata is not a bypass.
 """
 
 from __future__ import annotations
@@ -60,7 +62,7 @@ HUMBAO = ("Hum-Bao/hoyoverse-codes", "main", "{}.txt")
 CODE_SHAPE = re.compile(r"^[A-Z0-9]{5,20}$")
 JUNK_CODES = {"TEST", "TESTCODE", "EXAMPLE", "SAMPLE", "CODE", "REDEEM", "EXPIRED", "COPY", "NEW"}
 
-# Which sources share an origin — codes need agreement between DIFFERENT families.
+# Shared ancestry is diagnostic, not an admission quorum or a Reddit confirmation bypass.
 SOURCE_FAMILY = {"ogc": "ennead", "ogc-case": "ennead", "ennead": "ennead", "wiki.gg": "fandom"}
 VALIDATORS = {"seria", "humbao", "hoyolab"}      # a real redemption attempt / the official module
 
