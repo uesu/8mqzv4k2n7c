@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49718735287:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6884,7 +6883,7 @@
         ],
         "first_seen": 1797220848,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797351639,
+        "last_seen": 1797395442,
         "message_id": "1581883700868554904",
         "msg_codes": [
           "GS73XANALH"
@@ -10785,7 +10784,7 @@
         "history": [],
         "image": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/b7/c2/b7c23b1626958a976a6140fe27a3621b.webp",
         "image_hash_history": [],
-        "last_seen": 1797373838,
+        "last_seen": 1797395442,
         "locator": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
         "owner": "",
         "previous_seen": 0,
@@ -10798,7 +10797,7 @@
       "endfield_mirror_background": {
         "first_seen": 1796258432,
         "history": [],
-        "last_seen": 1797373838,
+        "last_seen": 1797395442,
         "owner": "",
         "previous_seen": 0,
         "reused": false,
@@ -11041,7 +11040,7 @@
       "nte_background": {
         "first_seen": 1796127630,
         "history": [],
-        "last_seen": 1797373838,
+        "last_seen": 1797395442,
         "owner": "",
         "previous_seen": 0,
         "reused": false,
@@ -11091,7 +11090,7 @@
       "seeded_at": 1794362701,
       "starrail_background": {
         "image_tracking": true,
-        "last_seen": 1797373838,
+        "last_seen": 1797395442,
         "seen": [
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/710a2f8876cd135cb631c8ea52b1341a_6140674871532348054.webp",
@@ -11453,7 +11452,7 @@
       },
       "zzz_background": {
         "image_tracking": true,
-        "last_seen": 1797373838,
+        "last_seen": 1797395442,
         "seen": [
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/5ec745ea3d0e834498370b88a8ee767c_7681296575276399853.webm",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f4d339e8f6fe9f94d123abb5ebef49d1_1654432811875979207.webp",
@@ -11535,12 +11534,12 @@
         ],
         "47811352": [
           1797393637,
-          1,
+          2,
           "975e0c3e8f121e7b"
         ],
         "47811355": [
           1797393637,
-          1,
+          2,
           "f3e18f5bf7940c80"
         ],
         "47811503": [
@@ -12160,7 +12159,7 @@
         ],
         "47811354": [
           1797393637,
-          1,
+          2,
           "3ba29a6b47d94305"
         ]
       },
@@ -15013,7 +15012,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1797373838
+          "ts": 1797395442
         },
         "data": {
           "announcement_locked": true,
@@ -15052,17 +15051,17 @@
             ]
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797373838,
+          "banners_checked_ts": 1797395442,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1797373838,
+          "banners_search_ts": 1797395442,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1797373838,
+          "calendar_ts": 1797395442,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
