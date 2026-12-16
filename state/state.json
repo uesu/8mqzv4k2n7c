@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49738317796:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6345,6 +6344,7 @@
       },
       "AMONGSNEZHNAYA": {
         "card_sources": [
+          "ennead",
           "seria"
         ],
         "first_seen": 1797394832,
@@ -6359,8 +6359,14 @@
           1
         ],
         "posted_at": 1797394832,
-        "rewards": null,
+        "rewards": [
+          "Mora ×20000",
+          "Hero's Wit ×3",
+          "Rimecurrant Ice Cream ×1",
+          "Mint Jelly ×1"
+        ],
         "sources": [
+          "ennead",
           "seria"
         ],
         "status": "posted",
@@ -6791,6 +6797,26 @@
         "first_seen": 1797402034,
         "gate": "Reddit-only report; awaiting an active non-Reddit source",
         "last_seen": 1797402034,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
+      "GA3A1I56D": {
+        "first_seen": 1797403840,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1797403840,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
+      "GA3A1I56DN": {
+        "first_seen": 1797403840,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1797403840,
         "rewards": null,
         "sources": [
           "reddit"
@@ -7953,6 +7979,7 @@
       },
       "TSARITSASCALLTOARMS": {
         "card_sources": [
+          "ennead",
           "seria"
         ],
         "first_seen": 1797390628,
@@ -7967,8 +7994,13 @@
           1
         ],
         "posted_at": 1797390628,
-        "rewards": null,
+        "rewards": [
+          "Primogem ×40",
+          "Mora ×20000",
+          "Hero's Wit ×20000"
+        ],
         "sources": [
+          "ennead",
           "seria"
         ],
         "status": "posted",
