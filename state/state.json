@@ -6216,7 +6216,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49679208918:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8150,7 +8149,7 @@
         "durable": true,
         "first_seen": 1796882446,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797335433,
+        "last_seen": 1797379237,
         "message_id": "1581820673410474045",
         "msg_codes": [
           "SILVERPALACE1214"
@@ -10404,7 +10403,7 @@
         ],
         "first_seen": 1796556638,
         "gate": "2 independent sources",
-        "last_seen": 1797335433,
+        "last_seen": 1797379237,
         "message_id": "1579256343125164033",
         "msg_codes": [
           "SUNBRINGERCOMBAT34"
@@ -10765,7 +10764,7 @@
         "video": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/9679334292af6603a97c737ce4926f99_3207656791194587714.webm"
       },
       "maint_api": {
-        "last_set_at": 1797378633,
+        "last_set_at": 1797379237,
         "seen_set_at": 1797373232,
         "version": "7.3"
       },
