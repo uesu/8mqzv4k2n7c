@@ -4945,6 +4945,117 @@ class SharedRunGuardTests(unittest.TestCase):
                 with self.subTest(source=source, mode=mode):
                     exercise(source, mode)
 
+    def test_code_discovery_deferral_publishes_healthy_codes_without_stranding_shared_hold(self):
+        """Actual code decisions + begin/run/publish, using disposable Git remotes."""
+        from dataclasses import replace
+
+        from gamexpress import runner as monitor
+        from gamexpress.config import load_games
+        from gamexpress.models import CodeHit
+
+        games = {k: v for k, v in load_games().items() if k in {"ananta", "starrail"}}
+        source_lists = (["reddit:AnantaOfficial", "x"], ["x"], [],
+                        ["seria:ananta", "x"], ["seria:ananta", "x"])
+        for failure in ("none", "unknown-warning", "unconfirmed-post"):
+            mixed = failure != "none"
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as tmp:
+                base = Path(tmp)
+                root, remote = base / "root", base / "remote.git"
+                root.mkdir()
+                def git(where, *args):
+                    return subprocess.run(["git", *args], cwd=where, check=True, capture_output=True).stdout
+                git(base, "init", "--bare", str(remote))
+                git(root, "init", "-b", "test")
+                git(root, "config", "user.name", "Test")
+                git(root, "config", "user.email", "test@example.invalid")
+                (root / "state").mkdir()
+                original = prepare_shared_state('{"schema":1,"codes":{}}',
+                                               json.dumps(initialized_ledger(INITIAL_ROUTES)), INITIAL_ROUTES)
+                original["bootstrapped"] = {"codes:ananta": NOW - 3600, "codes:starrail": NOW - 3600}
+                original["codes"] = {"ananta": {"KNOWNCODE": {"status": "posted", "message_id": "keep"}},
+                                     "starrail": {}}
+                (root / "state/state.json").write_text(json.dumps(original))
+                git(root, "add", "state")
+                git(root, "commit", "-m", "initial")
+                git(root, "remote", "add", "origin", str(remote))
+                git(root, "push", "origin", "HEAD:refs/heads/test")
+                def settings_for(checkout):
+                    return load_settings({"STATE_PATH": str(checkout / "state/state.json"),
+                                          "ENABLED_FEATURES": "codes", "REDDIT_ENABLED": "0",
+                                          "NEWS_ENABLED": "0", "MAINTENANCE_ENABLED": "0",
+                                          "DISCORD_WEBHOOK_CODES_ANANTA": HOOK,
+                                          "DISCORD_WEBHOOK_CODES_STARRAIL": HOOK})
+                class Response:
+                    status = 200
+                    async def __aenter__(self): return self
+                    async def __aexit__(self, *args): return None
+                    async def text(self): return '{"id":"123456789"}'
+                class Session:
+                    def __init__(self): self.requests = []
+                    def request(self, method, url, **kwargs):
+                        assert method == "POST" and url.startswith(HOOK) and "wait=true" in url
+                        self.requests.append(kwargs["json"])
+                        return Response()
+                session = Session()
+                fetched = []
+                source_status = SimpleNamespace(recovered=False)
+                async def source(spec, fetched=fetched, source_status=source_status):
+                    fetched.append(spec)
+                    if spec == "reddit:AnantaOfficial" or (spec == "seria:ananta" and not source_status.recovered):
+                        return None
+                    if spec == "hoyolab:6":
+                        return [CodeHit("NEWCODE77", "hoyolab", "300 Stellar Jade", verified=True)]
+                    return []
+                real_codes = monitor.codeposter.run
+                async def codes(ctx, real_codes=real_codes, failure=failure):
+                    await real_codes(ctx)
+                    if failure == "unknown-warning":
+                        ctx.warnings.append(str(ctx.warnings[0]))  # same prose, unsafe unknown type
+                    elif failure == "unconfirmed-post":
+                        ctx.webhook.unconfirmed_post = True
+                for tick in range(1 if mixed else len(source_lists)):
+                    tick_games = {**games, "ananta": replace(games["ananta"], codes={"sources": source_lists[tick]})}
+                    fetched.clear()
+                    source_status.recovered = tick == 4
+                    checkout = root
+                    if tick:
+                        checkout = base / f"next-run-{tick}"
+                        git(base, "clone", "-b", "test", str(remote), str(checkout))
+                    settings = settings_for(checkout)
+                    with (patch.object(runner, "authoritative_branch", return_value="test"),
+                          patch.dict(os.environ, {"GITHUB_RUN_ID": str(900 + tick), "GITHUB_RUN_ATTEMPT": "1"}),
+                          patch("gamexpress.config.ROOT", checkout),
+                          patch.object(monitor.time, "time", return_value=NOW + tick * 60),
+                          patch.object(monitor, "XClient", return_value=SimpleNamespace(reachable=set(), avatars={})),
+                          patch.object(monitor, "CodeSources", return_value=SimpleNamespace(fetch=source)),
+                          patch.object(monitor, "gather_versions", new_callable=AsyncMock),
+                          patch.object(monitor, "gather_items", new_callable=AsyncMock),
+                          patch.object(monitor, "gather_program_media", new_callable=AsyncMock),
+                          patch.object(monitor, "gather_estimates", new_callable=AsyncMock),
+                          patch.object(monitor, "gather_banners", new_callable=AsyncMock),
+                          patch.object(monitor.codeposter, "run", side_effect=codes),
+                          contextlib.redirect_stdout(io.StringIO())):
+                        asyncio.run(checkpoint_module.begin_monitor_run(checkout, settings))
+                        ctx = asyncio.run(monitor.run_once(settings, games_all=tick_games, overrides={}, session=session))
+                        assert bool(ctx.errors) == mixed, (ctx.errors, ctx.warnings, ctx.webhook.unconfirmed_post)
+                        if tick in (0, 1, 3):
+                            assert isinstance(ctx.warnings[0], RetryableWarning)
+                        else:
+                            assert not ctx.warnings
+                        assert ctx.webhook.unconfirmed_post == (failure == "unconfirmed-post")
+                        expected = {spec for game in tick_games.values() for spec in game.codes["sources"] if spec != "x"}
+                        assert set(fetched) == expected and len(fetched) == len(expected)
+                        assert asyncio.run(publish_monitor_state(checkout, settings, run_succeeded=not ctx.errors)) == (
+                            "held" if mixed else "pushed")
+                    saved = json.loads(git(base, "--git-dir", str(remote), "show", "test:state/state.json"))
+                    assert saved["codes"]["ananta"] == original["codes"]["ananta"]
+                    assert saved["codes"]["starrail"]["NEWCODE77"]["message_id"] == "123456789"
+                    assert saved["codes"]["starrail"]["NEWCODE77"]["status"] == "posted"
+                    assert saved["candidate_news"] == original["candidate_news"]
+                    assert ("candidate_news_monitor_hold" in saved) == mixed
+                    assert not (checkout / "state/candidate_news.json").exists()
+                    assert len(session.requests) == 1 and "NEWCODE77" in json.dumps(session.requests[0])
+
     def test_read_only_discovery_outage_publishes_healthy_delivery_and_retries(self):
         """Actual news + run guard/publisher against a local bare Git remote."""
         from gamexpress import runner as monitor

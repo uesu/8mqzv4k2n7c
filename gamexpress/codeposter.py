@@ -26,7 +26,7 @@ import time
 from .cards import codes_card, codes_chunk_size, codes_payloads, mark_test
 from .config import Game
 from .discord import webhook_fingerprint
-from .models import CodeHit
+from .models import CodeHit, RetryableWarning
 from .sources.codes import (
     extract_codes_from_text,
     extract_exact_social_codes,
@@ -257,9 +257,17 @@ async def run(ctx) -> None:
         official = official_hits_from_items(official_items, preserve_case=guarded_codes(game), now=now)
         hits.extend(official)
         if not reachable and not official:
-            if any(x != "x" for x in specs):
-                message = f"{game.short}: every code source was unreachable this run"
-                (ctx.report if guarded_codes(game) else ctx.warnings).append(message)
+            # Source availability is not a code count. A healthy official timeline can
+            # contain no code reports (especially before a game's first code release).
+            # Neither that condition nor a read-only outage implies an uncertain send.
+            x_reachable = getattr(getattr(ctx, "x", None), "reachable", ())
+            official_available = (any(it.official and it.game == game.key for it in official_items)
+                                  or ("x" in specs and any(a.lower() in x_reachable for a in game.x_accounts)))
+            if official_available:
+                ctx.report.append(f"{game.short}: no usable code reports from official discovery this run")
+            else:
+                ctx.warnings.append(RetryableWarning(
+                    f"{game.short}: configured code discovery unavailable this run; retry next run"))
             if not guarded_codes(game) or not ctx.state.is_bootstrapped("codes", game.key):
                 continue
         grouped = group_hits(hits, now, codes_only=bool(guarded_codes(game)))

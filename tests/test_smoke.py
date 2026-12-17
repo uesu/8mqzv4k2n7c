@@ -1432,7 +1432,20 @@ def test_ci_and_the_python_bump_gate_run_every_offline_test_file():
     def unique_test_commands(label, commands):
         tests = re.findall(r"\bpython\s+(tests/test_\w+\.py)\b", commands)
         assert len(tests) == len(set(tests)), f"{label}: duplicate test commands"
+        # Self-tests, validation and module commands also consume gate time.
+        # Check each gate independently; separate gates remain intentional.
+        python_commands = [" ".join(line.split()) for line in commands.splitlines()
+                           if line.strip().startswith("python ")]
+        assert len(python_commands) == len(set(python_commands)), f"{label}: duplicate Python commands"
 
+    for duplicate in ("python tests/test_smoke.py", "python tools/source_research_probe.py --self-test",
+                      "python -m gamexpress validate"):
+        try:
+            unique_test_commands("fixture", duplicate + "\n  " + duplicate)
+        except AssertionError:
+            pass
+        else:
+            raise AssertionError(f"duplicate command escaped gate: {duplicate}")
     unique_test_commands("ci", ci_runs)
     bump = yaml.safe_load((wf / "python_version_bump.yml").read_text(encoding="utf-8"))
     gate = next(s for job in bump["jobs"].values() for s in job["steps"]
@@ -26502,6 +26515,113 @@ def test_youtube_feature_five_labels_links_and_legacy_anchors_preserve_runtime_k
         assert "**Feature 5 now means YouTube**" in config
         assert "Feature-number history" in (root / "docs/NEW_GAME_SCHEDULE_RESEARCH.md").read_text()
         assert "Direct-media extraction is excluded; Features 1–4 are unchanged." in (root / "docs/README.md").read_text()
+
+
+def test_code_discovery_no_reports_outages_and_source_removals_are_generic_safe_deferrals():
+    import dataclasses
+    from unittest.mock import AsyncMock
+
+    from gamexpress.models import RetryableWarning
+
+    future = dataclasses.replace(GAMES["ananta"], key="futuregame", short="FUTURE", x_accounts=["FutureOfficial"])
+    for configured in [*GAMES.values(), future]:
+        for mode in ("outage", "official-empty", "parsed-empty", "removed", "disabled", "x-only-outage"):
+            with tempfile.TemporaryDirectory() as directory:
+                sources = list(configured.codes.get("sources", [])) or ["future:codes", "x"]
+                if mode == "removed":
+                    sources = []
+                elif mode == "x-only-outage":
+                    sources = ["x"]
+                game = dataclasses.replace(configured, codes={**configured.codes, "sources": sources,
+                                                              "ready": mode != "disabled"})
+                ctx = make_ctx(Path(directory) / "state.json", ONLY="codes")
+                ctx.games = [game]
+                ctx.x = types.SimpleNamespace(reachable={a.lower() for a in game.x_accounts}
+                                               if mode == "official-empty" else set())
+                fetch = AsyncMock(return_value=[] if mode == "parsed-empty" else None)
+                ctx.code_sources = types.SimpleNamespace(fetch=fetch)
+                ctx.webhook = ScriptedWebhook([], [])
+                original = json.loads(json.dumps(ctx.state.data))
+                asyncio.run(codeposter.run(ctx))
+                assert not ctx.errors and not ctx.webhook.sends and not ctx.webhook.edits, (game.key, mode)
+                assert fetch.await_count == (len(set(sources) - {"x"}) if mode != "disabled" else 0)
+                if mode in ("outage", "x-only-outage"):
+                    assert len(ctx.warnings) == 1 and isinstance(ctx.warnings[0], RetryableWarning), (game.key, mode)
+                    assert "retry next run" in ctx.warnings[0]
+                    assert ctx.state.data == original  # no false empty baseline or retained receipt mutation
+                elif mode in ("removed", "disabled"):
+                    assert not ctx.warnings and ctx.state.data == original
+                elif mode == "official-empty" and game.x_accounts and "x" in sources:
+                    assert not ctx.warnings
+                    assert any("no usable code reports from official discovery" in line for line in ctx.report)
+                assert all(isinstance(w, RetryableWarning) for w in ctx.warnings)
+
+
+def test_shared_code_discovery_survives_100_runs_and_source_changes_without_hiding_unsafe_outcomes():
+    import dataclasses
+    from unittest.mock import AsyncMock, patch
+
+    from gamexpress import runner as monitor
+
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "state.json"
+        st = State.load(path)
+        st.data.update(candidate_news_storage="shared-v1", candidate_news={})
+        st.mark_bootstrapped("codes", "ananta")
+        retained = {"status": "posted", "message_id": "retained", "posted_at": 1,
+                    "webhook_fp": "keep", "msg_codes": ["KNOWNCODE"]}
+        st.code_records("ananta")["KNOWNCODE"] = dict(retained)
+        st.save()
+        config = settings(STATE_PATH=str(path), ENABLED_FEATURES="codes,youtube", REDDIT_ENABLED="0")
+        x = types.SimpleNamespace(reachable=set(), avatars={})
+        fetch = AsyncMock(return_value=None)
+        webhook = WebhookClient(None)
+        with (patch("gamexpress.candidate_news_checkpoint.verify_monitor_run"),
+              patch.object(monitor, "XClient", return_value=x),
+              patch.object(monitor, "CodeSources", return_value=types.SimpleNamespace(fetch=fetch)),
+              patch.object(monitor, "WebhookClient", return_value=webhook),
+              patch.object(monitor, "gather_versions", new_callable=AsyncMock),
+              patch.object(monitor, "gather_items", new_callable=AsyncMock),
+              patch.object(monitor, "gather_program_media", new_callable=AsyncMock),
+              patch.object(monitor, "gather_estimates", new_callable=AsyncMock),
+              patch.object(monitor, "gather_banners", new_callable=AsyncMock),
+              patch.object(monitor.youtube, "run", new_callable=AsyncMock) as sibling,
+              contextlib.redirect_stdout(io.StringIO())):
+            for tick in range(100):
+                mode = tick % 5
+                sources = (["reddit:AnantaOfficial", "x"], [], ["new-tracker:ananta", "x"],
+                           ["new-tracker:ananta", "x"], ["x"])[mode]
+                game = dataclasses.replace(GAMES["ananta"], codes={"sources": sources})
+                x.reachable = {a.lower() for a in game.x_accounts} if mode == 4 else set()
+                fetch.return_value = [] if mode == 3 else None
+                before = fetch.await_count
+                ctx = asyncio.run(monitor.run_once(config, games_all={"ananta": game}, overrides={}, session=object()))
+                assert not ctx.errors and all(isinstance(w, monitor.RetryableWarning) for w in ctx.warnings), tick
+                assert fetch.await_count - before == len(set(sources) - {"x"})
+                assert sibling.await_count == tick + 1
+                saved = State.load(path)
+                assert saved.code_records("ananta") == {"KNOWNCODE": retained}, tick
+                assert saved.data["candidate_news"] == {} and "candidate_news_monitor_hold" not in saved.data
+                assert not (path.parent / "candidate_news.json").exists()
+            # Safe discovery warnings never excuse a second, unsafe condition.
+            for failure in ("unknown-warning", "unconfirmed-post", "delivery-error", "exception"):
+                async def unsafe(ctx, failure=failure):
+                    if failure == "unknown-warning":
+                        ctx.warnings.append("configured code discovery unavailable this run; retry next run")
+                    elif failure == "unconfirmed-post":
+                        ctx.webhook.unconfirmed_post = True
+                    elif failure == "delivery-error":
+                        ctx.errors.append("synthetic delivery failure")
+                    else:
+                        raise RuntimeError("synthetic unexpected feature failure")
+                x.reachable = set()
+                fetch.return_value = None
+                game = dataclasses.replace(GAMES["ananta"], codes={"sources": ["reddit:AnantaOfficial", "x"]})
+                with patch.object(monitor.youtube, "run", side_effect=unsafe):
+                    ctx = asyncio.run(monitor.run_once(config, games_all={"ananta": game}, overrides={}, session=object()))
+                assert ctx.errors, failure
+                assert isinstance(ctx.warnings[0], monitor.RetryableWarning)
+                webhook.unconfirmed_post = False
 
 
 if __name__ == "__main__":
