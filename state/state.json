@@ -6244,7 +6244,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "50026520738:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -11979,11 +11978,6 @@
       },
       "paused": false,
       "rechecks": {
-        "47801345": [
-          1797328843,
-          2,
-          "5b0353ee71cc8aff"
-        ],
         "47807626": [
           1797375633,
           2,
@@ -12945,21 +12939,21 @@
     },
     "wuwa": {
       "cursor": [
-        1797476400,
-        "5947"
+        1797501600,
+        "5945"
       ],
       "floor": 1794472200,
       "paused": false,
       "rechecks": {
-        "5903": [
-          1797328843,
-          2,
-          "37079d7e293fede9"
-        ],
         "5937": [
           1797415239,
           2,
           "5bc8a06e371388d2"
+        ],
+        "5945": [
+          1797501636,
+          0,
+          "d31ab44149ce1c89"
         ],
         "5947": [
           1797476435,
@@ -13069,6 +13063,13 @@
           ],
           "status": "posted",
           "ts": 1797415200
+        },
+        "5945": {
+          "messages": [
+            "1583061423397797920"
+          ],
+          "status": "posted",
+          "ts": 1797501600
         },
         "5947": {
           "messages": [
@@ -16009,6 +16010,13 @@
           "published_ts": 1795748415,
           "status": "seeded"
         },
+        "Q-j7XSUFOsw": {
+          "first_seen_ts": 1797501686,
+          "message_id": "1583061556776804463",
+          "posted_ts": 1797501687,
+          "published_ts": 1797501627,
+          "status": "posted"
+        },
         "RwrsJfIBOOU": {
           "first_seen_ts": 1797304276,
           "message_id": "1582233556476891177",
@@ -16164,6 +16172,13 @@
           "message_id": "1579752153432719382",
           "posted_ts": 1796712664,
           "published_ts": 1796637617,
+          "status": "posted"
+        },
+        "2qyiPykr36o": {
+          "first_seen_ts": 1797501687,
+          "message_id": "1583061562611073024",
+          "posted_ts": 1797501688,
+          "published_ts": 1797501636,
           "status": "posted"
         },
         "3VQ2cYJihYA": {
