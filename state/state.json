@@ -4090,12 +4090,20 @@
   "bootstrapped": {
     "codes-source:endfield:2ae4ad4db9938040b245fdfd01d92c30f3d0ebb43bc8c8d1242b3eb804bca3ef": 1796127630,
     "codes-source:endfield:c0b51466c0698bc59a2686a92dcd129f0fa4ee6ab243855feaaef6561391d187": 1796127630,
+    "codes-source:genshin:9922a20a34281cb75aa90345044731b4878381ae9e03045afb588bbf2a109226": 1797466230,
+    "codes-source:genshin:abe09ed2abbdf9624c078d59cda705d3fd2b9d55eeea7485af9302c2afdbd8b7": 1797466230,
+    "codes-source:genshin:d6f002f8b985efde3d5c7d3e47d0fffec1db2264e02773a9a8bd032caa23bed6": 1797466230,
     "codes-source:nte:4e2179c87fd1e3162948fcc016f1a8244da17c819a09f23996455c624216c764": 1796127630,
     "codes-source:nte:4fd086b8d595e7b330acb87fdad4c1519e0800edcb3cbc34542b0342a815bb45": 1796817647,
     "codes-source:nte:e43b080efedc61859dd1733ed60ba9a62122e7b5a021a4d6b31e9e37e564cf99": 1797009037,
     "codes-source:nte:f0cff02b90f7e5755a7d1779c181a5b9f6c2a83df8830d2137fb891726e55225": 1796853033,
     "codes-source:silverpalace:17169a335a841236903ee4c2e9a060fa96d2410ab7cfe9e973142cf415dda223": 1796882446,
     "codes-source:silverpalace:9e38d353767ae9052f106ee5cde715a8e944c7ab51b52885afecce2b601b4c2e": 1796882446,
+    "codes-source:starrail:753c84cd434954fd87ecb11d8692af0dc3e749556a14da3b14d1de9c80e09905": 1797466230,
+    "codes-source:starrail:f9e5e8c8799988e747fda938a4b1c8595d3e853e276da34f1d4a374c55c15d27": 1797466230,
+    "codes-source:wuwa:c0cfaf318d80ee329c172b8bccbc83ea8b471879699dc162f4c8b0ecc0a33c9b": 1797466230,
+    "codes-source:wuwa:ff3b839fe94fcd895b07c5a0042623bdd0564f5797641dcdf8ba0e00abe776d0": 1797466230,
+    "codes-source:zzz:a7d69014ab243d5d10e14bf1d8cc207efa6cd5979e2901f69e72bbf4388d0f16": 1797466230,
     "codes:ananta": 1792660529,
     "codes:endfield": 1796127641,
     "codes:genshin": 1790323434,
@@ -6236,7 +6244,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49938682401:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6317,11 +6324,12 @@
     "genshin": {
       "2BJ64QRZ7RT8": {
         "first_seen": 1790323430,
-        "last_seen": 1797415835,
+        "last_seen": 1797466230,
         "rewards": "Primogem*60;Adventurer's Experience*5",
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
           "humbao",
           "ogc",
           "seria"
@@ -6367,6 +6375,9 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "first_seen": 1797394832,
@@ -6390,6 +6401,9 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -6399,8 +6413,11 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "first_seen": 1796422638,
@@ -6419,8 +6436,11 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -6492,8 +6512,10 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -6519,8 +6541,10 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -6546,8 +6570,11 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -6570,8 +6597,11 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -6582,8 +6612,10 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "first_seen": 1793775019,
@@ -6603,8 +6635,10 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -6685,6 +6719,7 @@
           "ennead",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "seeded"
@@ -7165,7 +7200,8 @@
       },
       "GS73XANALH": {
         "card_sources": [
-          "ennead"
+          "ennead",
+          "fandom"
         ],
         "first_seen": 1797220848,
         "gate": "active source report (redemption unverified)",
@@ -7185,14 +7221,17 @@
           "Mystic Enhancement Ore ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "fandom"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
       },
       "GS73XANLRT": {
         "card_sources": [
-          "ennead"
+          "ennead",
+          "fandom",
+          "prydwen"
         ],
         "first_seen": 1797030050,
         "gate": "active source report (redemption unverified)",
@@ -7213,14 +7252,18 @@
           "Mystic Enhancement Ore ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "fandom",
+          "prydwen"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
       },
       "GS73XDGELU": {
         "card_sources": [
-          "ennead"
+          "ennead",
+          "fandom",
+          "prydwen"
         ],
         "first_seen": 1797445843,
         "gate": "active source report (redemption unverified)",
@@ -7240,7 +7283,9 @@
           "Mystic Enhancement Ore ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "fandom",
+          "prydwen"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
@@ -7249,6 +7294,9 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "first_seen": 1796931633,
@@ -7267,6 +7315,9 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -7275,6 +7326,9 @@
       "GS73XOQOTQ": {
         "card_sources": [
           "ennead",
+          "fandom",
+          "gachafeed",
+          "prydwen",
           "reddit"
         ],
         "first_seen": 1796856633,
@@ -7296,6 +7350,9 @@
         ],
         "sources": [
           "ennead",
+          "fandom",
+          "gachafeed",
+          "prydwen",
           "reddit"
         ],
         "status": "posted",
@@ -7373,7 +7430,8 @@
       "KHTQ9H12ZRJO": {
         "card_sources": [
           "ennead",
-          "humbao"
+          "humbao",
+          "prydwen"
         ],
         "first_seen": 1796391040,
         "gate": "redeem-validated",
@@ -7393,7 +7451,8 @@
         ],
         "sources": [
           "ennead",
-          "humbao"
+          "humbao",
+          "prydwen"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
@@ -7585,6 +7644,7 @@
           "codehub",
           "ennead",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "expired_at": 1795040418,
@@ -7611,6 +7671,7 @@
           "codehub",
           "ennead",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -7709,8 +7770,11 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -7733,8 +7797,11 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -7847,8 +7914,10 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -7868,8 +7937,10 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -7920,7 +7991,10 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "humbao",
+          "prydwen",
           "seria"
         ],
         "first_seen": 1794204037,
@@ -7939,7 +8013,10 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "humbao",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -8061,7 +8138,10 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "first_seen": 1797390628,
@@ -8084,7 +8164,10 @@
         "sources": [
           "codehub",
           "ennead",
+          "fandom",
+          "gachafeed",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -8109,6 +8192,8 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "first_seen": 1797433257,
@@ -8133,6 +8218,8 @@
         "sources": [
           "codehub",
           "ennead",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -8574,7 +8661,7 @@
         "durable": true,
         "first_seen": 1796882446,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797422450,
+        "last_seen": 1797466230,
         "message_id": "1581820673410474045",
         "msg_codes": [
           "SILVERPALACE1214"
@@ -8733,6 +8820,8 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "first_seen": 1796995234,
@@ -8754,6 +8843,8 @@
         "sources": [
           "codehub",
           "ennead",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -8834,6 +8925,7 @@
         "sources": [
           "codehub",
           "ennead",
+          "gachafeed",
           "humbao",
           "seria"
         ],
@@ -8845,6 +8937,7 @@
         "rewards": "60 stellar jade",
         "sources": [
           "codehub",
+          "gachafeed",
           "humbao",
           "seria"
         ],
@@ -8854,7 +8947,9 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "gachafeed",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -8877,7 +8972,9 @@
         "sources": [
           "codehub",
           "ennead",
+          "gachafeed",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -8956,6 +9053,7 @@
       "AEONAHA": {
         "card_sources": [
           "ennead",
+          "gachafeed",
           "ogc",
           "seria"
         ],
@@ -8977,6 +9075,7 @@
         ],
         "sources": [
           "ennead",
+          "gachafeed",
           "ogc",
           "seria"
         ],
@@ -9097,8 +9196,10 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "seeded"
@@ -9109,6 +9210,7 @@
         "rewards": null,
         "sources": [
           "codehub",
+          "gachafeed",
           "seria"
         ],
         "status": "seeded"
@@ -9119,6 +9221,7 @@
           "ennead",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "expired_at": 1794416438,
@@ -9143,6 +9246,7 @@
           "ennead",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -9155,8 +9259,10 @@
         "sources": [
           "codehub",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "seeded"
@@ -9229,8 +9335,10 @@
         "sources": [
           "codehub",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "seeded"
@@ -9406,6 +9514,7 @@
           "ennead",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -9430,6 +9539,7 @@
           "ennead",
           "humbao",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -9457,8 +9567,10 @@
         "sources": [
           "ennead",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "seeded"
@@ -9469,6 +9581,7 @@
           "ennead",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "expired_at": 1794416438,
@@ -9494,6 +9607,7 @@
           "ennead",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -9515,6 +9629,8 @@
         "card_sources": [
           "codehub",
           "ennead",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "first_seen": 1796995234,
@@ -9536,6 +9652,8 @@
         "sources": [
           "codehub",
           "ennead",
+          "gachafeed",
+          "prydwen",
           "seria"
         ],
         "status": "posted",
@@ -9596,8 +9714,10 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
+          "prydwen",
           "seria"
         ],
         "status": "seeded"
@@ -10364,7 +10484,9 @@
         ],
         "sources": [
           "fandom",
+          "gachafeed",
           "ogc",
+          "prydwen",
           "wiki.gg",
           "wuthering.gg"
         ],
@@ -10828,7 +10950,7 @@
         ],
         "first_seen": 1796556638,
         "gate": "2 independent sources",
-        "last_seen": 1797422450,
+        "last_seen": 1797466230,
         "message_id": "1579256343125164033",
         "msg_codes": [
           "SUNBRINGERCOMBAT34"
