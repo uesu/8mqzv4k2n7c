@@ -1063,6 +1063,8 @@ def _smart_fit_news(
     page_payload,
     max_pages: int,
     reserve: int = 0,
+    limit_notice: str | None = None,
+    allow_media_only: bool = False,
 ) -> tuple[list[dict] | None, str]:
     """Fit the WHOLE article into at most `max_pages` messages, or explain why it cannot be.
 
@@ -1074,7 +1076,7 @@ def _smart_fit_news(
     identical under every policy and only the ceilings differ. `reserve` is the character cost of
     those closing controls, so the room left on a page is measured against what really fits.
     """
-    limit_notice = ("**Excerpt — this article exceeds the delivery safety limit.** "
+    limit_notice = limit_notice or ("**Excerpt — this article exceeds the delivery safety limit.** "
                     "Read Post opens the complete article and remaining media.")
     content_notice = ("**Excerpt — this article contains content that exceeds single-message limits.** "
                       "Read Post opens the complete article and remaining media.")
@@ -1090,7 +1092,7 @@ def _smart_fit_news(
         page_units.extend(text(piece) for piece in pieces)
 
     page_units = _keep_headings_with_following_text(page_units)
-    if not any(unit["type"] == 10 for unit in page_units):
+    if not page_units or (not allow_media_only and not any(unit["type"] == 10 for unit in page_units)):
         return None, limit_notice
 
     pages, current = [], page_prefix(1)
@@ -1112,6 +1114,19 @@ def _smart_fit_news(
             room = MAX_TEXT_TOTAL - text_length(current) - 40 - reserve
             pieces = _split_expanded_text(unit["content"], room) if room > 160 else None
             if pieces and len(pieces) > 1:
+                # The splitter may return a heading as its first paragraph. Keep
+                # its opening body before choosing the largest safe prefix that
+                # fits, rather than rejecting all usable space on this page.
+                kept = _keep_headings_with_following_text([text(piece) for piece in pieces])
+                opening = ""
+                taken = 0
+                for piece in kept:
+                    if len(opening) + len(piece["content"]) > room:
+                        break
+                    opening += piece["content"]
+                    taken += 1
+                pieces = [opening, "".join(piece["content"] for piece in kept[taken:])] if opening else None
+            if pieces and len(pieces) > 1:
                 # Filling the remaining room must not undo the keep-with-next
                 # hint by leaving a section label at the bottom of this page.
                 heading = _ARTICLE_HEADING_TAIL.search(pieces[0])
@@ -1130,7 +1145,7 @@ def _smart_fit_news(
                     current, have_body = trial, True
                     page_units[index] = text("".join(pieces[1:]))
                     continue
-        if not have_body or len(pages) >= max_pages:
+        if not have_body or len(pages) + 1 >= max_pages:
             return None, limit_notice
         pages.append(page_payload(current))
         current, have_body = page_prefix(len(pages) + 1) + [unit], True
@@ -1336,62 +1351,18 @@ def news_payloads(
                 "Read Post opens the complete article and remaining media."
             )
         else:
-            note_len = len(NEWS_SUPPORT_NOTE) if buttons["components"] else 0
-            first_page_budget = MAX_TEXT_TOTAL - text_length(page_prefix(1)) - 16 - note_len
-            cont_page_budget = MAX_TEXT_TOTAL - 32 - note_len
-            page_units = []
-            splittable = True
-            for unit in units:
-                if unit["type"] != 10:
-                    page_units.append(unit)
-                    continue
-                budget = first_page_budget if not page_units else cont_page_budget
-                pieces = _split_expanded_text(unit["content"], max(1, budget))
-                if pieces is None:
-                    splittable = False
-                    break
-                page_units.extend(text(piece) for piece in pieces)
-            page_units = _keep_headings_with_following_text(page_units)
-            if not splittable:
-                excerpt_notice = (
-                    "**Excerpt — this article contains content that exceeds single-message limits.** "
-                    "Read Post opens the complete article and remaining media."
-                )
-            else:
-                pages, current = [], page_prefix(1)
-                have_body = False
-                for unit in page_units:
-                    trial = list(current)
-                    if unit["type"] == 10 and have_body and trial[-1]["type"] == 10:
-                        trial[-1] = text(trial[-1]["content"] + unit["content"])
-                    else:
-                        trial.append(unit)
-                    if not validate_payload(page_payload(trial, final=True)):
-                        current, have_body = trial, True
-                        continue
-                    if not have_body or len(pages) + 1 >= eff_max_pages:
-                        excerpt_notice = (
-                            "**Excerpt — this article exceeds the expanded delivery safety limit.** "
-                            "Read Post opens the complete article and remaining media."
-                        )
-                        break
-                    pages.append(page_payload(current))
-                    next_num = len(pages) + 1
-                    current, have_body = page_prefix(next_num) + [unit], True
-                    if validate_payload(page_payload(current, final=True)):
-                        excerpt_notice = (
-                            "**Excerpt — this article contains content that exceeds single-message limits.** "
-                            "Read Post opens the complete article and remaining media."
-                        )
-                        break
-                else:
-                    if have_body:
-                        pages.append(page_payload(current, final=True))
-                        if (
-                            1 <= len(pages) <= eff_max_pages
-                            and all(not validate_payload(page) for page in pages)
-                        ):
-                            return pages
+            # Share the Markdown-safe residual-space fitter with default long articles.
+            # Whole-block packing wasted usable room; headings still keep their body
+            # opening and every trial reserves the actual final controls/components.
+            pages, notice = _smart_fit_news(
+                units, page_prefix=page_prefix, page_payload=page_payload,
+                max_pages=eff_max_pages, reserve=text_length(news_controls(buttons)), allow_media_only=True,
+                limit_notice=("**Excerpt — this article exceeds the expanded delivery safety limit.** "
+                              "Read Post opens the complete article and remaining media."),
+            )
+            if pages:
+                return pages
+            excerpt_notice = notice
     # Moderate overflow may retain the full source in at most two messages when default mode is active.
     # The 7,000 ceiling measures normalized text + title/byline ONCE; page labels
     # are additional overhead checked independently against each 4,000 cap.

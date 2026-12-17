@@ -1,0 +1,151 @@
+{
+  "_capture": "Official getPostFull 47832778 public fields; read-only Actions 49932119549 at 7b1fcb336df008324ae8f3726dd4641362e30974. No invented source text.",
+  "_baseline": {
+    "revision": "f52396a52037e7c16d5cedd75af0d812d7d707d9",
+    "pages": 3,
+    "text_lengths": [
+      761,
+      3076,
+      3010
+    ],
+    "ordered_body_events_sha256": "0e9de28a691f4d135b112da486e13b1ce300106213e6843b0c1df7d326ddfea5"
+  },
+  "data": {
+    "post": {
+      "post": {
+        "post_id": "47832778",
+        "game_id": 2,
+        "subject": "Genshin Impact Version 7.3 Discord Quest",
+        "created_at": 1797447604,
+        "content": "<div class=\"ql-image img-center 83ff92f6-8ac4-48c9-991a-fda0e24eb65b\" data-uuid=\"83ff92f6-8ac4-48c9-991a-fda0e24eb65b\"><div class=\"ql-image-wrp\"><div class=\"ql-image-mask-wrapper\"><img src=\"https://hoyolab-upload-private.hoyolab.com/upload/2026/12/16/0/ea8a61071910844ff6262cc43f9160a9_4324737149634423444.jpeg?x-oss-process=image%2Fresize%2Cs_1000%2Fauto-orient%2C0%2Finterlace%2C1%2Fformat%2Cwebp%2Fquality%2Cq_70\" alt=\"\" align=\"img-center\" data-uuid=\"83ff92f6-8ac4-48c9-991a-fda0e24eb65b\"></div><div class=\"ql-image-desc-wrp\"><p contenteditable=\"false\" class=\"ql-image-desc\" data-placeholder=\"Click to enter image description (up to 90 characters)\"></p></div></div></div><p><br></p><p>Dear Traveler,</p><p>Genshin Impact Version 7.3 \"The World She Loves\" is now available, and the Discord Quest event is also in full swing. Complete the quest for a chance to win Primogems and other limited-time rewards!</p><p><br></p><h4>Event Duration:</h4><p><strong style=\"color: rgb(245, 34, 45);\">December 16, 2026 12:00 – December 30, 2026 23:59 (UTC+8)</strong></p><p><br></p><h4>Rewards:</h4><p>Primogems ×20 / Mora ×20,000 / Mystic Enhancement Ore ×5 / Hero's Wit ×3</p><p>Reward Claim Period: 2026/12/16 12:00 – 2027/1/26 23:59 (UTC+8)</p><p>*Note: Rewards are limited to 900,000 in quantity. The redemption codes are claimed on a first-come, first-served basis after Travelers complete the missions.</p><p><br></p><h4>How to Participate</h4><p>1. Participants must meet the following requirements on Discord to obtain the corresponding rewards:</p><p>(1) Accept the quest</p><p>Accept the Genshin Impact V7.3 Quest invitation on Discord.</p><p>Quests can only be accepted through the Discord desktop app and browser clients.</p><p>You might see an alert in your desktop client about a Discord Quest. This prompt will be displayed on the Quest Bar. Select it to expand and learn more about the quest. If you want to participate you can press \"Accept Quest.\"</p><p>If you do not see the <a class=\"blot-link\" href=\"https://canary.discord.com/quests/1533983564327030865\" rel=\"noopener noreferrer\" target=\"_blank\">Quest Bar</a>, go to the Quests page (select the \"Quests\" button beneath \"Shop\"). While there, you will see the active Discord Quests that you can join. Press \"Accept Quest\" to join the quest.</p><p>(2) Play Genshin Impact on PC for at least 15 minutes</p><p>Play Genshin Impact on PC: Playtime is tracked automatically through the Discord desktop app.</p><p>After accepting the quest, to complete it Travelers must play Genshin Impact on PC for at least 15 minutes while keeping the Discord desktop client running. Discord will automatically detect the game through Game Activity and track your play time. Steps:</p><p>Accept the Genshin Impact Quest in the Discord desktop app.</p><p>Launch Genshin Impact (PC).</p><p>Keep the Discord desktop client running in the background. Discord will automatically detect Genshin Impact and track your play time. If your Discord status says \"Playing Genshin Impact,\" it means that the app has successfully detected the game.</p><p>Play for at least 15 minutes. Your Quest progress will accumulate automatically. You can hover over the Quest Bar at any time to check your progress.</p><p>Travelers can learn more about Discord's game activity detection feature in the <a class=\"blot-link\" href=\"https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ\" rel=\"noopener noreferrer\" target=\"_blank\">Activity Sharing on Discord FAQ</a>.</p><p>Note: In the Discord desktop app, make sure that game detection is enabled in User Settings &gt; Game Activity, and confirm that Genshin Impact appears in the list of detected games. If Discord has not detected it, click \"Add Game\" to add it manually.</p><p>(3) Once you have completed the quest, you can claim the Genshin Impact bundle redemption code and redeem your rewards.</p><p>Once you have completed the quest, use the \"Claim Reward\" button in Discord Quest to claim the Genshin Impact bundle redemption code and head to User Settings &gt; Gift Inventory.</p><p>You will be given a Genshin Impact bundle redemption code. Visit the official Genshin Impact website's code redemption page (<a class=\"blot-link\" href=\"https://genshin.hoyoverse.com/gift\" rel=\"noopener noreferrer\" target=\"_blank\">https://genshin.hoyoverse.com/gift</a>), log in to your game account, then enter the redemption code as prompted. You'll receive the bundle via in-game mail. You will also receive an email with redemption instructions from Discord once you've completed the quest.</p><p>2. Disclosing or discussing the content of an upcoming release, distributing or disseminating unauthorized plug-ins and private servers, decrypting game packets, etc. will not be tolerated and can result in indefinite suspension from future or related events.</p><p><br></p><p><strong>Event Details</strong></p><p><br></p><h4>Terms &amp; Conditions</h4><p>Redemption Code Usage and Limits</p><p>1. The Genshin Impact servers that you can use redemption codes for are: America; Europe; Asia; and TW, HK, and MO.</p><p>How to Use: Visit the official Genshin Impact website's code redemption page (https://genshin.hoyoverse.com/gift), log in to your game account, then enter the redemption code as prompted. You'll receive the bundle via in-game mail.</p><p>You need to reach Adventure Rank 2 before you can receive the rewards via the in-game mailbox</p><p>*The redemption code will expire on 01/26/2027 23:59:59 (UTC+8), so be quick and redeem it as soon as possible~</p><p>Notes</p><p>This event is subject to Discord's <a class=\"blot-link\" href=\"https://genshin.hoyoverse.com/company/terms\" rel=\"noopener noreferrer\" target=\"_blank\">Terms of Service</a> and <a class=\"blot-link\" href=\"https://genshin.hoyoverse.com/company/privacy\" rel=\"noopener noreferrer\" target=\"_blank\">Privacy Policy</a>, as well as Genshin Impact's Terms of Service and Privacy Policy. Before participating in this event, you must fully understand and agree to the aforementioned Agreements and Policies.</p><p><br></p><p>Event FAQ</p><p>Q: What is a \"Discord Quest\"?</p><p>A: Discord Quests are limited-time events offered by Discord where users can unlock rewards by completing specific tasks on the platform. During this event, Travelers who accept the Genshin Impact Quest simply need to remain logged in to the Discord desktop app and play Genshin Impact on PC for at least 15 minutes to complete the quest and earn the reward. For more information on how to complete a Discord Quest, please refer to this link: <a class=\"blot-link\" href=\"https://support.discord.com/hc/en-us/articles/22225719947543-Discord-Quests-FAQ\" rel=\"noopener noreferrer\" target=\"_blank\">https://support.discord.com/hc/en-us/articles/22225719947543-Discord-Quests-FAQ</a></p><p>Q: How do I complete the Genshin Impact Quest on Discord?</p><p>A: Travelers must first accept the Genshin Impact Quest in Discord, then launch and play Genshin Impact for at least 15 minutes while keeping the Discord desktop client running. Discord will automatically detect the game through Game Activity and track your Quest progress. To confirm whether Discord has successfully detected the game, please refer to: <a class=\"blot-link\" href=\"https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ\" rel=\"noopener noreferrer\" target=\"_blank\">https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ</a></p><p>Q: Is this event available in my region?</p><p>A: Some Quests will not be available in all regions based on terms and conditions. If you are in an ineligible region for a Quest, you will not be able to complete it. Additionally, Discord's premium services are restricted in some regions. If you are unable to access the Gift Inventory, you are not eligible for Quests. For more information, please refer to: <a class=\"blot-link\" href=\"https://support.discord.com/hc/en-us/articles/4708041338391-Update-on-Premium-Services-in-Russia\" rel=\"noopener noreferrer\" target=\"_blank\">https://support.discord.com/hc/en-us/articles/4708041338391-Update-on-Premium-Services-in-Russia</a></p><p><br></p><p>Join the Genshin Impact Discord server:</p><p>Genshin Impact Official: <a class=\"blot-link\" href=\"https://discord.gg/genshinimpact\" rel=\"noopener noreferrer\" target=\"_blank\">https://discord.gg/genshinimpact</a></p><p>原神官方伺服器：<a class=\"blot-link\" href=\"https://discord.gg/genshinimpact-tw\" rel=\"noopener noreferrer\" target=\"_blank\">https://discord.gg/genshinimpact-tw</a></p><p>Genshin Impact- SEA：<a class=\"blot-link\" href=\"https://discord.gg/genshinimpactsea\" rel=\"noopener noreferrer\" target=\"_blank\">https://discord.gg/genshinimpactsea</a></p><p>Genshin Impact СНГ：<a class=\"blot-link\" href=\"https://discord.gg/genshinimpactru\" rel=\"noopener noreferrer\" target=\"_blank\">https://discord.gg/genshinimpactru</a></p><p><br></p><p><br></p>",
+        "structured_content": "[{\"insert\":{\"image\":\"https://upload-os-bbs.hoyolab.com/upload/2026/12/16/0/ea8a61071910844ff6262cc43f9160a9_1672335355949082411.jpeg\"},\"attributes\":{\"align\":\"img-center\",\"height\":675,\"width\":1200,\"size\":\"181507\"}},{\"insert\":\"\\nDear Traveler,\\nGenshin Impact Version 7.3 \\\"The World She Loves\\\" is now available, and the Discord Quest event is also in full swing. Complete the quest for a chance to win Primogems and other limited-time rewards!\\n\\nEvent Duration:\"},{\"insert\":\"\\n\",\"attributes\":{\"header\":4}},{\"insert\":\"December 16, 2026 12:00 – December 30, 2026 23:59 (UTC+8)\",\"attributes\":{\"bold\":true,\"color\":\"#f5222d\"}},{\"insert\":\"\\n\\nRewards:\"},{\"insert\":\"\\n\",\"attributes\":{\"header\":4}},{\"insert\":\"Primogems ×20 / Mora ×20,000 / Mystic Enhancement Ore ×5 / Hero's Wit ×3\\nReward Claim Period: 2026/12/16 12:00 – 2027/1/26 23:59 (UTC+8)\\n*Note: Rewards are limited to 900,000 in quantity. The redemption codes are claimed on a first-come, first-served basis after Travelers complete the missions.\\n\\nHow to Participate\"},{\"insert\":\"\\n\",\"attributes\":{\"header\":4}},{\"insert\":\"1. Participants must meet the following requirements on Discord to obtain the corresponding rewards:\\n(1) Accept the quest\\nAccept the Genshin Impact V7.3 Quest invitation on Discord.\\nQuests can only be accepted through the Discord desktop app and browser clients.\\nYou might see an alert in your desktop client about a Discord Quest. This prompt will be displayed on the Quest Bar. Select it to expand and learn more about the quest. If you want to participate you can press \\\"Accept Quest.\\\"\\nIf you do not see the \"},{\"insert\":\"Quest Bar\",\"attributes\":{\"link\":\"https://canary.discord.com/quests/1533983564327030865\"}},{\"insert\":\", go to the Quests page (select the \\\"Quests\\\" button beneath \\\"Shop\\\"). While there, you will see the active Discord Quests that you can join. Press \\\"Accept Quest\\\" to join the quest.\\n(2) Play Genshin Impact on PC for at least 15 minutes\\nPlay Genshin Impact on PC: Playtime is tracked automatically through the Discord desktop app.\\nAfter accepting the quest, to complete it Travelers must play Genshin Impact on PC for at least 15 minutes while keeping the Discord desktop client running. Discord will automatically detect the game through Game Activity and track your play time. Steps:\\nAccept the Genshin Impact Quest in the Discord desktop app.\\nLaunch Genshin Impact (PC).\\nKeep the Discord desktop client running in the background. Discord will automatically detect Genshin Impact and track your play time. If your Discord status says \\\"Playing Genshin Impact,\\\" it means that the app has successfully detected the game.\\nPlay for at least 15 minutes. Your Quest progress will accumulate automatically. You can hover over the Quest Bar at any time to check your progress.\\nTravelers can learn more about Discord's game activity detection feature in the \"},{\"insert\":\"Activity Sharing on Discord FAQ\",\"attributes\":{\"link\":\"https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ\"}},{\"insert\":\".\\nNote: In the Discord desktop app, make sure that game detection is enabled in User Settings \\u003e Game Activity, and confirm that Genshin Impact appears in the list of detected games. If Discord has not detected it, click \\\"Add Game\\\" to add it manually.\\n(3) Once you have completed the quest, you can claim the Genshin Impact bundle redemption code and redeem your rewards.\\nOnce you have completed the quest, use the \\\"Claim Reward\\\" button in Discord Quest to claim the Genshin Impact bundle redemption code and head to User Settings \\u003e Gift Inventory.\\nYou will be given a Genshin Impact bundle redemption code. Visit the official Genshin Impact website's code redemption page (\"},{\"insert\":\"https://genshin.hoyoverse.com/gift\",\"attributes\":{\"link\":\"https://genshin.hoyoverse.com/gift\"}},{\"insert\":\"), log in to your game account, then enter the redemption code as prompted. You'll receive the bundle via in-game mail. You will also receive an email with redemption instructions from Discord once you've completed the quest.\\n2. Disclosing or discussing the content of an upcoming release, distributing or disseminating unauthorized plug-ins and private servers, decrypting game packets, etc. will not be tolerated and can result in indefinite suspension from future or related events.\\n\\n\"},{\"insert\":\"Event Details\",\"attributes\":{\"bold\":true}},{\"insert\":\"\\n\\nTerms \\u0026 Conditions\"},{\"insert\":\"\\n\",\"attributes\":{\"header\":4}},{\"insert\":\"Redemption Code Usage and Limits\\n1. The Genshin Impact servers that you can use redemption codes for are: America; Europe; Asia; and TW, HK, and MO.\\nHow to Use: Visit the official Genshin Impact website's code redemption page (https://genshin.hoyoverse.com/gift), log in to your game account, then enter the redemption code as prompted. You'll receive the bundle via in-game mail.\\nYou need to reach Adventure Rank 2 before you can receive the rewards via the in-game mailbox\\n*The redemption code will expire on 01/26/2027 23:59:59 (UTC+8), so be quick and redeem it as soon as possible~\\nNotes\\nThis event is subject to Discord's \"},{\"insert\":\"Terms of Service\",\"attributes\":{\"link\":\"https://genshin.hoyoverse.com/company/terms\"}},{\"insert\":\" and \"},{\"insert\":\"Privacy Policy\",\"attributes\":{\"link\":\"https://genshin.hoyoverse.com/company/privacy\"}},{\"insert\":\", as well as Genshin Impact's Terms of Service and Privacy Policy. Before participating in this event, you must fully understand and agree to the aforementioned Agreements and Policies.\\n\\nEvent FAQ\\nQ: What is a \\\"Discord Quest\\\"?\\nA: Discord Quests are limited-time events offered by Discord where users can unlock rewards by completing specific tasks on the platform. During this event, Travelers who accept the Genshin Impact Quest simply need to remain logged in to the Discord desktop app and play Genshin Impact on PC for at least 15 minutes to complete the quest and earn the reward. For more information on how to complete a Discord Quest, please refer to this link: \"},{\"insert\":\"https://support.discord.com/hc/en-us/articles/22225719947543-Discord-Quests-FAQ\",\"attributes\":{\"link\":\"https://support.discord.com/hc/en-us/articles/22225719947543-Discord-Quests-FAQ\"}},{\"insert\":\"\\nQ: How do I complete the Genshin Impact Quest on Discord?\\nA: Travelers must first accept the Genshin Impact Quest in Discord, then launch and play Genshin Impact for at least 15 minutes while keeping the Discord desktop client running. Discord will automatically detect the game through Game Activity and track your Quest progress. To confirm whether Discord has successfully detected the game, please refer to: \"},{\"insert\":\"https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ\",\"attributes\":{\"link\":\"https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ\"}},{\"insert\":\"\\nQ: Is this event available in my region?\\nA: Some Quests will not be available in all regions based on terms and conditions. If you are in an ineligible region for a Quest, you will not be able to complete it. Additionally, Discord's premium services are restricted in some regions. If you are unable to access the Gift Inventory, you are not eligible for Quests. For more information, please refer to: \"},{\"insert\":\"https://support.discord.com/hc/en-us/articles/4708041338391-Update-on-Premium-Services-in-Russia\",\"attributes\":{\"link\":\"https://support.discord.com/hc/en-us/articles/4708041338391-Update-on-Premium-Services-in-Russia\"}},{\"insert\":\"\\n\\nJoin the Genshin Impact Discord server:\\nGenshin Impact Official: \"},{\"insert\":\"https://discord.gg/genshinimpact\",\"attributes\":{\"link\":\"https://discord.gg/genshinimpact\"}},{\"insert\":\"\\n原神官方伺服器：\"},{\"insert\":\"https://discord.gg/genshinimpact-tw\",\"attributes\":{\"link\":\"https://discord.gg/genshinimpact-tw\"}},{\"insert\":\"\\nGenshin Impact- SEA：\"},{\"insert\":\"https://discord.gg/genshinimpactsea\",\"attributes\":{\"link\":\"https://discord.gg/genshinimpactsea\"}},{\"insert\":\"\\nGenshin Impact СНГ：\"},{\"insert\":\"https://discord.gg/genshinimpactru\",\"attributes\":{\"link\":\"https://discord.gg/genshinimpactru\"}},{\"insert\":\"\\n\\n\\n\"}]",
+        "view_type": 1
+      },
+      "cover_list": [
+        {
+          "url": "https://upload-os-bbs.hoyolab.com/upload/2026/12/16/0/ea8a61071910844ff6262cc43f9160a9_1672335355949082411.jpeg",
+          "height": 675,
+          "width": 1200,
+          "format": "JPEG",
+          "size": "181507",
+          "spoiler": false,
+          "cuts": [
+            {
+              "ratio": 4,
+              "lt_point": {
+                "x": 0,
+                "y": 0
+              },
+              "rb_point": {
+                "x": 1200,
+                "y": 674
+              }
+            },
+            {
+              "ratio": 1,
+              "lt_point": {
+                "x": 346,
+                "y": 0
+              },
+              "rb_point": {
+                "x": 853,
+                "y": 675
+              }
+            },
+            {
+              "ratio": 2,
+              "lt_point": {
+                "x": 149,
+                "y": 0
+              },
+              "rb_point": {
+                "x": 1050,
+                "y": 675
+              }
+            },
+            {
+              "ratio": 3,
+              "lt_point": {
+                "x": 262,
+                "y": 0
+              },
+              "rb_point": {
+                "x": 937,
+                "y": 675
+              }
+            }
+          ],
+          "tag_info": {
+            "is_long_picture": false
+          },
+          "template_info": null,
+          "image_id": "148099216"
+        }
+      ],
+      "image_list": [
+        {
+          "url": "https://upload-os-bbs.hoyolab.com/upload/2026/12/16/0/ea8a61071910844ff6262cc43f9160a9_1672335355949082411.jpeg",
+          "height": 675,
+          "width": 1200,
+          "format": "JPEG",
+          "size": "181507",
+          "spoiler": false,
+          "cuts": [
+            {
+              "ratio": 4,
+              "lt_point": {
+                "x": 0,
+                "y": 0
+              },
+              "rb_point": {
+                "x": 1200,
+                "y": 674
+              }
+            },
+            {
+              "ratio": 1,
+              "lt_point": {
+                "x": 346,
+                "y": 0
+              },
+              "rb_point": {
+                "x": 853,
+                "y": 675
+              }
+            },
+            {
+              "ratio": 2,
+              "lt_point": {
+                "x": 149,
+                "y": 0
+              },
+              "rb_point": {
+                "x": 1050,
+                "y": 675
+              }
+            },
+            {
+              "ratio": 3,
+              "lt_point": {
+                "x": 262,
+                "y": 0
+              },
+              "rb_point": {
+                "x": 937,
+                "y": 675
+              }
+            }
+          ],
+          "tag_info": {
+            "is_long_picture": false
+          },
+          "template_info": null,
+          "image_id": "148099216"
+        }
+      ],
+      "user": {
+        "nickname": "Genshin Impact Official"
+      }
+    }
+  }
+}

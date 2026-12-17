@@ -1549,9 +1549,9 @@ def test_aggregator_copies_count_as_their_upstream():
     assert [(h.code, h.origin) for h in hub] == [("MALSV2F247FP", "seria")]
     results = {"seria:hkrpg": [H("OMEGA", "seria", verified=True)], "codehub:honkai-star-rail": hub}
     info = codeposter.group_hits([h for r in results.values() for h in r], LIVE_NOW)
-    assert codeposter.gate(info["MALSV2F247FP"])[0]  # absence is not an expired report
-    results["seria:hkrpg"] = None                               # seria down: the copy is the best we have
-    assert codeposter.gate(codeposter.group_hits(hub, LIVE_NOW)["MALSV2F247FP"])[0]
+    assert not codeposter.gate(info["MALSV2F247FP"])[0]  # absence is not expiry, but a copy is not current proof
+    results["seria:hkrpg"] = None  # unavailable upstream cannot refresh an archival copy
+    assert not codeposter.gate(codeposter.group_hits(hub, LIVE_NOW)["MALSV2F247FP"])[0]
 
 
 # =========================================================================== fandom code pages
@@ -13842,7 +13842,10 @@ asyncio.run(run())
             )
             p47066240_off = cards.news_payloads(GAMES["genshin"], item_47066240, expand_full=False)
             p47066240_on = cards.news_payloads(GAMES["genshin"], item_47066240, expand_full=True)
-            assert p47066240_off == p47066240_on
+            assert _news_ordered_body_events(p47066240_off) == _news_ordered_body_events(p47066240_on)
+            assert len(p47066240_on) == 2
+            assert [cards.text_length(p["components"]) for p in p47066240_on] == [3680, 715]
+            assert all(cards.validate_payload(p) == [] for p in p47066240_on)
             assert len(p47066240_off) == 2
             assert [cards.text_length(p["components"]) for p in p47066240_off] == [2105, 2290]
             assert all(cards.validate_payload(p) == [] for p in p47066240_off)
@@ -27782,9 +27785,9 @@ def test_reveal_ping_reflow_is_identical_under_both_page_policies():
     from gamexpress.sources import hoyolab, kuro
 
     games = load_games()
-    # A ten-role ping: wide enough that the mention alone still overflows a page that the
+    # A twelve-role boundary ping: wide enough that the mention alone still overflows a page that the
     # supporter note has already filled, so the reflow path keeps its coverage.
-    roles = [f"129626836559318642{i}" for i in range(10)]
+    roles = [f"12962683655931864{i:02d}" for i in range(12)]
     mention = " · " + " ".join(f"<@&{r}>" for r in roles)
     hook = "https://discord.com/api/webhooks/100000000000000099/g_tok"
     img = "https://upload-os-bbs.hoyolab.com/upload/community/2026/10/30/reflow.png"
@@ -27834,7 +27837,7 @@ def test_reveal_ping_reflow_is_identical_under_both_page_policies():
             item = Item("kuro" if gk == "wuwa" else "hoyolab", gk, "p1",
                         "https://www.hoyolab.com/article/1", titles[gk][0], "", 1793160008,
                         article_blocks=[{"kind": "text",
-                                         "text": titles[gk][1] + "\n" + "word " * words}])
+                                         "text": titles[gk][1] + "\n" + "word " * words}], images=[img])
             pls = plain(gk, item, expand)
             if len(pls) != 1 or "Excerpt" in json.dumps(pls, ensure_ascii=False):
                 continue
@@ -31285,7 +31288,7 @@ def test_render_only_does_not_retry_normal_pipeline_edits_in_same_tick():
 
 # Non-Reddit admission stays source-neutral; Reddit has the explicit wait rule.
 def test_first_source_gate_has_no_quorum_family_or_validator_ranking():
-    for source in ("gachafeed", "ntebuild", "prydwen", "ogc", "fandom", "codehub", "x", "future"):
+    for source in ("gachafeed", "ntebuild", "prydwen", "ogc", "fandom", "x", "future"):
         hits = [CodeHit("CaseCode1", source, origin="copied-publisher")]
         for guarded in (False, True):
             info = codeposter.group_hits(hits, 1789300000, codes_only=guarded)["CaseCode1"]
@@ -31483,7 +31486,7 @@ def test_first_source_ntebuild_bad_or_outside_day_windows_do_not_vote():
 def test_first_source_all_configured_and_future_games_without_a_game_allowlist():
     # Same admission for mature/candidate/upcoming games; source kind is not authority.
     for key in ("genshin", "starrail", "zzz", "wuwa", "nte", "endfield", "silverpalace", "hna", "ananta", "futuregame"):
-        for reporter in ("gachafeed", "codehub"):
+        for reporter in ("gachafeed", "seria"):
             with tempfile.TemporaryDirectory() as tmp:
                 base = GAMES.get(key, GAMES["nte"])
                 # No quorum setting is consulted, including legacy deployed configuration.
@@ -32430,8 +32433,10 @@ def test_real_genshin_eight_page_list_migration_keeps_exact_production_receipts(
         assert record["heading_fit_checks"][post["post_id"]] == 1
         assert record["list_format_checks"][post["post_id"]] == 1
         bodies = [json.dumps(p, ensure_ascii=False).replace("\\n", "\n") for _, p in ctx.webhook.edits]
-        assert "● Characters\n\n1. Fixes" in bodies[5] and "● Characters" not in bodies[4]
-        assert "● Miliastra Wonderland\n\n1. Fixes" in bodies[6]
+        joined = "\n".join(bodies)
+        assert joined.count("● Characters\n\n1. Fixes") == 1
+        assert joined.count("● Miliastra Wonderland\n\n1. Fixes") == 1
+        assert joined.index("● Characters") < joined.index("● Miliastra Wonderland")
         assert all(p["allowed_mentions"] == {"parse": []} for _, p in ctx.webhook.edits)
 
 
@@ -32470,15 +32475,21 @@ def test_article_heading_fit_real_eight_pages_all_games_preserves_sections_and_n
                                  ("Other Systems", "1. Fixes an issue whereby Linnea")):
                 page = next(body for body in bodies if f"● {label}\n" in body)
                 assert f"● {label}\n\n{first}" in page, (key, label)
-            assert "● Characters" not in bodies[4] and "● Characters" in bodies[5]
-            assert "● Miliastra Wonderland" not in bodies[5] and "● Miliastra Wonderland" in bodies[6]
+            # Packing can move a whole heading/body group earlier. Its source
+            # order and attached first item, not the old page number, are invariant.
+            joined = "".join(bodies)
+            assert joined.index("● Characters") < joined.index("● Miliastra Wonderland") < joined.index("● Other Systems")
             for body in bodies[:-1]:
                 assert not cards._ARTICLE_HEADING_TAIL.search(body), (key, body[-150:])
             # All six supplied Other Systems entries survive verbatim, once and
             # in publisher order. Native ordered-list indentation is not a text loss.
             expected = source.split("● Other Systems", 1)[1].split("● Other", 1)[0].strip()
             expected_lines = [line for line in expected.splitlines() if line.strip()]
-            actual = bodies[6].split("● Other Systems", 1)[1].split("● Other", 1)[0].strip()
+            source_body = "".join(c["content"] for page in pages for box in page["components"]
+                                  for c in box["components"] if c["type"] == 10
+                                  and not c["content"].startswith(("## [", "-# Page "))
+                                  and c["content"] != cards.NEWS_SUPPORT_NOTE)
+            actual = source_body.split("● Other Systems", 1)[1].split("● Other", 1)[0].strip()
             assert actual.splitlines() == expected_lines and len(expected_lines) == 6
             assert [line[:2] for line in expected_lines] == [f"{n}." for n in range(1, 7)]
             assert "● Audio\n\n1. Optimizes some Korean" in "".join(bodies)
@@ -32755,6 +32766,346 @@ def test_validate_shared_live_ping_and_ignore_retired_game_settings():
             assert gxmain.cmd_validate(None) == expected
         if expected:
             assert "PING_SERVERS_LIVE=" in output.getvalue()
+
+
+# Residual-space fitting: real captured input plus constructed limit/format boundaries.
+def _news_ordered_body_events(pages):
+    events = []
+    for page in pages:
+        for box in page["components"]:
+            for child in box["components"]:
+                if child["type"] == 10:
+                    value = child["content"]
+                    if value.startswith(("## [", "-# Page ")) or value == cards.NEWS_SUPPORT_NOTE:
+                        continue
+                    if events and events[-1][0] == "text":
+                        events[-1][1] += value
+                    else:
+                        events.append(["text", value])
+                elif child["type"] == 12:
+                    events.extend(["media", entry["media"]["url"]] for entry in child["items"])
+    return events
+
+
+def test_expanded_quest_capture_uses_two_pages_with_identical_body_media_and_controls():
+    import hashlib
+    from unittest.mock import AsyncMock
+
+    captured = fx("news/hoyolab_47832778_quest.json")
+    post = captured["data"]["post"]["post"]
+    fetcher = types.SimpleNamespace(get_json=AsyncMock(return_value={"retcode": 0, "data": captured["data"]}))
+    item = asyncio.run(hoyolab.news_article(fetcher, GAMES["genshin"], {"id": post["post_id"], "ts": post["created_at"]}))
+    fetcher.get_json.assert_awaited_once()
+    assert item and item.title == post["subject"] == "Genshin Impact Version 7.3 Discord Quest"
+    pages = cards.news_payloads(GAMES["genshin"], item, expand_full=True)
+    assert len(pages) == 2
+    assert [cards.text_length(p["components"]) for p in pages] == [3764, 3074]
+    assert all(not cards.validate_payload(p) and p["allowed_mentions"] == {"parse": []} for p in pages)
+    events = _news_ordered_body_events(pages)
+    assert hashlib.sha256(json.dumps(events, ensure_ascii=False).encode()).hexdigest() == captured["_baseline"]["ordered_body_events_sha256"]
+    assert [value for kind, value in events if kind == "media"] == [b["url"] for b in item.article_blocks if b["kind"] == "image"]
+    assert all("Excerpt" not in json.dumps(p) for p in pages)
+    assert "**How to Participate**\n1." in pages[0]["components"][0]["components"][-1]["content"]
+    assert not any(c["type"] == 1 for c in pages[0]["components"][0]["components"])
+    controls = [c for c in pages[-1]["components"][0]["components"] if c["type"] == 1]
+    assert len(controls) == 1 and controls[0]["components"][0]["url"] == item.url
+    assert sum(c.get("content") == cards.NEWS_SUPPORT_NOTE for p in pages for c in p["components"][0]["components"]) == 1
+    for kwargs in ({"max_pages": 1}, {"max_chars": 6000}):
+        excerpt = cards.news_payloads(GAMES["genshin"], item, expand_full=True, **kwargs)
+        assert len(excerpt) == 1 and "expanded delivery safety limit" in json.dumps(excerpt)
+        assert not cards.validate_payload(excerpt[0])
+    # Timestamp conversion may intentionally change text, never media order or validity.
+    converted = cards.news_payloads(GAMES["genshin"], item, expand_full=True, timestamps=True)
+    assert len(converted) == 2 and all(not cards.validate_payload(p) for p in converted)
+    assert [e for e in _news_ordered_body_events(converted) if e[0] == "media"] == [e for e in events if e[0] == "media"]
+
+
+def test_expanded_residual_heading_chain_links_and_media_order_are_lossless_all_games():
+    lead = "Opening prose. " * 140 + "\n\n"
+    body = "**Section**\n\n### Subsection\n\n1. Keep [the original link](https://example.com/path?q=a&x=b) and **bold words**.\n\n" + "Safe trailing words. " * 180
+    image, video = "https://example.com/body.png", "https://example.com/video.mp4"
+    for key, game in GAMES.items():
+        item = Item("kuro" if key == "wuwa" else "hoyolab", key, "fit", "https://example.com/article", "Official update", "", 0,
+                    article_blocks=[{"kind": "text", "text": lead}, {"kind": "image", "url": image},
+                                    {"kind": "text", "text": body}, {"kind": "video", "url": video}])
+        pages = cards.news_payloads(game, item, expand_full=True)
+        assert len(pages) == 2 and all(not cards.validate_payload(p) for p in pages), key
+        assert _news_ordered_body_events(pages) == [["text", lead.strip()], ["media", image], ["text", body.strip()], ["media", video]]
+        assert cards.text_length(pages[0]["components"]) > 3200, key
+        for page in pages:
+            for child in page["components"][0]["components"]:
+                if child["type"] == 10 and not child["content"].startswith(("## [", "-# Page ")) and child["content"] != cards.NEWS_SUPPORT_NOTE:
+                    assert cards._balanced_markdown_piece(child["content"])
+                    assert not cards._ARTICLE_HEADING_TAIL.search(child["content"])
+        full_text = "".join(e[1] for e in _news_ordered_body_events(pages) if e[0] == "text")
+        assert "**Section**\n\n### Subsection\n\n1." in full_text
+
+
+def test_expanded_media_only_component_ceiling_and_indivisible_link_remain_guarded():
+    images = [f"https://example.com/{n}.png" for n in range(100)]
+    item = Item("hoyolab", "genshin", "media", "https://example.com/article", "Official images", "", 0,
+                article_blocks=[{"kind": "image", "url": u} for u in images])
+    pages = cards.news_payloads(GAMES["genshin"], item, expand_full=True)
+    assert len(pages) > 1 and all(not cards.validate_payload(p) for p in pages)
+    assert _news_ordered_body_events(pages) == [["media", u] for u in images]
+    for kwargs in ({"max_pages": 1}, {"max_media": 99}):
+        excerpt = cards.news_payloads(GAMES["genshin"], item, expand_full=True, **kwargs)
+        assert len(excerpt) == 1 and "expanded delivery safety limit" in json.dumps(excerpt)
+    token = "[" + "x" * 4100 + "](https://example.com)"
+    item.article_blocks = [{"kind": "text", "text": token}]
+    excerpt = cards.news_payloads(GAMES["genshin"], item, expand_full=True)
+    assert len(excerpt) == 1 and "content that exceeds single-message limits" in json.dumps(excerpt)
+    assert not cards.validate_payload(excerpt[0])
+
+
+def _captured_prydwen_page(capture):
+    """Reconstruct only captured attributes/rewards; this is not a raw publisher HTML fixture."""
+    import html
+
+    page = '<p class="codes-edited"><time datetime="' + capture["dates"][0] + '"></time></p>'
+    if capture["program_deadlines"]:
+        page += '<p class="program-expiration" data-program-deadline="' + capture["program_deadlines"][0] + '"></p>'
+    for kind, section in (("general", "active-code-list"), ("livestream", "livestream-code-list")):
+        rows = [row for row in capture["rows"] if row[0] == kind]
+        if not rows and kind != "general":
+            continue
+        page += f'<div id="{section}">'
+        for _, attrs, rewards in rows:
+            page += '<article ' + ' '.join(f'{k}="{html.escape(str(v), quote=True)}"' for k, v in attrs.items()) + '>'
+            page += ''.join('<span class="code-reward">' + html.escape(r) + '</span>' for r in rewards) + '</article>'
+        page += '</div>'
+    return page
+
+
+def test_established_tracker_capture_coverage_casing_expiry_and_stale_zzz_exclusion():
+    capture = fx("codes/established_tracker_capture.json")
+    now = 1797463800  # Explicit captured-response clock, never the test machine's date.
+    expected_feed = {"genshin": (9, 10), "hsr": (12, 10), "zzz": (0, 10), "wuwa": (1, 10)}
+    for slug, (active, expired) in expected_feed.items():
+        rows = capture["gachafeed"][slug]["rows"]
+        page = f'<section data-codes="{slug}"><script type="application/json">' + json.dumps(rows) + '</script></section>'
+        hits = csrc.parse_gachafeed(page, slug, now)
+        assert hits is not None and (sum(not h.expired for h in hits), sum(h.expired for h in hits)) == (active, expired)
+        assert all(h.code == h.code.upper() and h.source == "gachafeed" and not h.verified for h in hits)
+        assert csrc.parse_gachafeed(page.replace(f'data-codes="{slug}"', 'data-codes="other"'), slug, now) is None
+    for key, expected in (("genshin", (17, 3)), ("starrail", (11, 3)), ("wuwa", (1, 3))):
+        page = _captured_prydwen_page(capture["prydwen"][key])
+        hits = csrc.parse_prydwen(page, key, now)
+        assert hits is not None and (sum(not h.expired for h in hits), sum(h.expired for h in hits)) == expected
+        assert all(h.code == h.code.upper() and h.source == "prydwen" and not h.verified for h in hits)
+        assert any(h.rewards for h in hits)
+        assert csrc.parse_prydwen(page, key, now + 8 * 86400) is None
+        assert csrc.parse_prydwen(page.replace('id="active-code-list"', 'id="changed"'), key, now) is None
+    # Coverage is not an excuse to enable stale data: ZZZ's sampled edit date is Dec 1.
+    assert capture["prydwen"]["zzz"]["dates"] == ["2026-12-01"]
+    assert "prydwen:zzz" not in GAMES["zzz"].codes["sources"] and "zzz" not in csrc.PRYDWEN_URLS
+    assert csrc.parse_prydwen(_captured_prydwen_page(capture["prydwen"]["zzz"]), "zzz", now) is None
+    assert csrc._tracker_code("TsaritsasCallToArms", "genshin") == "TSARITSASCALLTOARMS"
+    assert csrc._tracker_code("PearlAppraise", "starrail") == "PEARLAPPRAISE"
+    assert csrc._tracker_code("RVRomance", "nte") == "RVRomance"
+    assert csrc._tracker_code("Bad-Code", "genshin") == ""
+
+
+def test_established_tracker_actual_fetch_specs_are_cached_and_reject_malformed_pages():
+    from unittest.mock import AsyncMock, patch
+
+    capture = fx("codes/established_tracker_capture.json")
+    specs = {"genshin": ("genshin", "genshin"), "starrail": ("hsr", "starrail"),
+             "zzz": ("zzz", None), "wuwa": ("wuwa", "wuwa")}
+    for key, (slug, prydwen) in specs.items():
+        feed = f'<section data-codes="{slug}"><script type="application/json">' + json.dumps(capture["gachafeed"][slug]["rows"]) + '</script></section>'
+        cases = [(f"gachafeed:{slug}", capture["gachafeed"][slug]["url"], feed)]
+        if prydwen:
+            cases.append((f"prydwen:{prydwen}", capture["prydwen"][prydwen]["url"], _captured_prydwen_page(capture["prydwen"][prydwen])))
+        for spec, url, page in cases:
+            assert spec in GAMES[key].codes["sources"]
+            fetcher = types.SimpleNamespace(get_text=AsyncMock(return_value=page))
+            sources = csrc.CodeSources(fetcher)
+
+            async def twice(sources=sources, spec=spec):
+                return await asyncio.gather(sources.fetch(spec), sources.fetch(spec))
+
+            with patch.object(csrc.time, "time", return_value=1797463800):
+                first, second = asyncio.run(twice())
+            assert first is second and first is not None
+            fetcher.get_text.assert_awaited_once_with(url, source="codes:" + spec.split(":")[0], retries=1, allow_redirects=False)
+            for bad in (None, "<html>Challenge</html>"):
+                fetcher.get_text = AsyncMock(return_value=bad)
+                assert asyncio.run(csrc.CodeSources(fetcher).fetch(spec)) is None
+    # NTEBuild is not extended to other games by inventing a route.
+    for key in specs:
+        fetcher = types.SimpleNamespace(get_text=AsyncMock())
+        with patch.object(csrc.log, "warning"):
+            assert asyncio.run(csrc.CodeSources(fetcher).fetch("ntebuild:" + key)) is None
+        fetcher.get_text.assert_not_awaited()
+
+
+def test_established_new_trackers_quiet_first_snapshot_restart_and_one_new_delivery():
+    for key in ("genshin", "starrail", "zzz", "wuwa"):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = GAMES[key]
+            spec = next(s for s in game.codes["sources"] if s.startswith("gachafeed:"))
+            path = Path(tmp) / "state.json"
+            table = {s: [] for s in game.codes["sources"] if s != "x"}
+            table[spec] = None
+            ctx = make_ctx(path, codes_table=table)
+            ctx.games = [game]
+            asyncio.run(codeposter.run(ctx))
+            marker = codeposter.guarded_tracker_marker(key, spec)
+            assert not ctx.state.data["bootstrapped"].get(marker)
+            ctx.now += 300
+            table[spec] = [CodeHit("OLDTRACKER1", "gachafeed")]
+            ctx.code_sources = FakeCodeSources(table)
+            asyncio.run(codeposter.run(ctx))
+            rec = ctx.state.code_records(key)["OLDTRACKER1"]
+            assert rec["status"] == "seeded" and rec["durable"] is True
+            assert ctx.state.data["bootstrapped"][marker] == ctx.now and not ctx.webhook.sent
+            ctx.state.save()
+            ctx.state = State.load(path)
+            ctx.now += 300
+            table[spec].append(CodeHit("FRESHCODE2", "gachafeed", "Fresh rewards"))
+            ctx.code_sources = FakeCodeSources(table)
+            asyncio.run(codeposter.run(ctx))
+            posts = [s for s in ctx.webhook.sent if s["method"] == "POST"]
+            assert len(posts) == 1 and "FRESHCODE2" in json.dumps(posts[0]["payload"])
+            assert "OLDTRACKER1" not in json.dumps(posts[0]["payload"])
+            assert ctx.state.code_records(key)["FRESHCODE2"]["status"] == "posted"
+            ctx.state.save()
+            ctx.state = State.load(path)
+            ctx.now += 300
+            ctx.code_sources = FakeCodeSources(table)
+            asyncio.run(codeposter.run(ctx))
+            assert len(ctx.webhook.sent) == 1 and not ctx.errors and not ctx.warnings
+            ctx.state.prune(ctx.now + 200 * 86400)
+            assert ctx.state.code_records(key)["OLDTRACKER1"]["status"] == "seeded"
+
+
+def test_established_new_tracker_enrollment_preserves_legacy_intake_and_reddit_gate():
+    for key in ("genshin", "starrail", "zzz", "wuwa"):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = GAMES[key]
+            spec = next(s for s in game.codes["sources"] if s.startswith("gachafeed:"))
+            old = next(s for s in game.codes["sources"] if s.startswith("ogc:"))
+            table = {s: [] for s in game.codes["sources"] if s != "x"}
+            table[spec] = None  # unavailable at the existing game baseline
+            ctx = make_ctx(Path(tmp) / "state.json", codes_table=table)
+            ctx.games = [game]
+            asyncio.run(codeposter.run(ctx))
+            table[spec] = [CodeHit("LEGACYALSO1", "gachafeed"), CodeHit("OLDONLY2", "gachafeed")]
+            table[old] = [CodeHit("LEGACYALSO1", "ogc")]
+            ctx.code_sources = FakeCodeSources(table)
+            ctx.now += 300
+            asyncio.run(codeposter.run(ctx))
+            assert len(ctx.webhook.sent) == 1
+            assert "LEGACYALSO1" in json.dumps(ctx.webhook.sent[0]["payload"])
+            assert "OLDONLY2" not in json.dumps(ctx.webhook.sent[0]["payload"])
+            assert ctx.state.code_records(key)["OLDONLY2"]["status"] == "seeded"
+            for expired in (False, True):
+                hits = [CodeHit("REDDITWAIT3", "reddit")]
+                if expired:
+                    hits.append(CodeHit("REDDITWAIT3", "gachafeed", expired=True))
+                assert not codeposter.gate(codeposter.group_hits(hits, ctx.now)["REDDITWAIT3"])[0]
+            hits = [CodeHit("REDDITWAIT3", "reddit"), CodeHit("REDDITWAIT3", "gachafeed")]
+            assert codeposter.gate(codeposter.group_hits(hits, ctx.now)["REDDITWAIT3"])[0]
+
+
+def test_genshin_fandom_actual_commented_templates_recover_rows_without_editor_examples():
+    capture = fx("codes/genshin_fandom_comments.json")
+    hits = csrc.parse_fandom(capture, 1797463800)
+    assert len(hits) == 18 and sum(not h.expired for h in hits) == 15
+    by_code = {h.code: h for h in hits}
+    assert by_code["TSARITSASCALLTOARMS"].rewards == "Primogem*40;Mora*20000;Hero's Wit*3"
+    assert all(by_code[code].expired and by_code[code].expires_at for code in ("THEWORLDSHELOVES", "CRYOARCHONAFS", "THEHEADMAID"))
+    assert "YUANSHEN" not in by_code and "CODE" not in by_code
+    assert all(h.source == "fandom" and not h.verified for h in hits)
+    # Existing explicit status markers still work; hidden examples/headings do not.
+    hidden = "<!-- ==Expired Codes==\n{{Code Row|HIDDEN123|G|Mora*1|2026-12-01|unknown}} -->"
+    text = "==Active Codes==\n" + hidden + "\n{{Code Row<!-- padding -->|LIVE123|G|Mora*1|2026-12-01|unknown}}\n"
+    text += "<!-- expired codes -->\n{{Code Row|DEAD456|G|Mora*1|2026-12-01|unknown}}\n"
+    text += "<!-- active -->\n{{Code Row|LIVE789|G|Mora*1|2026-12-01|unknown}}\n<!-- {{Code Row|UNFINISHED123|G}}"
+    data = {"query": {"pages": {"1": {"revisions": [{"slots": {"main": {"*": text}}}]}}}}
+    assert [(h.code, h.expired) for h in csrc.parse_fandom(data, 1797463800)] == [("LIVE123", False), ("DEAD456", True), ("LIVE789", False)]
+    data["query"]["pages"]["1"]["revisions"][0]["slots"]["main"]["*"] = 123
+    assert csrc.parse_fandom(data) == []
+
+
+def test_restored_fandom_first_nonempty_snapshot_is_quiet_but_legacy_codes_are_not_lost():
+    game = GAMES["genshin"]
+    spec = "fandom:genshin-impact/Promotional_Code"
+    assert codeposter.guarded_tracker_spec(spec)
+    assert all(not codeposter.guarded_tracker_spec(s) for s in ("fandom:fixture",
+               "fandom:ananta/Redemption_Code", "fandom:honkai-star-rail/Redemption_Code",
+               "fandom:wutheringwaves/Redemption_Code", "fandom:zenless-zone-zero/Redemption_Code"))
+    with tempfile.TemporaryDirectory() as tmp:
+        table = {s: [] for s in game.codes["sources"] if s != "x"}
+        ctx = make_ctx(Path(tmp) / "state.json", codes_table=table)
+        ctx.games = [game]
+        table["codehub:genshin-impact"] = [CodeHit("HISTORYONLY4", "codehub")]
+        ctx.state.mark_bootstrapped("codes", game.key)  # already-running production before this parser fix
+        asyncio.run(codeposter.run(ctx))
+        marker = codeposter.guarded_tracker_marker(game.key, spec)
+        assert not ctx.state.data["bootstrapped"].get(marker)  # the broken parser's empty old view
+        assert ctx.state.code_records(game.key)["HISTORYONLY4"]["status"] == "pending"
+        table[spec] = [CodeHit("OLDCATALOG1", "fandom"), CodeHit("LEGACYNEW2", "fandom"),
+                       CodeHit("HISTORYONLY4", "fandom"), CodeHit("REDDITOLD5", "fandom")]
+        table["reddit:Genshin_Impact"] = [CodeHit("REDDITOLD5", "reddit_official")]
+        table["seria:genshin"] = [CodeHit("LEGACYNEW2", "seria")]
+        ctx.now += 300
+        ctx.code_sources = FakeCodeSources(table)
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 1
+        assert "LEGACYNEW2" in json.dumps(ctx.webhook.sent[0]["payload"])
+        assert "OLDCATALOG1" not in json.dumps(ctx.webhook.sent[0]["payload"])
+        for code in ("OLDCATALOG1", "HISTORYONLY4", "REDDITOLD5"):
+            assert ctx.state.code_records(game.key)[code]["status"] == "seeded"
+        assert ctx.state.data["bootstrapped"][marker] == ctx.now
+        ctx.state.save()
+        ctx.state = State.load(ctx.settings.state_path)
+        table[spec].append(CodeHit("FANDOMFRESH3", "fandom"))
+        ctx.now += 300
+        ctx.code_sources = FakeCodeSources(table)
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 2 and "FANDOMFRESH3" in json.dumps(ctx.webhook.sent[-1]["payload"])
+        assert not ctx.errors and not ctx.warnings
+
+
+def test_codehub_historical_catalog_is_attribution_not_current_or_reddit_confirmation():
+    capture = fx("codes/codehub_lifecycle_capture.json")
+    hub = csrc.parse_codehub(capture, "genshin-impact")
+    dead = "THEHEADMAID"
+    copied = next(h for h in hub if h.code == dead)
+    assert copied.origin == "seria" and not copied.expired and not copied.expires_at
+    # No invented expiry from foundAt; nevertheless an archival copy cannot admit a code.
+    for guarded in (False, True):
+        for peers, allowed in (([], False), ([CodeHit(dead, "reddit_official", verified=True)], False),
+                               ([CodeHit(dead, "seria")], True), ([CodeHit(dead, "future")], True),
+                               ([CodeHit(dead, "fandom", expired=True, expires_at=1796688000)], False)):
+            info = codeposter.group_hits([copied, *peers], 1797463800, codes_only=guarded)[dead]
+            assert codeposter.gate(info, guarded=guarded)[0] is allowed
+            assert "codehub" in info["sources"]  # keep actual attribution, never a false expired flag
+    for key in ("genshin", "nte"):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = replace(GAMES[key], codes={**GAMES[key].codes, "sources": ["codehub:genshin-impact", "seria:genshin"],
+                                              "seed_source": None})
+            table = {"codehub:genshin-impact": [copied], "seria:genshin": None}
+            ctx = make_ctx(Path(tmp) / "s.json", codes_table=table)
+            ctx.games = [game]
+            ctx.settings.env[f"DISCORD_WEBHOOK_CODES_{key.upper()}"] = HOOK
+            ctx.state.mark_bootstrapped("codes", key)
+            asyncio.run(codeposter.run(ctx))
+            assert not ctx.webhook.sent and ctx.state.code_records(key)[dead]["status"] == "pending"
+            ctx.state.save()
+            ctx.state = State.load(ctx.settings.state_path)
+            # Genuine current peer allows one delivery, with the archive still attributed.
+            table["seria:genshin"] = [CodeHit(dead, "seria", "Currency ×50")]
+            ctx.now += 300
+            ctx.code_sources = FakeCodeSources(table)
+            asyncio.run(codeposter.run(ctx))
+            assert len(ctx.webhook.sent) == 1
+            assert ctx.state.code_records(key)[dead]["status"] == "posted"
+            assert ctx.state.code_records(key)[dead]["sources"] == ["codehub", "seria"]
+            asyncio.run(codeposter.run(ctx))
+            assert len(ctx.webhook.sent) == 1 and not ctx.errors and not ctx.warnings
 
 
 if __name__ == "__main__":

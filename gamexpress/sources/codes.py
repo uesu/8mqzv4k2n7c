@@ -1,4 +1,4 @@
-"""Redemption-code sources (all verified live 2026-09-25 unless noted).
+"""Redemption-code sources; availability and freshness are checked per response.
 
   hoyolab       official HoYoLAB game-page module — codes appear ONLY during livestreams
                 .../circle/channel/guide/material?game_id=2 -> data.modules[].exchange_group.bonuses[]
@@ -14,7 +14,7 @@
   wiki.gg       WuWa community MediaWiki revision JSON, distinct source label; shares
                 conservative wiki ancestry with Fandom, not redemption validation
   codehub       PromoGacha's GitHub-hosted data/codes.json — an AGGREGATOR of seria + the wikis
-                that never deletes entries: each hit counts as its upstream (CodeHit.origin)
+                that never deletes entries: attribution only until another current source reports it
   wuthering.gg  https://wuthering.gg/codes  (HTML table; marks expired codes explicitly)
   x             official tweets (codes are extracted only with explicit code wording)
 
@@ -22,7 +22,7 @@ Every parser also reports codes a source explicitly marks EXPIRED (seria NOT_OK,
 `inactive`, fandom expired rows, wuthering.gg "Expired") as CodeHit(expired=True): the
 shared code gate requires a current active non-Reddit report before a Reddit-only candidate can
 post. Official Reddit, multiple posts and citations cannot self-confirm. Non-Reddit adapters
-retain single-report admission. Expiry conflicts follow codeposter.run/gate, including the
+retain single-report admission except historical CodeHub copies. Expiry conflicts follow codeposter.run/gate, including the
 existing guarded NTE/Endfield/Silver TBA policy; validator metadata is not a bypass.
 """
 
@@ -360,8 +360,16 @@ def parse_fandom(data: dict, now: float | None = None) -> list[CodeHit]:
             main_slot = slots.get("main") if isinstance(slots, dict) else None
             wikitext = (main_slot.get("*") if isinstance(main_slot, dict) else None) or revs[0].get("*") or ""
             break
-    if not wikitext:
+    if not isinstance(wikitext, str) or not wikitext:
         return []
+    # MediaWiki ignores comments even between a template name and its pipe.
+    # Keep only explicit legacy status markers; editor examples, commented-out
+    # rows and headings are not published codes or expiry evidence.
+    wikitext = re.sub(
+        r"<!--.*?(?:-->|$)",
+        lambda match: match[0] if re.fullmatch(r"<!--\s*(?:active|expired)(?:\s+codes?)?\s*-->", match[0], re.I) else "",
+        wikitext, flags=re.S,
+    )
     hits: list[CodeHit] = []
 
     # 1) template rows, honoring <!-- active --> / <!-- expired --> comments and headings
@@ -469,7 +477,9 @@ def parse_wikigg_wuwa(data: dict, now: float | None = None) -> list[CodeHit] | N
 def parse_codehub(data: dict, slug: str) -> list[CodeHit]:
     """PromoGacha's data/codes.json is an AGGREGATOR: every entry names where it was copied
     from (hoyo-codes = seria, Fandom Wiki) and entries are never removed. It therefore only
-    counts as that upstream source (never as an extra, independent one)."""
+    retains that upstream attribution, but is not current-activity evidence on its own:
+    foundAt is discovery time, not expiry or last verification. Admission checks
+    require a current non-Reddit peer; absence does not fabricate an expired report."""
     if not isinstance(data, dict):
         return []
     hits = []
@@ -863,14 +873,25 @@ def parse_nte_fandom(data, now: float | None = None) -> list[CodeHit] | None:
 
 
 GACHAFEED = "https://gachafeed.moe/{}/codes/"
-GACHAFEED_GAMES = {"nte", "endfield", "silverpalace"}
+GACHAFEED_GAMES = {"nte", "endfield", "silverpalace", "genshin", "hsr", "zzz", "wuwa"}
 NTEBUILD = "https://www.ntebuild.com/codes"
+# Observed publisher navigation, not generated slugs. ZZZ coverage exists but its
+# sampled page is stale, so do not enable it or weaken the seven-day freshness gate.
 PRYDWEN_URLS = {
+    "genshin": "https://www.prydwen.gg/genshin-impact/codes",
+    "starrail": "https://www.prydwen.gg/star-rail/codes",
+    "wuwa": "https://www.prydwen.gg/wuthering-waves/codes",
     "nte": "https://www.prydwen.gg/neverness-to-everness/codes",
     "endfield": "https://www.prydwen.gg/arknights-endfield/codes",
     "silverpalace": "https://www.prydwen.gg/silver-palace/codes",
 }
 PRYDWEN_NTE = PRYDWEN_URLS["nte"]
+
+
+def _tracker_code(value, game: str) -> str:
+    """Match established-game ledger casing; retain NTE/Endfield/Silver exact tokens."""
+    code = exact_code(value)
+    return code.upper() if game in {"genshin", "hsr", "starrail", "zzz", "wuwa"} else code
 
 
 def _iso_timestamp(value):
@@ -1009,7 +1030,7 @@ def parse_prydwen(page: str, game: str, now: float | None = None) -> list[CodeHi
         return None
     hits, seen = [], set()
     for section_kind, row, rewards in parser.rows:
-        code = exact_code(row.get("data-code"))
+        code = _tracker_code(row.get("data-code"), game)
         if section_kind == "livestream":
             if (not code or code in seen or row.get("data-code-group") not in {"program", "livestream", "general"}
                     or row.get("data-state") not in {"active", "expired"}
@@ -1069,7 +1090,7 @@ def parse_gachafeed(page: str, game: str, now: float | None = None) -> list[Code
     for row in data:
         if not isinstance(row, dict) or row.get("game") != game:
             return None
-        code = exact_code(row.get("code"))
+        code = _tracker_code(row.get("code"), game)
         status = row.get("status")
         if not code or status not in {"active", "expired"} or code in seen:
             return None

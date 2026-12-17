@@ -1,0 +1,1816 @@
+{
+  "_capture": "Read-only source research 49932119549 at 7b1fcb336df008324ae8f3726dd4641362e30974. Gachafeed embedded JSON verbatim; Prydwen is an attribute/reward/date projection from _PrydwenActive, NOT raw HTML or in-game validation.",
+  "gachafeed": {
+    "genshin": {
+      "url": "https://gachafeed.moe/genshin/codes/",
+      "rows": [
+        {
+          "game": "genshin",
+          "code": "ULBBS93Q1I7R",
+          "firstSeenAt": "2026-12-16T12:17:43.000Z",
+          "lastSeenAt": "2026-12-16T15:17:43.000Z",
+          "sources": [
+            "x-fan",
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "genshin",
+          "code": "AMONGSNEZHNAYA",
+          "firstSeenAt": "2026-12-16T03:45:43.000Z",
+          "lastSeenAt": "2026-12-16T14:45:43.000Z",
+          "sources": [
+            "x-codes",
+            "hoyo-codes",
+            "x-fan"
+          ],
+          "status": "active",
+          "reports": 0,
+          "rewards": "Mora ×20,000, Hero's Wit ×3, Rimecurrant Ice Cream, Mint Jelly"
+        },
+        {
+          "game": "genshin",
+          "code": "TSARITSASCALLTOARMS",
+          "rewards": "Primogem ×40, Mora ×20,000, Hero's Wit ×3",
+          "firstSeenAt": "2026-12-16T02:16:43.000Z",
+          "lastSeenAt": "2026-12-16T15:17:43.000Z",
+          "sources": [
+            "x-fan",
+            "hoyo-codes",
+            "manual"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "genshin",
+          "code": "GS73XIABBB",
+          "rewards": "Mora ×30,000, Hero's Wit ×3, Mystic Enhancement Ore ×5",
+          "firstSeenAt": "2026-12-10T20:15:43.000Z",
+          "lastSeenAt": "2026-12-16T15:17:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 10
+        },
+        {
+          "game": "genshin",
+          "code": "GS73XOQOTQ",
+          "rewards": "Mora ×30,000, Hero's Wit ×3, Mystic Enhancement Ore ×5",
+          "rewardsFromImage": true,
+          "firstSeenAt": "2026-12-09T19:46:43.000Z",
+          "lastSeenAt": "2026-12-12T09:46:43.000Z",
+          "sources": [
+            "x-fan"
+          ],
+          "status": "active",
+          "reports": 10
+        },
+        {
+          "game": "genshin",
+          "code": "ANASTASYA",
+          "rewards": "Mora ×20,000, Hero's Wit ×2, Mystic Enhancement Ore ×2",
+          "firstSeenAt": "2026-12-04T21:21:43.000Z",
+          "lastSeenAt": "2026-12-16T15:23:43.000Z",
+          "sources": [
+            "hoyo-codes",
+            "x-fan",
+            "x-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "genshin",
+          "code": "BDDXLL2RKD9S",
+          "rewards": "Primogem ×60, Adventurer's Experience ×5",
+          "firstSeenAt": "2026-12-04T13:06:43.000Z",
+          "lastSeenAt": "2026-12-16T15:11:43.000Z",
+          "sources": [
+            "x-fan",
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "genshin",
+          "code": "QYJWFB784MFL",
+          "rewards": "Primogem ×60, Adventurer's Experience ×5",
+          "firstSeenAt": "2026-11-14T02:21:43.446Z",
+          "lastSeenAt": "2026-12-16T14:33:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "genshin",
+          "code": "PJ2KEBRAYSRM",
+          "firstSeenAt": "2026-10-23T12:49:23.787Z",
+          "lastSeenAt": "2026-12-16T15:17:43.000Z",
+          "sources": [
+            "x-fan",
+            "hoyo-codes",
+            "manual"
+          ],
+          "status": "active",
+          "reports": 10,
+          "rewards": "Primogem ×60, Adventurer's Experience ×5",
+          "expiresAt": "2026-12-29T16:00:00.000Z"
+        },
+        {
+          "game": "genshin",
+          "code": "THEHEADMAID",
+          "expiresAt": "2026-12-07T04:00:00.000Z",
+          "firstSeenAt": "2026-12-04T12:37:03.000Z",
+          "lastSeenAt": "2026-12-07T16:37:43.000Z",
+          "sources": [
+            "hoyolab-material",
+            "x-fan",
+            "hoyo-codes",
+            "manual",
+            "x-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Primogem ×100, Mora ×50,000",
+          "expiredReason": "date"
+        },
+        {
+          "game": "genshin",
+          "code": "CRYOARCHONAFS",
+          "expiresAt": "2026-12-07T04:00:00.000Z",
+          "firstSeenAt": "2026-12-04T12:29:43.000Z",
+          "lastSeenAt": "2026-12-07T17:29:43.000Z",
+          "sources": [
+            "hoyolab-material",
+            "hoyo-codes",
+            "x-fan",
+            "manual",
+            "x-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Primogem ×100, Hero's Wit ×5",
+          "expiredReason": "date"
+        },
+        {
+          "game": "genshin",
+          "code": "THEWORLDSHELOVES",
+          "expiresAt": "2026-12-07T04:00:00.000Z",
+          "firstSeenAt": "2026-12-04T12:07:43.000Z",
+          "lastSeenAt": "2026-12-07T17:07:43.000Z",
+          "sources": [
+            "hoyolab-material",
+            "hoyo-codes",
+            "x-fan",
+            "x-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Primogem ×100, Mystic Enhancement Ore ×10",
+          "expiredReason": "date"
+        },
+        {
+          "game": "genshin",
+          "code": "AZHGG7H2ZQZS",
+          "rewards": "Mora ×10,000, Adventurer's Experience ×10, Fine Enhancement Ore ×5, Stir-Fried Fish Noodles ×5, Jueyun Chili Chicken ×5",
+          "firstSeenAt": "2026-11-25T03:36:43.446Z",
+          "lastSeenAt": "2026-12-15T16:41:43.000Z",
+          "sources": [
+            "x-fan",
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "missing"
+        },
+        {
+          "game": "genshin",
+          "code": "POYMANSXF877",
+          "rewards": "Primogem ×20, Geode of Replication ×160",
+          "firstSeenAt": "2026-11-20T06:46:43.446Z",
+          "lastSeenAt": "2026-12-15T17:03:43.000Z",
+          "sources": [
+            "x-fan",
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "missing"
+        },
+        {
+          "game": "genshin",
+          "code": "ARCHONSANSWERS",
+          "rewards": "Primogem ×40, Hero's Wit ×3, Mora ×30,000",
+          "firstSeenAt": "2026-11-16T04:21:43.446Z",
+          "lastSeenAt": "2026-11-28T17:25:43.000Z",
+          "sources": [
+            "hoyo-codes",
+            "x-fan",
+            "x-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiresAt": "2026-11-28T16:00:00.000Z",
+          "expiredReason": "date"
+        },
+        {
+          "game": "genshin",
+          "code": "CDOF4X83H7X2",
+          "rewards": "Mora ×10,000, Adventurer's Experience ×10, Fine Enhancement Ore ×5, Stir-Fried Fish Noodles ×5, Jueyun Chili Chicken ×5",
+          "firstSeenAt": "2026-11-04T07:21:43.446Z",
+          "lastSeenAt": "2026-12-15T17:33:43.000Z",
+          "sources": [
+            "hoyo-codes",
+            "x-fan"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "missing"
+        },
+        {
+          "game": "genshin",
+          "code": "MIJIQ23V2437",
+          "firstSeenAt": "2026-11-04T07:18:43.446Z",
+          "lastSeenAt": "2026-11-24T17:19:43.446Z",
+          "sources": [
+            "x-fan",
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Mora ×10,000, Adventurer's Experience ×10, Fine Enhancement Ore ×5, Stir-Fried Fish Noodles ×5, Jueyun Chili Chicken ×5",
+          "expiredReason": "missing"
+        },
+        {
+          "game": "genshin",
+          "code": "KEEPUPWITHMITYA",
+          "rewards": "Guide to Charity ×3, \"Energy-Replenishing Meal\" ×3, Kristallfold ×3",
+          "firstSeenAt": "2026-11-04T04:57:43.446Z",
+          "lastSeenAt": "2026-11-15T16:59:43.446Z",
+          "sources": [
+            "hoyo-codes",
+            "x-fan"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "missing"
+        },
+        {
+          "game": "genshin",
+          "code": "PHOTOTIME",
+          "expiresAt": "2026-10-26T04:00:00.000Z",
+          "firstSeenAt": "2026-10-23T12:24:43.446Z",
+          "lastSeenAt": "2026-10-26T16:39:43.446Z",
+          "sources": [
+            "hoyolab-material",
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Primogem ×100, Mora ×50,000",
+          "expiredReason": "date"
+        }
+      ]
+    },
+    "hsr": {
+      "url": "https://gachafeed.moe/hsr/codes/",
+      "rows": [
+        {
+          "game": "hsr",
+          "code": "2026HYFXOXO",
+          "firstSeenAt": "2026-12-11T13:37:43.000Z",
+          "lastSeenAt": "2026-12-13T15:38:43.000Z",
+          "sources": [
+            "hoyo-codes",
+            "x-fan",
+            "manual"
+          ],
+          "status": "active",
+          "reports": 10,
+          "rewards": "Stellar Jade ×60",
+          "expiresAt": "2026-12-17T15:59:00.000Z"
+        },
+        {
+          "game": "hsr",
+          "code": "REDVELVETFR1",
+          "firstSeenAt": "2026-12-11T13:36:43.000Z",
+          "lastSeenAt": "2026-12-13T15:36:43.000Z",
+          "sources": [
+            "hoyo-codes",
+            "x-fan",
+            "manual"
+          ],
+          "status": "active",
+          "reports": 0,
+          "rewards": "Stellar Jade ×60",
+          "expiresAt": "2026-12-17T15:59:00.000Z"
+        },
+        {
+          "game": "hsr",
+          "code": "7B4VU9SSYEVT",
+          "rewards": "Stellar Jade ×50, Credit ×10,000",
+          "rewardsFromImage": true,
+          "firstSeenAt": "2026-12-02T11:32:43.000Z",
+          "lastSeenAt": "2026-12-13T15:34:43.000Z",
+          "sources": [
+            "x-fan",
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "AEONAHA",
+          "firstSeenAt": "2026-11-11T03:15:43.446Z",
+          "lastSeenAt": "2026-12-13T15:26:43.000Z",
+          "sources": [
+            "x-codes",
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "5S6ZHRWTDNJB",
+          "rewards": "Stellar Jade ×60",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-12-13T15:30:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "4TKSX77Y58QK",
+          "rewards": "Stellar Jade ×30, Traveler’s Guide ×3, Condensed Aether ×5, Lost Gold Fragment ×4, Credit ×20,000",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-12-13T15:30:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "STARRAILGIFT",
+          "rewards": "Stellar Jade ×50, Credit ×10,000, Traveler’s Guide ×2, Bottled Soda ×5",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-12-13T15:30:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "IFYOUAREREADINGTHIS",
+          "rewards": "Stellar Jade ×60, Fuel ×1",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-12-13T15:30:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "FAREWELL",
+          "rewards": "Stellar Jade ×60, Fuel ×1",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-12-13T15:30:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "CTK5DRQVT48F",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-12-13T15:30:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "CREATIONNYMPH",
+          "rewards": "Stellar Jade ×60, Fuel ×1",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-12-13T15:30:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "OMEGA",
+          "rewards": "Stellar Jade ×60, Fuel ×1",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-12-13T15:30:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "hsr",
+          "code": "4A5DU8BBHXT3",
+          "expiresAt": "2026-12-13T16:00:00.000Z",
+          "firstSeenAt": "2026-12-11T11:51:43.000Z",
+          "lastSeenAt": "2026-12-13T15:51:43.000Z",
+          "sources": [
+            "hoyolab-material",
+            "hoyo-codes",
+            "x-fan",
+            "x-codes",
+            "manual"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Stellar Jade ×100, Refined Aether ×4",
+          "expiredReason": "date"
+        },
+        {
+          "game": "hsr",
+          "code": "7SLDDQTSZESF",
+          "expiresAt": "2026-12-13T16:00:00.000Z",
+          "firstSeenAt": "2026-12-11T11:47:43.000Z",
+          "lastSeenAt": "2026-12-13T15:47:43.000Z",
+          "sources": [
+            "hoyolab-material",
+            "hoyo-codes",
+            "x-fan",
+            "x-codes",
+            "manual"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Stellar Jade ×100, Traveler’s Guide ×5",
+          "expiredReason": "date"
+        },
+        {
+          "game": "hsr",
+          "code": "HT4DV8SBYFTB",
+          "expiresAt": "2026-12-13T16:00:00.000Z",
+          "firstSeenAt": "2026-12-11T11:44:43.000Z",
+          "lastSeenAt": "2026-12-13T15:44:43.000Z",
+          "sources": [
+            "hoyolab-material",
+            "hoyo-codes",
+            "x-fan",
+            "x-codes",
+            "manual"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Stellar Jade ×100, Credit ×50,000",
+          "expiredReason": "date"
+        },
+        {
+          "game": "hsr",
+          "code": "NS4DU8AAGXBP",
+          "firstSeenAt": "2026-11-12T07:38:43.446Z",
+          "lastSeenAt": "2026-12-01T16:42:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Stellar Jade ×50, Credit ×10,000",
+          "expiredReason": "missing"
+        },
+        {
+          "game": "hsr",
+          "code": "AHABLESSYOU",
+          "expiresAt": "2026-10-31T15:59:59.000Z",
+          "firstSeenAt": "2026-10-30T11:58:23.446Z",
+          "lastSeenAt": "2026-10-31T16:58:43.446Z",
+          "sources": [
+            "hoyolab-material",
+            "hoyo-codes",
+            "x-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Stellar Jade ×100, Refined Aether ×4",
+          "expiredReason": "date"
+        },
+        {
+          "game": "hsr",
+          "code": "NEVERGONNAMAKE",
+          "expiresAt": "2026-10-31T15:59:59.000Z",
+          "firstSeenAt": "2026-10-30T11:46:43.446Z",
+          "lastSeenAt": "2026-10-31T16:46:43.446Z",
+          "sources": [
+            "hoyolab-material",
+            "hoyo-codes",
+            "x-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Stellar Jade ×100, Traveler's Guide ×5",
+          "expiredReason": "date"
+        },
+        {
+          "game": "hsr",
+          "code": "NEVERGONNAGIVE",
+          "expiresAt": "2026-10-31T15:59:59.000Z",
+          "firstSeenAt": "2026-10-30T11:38:03.446Z",
+          "lastSeenAt": "2026-10-31T16:38:43.446Z",
+          "sources": [
+            "hoyolab-material",
+            "hoyo-codes",
+            "x-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Stellar Jade ×100, Credit ×50000",
+          "expiredReason": "date"
+        },
+        {
+          "game": "hsr",
+          "code": "DSLSPNBREASP",
+          "firstSeenAt": "2026-10-21T06:24:43.446Z",
+          "lastSeenAt": "2026-11-10T16:48:43.446Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Stellar Jade ×50, Credit ×10,000",
+          "expiredReason": "missing"
+        },
+        {
+          "game": "hsr",
+          "code": "RT4BPNA8FBS3",
+          "firstSeenAt": "2026-09-30T09:46:01.092Z",
+          "lastSeenAt": "2026-10-20T16:46:43.446Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Stellar Jade ×50, Credit ×10,000",
+          "expiredReason": "missing"
+        },
+        {
+          "game": "hsr",
+          "code": "PEARLAPPRAISE",
+          "firstSeenAt": "2026-09-28T05:00:38.924Z",
+          "lastSeenAt": "2026-11-10T17:26:43.446Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Traveler's Guide ×3, Cold Joke ×2",
+          "expiredReason": "missing"
+        }
+      ]
+    },
+    "zzz": {
+      "url": "https://gachafeed.moe/zzz/codes/",
+      "rows": [
+        {
+          "game": "zzz",
+          "code": "RETURN2ZZZ",
+          "firstSeenAt": "2026-12-04T05:22:43.000Z",
+          "lastSeenAt": "2026-12-04T15:22:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0,
+          "rewards": "Polychrome ×60, Denny ×6,666"
+        },
+        {
+          "game": "zzz",
+          "code": "HOLLOWRUN34",
+          "rewards": "Polychrome ×20, Denny ×2,222",
+          "firstSeenAt": "2026-11-21T06:22:43.446Z",
+          "lastSeenAt": "2026-12-04T15:26:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "zzz",
+          "code": "LEVELUP34",
+          "rewards": "Polychrome ×20, Denny ×2,222",
+          "firstSeenAt": "2026-11-21T06:22:43.446Z",
+          "lastSeenAt": "2026-12-04T15:26:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "zzz",
+          "code": "INKSHIFT34",
+          "rewards": "Polychrome ×20, Denny ×2,222",
+          "firstSeenAt": "2026-11-21T06:20:43.446Z",
+          "lastSeenAt": "2026-12-04T15:26:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "zzz",
+          "code": "ZZZ34SUNBRINGER",
+          "firstSeenAt": "2026-11-20T13:03:43.446Z",
+          "lastSeenAt": "2026-12-04T16:10:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0,
+          "rewards": "Polychrome ×60, Denny ×6,666"
+        },
+        {
+          "game": "zzz",
+          "code": "ZZZHSRCOLLAB",
+          "firstSeenAt": "2026-11-20T13:00:43.446Z",
+          "lastSeenAt": "2026-12-04T16:10:43.000Z",
+          "sources": [
+            "hoyo-codes",
+            "x-codes"
+          ],
+          "status": "active",
+          "reports": 0,
+          "rewards": "Polychrome ×50"
+        },
+        {
+          "game": "zzz",
+          "code": "ZENLESSGIFT",
+          "rewards": "Polychrome ×50, Official Investigator Log ×2, W-Engine Power Supply ×3, Bangboo Algorithm Module ×1",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-12-04T15:28:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "active",
+          "reports": 0
+        },
+        {
+          "game": "zzz",
+          "code": "3BRINGER1202",
+          "firstSeenAt": "2026-12-01T12:56:43.000Z",
+          "lastSeenAt": "2026-12-02T16:56:43.000Z",
+          "sources": [
+            "hoyo-codes",
+            "x-codes",
+            "manual"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiresAt": "2026-12-02T15:59:00.000Z",
+          "rewards": "Polychrome ×120",
+          "expiredReason": "date"
+        },
+        {
+          "game": "zzz",
+          "code": "SUNCHASER",
+          "firstSeenAt": "2026-11-20T10:56:43.446Z",
+          "lastSeenAt": "2026-11-22T16:56:43.446Z",
+          "sources": [
+            "hoyo-codes",
+            "hoyolab-material"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiresAt": "2026-11-22T15:59:59.000Z",
+          "rewards": "Polychrome ×300, Senior Investigator Log ×2, W-Engine Energy Module ×3, Denny ×30,000",
+          "expiredReason": "date"
+        },
+        {
+          "game": "zzz",
+          "code": "LEVELUP33",
+          "firstSeenAt": "2026-10-25T02:52:43.446Z",
+          "lastSeenAt": "2026-12-01T17:28:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Polychrome ×20, Denny ×2,222",
+          "expiredReason": "missing"
+        },
+        {
+          "game": "zzz",
+          "code": "INKSHIFT33",
+          "firstSeenAt": "2026-10-25T02:52:43.446Z",
+          "lastSeenAt": "2026-12-01T17:28:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Polychrome ×20, Denny ×2,222",
+          "expiredReason": "missing"
+        },
+        {
+          "game": "zzz",
+          "code": "HOLLOWRUN33",
+          "firstSeenAt": "2026-10-23T04:26:43.446Z",
+          "lastSeenAt": "2026-12-01T16:52:43.000Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Polychrome ×20, Denny ×2,222",
+          "expiredReason": "missing"
+        },
+        {
+          "game": "zzz",
+          "code": "SUNBRINGER",
+          "firstSeenAt": "2026-10-23T03:14:43.446Z",
+          "lastSeenAt": "2026-10-29T16:48:43.446Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Polychrome ×30",
+          "expiredReason": "missing"
+        },
+        {
+          "game": "zzz",
+          "code": "JRNY2SKY",
+          "rewards": "Polychrome ×300, Senior Investigator Log ×2, W-Engine Energy Module ×3, Denny ×30,000",
+          "expiresAt": "2026-10-11T15:59:59.000Z",
+          "firstSeenAt": "2026-10-09T14:08:03.000Z",
+          "lastSeenAt": "2026-10-11T17:26:57.000Z",
+          "sources": [
+            "hoyo-codes",
+            "hoyolab-material"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "date"
+        },
+        {
+          "game": "zzz",
+          "code": "ZZZINK32",
+          "rewards": "Polychrome ×20, Denny ×2,222",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-10-20T16:46:43.446Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "missing"
+        },
+        {
+          "game": "zzz",
+          "code": "ZZZVOID32",
+          "rewards": "Polychrome ×20, Denny ×2,222",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-10-20T16:46:43.446Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "missing"
+        },
+        {
+          "game": "zzz",
+          "code": "ZZZGRIND32",
+          "rewards": "Polychrome ×20, Denny ×2,222",
+          "firstSeenAt": "2026-09-24T05:50:25.647Z",
+          "lastSeenAt": "2026-10-20T16:46:43.446Z",
+          "sources": [
+            "hoyo-codes"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "missing"
+        }
+      ]
+    },
+    "wuwa": {
+      "url": "https://gachafeed.moe/wuwa/codes/",
+      "rows": [
+        {
+          "game": "wuwa",
+          "code": "WUTHERINGGIFT",
+          "rewards": "Astrite ×50, Premium Resonance Potion ×2, Medium Revival Inhaler ×2, Medium Energy Bag ×2, Shell Credit ×10000",
+          "firstSeenAt": "2026-09-24T06:43:00.811Z",
+          "lastSeenAt": "2026-12-13T15:37:43.000Z",
+          "sources": [
+            "wiki"
+          ],
+          "status": "active",
+          "reports": 10
+        },
+        {
+          "game": "wuwa",
+          "code": "MECHREADY",
+          "firstSeenAt": "2026-12-11T12:41:30.044Z",
+          "lastSeenAt": "2026-12-13T15:41:43.000Z",
+          "sources": [
+            "x-fan",
+            "manual",
+            "x-codes",
+            "discord",
+            "wiki"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "rewards": "Astrite ×100, Premium Tuner ×20, Advanced Sealed Tube ×5",
+          "expiresAt": "2026-12-13T16:00:00.000Z",
+          "expiredReason": "date"
+        },
+        {
+          "game": "wuwa",
+          "code": "NEWFEDERATION",
+          "rewards": "Astrite ×100, Premium Resonance Potion ×3, Advanced Revival Inhaler ×2",
+          "expiresAt": "2026-12-13T16:00:00.000Z",
+          "firstSeenAt": "2026-12-11T12:23:43.000Z",
+          "lastSeenAt": "2026-12-13T15:23:43.000Z",
+          "sources": [
+            "manual",
+            "x-fan",
+            "x-codes",
+            "discord",
+            "wiki"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "date"
+        },
+        {
+          "game": "wuwa",
+          "code": "CHAPTEROFTHEYEAR",
+          "rewards": "Astrite ×100, Premium Enclosure Tank III ×2, Shell Credit ×40000",
+          "expiresAt": "2026-12-13T16:00:00.000Z",
+          "firstSeenAt": "2026-12-11T12:23:43.000Z",
+          "lastSeenAt": "2026-12-13T15:23:43.000Z",
+          "sources": [
+            "manual",
+            "x-fan",
+            "x-codes",
+            "discord",
+            "wiki"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "date"
+        },
+        {
+          "game": "wuwa",
+          "code": "TRAINOFSOULS",
+          "firstSeenAt": "2026-11-06T11:40:43.446Z",
+          "lastSeenAt": "2026-11-10T02:40:43.446Z",
+          "sources": [
+            "manual",
+            "x-fan",
+            "discord"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiresAt": "2026-11-08T15:59:00.000Z",
+          "rewards": "Astrite ×100, Premium Resonance Potion ×3, Advanced Revival Inhaler ×2",
+          "expiredReason": "date"
+        },
+        {
+          "game": "wuwa",
+          "code": "BLOOMINGFLOWERS",
+          "firstSeenAt": "2026-11-06T11:40:43.446Z",
+          "lastSeenAt": "2026-11-10T02:40:43.446Z",
+          "sources": [
+            "manual",
+            "x-fan",
+            "discord"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiresAt": "2026-11-08T15:59:00.000Z",
+          "rewards": "Astrite ×100, Premium Enclosure Tank ×2, Shell Credit ×40000",
+          "expiredReason": "date"
+        },
+        {
+          "game": "wuwa",
+          "code": "SCHOOLLIFE",
+          "firstSeenAt": "2026-11-06T11:40:43.446Z",
+          "lastSeenAt": "2026-11-10T02:40:43.446Z",
+          "sources": [
+            "manual",
+            "x-fan",
+            "discord"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiresAt": "2026-11-08T15:59:00.000Z",
+          "rewards": "Astrite ×100, Premium Tuner ×20, Advanced Sealed Tube ×5",
+          "expiredReason": "date"
+        },
+        {
+          "game": "wuwa",
+          "code": "STARRYSTAGE2",
+          "rewards": "Astrite ×80",
+          "expiresAt": "2026-10-13T15:59:00.000Z",
+          "firstSeenAt": "2026-10-11T04:08:22.000Z",
+          "lastSeenAt": "2026-10-18T03:19:43.446Z",
+          "sources": [
+            "manual",
+            "x-fan"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "date"
+        },
+        {
+          "game": "wuwa",
+          "code": "KEEPONSHINING",
+          "rewards": "Astrite ×80",
+          "expiresAt": "2026-10-13T15:59:00.000Z",
+          "firstSeenAt": "2026-10-11T04:08:22.000Z",
+          "lastSeenAt": "2026-10-18T03:19:43.446Z",
+          "sources": [
+            "manual",
+            "x-fan"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "date"
+        },
+        {
+          "game": "wuwa",
+          "code": "FALLINGSANCTUM",
+          "rewards": "Astrite ×100, Premium Resonance Potion ×3, Advanced Revival Inhaler ×2",
+          "expiresAt": "2026-09-21T15:59:00.000Z",
+          "firstSeenAt": "2026-09-30T10:48:01.110Z",
+          "lastSeenAt": "2026-12-13T15:37:43.000Z",
+          "sources": [
+            "wiki"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "date"
+        },
+        {
+          "game": "wuwa",
+          "code": "FINDSENTINEL",
+          "rewards": "Astrite ×100, Premium Enclosure Tank ×2, Shell Credit ×40000",
+          "expiresAt": "2026-09-21T15:59:00.000Z",
+          "firstSeenAt": "2026-09-30T10:48:01.110Z",
+          "lastSeenAt": "2026-12-13T15:37:43.000Z",
+          "sources": [
+            "wiki"
+          ],
+          "status": "expired",
+          "reports": 0,
+          "expiredReason": "date"
+        }
+      ]
+    }
+  },
+  "prydwen": {
+    "genshin": {
+      "url": "https://www.prydwen.gg/genshin-impact/codes",
+      "dates": [
+        "2026-12-16"
+      ],
+      "rows": [
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "PJ2KEBRAYSRM",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Primogem ×60",
+            "Adventurer’s Experience ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "QYJWFB784MFL",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Primogem ×60",
+            "Adventurer’s Experience ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "POYMANSXF877",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Primogem ×20",
+            "Geode of Replication ×160"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "KHTQ9H12ZRJO",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Primogem ×60",
+            "Adventurer’s Experience ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "BDDXLL2RKD9S",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Primogem ×60",
+            "Adventurer’s Experience ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "ANASTASYA",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×20,000",
+            "Hero’s Wit ×2",
+            "Mystic Enhancement Ore ×2"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "GS73XOQOTQ",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×30,000",
+            "Hero’s Wit ×3",
+            "Mystic Enhancement Ore ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "GS73XANLRT",
+            "data-code-group": "general",
+            "data-expires-at": "2026-12-24T04:00:00Z",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×30,000",
+            "Hero’s Wit ×3",
+            "Mystic Enhancement Ore ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "TsaritsasCallToArms",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Primogem ×40",
+            "Mora ×20,000",
+            "Hero’s Wit ×3"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "GS73XDGELU",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×30,000",
+            "Hero’s Wit ×3",
+            "Mystic Enhancement Ore ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "GS73XIABBB",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×30,000",
+            "Hero’s Wit ×3",
+            "Mystic Enhancement Ore ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "AmongSnezhnaya",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×20,000",
+            "Hero’s Wit ×3",
+            "Rimecurrant Ice Cream ×1",
+            "Mint Jelly ×1"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "OKTCV81F9H8D",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×10,000",
+            "Adventurer’s Experience ×10",
+            "Fine Enhancement Ore ×5",
+            "Jueyun Chili Chicken ×5",
+            "Stir-Fried Fish Noodles ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "DATG5HG1PL89",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×10,000",
+            "Adventurer’s Experience ×10",
+            "Fine Enhancement Ore ×5",
+            "Jueyun Chili Chicken ×5",
+            "Stir-Fried Fish Noodles ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "CDOF4X83H7X2",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×10,000",
+            "Adventurer’s Experience ×10",
+            "Fine Enhancement Ore ×5",
+            "Jueyun Chili Chicken ×5",
+            "Stir-Fried Fish Noodles ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "AZHGG7H2ZQZS",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×10,000",
+            "Adventurer’s Experience ×10",
+            "Fine Enhancement Ore ×5",
+            "Jueyun Chili Chicken ×5",
+            "Stir-Fried Fish Noodles ×5"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "ULBBS93Q1I7R",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Mora ×10,000",
+            "Adventurer’s Experience ×10",
+            "Fine Enhancement Ore ×5",
+            "Jueyun Chili Chicken ×5",
+            "Stir-Fried Fish Noodles ×5"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "THEWORLDSHELOVES",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-07T04:00:00Z",
+            "data-manually-expired": "false",
+            "data-state": "expired"
+          },
+          [
+            "Primogem ×100",
+            "Mystic Enhancement Ore ×10"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "CRYOARCHONAFS",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-07T04:00:00Z",
+            "data-manually-expired": "false",
+            "data-state": "expired"
+          },
+          [
+            "Primogem ×100",
+            "Hero’s Wit ×5"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "THEHEADMAID",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-07T04:00:00Z",
+            "data-manually-expired": "false",
+            "data-state": "expired"
+          },
+          [
+            "Primogem ×100",
+            "Mora ×50,000"
+          ]
+        ]
+      ],
+      "sections": 1,
+      "invalid": false,
+      "program_deadlines": [
+        "2026-12-07T04:00:00Z"
+      ]
+    },
+    "starrail": {
+      "url": "https://www.prydwen.gg/star-rail/codes",
+      "dates": [
+        "2026-12-12"
+      ],
+      "rows": [
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "2026HYFXOXO",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×60"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "REDVELVETFR1",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×60"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "OMEGA",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×60",
+            "Fuel ×1"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "FAREWELL",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×60",
+            "Fuel ×1"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "IFYOUAREREADINGTHIS",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×60",
+            "Fuel ×1"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "PearlAppraise",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Traveler's Guide ×3",
+            "Cold Joke ×2"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "DSLSPNBREASP",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×50",
+            "Credit ×10,000"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "NS4DU8AAGXBP",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×50",
+            "Credit ×10,000"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "7B4VU9SSYEVT",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×50",
+            "Credit ×10,000"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "CREATIONNYMPH",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×60",
+            "Fuel ×1",
+            "Heroic Variable ×1"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "STARRAILGIFT",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Stellar Jade ×50",
+            "Credit ×10,000",
+            "Traveler's Guide ×2",
+            "Bottled Soda ×5"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "HT4DV8SBYFTB",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-13T16:00:00Z",
+            "data-manually-expired": "false",
+            "data-state": "expired"
+          },
+          [
+            "Stellar Jade ×100",
+            "Credit ×50,000"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "7SLDDQTSZESF",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-13T16:00:00Z",
+            "data-manually-expired": "false",
+            "data-state": "expired"
+          },
+          [
+            "Stellar Jade ×100",
+            "Traveler's Guide ×5"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "4A5DU8BBHXT3",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-13T16:00:00Z",
+            "data-manually-expired": "false",
+            "data-state": "expired"
+          },
+          [
+            "Stellar Jade ×100",
+            "Refined Aether ×4"
+          ]
+        ]
+      ],
+      "sections": 1,
+      "invalid": false,
+      "program_deadlines": [
+        "2026-12-13T16:00:00Z"
+      ]
+    },
+    "zzz": {
+      "url": "https://www.prydwen.gg/zenless/codes",
+      "dates": [
+        "2026-12-01"
+      ],
+      "rows": [
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "ZZZHSRCOLLAB",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Polychrome ×50"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "HOLLOWRUN33",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Polychrome ×20",
+            "Denny ×2,222"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "INKSHIFT33",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Polychrome ×20",
+            "Denny ×2,222"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "LEVELUP33",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Polychrome ×20",
+            "Denny ×2,222"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "ZZZ34SUNBRINGER",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Polychrome ×60",
+            "Denny ×6,666"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "HOLLOWRUN34",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Polychrome ×20",
+            "Denny ×2,222"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "INKSHIFT34",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Polychrome ×20",
+            "Denny ×2,222"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "LEVELUP34",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Polychrome ×20",
+            "Denny ×2,222"
+          ]
+        ],
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "ZENLESSGIFT",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Polychrome ×50",
+            "Official Investigator Log ×2",
+            "W-Engine Power Supply ×3",
+            "Bangboo Algorithm Module ×1"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "3BRINGER1202",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-02T15:59:00Z",
+            "data-manually-expired": "false",
+            "data-state": "expired"
+          },
+          [
+            "Polychrome ×120"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "SUNCHASER",
+            "data-code-group": "program",
+            "data-expires-at": "",
+            "data-manually-expired": "true",
+            "data-state": "expired"
+          },
+          [
+            "Polychrome ×300",
+            "Denny ×30,000",
+            "Senior Investigator Log ×2",
+            "W-Engine Energy Module ×3"
+          ]
+        ]
+      ],
+      "sections": 1,
+      "invalid": false,
+      "program_deadlines": []
+    },
+    "wuwa": {
+      "url": "https://www.prydwen.gg/wuthering-waves/codes",
+      "dates": [
+        "2026-12-15"
+      ],
+      "rows": [
+        [
+          "general",
+          {
+            "class": "code-card",
+            "data-code": "WUTHERINGGIFT",
+            "data-code-group": "general",
+            "data-expires-at": "",
+            "data-manually-expired": "false",
+            "data-state": "active"
+          },
+          [
+            "Astrite ×50",
+            "Premium Resonance Potion ×2",
+            "Medium Revival Inhaler ×2",
+            "Medium Energy Bag ×2",
+            "Shell Credit ×10,000"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "NEWFEDERATION",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-13T16:00:00Z",
+            "data-manually-expired": "true",
+            "data-state": "expired"
+          },
+          [
+            "Astrite ×100",
+            "Premium Resonance Potion ×3",
+            "Advanced Revival Inhaler ×2"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "CHAPTEROFTHEYEAR",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-13T16:00:00Z",
+            "data-manually-expired": "false",
+            "data-state": "expired"
+          },
+          [
+            "Astrite ×100",
+            "Premium Enclosure Tank III ×2",
+            "Shell Credit ×40,000"
+          ]
+        ],
+        [
+          "livestream",
+          {
+            "class": "code-card is-expired",
+            "data-code": "MECHREADY",
+            "data-code-group": "program",
+            "data-expires-at": "2026-12-13T16:00:00Z",
+            "data-manually-expired": "true",
+            "data-state": "expired"
+          },
+          [
+            "Astrite ×100",
+            "Premium Tuner ×20",
+            "Advanced Sealed Tube ×5"
+          ]
+        ]
+      ],
+      "sections": 1,
+      "invalid": false,
+      "program_deadlines": [
+        "2026-12-13T16:00:00Z"
+      ]
+    }
+  }
+}

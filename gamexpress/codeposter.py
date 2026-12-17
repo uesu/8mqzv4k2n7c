@@ -156,6 +156,8 @@ def gate(info: dict, *, guarded: bool = False) -> tuple[bool, str]:
     verified publisher account or multiple Reddit reports is not another source.
     Explicit expiry guards remain separate from admission. Some guarded games
     normalize disputed expiry to TBA in run(); that existing policy is unchanged.
+    CodeHub retains historical copies without lifecycle fields: attribution alone
+    cannot establish current activity or confirm Reddit. This is not a quorum.
     This checks parsed reports, not actual in-game redemption validity.
     """
     if info.get("hard_expired_by"):
@@ -164,7 +166,10 @@ def gate(info: dict, *, guarded: bool = False) -> tuple[bool, str]:
     if info["expired_by"]:
         return False, f"listed as expired by {', '.join(sorted(info['expired_by']))}"
     if info["sources"]:
-        if not info["sources"] - REDDIT_SOURCES:
+        current = info["sources"] - {"codehub"}
+        if not current:
+            return False, "historical CodeHub copy; awaiting a current active source"
+        if not current - REDDIT_SOURCES:
             return False, "Reddit-only report; awaiting an active non-Reddit source"
         return True, "active source report (redemption unverified)"
     return False, "no current active source report"
@@ -193,7 +198,8 @@ def remember_guarded_deadline(record: dict, info: dict) -> None:
 
 def guarded_tracker_spec(spec: str) -> bool:
     """Snapshot-style trackers, not rolling Reddit, X, or official news feeds."""
-    return spec.split(":", 1)[0] in {"ogc-case", "gachafeed", "ntebuild", "prydwen", "fandom-nte"}
+    return (spec.split(":", 1)[0] in {"ogc-case", "gachafeed", "ntebuild", "prydwen", "fandom-nte"}
+            or spec == "fandom:genshin-impact/Promotional_Code")
 
 
 def guarded_tracker_marker(game_key: str, spec: str) -> str:
@@ -396,7 +402,9 @@ async def run(ctx) -> None:
                 ctx.report.append(f"{game.short}: initial code seed deferred — {seed_source} is empty or unreachable")
                 continue
         # Snapshot trackers that were unavailable at bootstrap get their own quiet first
-        # nonempty snapshot. Without this, old codes from a returning tracker can be
+        # nonempty snapshot. Established-game Gachafeed/Prydwen additions and the
+        # restored GI Fandom parser use the same enrollment, without changing other
+        # legacy intake. Without this, old codes from a returning tracker can be
         # mistaken for new posts. Rolling social/news streams are not snapshot sources.
         boot_slot = ctx.state.data["bootstrapped"]
         boot_ts = int(boot_slot.get(f"codes:{game.key}") or 0)
@@ -404,13 +412,17 @@ async def run(ctx) -> None:
                            if guarded_tracker_spec(spec)
                            and (bool(res) or ((not bootstrapped or empty_seed) and res is not None))}
         new_tracker_specs = {spec for spec in tracker_results
-                             if not boot_slot.get(guarded_tracker_marker(game.key, spec))} if strict else set()
-        old_tracker_codes = {h.code for spec, result in tracker_results.items()
-                             if spec not in new_tracker_specs for h in result}
+                             if not boot_slot.get(guarded_tracker_marker(game.key, spec))
+                             and (strict or spec.split(":", 1)[0] in {"gachafeed", "prydwen"}
+                                  or spec == "fandom:genshin-impact/Promotional_Code")}
+        old_tracker_codes = {h.code for spec, result in (tracker_results if strict else results).items()
+                             if spec not in new_tracker_specs for h in result or []
+                             if strict or (h.source not in REDDIT_SOURCES | {"codehub"} and not h.expired)}
         first_tracker_codes = {h.code for spec in new_tracker_specs for h in tracker_results[spec]} - old_tracker_codes
         # Preserve the existing official-code intake contract. A concurrently observed
         # official hit is evaluated normally; snapshot quarantine is not source proof.
-        quiet_history = first_tracker_codes - {h.code for h in hits if h.source in OFFICIAL and not h.expired}
+        quiet_history = first_tracker_codes - {h.code for h in hits
+                                               if h.source in OFFICIAL - REDDIT_SOURCES and not h.expired}
         silent_seed = not s.bootstrap_post or bool(game.codes.get("always_seed_silently"))
         to_post: list[dict] = []
         waiting: list[str] = []
@@ -441,8 +453,10 @@ async def run(ctx) -> None:
                                  "gate": why, "valid_until": info["expired_until"], "durable": True}
                 expired_skipped += 1
                 continue
-            if strict and bootstrapped and not rec and code in quiet_history:
-                records[code] = {"status": "seeded", "first_seen": now, "last_seen": now,
+            if (bootstrapped and code in quiet_history
+                    and (not rec or (not strict and rec.get("status") == "pending"))):
+                records[code] = {**(rec or {}), "status": "seeded",
+                                 "first_seen": (rec or {}).get("first_seen", now), "last_seen": now,
                                  "sources": sorted(info["sources"]), "rewards": info["best_rewards"],
                                  "durable": True}
                 remember_guarded_deadline(records[code], info)
@@ -559,7 +573,7 @@ async def run(ctx) -> None:
             if silent_seed:
                 seeded = sum(1 for r in records.values() if r.get("status") == "seeded")
                 ctx.report.append(f"🌱 {game.short}: seeded {seeded} existing codes silently (first run)")
-        if strict and not capacity_skipped:
+        if not capacity_skipped:
             for spec in new_tracker_specs:
                 boot_slot[guarded_tracker_marker(game.key, spec)] = now
         deadline_updates = set()

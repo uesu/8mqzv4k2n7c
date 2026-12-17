@@ -1,0 +1,2917 @@
+{
+  "demo": false,
+  "updatedAt": "2026-12-16T16:21:05Z",
+  "codes": [
+    {
+      "id": "genshin-impact-ulbbs93q1i7r",
+      "code": "ULBBS93Q1I7R",
+      "game": "genshin-impact",
+      "foundAt": "2026-12-16T16:21:00Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "genshin-impact-tsaritsascalltoarms",
+      "code": "TSARITSASCALLTOARMS",
+      "game": "genshin-impact",
+      "foundAt": "2026-12-16T16:21:00Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "40 Primogem + 20000 Mora + 3 Hero's Wit"
+    },
+    {
+      "id": "genshin-impact-amongsnezhnaya",
+      "code": "AMONGSNEZHNAYA",
+      "game": "genshin-impact",
+      "foundAt": "2026-12-16T16:21:00Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20000 Mora + 3 Hero's Wit + Rimecurrant Ice Cream + Mint Jelly"
+    },
+    {
+      "id": "honkai-star-rail-redvelvetfr1",
+      "code": "REDVELVETFR1",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-12-11T22:28:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 stellar jade"
+    },
+    {
+      "id": "honkai-star-rail-ht4dv8sbyftb",
+      "code": "HT4DV8SBYFTB",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-12-11T22:28:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-star-rail-7slddqtszesf",
+      "code": "7SLDDQTSZESF",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-12-11T22:28:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-star-rail-4a5du8bbhxt3",
+      "code": "4A5DU8BBHXT3",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-12-11T22:28:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-star-rail-2026hyfxoxo",
+      "code": "2026HYFXOXO",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-12-11T22:28:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 stellar jade"
+    },
+    {
+      "id": "wuthering-waves-newfederation",
+      "code": "NEWFEDERATION",
+      "game": "wuthering-waves",
+      "foundAt": "2026-12-11T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Premium Resonance Potion + 2 Advanced Revival Inhaler"
+    },
+    {
+      "id": "wuthering-waves-mechready",
+      "code": "MECHREADY",
+      "game": "wuthering-waves",
+      "foundAt": "2026-12-11T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 20 Premium Tuner + 5 Advanced Sealed Tube"
+    },
+    {
+      "id": "wuthering-waves-chapteroftheyear",
+      "code": "CHAPTEROFTHEYEAR",
+      "game": "wuthering-waves",
+      "foundAt": "2026-12-11T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 2 Premium Enclosure Tank III + 40000 Shell Credit"
+    },
+    {
+      "id": "genshin-impact-gs73xiabbb",
+      "code": "GS73XIABBB",
+      "game": "genshin-impact",
+      "foundAt": "2026-12-10T21:27:19Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "30000 Mora + 3 Hero's Wit + 5 Mystic Enhancement Ore"
+    },
+    {
+      "id": "genshin-impact-theworldsheloves",
+      "code": "THEWORLDSHELOVES",
+      "game": "genshin-impact",
+      "foundAt": "2026-12-05T14:44:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "100 Primogem + 10 Mystic Enhancement Ore"
+    },
+    {
+      "id": "genshin-impact-theheadmaid",
+      "code": "THEHEADMAID",
+      "game": "genshin-impact",
+      "foundAt": "2026-12-05T14:44:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "100 Primogem + 50000 Mora"
+    },
+    {
+      "id": "genshin-impact-cryoarchonafs",
+      "code": "CRYOARCHONAFS",
+      "game": "genshin-impact",
+      "foundAt": "2026-12-05T14:44:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "100 Primogem + 5 Hero's Wit"
+    },
+    {
+      "id": "genshin-impact-bddxll2rkd9s",
+      "code": "BDDXLL2RKD9S",
+      "game": "genshin-impact",
+      "foundAt": "2026-12-05T14:44:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 Primogem + 5 Adventurer's Experience"
+    },
+    {
+      "id": "genshin-impact-anastasya",
+      "code": "ANASTASYA",
+      "game": "genshin-impact",
+      "foundAt": "2026-12-05T14:44:56Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20000 Mora + 2 Hero's Wit + 2 Mystic Enhancement Ore"
+    },
+    {
+      "id": "zenless-zone-zero-return2zzz",
+      "code": "RETURN2ZZZ",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-12-04T06:24:34Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 Polychrome + 6,666 Denny"
+    },
+    {
+      "id": "honkai-star-rail-7b4vu9ssyevt",
+      "code": "7B4VU9SSYEVT",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-12-03T05:41:20Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "zenless-zone-zero-3bringer1202",
+      "code": "3BRINGER1202",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-12-02T00:30:05Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "120 Polychrome"
+    },
+    {
+      "id": "genshin-impact-azhgg7h2zqzs",
+      "code": "AZHGG7H2ZQZS",
+      "game": "genshin-impact",
+      "foundAt": "2026-11-26T15:51:34Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "10000 Mora + 10 Adventurer's Experience + 5 Fine Enhancement Ore + 5 Stir-Fried Fish Noodles + 5 Jueyun Chili Chicken"
+    },
+    {
+      "id": "zenless-zone-zero-levelup34",
+      "code": "LEVELUP34",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-11-21T13:44:52Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Polychrome + 2,222 Denny"
+    },
+    {
+      "id": "zenless-zone-zero-inkshift34",
+      "code": "INKSHIFT34",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-11-21T13:44:52Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Polychrome + 2,222 Denny"
+    },
+    {
+      "id": "zenless-zone-zero-hollowrun34",
+      "code": "HOLLOWRUN34",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-11-21T13:44:52Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Polychrome + 2,222 Denny"
+    },
+    {
+      "id": "zenless-zone-zero-zzzhsrcollab",
+      "code": "ZZZHSRCOLLAB",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-11-20T14:25:20Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "50 Polychrome"
+    },
+    {
+      "id": "zenless-zone-zero-zzz34sunbringer",
+      "code": "ZZZ34SUNBRINGER",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-11-20T14:25:20Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 Polychrome + 6,666 Denny"
+    },
+    {
+      "id": "zenless-zone-zero-sunchaser",
+      "code": "SUNCHASER",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-11-20T14:25:20Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "300 Polychrome + 2 Senior Investigator Log + 3 W-Engine Energy Module + 30,000 Denny"
+    },
+    {
+      "id": "genshin-impact-poymansxf877",
+      "code": "POYMANSXF877",
+      "game": "genshin-impact",
+      "foundAt": "2026-11-20T14:25:20Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Primogem + 160 Geode of Replication"
+    },
+    {
+      "id": "genshin-impact-archonsanswers",
+      "code": "ARCHONSANSWERS",
+      "game": "genshin-impact",
+      "foundAt": "2026-11-16T14:02:48Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "40 Primogem + 3 Hero's Wit + 30,000 Mora"
+    },
+    {
+      "id": "genshin-impact-qyjwfb784mfl",
+      "code": "QYJWFB784MFL",
+      "game": "genshin-impact",
+      "foundAt": "2026-11-14T12:33:12Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 Primogem + 5 Adventurer's Experience"
+    },
+    {
+      "id": "honkai-star-rail-ns4du8aagxbp",
+      "code": "NS4DU8AAGXBP",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-11-12T14:01:22Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "50 stellar jade and 10k credits"
+    },
+    {
+      "id": "genshin-impact-mijiq23v2437",
+      "code": "MIJIQ23V2437",
+      "game": "genshin-impact",
+      "foundAt": "2026-11-04T13:19:00Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "10000 Mora + 10 Adventurer's Experience + 5 Fine Enhancement Ore + 5 Stir-Fried Fish Noodles + 5 Jueyun Chili Chicken"
+    },
+    {
+      "id": "genshin-impact-keepupwithmitya",
+      "code": "KEEPUPWITHMITYA",
+      "game": "genshin-impact",
+      "foundAt": "2026-11-04T13:19:00Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "3 Guide to Charity + 3 \"Energy-Replenishing Meal\" + 3 Kristallfold"
+    },
+    {
+      "id": "genshin-impact-cdof4x83h7x2",
+      "code": "CDOF4X83H7X2",
+      "game": "genshin-impact",
+      "foundAt": "2026-11-04T13:19:00Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "10000 Mora + 10 Adventurer's Experience + 5 Fine Enhancement Ore + 5 Stir-Fried Fish Noodles + 5 Jueyun Chili Chicken"
+    },
+    {
+      "id": "honkai-star-rail-nevergonnamake",
+      "code": "NEVERGONNAMAKE",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-10-31T11:16:04Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "Stellar Jade x100, Traveler's Guide x5"
+    },
+    {
+      "id": "honkai-star-rail-nevergonnagive",
+      "code": "NEVERGONNAGIVE",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-10-31T11:16:04Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "Stellar Jade x100, Credit x50000"
+    },
+    {
+      "id": "honkai-star-rail-ahablessyou",
+      "code": "AHABLESSYOU",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-10-31T11:16:04Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "Stellar Jade x100, Refined Aether x4"
+    },
+    {
+      "id": "zenless-zone-zero-levelup33",
+      "code": "LEVELUP33",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-10-25T10:12:24Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Polychrome + 2,222 Denny"
+    },
+    {
+      "id": "zenless-zone-zero-inkshift33",
+      "code": "INKSHIFT33",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-10-25T10:12:24Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Polychrome + 2,222 Denny"
+    },
+    {
+      "id": "genshin-impact-pj2kebraysrm",
+      "code": "PJ2KEBRAYSRM",
+      "game": "genshin-impact",
+      "foundAt": "2026-10-24T09:51:42Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 Primogem + 5 Adventurer's Experience"
+    },
+    {
+      "id": "genshin-impact-phototime",
+      "code": "PHOTOTIME",
+      "game": "genshin-impact",
+      "foundAt": "2026-10-24T09:51:42Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "100 Primogem + 50000 Mora"
+    },
+    {
+      "id": "genshin-impact-hourofruin",
+      "code": "HOUROFRUIN",
+      "game": "genshin-impact",
+      "foundAt": "2026-10-24T09:51:42Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "100 Primogem + 10 Mystic Enhancement Ore"
+    },
+    {
+      "id": "genshin-impact-expertmitya",
+      "code": "EXPERTMITYA",
+      "game": "genshin-impact",
+      "foundAt": "2026-10-24T09:51:42Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "100 Primogem + 5 Hero's Wit"
+    },
+    {
+      "id": "zenless-zone-zero-sunbringer",
+      "code": "SUNBRINGER",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-10-23T10:34:10Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "30 Polychrome"
+    },
+    {
+      "id": "zenless-zone-zero-hollowrun33",
+      "code": "HOLLOWRUN33",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-10-23T10:34:10Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Polychrome + 2,222 Denny"
+    },
+    {
+      "id": "honkai-star-rail-dslspnbreasp",
+      "code": "DSLSPNBREASP",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-10-21T10:39:07Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "50 stellar jade and 10k credits"
+    },
+    {
+      "id": "genshin-impact-oktcv81f9h8d",
+      "code": "OKTCV81F9H8D",
+      "game": "genshin-impact",
+      "foundAt": "2026-10-15T10:23:44Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "10000 Mora + 10 Adventurer's Experience + 5 Fine Enhancement Ore + 5 Stir-Fried Fish Noodles + 5 Jueyun Chili Chicken"
+    },
+    {
+      "id": "zenless-zone-zero-jrny2sky",
+      "code": "JRNY2SKY",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-10-09T12:08:00Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "300 Polychrome + 2 Senior Investigator Log + 3 W-Engine Energy Module + 30,000 Denny"
+    },
+    {
+      "id": "genshin-impact-neeijb764ca3",
+      "code": "NEEIJB764CA3",
+      "game": "genshin-impact",
+      "foundAt": "2026-10-05T12:44:19Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 Primogem"
+    },
+    {
+      "id": "genshin-impact-6ls3f3ls5k87",
+      "code": "6LS3F3LS5K87",
+      "game": "genshin-impact",
+      "foundAt": "2026-10-03T10:41:17Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Primogem + 160 Geode of Replication"
+    },
+    {
+      "id": "genshin-impact-neei8a8341ow",
+      "code": "NEEI8A8341OW",
+      "game": "genshin-impact",
+      "foundAt": "2026-10-01T11:52:19Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-star-rail-rt4bpna8fbs3",
+      "code": "RT4BPNA8FBS3",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-09-30T11:25:03Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "50 stellar jade and 10k credits"
+    },
+    {
+      "id": "genshin-impact-operacollab",
+      "code": "OPERACOLLAB",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-29T11:37:20Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "30 Primogem + 20000 Mora + 2 Hero's Wit"
+    },
+    {
+      "id": "honkai-star-rail-pearlappraise",
+      "code": "PEARLAPPRAISE",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-09-28T12:03:30Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "three traveler's guides and two cold jokes"
+    },
+    {
+      "id": "genshin-impact-pnkz3wlnn8g6",
+      "code": "PNKZ3WLNN8G6",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-25T10:36:39Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "5 Teachings of Charity + 5 Teachings of Fortitude + 5 Teachings of Glory"
+    },
+    {
+      "id": "genshin-impact-datg5hg1pl89",
+      "code": "DATG5HG1PL89",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-25T10:36:39Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "10000 Mora + 10 Adventurer's Experience + 5 Fine Enhancement Ore + 5 Stir-Fried Fish Noodles + 5 Jueyun Chili Chicken"
+    },
+    {
+      "id": "genshin-impact-vesnaonpatrol",
+      "code": "VESNAONPATROL",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-24T10:33:25Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "40 Primogem + 20000 Mora + 3 Hero's Wit"
+    },
+    {
+      "id": "genshin-impact-pldxi8vfki7c",
+      "code": "PLDXI8VFKI7C",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-24T10:33:25Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "genshin-impact-epic2026",
+      "code": "EPIC2026",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-24T10:33:25Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "40 primogems, five hero's wit, and 20k mora"
+    },
+    {
+      "id": "honkai-star-rail-malsv2f247fp",
+      "code": "MALSV2F247FP",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-09-21T06:00:44Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "Stellar Jade x100, Refined Aether x4"
+    },
+    {
+      "id": "honkai-star-rail-ka5sv3fjm7wx",
+      "code": "KA5SV3FJM7WX",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-09-21T06:00:44Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "Stellar Jade x100, Credit x50000"
+    },
+    {
+      "id": "honkai-star-rail-7s4ad2x35ne3",
+      "code": "7S4AD2X35NE3",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-09-21T06:00:44Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "Stellar Jade x100, Traveler's Guide x5"
+    },
+    {
+      "id": "wuthering-waves-wakingmoon",
+      "code": "WAKINGMOON",
+      "game": "wuthering-waves",
+      "foundAt": "2026-09-19T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 20 Premium Tuner + 5 Advanced Sealed Tube"
+    },
+    {
+      "id": "wuthering-waves-findsentinel",
+      "code": "FINDSENTINEL",
+      "game": "wuthering-waves",
+      "foundAt": "2026-09-19T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 2 Premium Enclosure Tank + 40000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-fallingsanctum",
+      "code": "FALLINGSANCTUM",
+      "game": "wuthering-waves",
+      "foundAt": "2026-09-19T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Premium Resonance Potion + 2 Advanced Revival Inhaler"
+    },
+    {
+      "id": "genshin-impact-gs71xavwds",
+      "code": "GS71XAVWDS",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-19T06:00:45Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "30000 Mora + 3 Hero's Wit + 5 Mystic Enhancement Ore"
+    },
+    {
+      "id": "genshin-impact-gs71xynsyj",
+      "code": "GS71XYNSYJ",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-17T06:00:55Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "zenless-zone-zero-zzzvoid32",
+      "code": "ZZZVOID32",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-09-14T06:00:41Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Polychrome + 2,222 Denny"
+    },
+    {
+      "id": "genshin-impact-y6jymkv6jksl",
+      "code": "Y6JYMKV6JKSL",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-14T06:00:41Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 Primogem + 5 Adventurer's Experience"
+    },
+    {
+      "id": "honkai-star-rail-waveflairstyle",
+      "code": "WAVEFLAIRSTYLE",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-09-13T06:00:59Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-star-rail-wa4av2f24pyx",
+      "code": "WA4AV2F24PYX",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-09-13T06:00:59Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "genshin-impact-vesna0923",
+      "code": "VESNA0923",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-13T06:00:59Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "100 Primogem + 5 Hero's Wit"
+    },
+    {
+      "id": "genshin-impact-primadonna",
+      "code": "PRIMADONNA",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-13T06:00:59Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "100 Primogem + 50000 Mora"
+    },
+    {
+      "id": "zenless-zone-zero-zzzink32",
+      "code": "ZZZINK32",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-09-11T06:00:47Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Polychrome + 2,222 Denny"
+    },
+    {
+      "id": "zenless-zone-zero-zzzgrind32",
+      "code": "ZZZGRIND32",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-09-11T06:00:47Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "20 Polychrome + 2,222 Denny"
+    },
+    {
+      "id": "genshin-impact-yoal3v36xhs7",
+      "code": "YOAL3V36XHS7",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-03T06:03:47Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "10000 Mora + 10 Adventurer's Experience + 5 Fine Enhancement Ore + 5 Jueyun Chili Chicken + 5 Stir-Fried Fish Noodles"
+    },
+    {
+      "id": "honkai-star-rail-8smsvjwjm7zt",
+      "code": "8SMSVJWJM7ZT",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-09-02T06:00:47Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "50 stellar jade and 10k credits"
+    },
+    {
+      "id": "genshin-impact-dugodwkrhakdnj",
+      "code": "DUGODWKRHAKDNJ",
+      "game": "genshin-impact",
+      "foundAt": "2026-09-01T06:01:13Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "30 Primogem + 10000 Mora + 3 Hero's Wit + 3 Mystic Enhancement Ore"
+    },
+    {
+      "id": "afk-journey-afkjn2024",
+      "code": "AFKJN2024",
+      "game": "afk-journey",
+      "foundAt": "2026-08-31T08:26:05Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "188 Diamonds + 18k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneytt",
+      "code": "AFKJourneyTT",
+      "game": "afk-journey",
+      "foundAt": "2026-08-31T08:17:29Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "88 Diamonds + 16k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyzekiapax",
+      "code": "AFKJourneyZekiaPax",
+      "game": "afk-journey",
+      "foundAt": "2026-08-31T08:16:33Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      }
+    },
+    {
+      "id": "afk-journey-afkjourneydishpax",
+      "code": "AFKJourneyDishPax",
+      "game": "afk-journey",
+      "foundAt": "2026-08-31T08:15:56Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      }
+    },
+    {
+      "id": "nikke-nikkesummerevent2024",
+      "code": "NIKKESUMMEREVENT2024",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:14:53Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-n944jjmdc6",
+      "code": "N944JJMDC6",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:14:53Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-encounteroncemore",
+      "code": "ENCOUNTERONCEMORE",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:14:53Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-lovedeep8888",
+      "code": "LOVEDEEP8888",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:14:53Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-lovedeep486",
+      "code": "LOVEDEEP486",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:14:53Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-lovedeep1004",
+      "code": "LOVEDEEP1004",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:14:53Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "afk-journey-afkjourneypax",
+      "code": "AFKJourneyPAX",
+      "game": "afk-journey",
+      "foundAt": "2026-08-31T08:14:53Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      }
+    },
+    {
+      "id": "afk-journey-afkjourneylilypax",
+      "code": "AFKJourneyLilyPax",
+      "game": "afk-journey",
+      "foundAt": "2026-08-31T08:14:53Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      }
+    },
+    {
+      "id": "afk-journey-afkjourneyart",
+      "code": "AFKJourneyART",
+      "game": "afk-journey",
+      "foundAt": "2026-08-31T08:14:53Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      }
+    },
+    {
+      "id": "pokemon-tcg-pocket-s5n4ndm00n",
+      "code": "S5N4NDM00N",
+      "game": "pokemon-tcg-pocket",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "IGN",
+        "url": "https://www.ign.com/wikis/pokemon-tcg-pocket/Pokemon_TCG_Pocket_Gift_Codes"
+      }
+    },
+    {
+      "id": "pokemon-tcg-pocket-33v33s5mm3r",
+      "code": "33V33S5MM3R",
+      "game": "pokemon-tcg-pocket",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "IGN",
+        "url": "https://www.ign.com/wikis/pokemon-tcg-pocket/Pokemon_TCG_Pocket_Gift_Codes"
+      }
+    },
+    {
+      "id": "nikke-wavetoyou2026",
+      "code": "WAVETOYOU2026",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-unbreakablememories",
+      "code": "UNBREAKABLEMEMORIES",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-thxfor990000",
+      "code": "thxfor990000",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-punyqueen",
+      "code": "PUNYQUEEN",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-protectarkstar",
+      "code": "PROTECTARKSTAR",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-nikkestellarblade",
+      "code": "NIKKESTELLARBLADE",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-nikkeconcert2025",
+      "code": "NIKKECONCERT2025",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-nikkechristmasparty",
+      "code": "NIKKECHRISTMASPARTY",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-nikke1250daysold",
+      "code": "NIKKE1250DAYSOLD",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-nikke1104",
+      "code": "NIKKE1104",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-interception",
+      "code": "Interception",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-commanderlovetrial",
+      "code": "COMMANDERLOVETRIAL",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-cheerforanis",
+      "code": "CHEERFORANIS",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-3yearswithnikke",
+      "code": "3YEARSWITHNIKKE",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-3yearswithcommander",
+      "code": "3YEARSWITHCOMMANDER",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-3andhalfwithcommander",
+      "code": "3ANDHALFWITHCOMMANDER",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-30monthstogether",
+      "code": "30MONTHSTOGETHER",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-2026workharder",
+      "code": "2026WORKHARDER",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-2026letsdance",
+      "code": "2026LETSDANCE",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-2026keeptactical",
+      "code": "2026KEEPTACTICAL",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-2026happynewyear",
+      "code": "2026HAPPYNEWYEAR",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "nikke-2026eatbetter",
+      "code": "2026EATBETTER",
+      "game": "nikke",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "nikke.gg",
+        "url": "https://nikke.gg/cd-keys-guide/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-zongzi2025",
+      "code": "ZONGZI2025",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-xmaslm2024",
+      "code": "XMASLM2024",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-warmhome",
+      "code": "WARMHOME",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-lyskjifula",
+      "code": "LYSKJIFULA",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-lyskgoodme",
+      "code": "LYSKGOODME",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-love2024",
+      "code": "love2024",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-lndxgachagaming",
+      "code": "LnDxgachagaming",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-keeplysk",
+      "code": "KEEPLYSK",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-happiness",
+      "code": "HAPPINESS",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-deepspace6",
+      "code": "DEEPSPACE6",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-deepspace5",
+      "code": "DEEPSPACE5",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-deepspace4",
+      "code": "DEEPSPACE4",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-deepspace3",
+      "code": "DEEPSPACE3",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-deepspace2024",
+      "code": "DEEPSPACE2024",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-deepspace2",
+      "code": "DEEPSPACE2",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-cosm-game",
+      "code": "COSM-GAME",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-bestgift",
+      "code": "BESTGIFT",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-awoooooo",
+      "code": "AWOOOOOO",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-520lifetimes",
+      "code": "520LIFETIMES",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-520everyday",
+      "code": "520EVERYDAY",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-520daybyday",
+      "code": "520DAYBYDAY",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-3dlove",
+      "code": "3DLOVE",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-2026womensday",
+      "code": "2026WOMENSDAY",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-2025womensday",
+      "code": "2025WOMENSDAY",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-20251231",
+      "code": "20251231",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-20250528gift",
+      "code": "20250528GIFT",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-20250122",
+      "code": "20250122",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-2024womensday",
+      "code": "2024WOMENSDAY",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-20240715",
+      "code": "20240715",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-100days",
+      "code": "100DAYS",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "love-and-deepspace-100000follow",
+      "code": "100000FOLLOW",
+      "game": "love-and-deepspace",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "COSM-GAME",
+        "url": "https://cosm-game.com/codes/love-and-deepspace-redeem-codes/"
+      }
+    },
+    {
+      "id": "afk-journey-afkjourneycreator",
+      "code": "AFKJourneyCREATOR",
+      "game": "afk-journey",
+      "foundAt": "2026-08-31T08:13:58Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 18k Gold"
+    },
+    {
+      "id": "zenless-zone-zero-zzzmeiji",
+      "code": "ZZZMEIJI",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "3 Senior Investigator Log + 3 W-Engine Energy Module + 30,000 Denny"
+    },
+    {
+      "id": "zenless-zone-zero-zzz31remielle",
+      "code": "ZZZ31REMIELLE",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 Polychrome + 6,666 Denny"
+    },
+    {
+      "id": "zenless-zone-zero-zzz2year",
+      "code": "ZZZ2YEAR",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "50 Polychrome"
+    },
+    {
+      "id": "zenless-zone-zero-zenlessgift",
+      "code": "ZENLESSGIFT",
+      "game": "zenless-zone-zero",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "50 polychrome, two official investigator logs, three w-engine power supplies, and one bangboo algorithm module"
+    },
+    {
+      "id": "tears-of-themis-xujjjvvs3d",
+      "code": "XUJJJVVS3D",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-une1chnv12",
+      "code": "UNE1CHNV12",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-travelballad",
+      "code": "TravelBallad",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-t6sjmvjk1u",
+      "code": "T6SJMVJK1U",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-slo7878x8g",
+      "code": "SLO7878X8G",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-s0djev86gh",
+      "code": "S0DJEV86GH",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-r6m787wlma",
+      "code": "R6M787WLMA",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-qia54twb7t",
+      "code": "QIA54TWB7T",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-mz9vlj9dtc",
+      "code": "MZ9VLJ9DTC",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-lf8tc5mq81",
+      "code": "LF8TC5MQ81",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-j2f5ctq9mg",
+      "code": "J2F5CTQ9MG",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-igr1lhd9at",
+      "code": "IGR1LHD9AT",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-gn1tm5mbh1",
+      "code": "GN1TM5MBH1",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-gg0787u8rp",
+      "code": "GG0787U8RP",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-fxpj7v9i4a",
+      "code": "FXPJ7V9I4A",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-celestialromance",
+      "code": "CelestialRomance",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-c32vmjiv0r",
+      "code": "C32VMJIV0R",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-bsoh11alzv",
+      "code": "BSOH11ALZV",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-bcz1vhxrbj",
+      "code": "BCZ1VHXRBJ",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-75erkr2ozy",
+      "code": "75ERKR2OZY",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-6apsz5ywkfmx",
+      "code": "6APSZ5YWKFMX",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-5b41yh5yrm",
+      "code": "5B41YH5YRM",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-4plts5ddzp",
+      "code": "4PLTS5DDZP",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "tears-of-themis-3bchv1klqu",
+      "code": "3BCHV1KLQU",
+      "game": "tears-of-themis",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-star-rail-sunsweptrobin",
+      "code": "SUNSWEPTROBIN",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-star-rail-starrailgift",
+      "code": "STARRAILGIFT",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "50 stellar jade, 10k credits, two traveler’s guides, and five bottled soda"
+    },
+    {
+      "id": "honkai-star-rail-ifyouarereadingthis",
+      "code": "IFYOUAREREADINGTHIS",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 stellar jade and one fuel"
+    },
+    {
+      "id": "honkai-star-rail-farewell",
+      "code": "FAREWELL",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 stellar jade and one fuel"
+    },
+    {
+      "id": "honkai-star-rail-ctk5drqvt48f",
+      "code": "CTK5DRQVT48F",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-star-rail-creationnymph",
+      "code": "CREATIONNYMPH",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 stellar jade and one fuel"
+    },
+    {
+      "id": "honkai-star-rail-5s6zhrwtdnjb",
+      "code": "5S6ZHRWTDNJB",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 stellar jade"
+    },
+    {
+      "id": "honkai-star-rail-4tksx77y58qk",
+      "code": "4TKSX77Y58QK",
+      "game": "honkai-star-rail",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "30 stellar jade, three traveler’s guides, five condensed aether, four lost gold fragments, and 20k credits"
+    },
+    {
+      "id": "honkai-impact-3rd-withkiana",
+      "code": "WITHKIANA",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 crystals"
+    },
+    {
+      "id": "honkai-impact-3rd-v75gift",
+      "code": "V75GIFT",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-impact-3rd-sparklegift",
+      "code": "SPARKLEGIFT",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "one special outfit coupon"
+    },
+    {
+      "id": "honkai-impact-3rd-songquesgift",
+      "code": "SONGQUESGIFT",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "one advanced skill material"
+    },
+    {
+      "id": "honkai-impact-3rd-shadowshow",
+      "code": "SHADOWSHOW",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-impact-3rd-mspbjzblntr2",
+      "code": "MSPBJZBLNTR2",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 crystals"
+    },
+    {
+      "id": "honkai-impact-3rd-moontuna",
+      "code": "MOONTUNA",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 crystals, 2,888 asterite, one heart of the night trial card (three-day), and one haunted dusk outfit trial card (three-day)"
+    },
+    {
+      "id": "honkai-impact-3rd-lovekiana",
+      "code": "LOVEKIANA",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 crystals"
+    },
+    {
+      "id": "honkai-impact-3rd-kianagift",
+      "code": "KIANAGIFT",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "300 asterite"
+    },
+    {
+      "id": "honkai-impact-3rd-kiana2025",
+      "code": "KIANA2025",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "one twin lucky stars"
+    },
+    {
+      "id": "honkai-impact-3rd-honkai24",
+      "code": "HONKAI24",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "9,999 coins, one Starless Rift, and a Deepspace Anchor: First Light Trial"
+    },
+    {
+      "id": "honkai-impact-3rd-honkai23",
+      "code": "HONKAI23",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-impact-3rd-hi3newyear",
+      "code": "HI3NEWYEAR",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 crystals"
+    },
+    {
+      "id": "honkai-impact-3rd-durandalgift",
+      "code": "DURANDALGIFT",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "one stamina potion"
+    },
+    {
+      "id": "honkai-impact-3rd-dbpafaftme3x",
+      "code": "DBPAFAFTME3X",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "four HOHO vacation tickets and one stamina potion"
+    },
+    {
+      "id": "honkai-impact-3rd-coettffr36",
+      "code": "COETTFFR36",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "three sodas"
+    },
+    {
+      "id": "honkai-impact-3rd-c0jp1706gh",
+      "code": "C0JP1706GH",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 crystals and one ba-dum! fiery wishing star trial card (three-day)"
+    },
+    {
+      "id": "honkai-impact-3rd-banquetrose",
+      "code": "BANQUETROSE",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "honkai-impact-3rd-badumisland",
+      "code": "BADUMISLAND",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 crystals, 2,888 asterite, and one ba-dum! fiery wishing star trial card (three-day)"
+    },
+    {
+      "id": "honkai-impact-3rd-8av7cph0sa",
+      "code": "8AV7CPH0SA",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "500 asterite"
+    },
+    {
+      "id": "honkai-impact-3rd-30kp7ntgcm",
+      "code": "30KP7NTGCM",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "50 crystals, 500 asterite, and one advanced skill material"
+    },
+    {
+      "id": "honkai-impact-3rd-2b6tfbu5cuyb",
+      "code": "2B6TFBU5CUYB",
+      "game": "honkai-impact-3rd",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "genshin-impact-y1inabqb6dex",
+      "code": "Y1INABQB6DEX",
+      "game": "genshin-impact",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "60 primogems and five adventurer's experience"
+    },
+    {
+      "id": "genshin-impact-xvizdh2b9wgx",
+      "code": "XVIZDH2B9WGX",
+      "game": "genshin-impact",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      },
+      "reward": "10000 Mora + 10 Adventurer's Experience + 5 Fine Enhancement Ore + 5 Jueyun Chili Chicken + 5 Stir-Fried Fish Noodles"
+    },
+    {
+      "id": "genshin-impact-p7g0xa30h0q3",
+      "code": "P7G0XA30H0Q3",
+      "game": "genshin-impact",
+      "foundAt": "2026-08-31T07:24:46Z",
+      "source": {
+        "name": "hoyo-codes",
+        "url": "https://hoyo-codes.seria.moe/codes"
+      }
+    },
+    {
+      "id": "wuthering-waves-theanswer",
+      "code": "THEANSWER",
+      "game": "wuthering-waves",
+      "foundAt": "2026-08-07T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-heartofsword",
+      "code": "HEARTOFSWORD",
+      "game": "wuthering-waves",
+      "foundAt": "2026-08-07T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler"
+    },
+    {
+      "id": "wuthering-waves-eternalflame",
+      "code": "ETERNALFLAME",
+      "game": "wuthering-waves",
+      "foundAt": "2026-08-07T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block"
+    },
+    {
+      "id": "wuthering-waves-mechanismcity",
+      "code": "MECHANISMCITY",
+      "game": "wuthering-waves",
+      "foundAt": "2026-06-26T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core"
+    },
+    {
+      "id": "wuthering-waves-intothefog",
+      "code": "INTOTHEFOG",
+      "game": "wuthering-waves",
+      "foundAt": "2026-06-26T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 2 Forgery Premium Supply + 20000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-strangevisitors",
+      "code": "STRANGEVISITORS",
+      "game": "wuthering-waves",
+      "foundAt": "2026-05-29T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler"
+    },
+    {
+      "id": "wuthering-waves-saycheese",
+      "code": "SAYCHEESE",
+      "game": "wuthering-waves",
+      "foundAt": "2026-05-29T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-beyondthedoor",
+      "code": "BEYONDTHEDOOR",
+      "game": "wuthering-waves",
+      "foundAt": "2026-05-29T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block"
+    },
+    {
+      "id": "wuthering-waves-facealeph1",
+      "code": "FACEALEPH1",
+      "game": "wuthering-waves",
+      "foundAt": "2026-04-17T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core"
+    },
+    {
+      "id": "wuthering-waves-evershine",
+      "code": "EVERSHINE",
+      "game": "wuthering-waves",
+      "foundAt": "2026-04-17T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 20 Premium Tuner + 5 Advanced Sealed Tube"
+    },
+    {
+      "id": "wuthering-waves-2ndanniversary",
+      "code": "2NDANNIVERSARY",
+      "game": "wuthering-waves",
+      "foundAt": "2026-04-17T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 2 Forgery Premium Supply + 40000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-runereader",
+      "code": "RUNEREADER",
+      "game": "wuthering-waves",
+      "foundAt": "2026-03-13T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-rabbithole",
+      "code": "RABBITHOLE",
+      "game": "wuthering-waves",
+      "foundAt": "2026-03-13T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block"
+    },
+    {
+      "id": "wuthering-waves-darkside",
+      "code": "DARKSIDE",
+      "game": "wuthering-waves",
+      "foundAt": "2026-03-13T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler"
+    },
+    {
+      "id": "wuthering-waves-warmsunlight",
+      "code": "WARMSUNLIGHT",
+      "game": "wuthering-waves",
+      "foundAt": "2026-01-23T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 4 Premium Enclosure Tank + 40000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-paperplane",
+      "code": "PAPERPLANE",
+      "game": "wuthering-waves",
+      "foundAt": "2026-01-23T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core"
+    },
+    {
+      "id": "wuthering-waves-journeywell",
+      "code": "JOURNEYWELL",
+      "game": "wuthering-waves",
+      "foundAt": "2026-01-23T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 2 Forgery Premium Supply + 2 Advanced Sealed Tube"
+    },
+    {
+      "id": "wuthering-waves-solarissupercup",
+      "code": "SOLARISSUPERCUP",
+      "game": "wuthering-waves",
+      "foundAt": "2026-01-17T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "80 Astrite"
+    },
+    {
+      "id": "wuthering-waves-fasterhigherstronger",
+      "code": "FASTERHIGHERSTRONGER",
+      "game": "wuthering-waves",
+      "foundAt": "2026-01-17T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "80 Astrite"
+    },
+    {
+      "id": "wuthering-waves-starchaser",
+      "code": "STARCHASER",
+      "game": "wuthering-waves",
+      "foundAt": "2025-12-12T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 20 Premium Tuner + 5 Advanced Sealed Tube"
+    },
+    {
+      "id": "wuthering-waves-hittheroad",
+      "code": "HITTHEROAD",
+      "game": "wuthering-waves",
+      "foundAt": "2025-12-12T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 2 Forgery Premium Supply + 40000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-backtoschool",
+      "code": "BACKTOSCHOOL",
+      "game": "wuthering-waves",
+      "foundAt": "2025-12-12T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core"
+    },
+    {
+      "id": "wuthering-waves-slicedspace",
+      "code": "SLICEDSPACE",
+      "game": "wuthering-waves",
+      "foundAt": "2025-11-14T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Enclosure Tank + 20,000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-endlesssummer",
+      "code": "ENDLESSSUMMER",
+      "game": "wuthering-waves",
+      "foundAt": "2025-11-14T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler"
+    },
+    {
+      "id": "wuthering-waves-crumbledcity",
+      "code": "CRUMBLEDCITY",
+      "game": "wuthering-waves",
+      "foundAt": "2025-11-14T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block"
+    },
+    {
+      "id": "wuthering-waves-riskeverything",
+      "code": "RISKEVERYTHING",
+      "game": "wuthering-waves",
+      "foundAt": "2025-09-26T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block"
+    },
+    {
+      "id": "wuthering-waves-nomatterthecost",
+      "code": "NOMATTERTHECOST",
+      "game": "wuthering-waves",
+      "foundAt": "2025-09-26T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler"
+    },
+    {
+      "id": "wuthering-waves-fightforhope",
+      "code": "FIGHTFORHOPE",
+      "game": "wuthering-waves",
+      "foundAt": "2025-09-26T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-moonlight",
+      "code": "MOONLIGHT",
+      "game": "wuthering-waves",
+      "foundAt": "2025-08-16T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 2 Forgery Premium Supply + 40000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-facethefate",
+      "code": "FACETHEFATE",
+      "game": "wuthering-waves",
+      "foundAt": "2025-08-16T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 20 Premium Tuner + 5 Advanced Sealed Tube"
+    },
+    {
+      "id": "wuthering-waves-burningsun",
+      "code": "BURNINGSUN",
+      "game": "wuthering-waves",
+      "foundAt": "2025-08-16T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 4 Premium Resonance Potion + 5 Advanced Energy Core"
+    },
+    {
+      "id": "wuthering-waves-thisisfinale",
+      "code": "THISISFINALE",
+      "game": "wuthering-waves",
+      "foundAt": "2025-07-18T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Enclosure Tank + 20000 Shell Credit"
+    },
+    {
+      "id": "wuthering-waves-illusionhaunts",
+      "code": "ILLUSIONHAUNTS",
+      "game": "wuthering-waves",
+      "foundAt": "2025-07-18T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Resonance Potion + 2 Medium Revival Inhaler"
+    },
+    {
+      "id": "wuthering-waves-dreamspersist",
+      "code": "DREAMSPERSIST",
+      "game": "wuthering-waves",
+      "foundAt": "2025-07-18T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://wutheringwaves.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Astrite + 3 Advanced Energy Core + 2 Medium Nutrient Block"
+    },
+    {
+      "id": "afk-journey-markijourney",
+      "code": "MARKIJOURNEY",
+      "game": "afk-journey",
+      "foundAt": "2024-05-18T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "1000 Diamonds + 50k Gold"
+    },
+    {
+      "id": "afk-journey-lilith11afkj",
+      "code": "LILITH11AFKJ",
+      "game": "afk-journey",
+      "foundAt": "2024-05-10T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "11 Invite Letters"
+    },
+    {
+      "id": "afk-journey-afkjrubberross",
+      "code": "AFKJRubberRoss",
+      "game": "afk-journey",
+      "foundAt": "2024-05-10T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "300 Diamonds + 50k Gold"
+    },
+    {
+      "id": "afk-journey-afkjlilypichu",
+      "code": "AFKJLilyPichu",
+      "game": "afk-journey",
+      "foundAt": "2024-05-10T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "300 Diamonds + 50k Gold"
+    },
+    {
+      "id": "afk-journey-afkjzeeebo",
+      "code": "AFKJZEEEBO",
+      "game": "afk-journey",
+      "foundAt": "2024-05-05T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjvolkin",
+      "code": "AFKJVOLKIN",
+      "game": "afk-journey",
+      "foundAt": "2024-05-05T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjnewseason",
+      "code": "AFKJNEWSEASON",
+      "game": "afk-journey",
+      "foundAt": "2024-05-05T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "500 Diamonds + 50k Gold"
+    },
+    {
+      "id": "afk-journey-afkjmtashed",
+      "code": "AFKJMTASHED",
+      "game": "afk-journey",
+      "foundAt": "2024-05-05T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjbarry",
+      "code": "AFKJBARRY",
+      "game": "afk-journey",
+      "foundAt": "2024-05-05T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjupdate",
+      "code": "AFKJUPDATE",
+      "game": "afk-journey",
+      "foundAt": "2024-05-04T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjcreationfest",
+      "code": "AFKJCREATIONFEST",
+      "game": "afk-journey",
+      "foundAt": "2024-05-04T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 50k Gold"
+    },
+    {
+      "id": "afk-journey-afkjccprogram",
+      "code": "AFKJCCPROGRAM",
+      "game": "afk-journey",
+      "foundAt": "2024-05-04T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 10k Gold"
+    },
+    {
+      "id": "afk-journey-afkjapril20",
+      "code": "AFKJAPRIL20",
+      "game": "afk-journey",
+      "foundAt": "2024-04-20T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 50k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyalpharad",
+      "code": "AFKJourneyALPHARAD",
+      "game": "afk-journey",
+      "foundAt": "2024-04-04T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 18k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneypreston",
+      "code": "AFKJourneyPRESTON",
+      "game": "afk-journey",
+      "foundAt": "2024-04-03T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyhi",
+      "code": "AFKJourneyHI",
+      "game": "afk-journey",
+      "foundAt": "2024-04-03T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 18k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyspecialedd",
+      "code": "AFKJourneySpecialEDD",
+      "game": "afk-journey",
+      "foundAt": "2024-04-02T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 18k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyrug",
+      "code": "AFKJourneyRUG",
+      "game": "afk-journey",
+      "foundAt": "2024-04-01T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneypg0",
+      "code": "AFKJourneyPG0",
+      "game": "afk-journey",
+      "foundAt": "2024-04-01T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 18k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneylgio",
+      "code": "AFKJourneyLGIO",
+      "game": "afk-journey",
+      "foundAt": "2024-03-31T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyjoshdub",
+      "code": "AFKJourneyJOSHDUB",
+      "game": "afk-journey",
+      "foundAt": "2024-03-31T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 18k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyjianhao",
+      "code": "AFKJourneyJIANHAO",
+      "game": "afk-journey",
+      "foundAt": "2024-03-31T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyvg",
+      "code": "AFKJourneyVG",
+      "game": "afk-journey",
+      "foundAt": "2024-03-30T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneynogla",
+      "code": "AFKJourneyNOGLA",
+      "game": "afk-journey",
+      "foundAt": "2024-03-30T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneycmk",
+      "code": "AFKJourneyCMK",
+      "game": "afk-journey",
+      "foundAt": "2024-03-30T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 18k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyviva",
+      "code": "AFKJourneyVIVA",
+      "game": "afk-journey",
+      "foundAt": "2024-03-29T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneytgt",
+      "code": "AFKJourneyTGT",
+      "game": "afk-journey",
+      "foundAt": "2024-03-29T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneysqueezie",
+      "code": "AFKJourneySQUEEZIE",
+      "game": "afk-journey",
+      "foundAt": "2024-03-29T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneymsa",
+      "code": "AFKJourneyMSA",
+      "game": "afk-journey",
+      "foundAt": "2024-03-29T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyde",
+      "code": "AFKJourneyDE",
+      "game": "afk-journey",
+      "foundAt": "2024-03-29T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 18k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneyzanny",
+      "code": "AFKJourneyZANNY",
+      "game": "afk-journey",
+      "foundAt": "2024-03-28T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "100 Diamonds + 18k Gold"
+    },
+    {
+      "id": "afk-journey-afkjourneycarbot",
+      "code": "AFKJourneyCARBOT",
+      "game": "afk-journey",
+      "foundAt": "2024-03-28T12:00:00Z",
+      "source": {
+        "name": "Fandom Wiki",
+        "url": "https://afk-journey.fandom.com/wiki/Redemption_Code"
+      },
+      "reward": "200 Diamonds + 20k Gold"
+    }
+  ],
+  "_capture": {
+    "kind": "raw public GitHub JSON; no lifecycle fields supplied",
+    "url": "https://github.com/gripcrip-blip/codehub/blob/main/data/codes.json",
+    "note": "foundAt is discovery, not verification/expiry; compare THEHEADMAID with GI Fandom captured deadline at explicit fixture clock"
+  }
+}
