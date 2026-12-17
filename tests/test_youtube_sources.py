@@ -1,4 +1,4 @@
-"""Offline Feature 6 API and guarded delivery tests; no network or real credentials."""
+"""Offline Feature 5 API and guarded delivery tests; no network or real credentials."""
 from __future__ import annotations
 
 import asyncio

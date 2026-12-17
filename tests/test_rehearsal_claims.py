@@ -423,7 +423,7 @@ class WorkflowTests(unittest.TestCase):
         for game in set(aliases) | SOURCES:
             for feature in FEATURES:
                 if feature == "youtube":
-                    continue  # canonical manifest routes only, covered by Feature 6 tests
+                    continue  # canonical manifest routes only, covered by Feature 5 tests
                 for suffix in [game.upper(), *aliases.get(game, [])]:
                     name = f"DISCORD_WEBHOOK_{feature.upper()}_{suffix}"
                     settings = load_settings(self.named_monitor_environment({name: hook}))

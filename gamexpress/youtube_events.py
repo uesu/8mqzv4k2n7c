@@ -1,4 +1,4 @@
-"""Feature 6 Discord Guild Scheduled Events for official YouTube broadcasts.
+"""Feature 5 Discord Guild Scheduled Events for official YouTube broadcasts.
 
 Creates external server events ahead of time when YouTube exposes an upcoming
 livestream/premiere, promotes early go-lives, and marks events completed as

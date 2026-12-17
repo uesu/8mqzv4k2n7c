@@ -1,4 +1,4 @@
-"""Feature 6: native-link notifications and Discord Scheduled Events under the shared monitor transaction.
+"""Feature 5: native-link notifications and Discord Scheduled Events under the shared monitor transaction.
 
 No independent writer, direct media or automatic reposts. The committed
 shared-run hold is the crash fence; local intents are saved before every POST.

@@ -26467,5 +26467,42 @@ def test_prydwen_zzz_enrollment_seeds_history_and_missing_ananta_wiki_is_unavail
         assert len(ctx.webhook.sent) == 1
 
 
+def test_youtube_feature_five_labels_links_and_legacy_anchors_preserve_runtime_keys():
+    from gamexpress import youtube, youtube_events
+
+    assert youtube.__doc__.startswith("Feature 5:")
+    assert youtube_events.__doc__.startswith("Feature 5 Discord")
+    settings = load_settings({"YOUTUBE_ENABLED": "1", "ONLY": "youtube"})
+    assert settings.features == {"youtube"} and "YOUTUBE_ENABLED" in settings.env
+    assert load_settings({"YOUTUBE_ENABLED": "off", "ONLY": "youtube"}).features == set()
+    root = Path(__file__).resolve().parents[1]
+    template = root / ".env.example"
+    if template.is_file():
+        text = template.read_text()
+        assert "Feature 5: native YouTube upload notifications" in text and "Feature 6" not in text
+        assert "YOUTUBE_API_KEY=" in text
+    # Production intentionally excludes README/docs; behavior assertions above still run there.
+    if (root / "README.md").is_file() and (root / "docs/CONFIGURATION.md").is_file():
+        readme = (root / "README.md").read_text()
+        assert "### 5 · YouTube upload notifications" in readme
+        assert "### 6 · YouTube upload notifications" not in readme
+        assert '<a id="6--youtube-upload-notifications"></a>' in readme
+        cases = (
+            ("docs/CONFIGURATION.md", "### Feature 5 — dedicated YouTube upload routes",
+             "feature-6--dedicated-youtube-upload-routes", "feature-5--dedicated-youtube-upload-routes"),
+            ("docs/TESTING.md", "## Feature 5 — YouTube native-link notifier",
+             "feature-6--youtube-native-link-notifier", "feature-5--youtube-native-link-notifier"),
+        )
+        for name, heading, old_anchor, current_anchor in cases:
+            text = (root / name).read_text()
+            assert heading in text and f'<a id="{old_anchor}"></a>' in text
+            assert f"#{current_anchor}" in readme and f"#{old_anchor}" not in readme
+        config = (root / "docs/CONFIGURATION.md").read_text()
+        assert "former kit/revision pipeline (previously Feature 5)" in config
+        assert "**Feature 5 now means YouTube**" in config
+        assert "Feature-number history" in (root / "docs/NEW_GAME_SCHEDULE_RESEARCH.md").read_text()
+        assert "Direct-media extraction is excluded; Features 1–4 are unchanged." in (root / "docs/README.md").read_text()
+
+
 if __name__ == "__main__":
     sys.exit(main())
