@@ -942,7 +942,7 @@ def test_every_official_feed_a_game_declares_is_actually_requested():
     assert asked == {(gid, t) for gid in gids for t in (1, 2, 3)}, sorted(asked)
     assert set(hoyolab.NEWS_TYPES) == {1, 2, 3}
 
-    # every account, on the whole fleet — nitter.cf leads it and xitter.cf is still in it
+    # every account, on the whole fleet — mizuki/ruf leads; cf siblings remain fallbacks
     accounts = [a for g in live for a in g.x_accounts]
     assert accounts == ["GenshinImpact", "honkaistarrail", "ZZZ_EN", "Wuthering_Waves",
                         "HonkaiNA", "AKEndfield", "NTE_GL", "SilverPalace_EN", "Ananta_EN"]
@@ -6388,12 +6388,12 @@ def test_the_banner_feed_still_never_overwrites_real_characters():
 
 
 # =========================================================================== nitter fleet
-def test_the_nitter_fleet_leads_with_nitter_cf_and_demotes_the_flaky_mirror():
-    """nitter.cf leads: it is the only mirror with live production evidence. Nothing is deleted:
+def test_the_nitter_fleet_leads_with_owner_requested_mizuki_pair_and_retains_flaky_mirror():
+    """Owner-requested mizuki/ruf leads; historical mirrors stay in relative order.
     x.n0g.xyz answered HTTP 404 then 429 on every handle in runs 36296323488 / 36298632006 /
     36299586254, so it is demoted to dead last and kept as a backup rather than removed."""
     from gamexpress.config import DEFAULT_NITTER
-    assert DEFAULT_NITTER[0] == "https://nitter.cf"
+    assert DEFAULT_NITTER[:3] == ["https://nitter.mizuki.st", "https://ruf.st", "https://nitter.cf"]
     assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER))
 
     idx = DEFAULT_NITTER.index("https://x.n0g.xyz")
@@ -6501,16 +6501,13 @@ def test_a_hot_path_slot_needs_both_a_verified_body_and_a_clean_live_run():
         assert inst in DEFAULT_NITTER, f"{inst} is demoted, not deleted"
         assert inst not in hot, f"{inst} costs a request every run but {why}"
 
-    # The quorum is two answers, and the two every-run answerers (nitter.cf 6/6, xitter.cf an
-    # answerer across its whole tenure) are in the hot path, so the other two slots can never
-    # cost an announcement -- only wasted requests. Rotation #8 (2026-11-06): the operator
-    # moved the token-gated miningtcup.me behind the teapawt family (slot 10); the two
-    # remaining hot slots are the .gq siblings of the same operator-permitted stack.
+    # Serial owner priority, not a quorum: related mizuki/ruf aliases lead, followed
+    # by the historical cf pair. No independence or current-health claim is made.
     proven = ("https://nitter.cf", "https://xitter.cf")
     for inst in proven:
         assert inst in hot, f"{inst} answered every live run and must stay in the hot path"
     assert len(hot) - len(proven) == 2, "exactly two non-proven slots, no more"
-    assert hot[2:] == ["https://nitter.gq", "https://nitter.miningtcup.me"] and "https://tw.eir-nya.gay" not in hot
+    assert hot[:2] == ["https://nitter.mizuki.st", "https://ruf.st"] and "https://tw.eir-nya.gay" not in hot
     assert "https://nitter.miningtcup.me" in DEFAULT_NITTER, "demoted, not deleted"
 
 
@@ -6561,9 +6558,9 @@ def test_rotation_6_runner_proven_hot_path_xcopy_verdict_demotes_it():
     from gamexpress.config import DEFAULT_NITTER
     hot = DEFAULT_NITTER[:4]
     # Rotation #8 (2026-11-06) re-seated the hot path (see test_rotation_8_…); what survives of
-    # rotation #6 here is the pair at slots 1-2, the demoted-not-deleted rule and the bench order.
-    assert hot[:2] == ["https://nitter.cf", "https://xitter.cf"], \
-        "operator pair untouched since rotation #6"
+    # rotation #6 here is the retained cf pair, demoted-not-deleted rule and bench order.
+    assert hot[2:] == ["https://nitter.cf", "https://xitter.cf"], \
+        "historical cf pair follows the newly promoted aliases"
     assert DEFAULT_NITTER.index("https://nitter.meowing.monster") < DEFAULT_NITTER.index("https://nitter.freedit.eu"), \
         "runner-proven answerers still precede the union trials after their rotation-8 demotion"
     assert "https://xcopy.uk" not in hot, "the trial's verdict: 403 to the runners, 24/24"
@@ -6626,12 +6623,12 @@ NITTER_CANNOT_ANSWER = {
 }
 
 
-def test_the_first_four_nitter_priorities_hold_only_historical_answerers():
+def test_the_first_four_nitter_priorities_keep_owner_pair_and_exclude_known_failures():
     from gamexpress.config import DEFAULT_NITTER
     hot = DEFAULT_NITTER[:4]
     for inst, why in NITTER_CANNOT_ANSWER.items():
         assert inst not in hot, f"{inst} must remain below the leading priorities: {why}"
-    assert hot[0] == "https://nitter.cf"
+    assert hot[:2] == ["https://nitter.mizuki.st", "https://ruf.st"]
 
 
 def test_a_demoted_instance_is_kept_as_a_fallback_rather_than_deleted():
@@ -14866,7 +14863,7 @@ def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
     for host in ("https://teapawt.org", "https://teapaw.org", "https://teapawt.net",
                  "https://nitter.mie.foundation", "https://xitter.gq", "https://nitter.gq"):
         assert host in DEFAULT_NITTER, host
-    assert DEFAULT_NITTER[5:8] == ["https://teapawt.org", "https://teapaw.org", "https://teapawt.net"]
+    assert DEFAULT_NITTER[7:10] == ["https://teapawt.org", "https://teapaw.org", "https://teapawt.net"]
     assert DEFAULT_NITTER[11:14] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
                                      "https://nitter.gravitywell.xyz"]
     assert tw.STATUS_MIRRORS == (
@@ -14961,8 +14958,9 @@ def test_rotation_8_teapawt_family_leads_mizuki_joins_meowing_and_miningtcup_dem
     # Outage follow-up supersedes the old slot10: one independent token-gated
     # reserve now joins batch1; the relative teapawt/mizuki/meowing order is retained.
     assert [u for u in DEFAULT_NITTER if u in teapawt_family] == teapawt_family
-    assert DEFAULT_NITTER[:4] == teapawt_family[:3] + ["https://nitter.miningtcup.me"]
-    assert DEFAULT_NITTER[8:11] == ["https://nitter.mizuki.st", "https://ruf.st", "https://nitter.meowing.monster"]
+    assert DEFAULT_NITTER[:2] == ["https://nitter.mizuki.st", "https://ruf.st"]
+    assert DEFAULT_NITTER[2:6] == teapawt_family[:3] + ["https://nitter.miningtcup.me"]
+    assert DEFAULT_NITTER[10] == "https://nitter.meowing.monster"
     assert DEFAULT_NITTER[11:14] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
                                      "https://nitter.gravitywell.xyz"]
     assert DEFAULT_NITTER[14:] == [
@@ -24840,7 +24838,8 @@ def test_miningtcup_hot_path_auth_is_exact_host_only_and_missing_token_is_skippe
     assert options["allow_redirects"] is False and options["retries"] == 0 and options["timeout"] == 12
     assert calls[1][1]["headers"] == {"User-Agent": "Mozilla/5.0"}
     assert "token=" not in calls[1][0]
-    assert DEFAULT_NITTER[:4] == ["https://nitter.cf", "https://xitter.cf", "https://nitter.gq", "https://nitter.miningtcup.me"]
+    assert DEFAULT_NITTER[:6] == ["https://nitter.mizuki.st", "https://ruf.st", "https://nitter.cf",
+                                   "https://xitter.cf", "https://nitter.gq", "https://nitter.miningtcup.me"]
 
 
 def test_miningtcup_only_survivor_keeps_timeline_without_inventing_second_witness():
@@ -24866,8 +24865,8 @@ def test_miningtcup_only_survivor_keeps_timeline_without_inventing_second_witnes
     rows = asyncio.run(exercise())
     assert [row["id"] for row in rows] == ["3333333333"]
     assert "wuthering_waves" in client.reachable
-    assert calls[:4] == ["nitter.cf", "xitter.cf", "nitter.gq", "nitter.miningtcup.me"]
-    assert len(calls) == 4  # stop immediately at the sole usable host
+    assert calls == ["nitter.mizuki.st", "ruf.st", "nitter.cf", "xitter.cf", "nitter.gq", "nitter.miningtcup.me"]
+    assert len(calls) == 6  # stop immediately at the sole usable host
 
 
 def test_concurrent_dead_status_mirrors_obey_shared_failure_budget_and_fx_fallback():
@@ -25019,18 +25018,18 @@ def test_ruf_alias_default_fallback_and_entire_fleet_exhaustion():
     alias = "https://ruf.st"
     assert DEFAULT_NITTER.index(alias) == DEFAULT_NITTER.index("https://nitter.mizuki.st") + 1
     assert alias not in TOKEN_GATED
-    # First-host success never asks the alias. Mizuki failure can reach the direct
+    # First-host mizuki success never asks ruf. Mizuki failure can reach the direct
     # alias without a redirect. Alias failure continues right through the retained
     # tail; total failure attempts the whole fleet once and caches exhaustion.
-    for winner in (DEFAULT_NITTER[0], alias, DEFAULT_NITTER[-1], None):
+    for winner in (DEFAULT_NITTER[0], alias, DEFAULT_NITTER[2], DEFAULT_NITTER[-1], None):
         calls = []
 
         class Feed:
             async def get_text(self, url, *, _calls=calls, _winner=winner, **kwargs):
                 host = "https://" + urlsplit(url).hostname
                 _calls.append(host)
-                if host == alias:
-                    assert url == alias + "/Wuthering_Waves/rss"
+                if host in DEFAULT_NITTER[:2]:
+                    assert url == host + "/Wuthering_Waves/rss"
                     assert kwargs["headers"] == {"User-Agent": "Mozilla/5.0"}
                     assert "fake-token" not in url and "Authorization" not in kwargs["headers"]
                 return RSS.format(id="3333333333") if host == _winner else None
@@ -26502,6 +26501,65 @@ def test_youtube_feature_five_labels_links_and_legacy_anchors_preserve_runtime_k
         assert "**Feature 5 now means YouTube**" in config
         assert "Feature-number history" in (root / "docs/NEW_GAME_SCHEDULE_RESEARCH.md").read_text()
         assert "Direct-media extraction is excluded; Features 1–4 are unchanged." in (root / "docs/README.md").read_text()
+
+
+def test_mizuki_priority_unusable_leaders_fall_through_per_account_and_custom_order_wins():
+    from urllib.parse import urlsplit
+
+    from gamexpress.config import DEFAULT_NITTER
+    from gamexpress.sources.twitter import XClient
+
+    leaders = ["https://nitter.mizuki.st", "https://ruf.st"]
+    assert DEFAULT_NITTER[:2] == leaders and DEFAULT_NITTER[2] == "https://nitter.cf"
+    accounts = sorted({account for game in GAMES.values() for account in game.x_accounts})
+    assert accounts
+    for account in accounts:
+        for mode in ("offline", "timeout", "html", "empty", "wrong-account"):
+            calls = []
+
+            class Feed:
+                async def get_text(self, url, *, mode=mode, account=account, calls=calls, **kwargs):
+                    host = "https://" + urlsplit(url).hostname
+                    calls.append(host)
+                    assert kwargs["headers"] == {"User-Agent": "Mozilla/5.0"}
+                    assert "fake-token" not in url
+                    if host in leaders:
+                        if mode == "timeout":
+                            raise TimeoutError("synthetic outage")
+                        if mode == "html":
+                            return "<html>maintenance</html>"
+                        if mode == "empty":
+                            return "<rss><channel><title>empty</title></channel></rss>"
+                        if mode == "wrong-account":
+                            return RSS.format(id="3333333333").replace("Wuthering_Waves", "OtherAccount")
+                        return None
+                    assert host == "https://nitter.cf", "a usable feed must stop the fallback chain"
+                    return RSS.format(id="3333333333").replace("Wuthering_Waves", account)
+
+            client = XClient(Feed(), settings(NITTER_RSS_TOKEN="fake-token"))
+
+            async def exercise(client=client, account=account):
+                first, duplicate = await asyncio.gather(client.timeline(account), client.timeline(account.lower()))
+                assert first == duplicate == await client.timeline(account.upper())
+                return first
+
+            rows = asyncio.run(exercise())
+            assert calls == leaders + ["https://nitter.cf"], (account, mode)
+            assert [row["id"] for row in rows] == ["3333333333"]
+            assert account.lower() in client.reachable
+    # An explicit operator override is never silently reordered by the built-in preference.
+    calls = []
+
+    class CustomFeed:
+        async def get_text(self, url, **kwargs):
+            calls.append(url)
+            assert url == "https://custom-first.example/Wuthering_Waves/rss"
+            return RSS.format(id="3333333333")
+
+    selected = settings(NITTER_INSTANCES="https://custom-first.example,https://custom-second.example")
+    assert selected.nitter_instances == ["https://custom-first.example", "https://custom-second.example"]
+    client = XClient(CustomFeed(), selected)
+    assert len(asyncio.run(client.timeline("Wuthering_Waves"))) == 1 and len(calls) == 1
 
 
 if __name__ == "__main__":

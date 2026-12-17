@@ -159,7 +159,7 @@ async def find_program(ctx, g: Game, ver: str) -> dict | None:
     below it is a backup, in the order it proved itself:
 
       1. X           config/program_announcements.json -> fxtwitter by id (a seeded id resolves
-                     weeks later), else the nitter timeline (nitter.cf first). This is what fixed
+                     weeks later), else the nitter timeline (mizuki first, then its ruf.st alias). This is what fixed
                      the 2026-09-27 run, where all three HoYoverse games got "no program
                      announcement found" and WW linked a lore article instead.
       2. HoYoLAB     the official news list, paged back past the lookback window. Good text and
