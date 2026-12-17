@@ -6244,7 +6244,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49978793832:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -7206,7 +7205,7 @@
         ],
         "first_seen": 1797220848,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797439231,
+        "last_seen": 1797483031,
         "message_id": "1581883700868554904",
         "msg_codes": [
           "GS73XANALH"
@@ -11243,7 +11242,7 @@
   "heartbeat": {
     "every_min": 1440,
     "instance": "alpha",
-    "last_success": 1797396631
+    "last_success": 1797483031
   },
   "icons": {
     "ananta": "https://pbs.twimg.com/profile_images/1969952047505317888/5LMBg_8L_200x200.jpg",
@@ -11297,12 +11296,12 @@
         "status": "edited"
       },
       "genshin_background": {
-        "first_seen": 1797418237,
-        "image": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/20b0e78434c12353f498f092c5898e18_8815557064942772743.webp",
+        "first_seen": 1797483031,
+        "image": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/17/643ee357f865ad9ef1b1ace76574e270_2799933792572858066.webp",
         "image_tracking": true,
-        "last_seen": 1797462630,
-        "locator": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm",
-        "previous_seen": 1797397237,
+        "last_seen": 1797483031,
+        "locator": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/17/643ee357f865ad9ef1b1ace76574e270_2799933792572858066.webp",
+        "previous_seen": 1797462630,
         "seen": [
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/11/23/b84ebf1d8aee4cab929395c3379af262_4973967156223102248.webp",
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/10/29/139e495b8869b33e0aa9a7a5ad0ae850_2710396922579135344.webp",
@@ -11314,9 +11313,10 @@
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/14/e2cfdbfb7349b9cdda208675d6a6cc22_792264566159484750.webp",
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/11/914b29f44c89d84a4500b678776c9efd_5152430094255548656.webp",
           "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/15/c8d406d332778267511d1a56a241d288_7100801350605112254.webp",
-          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm"
+          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm",
+          "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/17/643ee357f865ad9ef1b1ace76574e270_2799933792572858066.webp"
         ],
-        "video": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm"
+        "video": ""
       },
       "maint_api": {
         "last_set_at": 1797384635,
@@ -11324,6 +11324,13 @@
         "version": "7.3"
       },
       "observed_background_posts": {
+        "9ed0d302dcea36dc097204e7c601016e719a9fc86999c240a4f347445a48385a": {
+          "media_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/17/643ee357f865ad9ef1b1ace76574e270_2799933792572858066.webp",
+          "message_id": "1582983358357446790",
+          "observed_at": 1797483031,
+          "status": "posted",
+          "version": "7.3"
+        },
         "f108d89cb96ff25b47059613b5cdb140444ba69cf0c36c2f55b28a6d363f191e": {
           "media_url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm",
           "message_id": "1582711608533188632",
