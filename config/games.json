@@ -299,7 +299,7 @@
       "released": false,
       "prelaunch_program_identity": false,
       "auto_enable_on": "2027-01-15",
-      "note": "Switched ON 2026-10-02, ahead of the 2027-01-15 global launch (confirmed at gamescom ONL 2026; NetEase / Naked Rain), so pre-launch livestreams and codes are caught; auto_enable_on is kept as a safety net in case this flag is ever set back to false. A newly enabled game seeds its state silently on the first run. Official YouTube @Ananta_Game (neteasegames.com press releases); NetEase lists no Twitch channel, so the card has no Twitch button. No gacha character unlocking -> banner section hidden. At launch: set four_star_count if that ever changes and add more code sources.",
+      "note": "Switched ON 2026-10-02, ahead of the 2027-01-15 global launch (confirmed at gamescom ONL 2026; NetEase / Naked Rain), so pre-launch livestreams are caught; auto_enable_on is kept as a safety net in case this flag is ever set back to false. A newly enabled game seeds its state silently on the first run. Official YouTube @Ananta_Game (neteasegames.com press releases); NetEase lists no Twitch channel, so the card has no Twitch button. No gacha character unlocking -> banner section hidden. Feature 2 codes are paused pending verified redemption-code support; retained source definitions are for reviewed future re-enablement. Shared official X/Reddit inputs remain available to other enabled features. At launch: set four_star_count if that ever changes.",
       "x_accounts": ["Ananta_EN"],
       "reddit": {"subreddits": ["AnantaOfficial"], "official": ["AnantaOfficial"]},
       "program_label": "Livestream",
@@ -307,7 +307,7 @@
       "youtube": "https://www.youtube.com/@Ananta_Game",
       "twitch": "",
       "card": {"show_banners": false},
-      "codes": {"sources": ["reddit:AnantaOfficial", "x"]}
+      "codes": {"ready": false, "sources": ["reddit:AnantaOfficial", "x"]}
     }
   }
 }

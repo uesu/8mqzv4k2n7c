@@ -15508,7 +15508,8 @@ def test_reddit_single_report_source_enrichment_and_program_backup():
             BOOTSTRAP_POST="1",
             DISCORD_WEBHOOK_CODES_ANANTA=HOOK,
         )
-        ctx.games = [GAMES["ananta"]]
+        # Exercise future re-enablement mechanics, not the paused live configuration.
+        ctx.games = [replace(GAMES["ananta"], codes={**GAMES["ananta"].codes, "ready": True})]
         lone_f = _LoneRedditFetcher()
         ctx.reddit = RedditClient(lone_f, ctx.settings)
         ctx.code_sources = CodeSources(lone_f, reddit=ctx.reddit)
@@ -26525,7 +26526,7 @@ def test_code_discovery_no_reports_outages_and_source_removals_are_generic_safe_
 
     future = dataclasses.replace(GAMES["ananta"], key="futuregame", short="FUTURE", x_accounts=["FutureOfficial"])
     for configured in [*GAMES.values(), future]:
-        for mode in ("outage", "official-empty", "parsed-empty", "removed", "disabled", "x-only-outage"):
+        for mode in ("outage", "official-empty", "official-item", "parsed-empty", "removed", "disabled", "x-only-outage"):
             with tempfile.TemporaryDirectory() as directory:
                 sources = list(configured.codes.get("sources", [])) or ["future:codes", "x"]
                 if mode == "removed":
@@ -26536,6 +26537,10 @@ def test_code_discovery_no_reports_outages_and_source_removals_are_generic_safe_
                                                               "ready": mode != "disabled"})
                 ctx = make_ctx(Path(directory) / "state.json", ONLY="codes")
                 ctx.games = [game]
+                if mode == "official-item":
+                    ctx.items[game.key] = [Item("reddit", game.key, "empty", "https://example.invalid/post",
+                                               "Official update", "No redemption announcement.", ctx.now,
+                                               official=True)]
                 ctx.x = types.SimpleNamespace(reachable={a.lower() for a in game.x_accounts}
                                                if mode == "official-empty" else set())
                 fetch = AsyncMock(return_value=[] if mode == "parsed-empty" else None)
@@ -26551,9 +26556,8 @@ def test_code_discovery_no_reports_outages_and_source_removals_are_generic_safe_
                     assert ctx.state.data == original  # no false empty baseline or retained receipt mutation
                 elif mode in ("removed", "disabled"):
                     assert not ctx.warnings and ctx.state.data == original
-                elif mode == "official-empty" and game.x_accounts and "x" in sources:
-                    assert not ctx.warnings
-                    assert any("no usable code reports from official discovery" in line for line in ctx.report)
+                elif mode == "official-item" or (mode == "official-empty" and game.x_accounts and "x" in sources):
+                    assert not ctx.warnings and not ctx.report, (game.key, mode)
                 assert all(isinstance(w, RetryableWarning) for w in ctx.warnings)
 
 
@@ -26622,6 +26626,66 @@ def test_shared_code_discovery_survives_100_runs_and_source_changes_without_hidi
                 assert ctx.errors, failure
                 assert isinstance(ctx.warnings[0], monitor.RetryableWarning)
                 webhook.unconfirmed_post = False
+
+
+def test_ananta_codes_paused_without_disabling_shared_schedule_or_maintenance_inputs():
+    import copy
+    from unittest.mock import AsyncMock, patch
+
+    from gamexpress import maintenance
+    from gamexpress import runner as monitor
+
+    game = GAMES["ananta"]
+    assert game.enabled and game.codes == {"ready": False, "sources": ["reddit:AnantaOfficial", "x"]}
+    assert game.x_accounts == ["Ananta_EN"]
+    assert game.subreddits == ["AnantaOfficial"] and game.reddit_official == ["AnantaOfficial"]
+    for via in ("x", "reddit"):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = make_ctx(Path(tmp) / "state.json", BOOTSTRAP_POST="1", GACHA_WIKI="0")
+            ctx.games = [game]
+            ctx.code_games = [game]
+            item = Item(via, "ananta", "123456", "https://example.invalid/program",
+                        "ANANTA Version 1.0 Livestream", "Version 1.0 Livestream on September 15, 2026 at 19:00 (UTC+8).",
+                        ctx.now, official=True)
+            x_items = AsyncMock(return_value=[item] if via == "x" else [])
+            reddit_items = AsyncMock(return_value=[item] if via == "reddit" else [])
+            ctx.x = types.SimpleNamespace(items=x_items, reachable={"ananta_en"} if via == "x" else set(),
+                                          avatars={}, official_code_items=AsyncMock(side_effect=AssertionError("paused codes")))
+            ctx.reddit = types.SimpleNamespace(items=reddit_items, reachable={"r/anantaofficial"})
+            code_fetch = AsyncMock(side_effect=AssertionError("paused code source fetched"))
+            ctx.code_sources = types.SimpleNamespace(fetch=code_fetch)
+            ctx.state.mark_bootstrapped("codes", "ananta")
+            receipt = {"status": "posted", "message_id": "retained", "webhook_fp": "keep"}
+            ctx.state.code_records("ananta")["OLDCODE77"] = receipt.copy()
+            ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "schedule-message")])
+            with (patch.object(monitor.hoyolab, "fetch_items", new_callable=AsyncMock, return_value=[]),
+                  patch.object(monitor.kuro, "fetch_items", new_callable=AsyncMock, return_value=[]),
+                  patch.object(monitor.new_schedule, "fetch_items", new_callable=AsyncMock, return_value=[])):
+                asyncio.run(monitor._gather_game(ctx, game, ctx.now - 86400))
+                assert ctx.items["ananta"] == [item] and ctx.reachable["ananta"]
+                x_items.assert_awaited_once()
+                assert reddit_items.await_count == (1 if via == "reddit" else 0)
+                asyncio.run(schedule.run(ctx))
+                assert not ctx.errors and len(ctx.webhook.sends) == 1
+                assert "ANANTA" in json.dumps(ctx.webhook.sends[0])
+                assert "1.0" in ctx.state.schedule_records("ananta")
+                # Feature 4's shared-input helper reuses the same collected items.
+                # This proves input isolation, not new ANANTA maintenance support.
+                asyncio.run(maintenance._ensure_inputs_for_games(ctx, [game]))
+                assert x_items.await_count == 1 and ctx.items["ananta"] == [item]
+            ctx.items["ananta"].append(Item(via, "ananta", "codes", "https://example.invalid/codes", "",
+                                             "Redemption code: ANANTAFUTURE77", ctx.now, official=True))
+            snapshot = copy.deepcopy(ctx.state.data)
+            report = list(ctx.report)
+            asyncio.run(monitor.gather_code_only_social(ctx))
+            asyncio.run(codeposter.run(ctx))
+            code_fetch.assert_not_awaited()
+            ctx.x.official_code_items.assert_not_awaited()
+            assert ctx.state.data == snapshot and ctx.state.code_records("ananta")["OLDCODE77"] == receipt
+            assert ctx.report == report and not ctx.warnings and not ctx.errors
+            assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+            ctx.state.save()
+            assert State.load(ctx.settings.state_path).code_records("ananta")["OLDCODE77"] == receipt
 
 
 if __name__ == "__main__":

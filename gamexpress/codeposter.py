@@ -263,9 +263,8 @@ async def run(ctx) -> None:
             x_reachable = getattr(getattr(ctx, "x", None), "reachable", ())
             official_available = (any(it.official and it.game == game.key for it in official_items)
                                   or ("x" in specs and any(a.lower() in x_reachable for a in game.x_accounts)))
-            if official_available:
-                ctx.report.append(f"{game.short}: no usable code reports from official discovery this run")
-            else:
+            # A reachable timeline with no codes is normal, not activity to log.
+            if not official_available:
                 ctx.warnings.append(RetryableWarning(
                     f"{game.short}: configured code discovery unavailable this run; retry next run"))
             if not guarded_codes(game) or not ctx.state.is_bootstrapped("codes", game.key):
