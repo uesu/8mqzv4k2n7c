@@ -2226,7 +2226,7 @@ def test_zzz_multiple_new_assets_prioritize_one_video_and_remember_snapshot():
         {"video": base + "new.webm"}], first + 120)
 
 
-def test_zzz_detects_changed_image_with_unchanged_video_and_migrates_legacy_seen():
+def test_zzz_tracks_changed_cover_without_new_video_and_migrates_legacy_seen():
     first = 1800000000
     base = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/09/"
     video, old, new = base + "same.webm", base + "old.webp", base + "new.webp"
@@ -2235,8 +2235,8 @@ def test_zzz_detects_changed_image_with_unchanged_video_and_migrates_legacy_seen
     assert record["zzz_background"]["image_tracking"]
     assert "first_seen" not in record["zzz_background"]  # migration silently seeds paired artwork
     assert maintenance._zzz_background_observation(record, [{"video": video, "background": new}], first + 120)
-    assert record["zzz_background"]["video"] == ""
-    assert record["zzz_background"]["image"] == new
+    assert record["zzz_background"]["seen"] == [video, old, new]
+    assert "first_seen" not in record["zzz_background"]
     assert not maintenance._zzz_background_observation(record, [{"video": video, "background": new}], first + 180)
 
 
@@ -2299,12 +2299,12 @@ def test_genshin_and_starrail_observed_background_mirror_zzz_gates():
         record, entries + [{"background": off}], first + 120, key="genshin")
     assert record["genshin_background"]["seen"]
     assert all("act.hoyoverse.com" not in item for item in record["genshin_background"]["seen"])
-    # A newly appearing launcher slot inside the window is the candidate.
+    # A newly appearing static slot is tracked, but is not a dynamic candidate.
     mid = base + "midpatch.webp"
     assert maintenance._hoyoplay_background_observation(
         record, entries + [{"background": mid}], first + 180, key="genshin")
-    assert record["genshin_background"]["image"] == mid
-    assert record["genshin_background"]["previous_seen"] == first  # 6h refresh: unchanged polls keep the baseline
+    assert mid in record["genshin_background"]["seen"]
+    assert "first_seen" not in record["genshin_background"]
     # fastcdn slots are equally valid for Genshin, and ZZZ's alias is untouched.
     fast = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/23/midpatch.webm"
     assert maintenance._hoyoplay_background_observation(
@@ -2377,7 +2377,7 @@ def test_genshin_mid_update_launcher_change_posts_silent_background_card():
         assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
 
 
-def test_zzz_detected_still_image_fallback_is_separate():
+def test_zzz_detected_still_image_is_tracked_without_dynamic_notification():
     start, first = 1800000000, 1800000000 + 20 * 86400
     old = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/10/19/old.webp"
     new = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/09/ec930c54619b8284230739491e6fdc0a_8103163892211065846.webp"
@@ -2392,9 +2392,9 @@ def test_zzz_detected_still_image_fallback_is_separate():
         ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-two")])
         asyncio.run(maintenance._send_observed_background(ctx, GAMES["zzz"], record, plans, HOOK,
                                                          ephemeral=False, verified_cache={}))
-        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
-        assert _gallery_urls(ctx.webhook.sends[0]) == [new]
-        assert "New Dynamic Background" in _flat(ctx.webhook.sends[0])
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        assert record["zzz_background"]["seen"] == [old, new]
+        assert "observed_background_posts" not in record
 
 
 def test_endfield_archived_snapshots_replay_hash_alias_and_identified_video_change():
@@ -2438,7 +2438,7 @@ def test_endfield_archived_snapshots_replay_hash_alias_and_identified_video_chan
         assert len(ctx.webhook.sends) == 1
 
 
-def test_endfield_new_image_with_unchanged_video_posts_once_separately():
+def test_endfield_new_image_with_unchanged_video_is_tracked_without_dynamic_post():
     start, now = 1800000000, 1800000000 + 20 * 86400
     base = "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/"
     video = base + "aa/bb/" + "aabb" + "1" * 28 + ".mp4"
@@ -2453,20 +2453,21 @@ def test_endfield_new_image_with_unchanged_video_posts_once_separately():
             "status": "posted", "media_url": video, "media_tier": 1}}})
         assert maintenance._endfield_background_observation(record, {"video": video, "image": old}, now - 60)
         assert maintenance._endfield_background_observation(record, {"video": video, "image": new}, now)
-        assert record["endfield_background"]["video"] == ""
+        assert record["endfield_background"]["video"] == video
+        assert record["endfield_background"]["image"] == new
+        assert record["endfield_background"]["first_seen"] == now - 60
         ctx.fetcher = _Fetcher(available={new})
-        ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "phase-two")])
+        ctx.fetcher.verify_media = AsyncMock(side_effect=AssertionError("cover-only change must not preflight"))
+        ctx.webhook = ScriptedWebhook([], [])
         asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
                                                          ephemeral=False, verified_cache={}))
-        assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
-        assert _gallery_urls(ctx.webhook.sends[0]) == [new]
-        assert ctx.webhook.sends[0]["allowed_mentions"] == {"parse": []}
+        assert not ctx.webhook.sends and not ctx.webhook.edits
         assert not maintenance._endfield_background_observation(record, {"video": video, "image": new}, now + 1)
-        asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
-                                                         ephemeral=False, verified_cache={}))
-        assert len(ctx.webhook.sends) == 1
         assert maintenance._endfield_background_observation(record, {"video": video, "image": old}, now + 2)
-        assert record["endfield_background"]["reused"]
+        assert record["endfield_background"]["first_seen"] == now - 60
+        assert new in record["endfield_background"]["history"]
+        assert record["endfield_background"]["image"] == old
+        ctx.fetcher.verify_media.assert_not_awaited()
 
 
 def test_endfield_observed_background_inference_and_ambiguous_replay_hold():
@@ -4035,6 +4036,282 @@ def test_owner_wording_accepts_audited_crosspost_and_media_processing_metadata_o
         ctx.state = type(ctx.state).load(ctx.state.path)
         _run(ctx, {})
         assert len(ctx.webhook.edits) == 1 and ctx.webhook.fetch.await_count == 1
+
+
+def test_captured_genshin_cover_refresh_keeps_known_video_and_never_posts_static_background():
+    import copy
+
+    fixture = json.loads((ROOT / "tests/fixtures/launcher/genshin_73_cover_refresh_projection.json").read_text())
+    info = launcher_mod.parse_basic_info(fixture["response"])
+    gid = GAMES["genshin"].launcher["game_id"]
+    entry = info[gid][0]
+    video, image = entry["video"], entry["background"]
+    assert info["hk4e_global"] == info[gid]
+    assert entry["type"] == "BACKGROUND_TYPE_VIDEO" and image.endswith(".webp")
+    # Reconstructed earlier poll: the retained video is known, but this cover is new.
+    now = 1797483031
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = _gi_ctx(path, now=now)
+        record = ctx.state.maintenance_record("genshin")
+        receipt = {"status": "posted", "version": "7.3", "observed_at": now - 86400,
+                   "media_url": video, "message_id": "prior-video"}
+        record.update(seeded_at=now - 30 * 86400, observed_background_posts={"prior": copy.deepcopy(receipt)})
+        maintenance._hoyoplay_background_observation(record, [{"video": video}], now - 60, key="genshin")
+        ctx.fetcher = _Fetcher(available={image, video})
+        ctx.fetcher.verify_media = AsyncMock(side_effect=AssertionError("static-only change must not preflight media"))
+        ctx.webhook = ScriptedWebhook([], [])
+        for _ in range(2):
+            _run(ctx, info)
+            assert not ctx.webhook.sends and not ctx.webhook.edits
+            ctx.state = type(ctx.state).load(path)
+        memo = ctx.state.maintenance_record("genshin")["genshin_background"]
+        assert image in memo["seen"] and video in memo["seen"] and "first_seen" not in memo
+        assert ctx.state.maintenance_record("genshin")["observed_background_posts"] == {"prior": receipt}
+        ctx.fetcher.verify_media.assert_not_awaited()
+        # Detection did not remove the still from the parser or the launch KV input.
+        assert info[gid][0]["background"] == image and info[gid][0]["video"] == video
+
+
+def test_hoyoplay_static_changes_and_legacy_image_candidates_never_send_or_erase_receipts():
+    import copy
+
+    first = GI_START + 20 * 86400
+    base = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/17/"
+    video, old_image, image = base + "known.webm", base + "old.webp", base + "changed.webp"
+    for game_key in ("genshin", "starrail", "zzz"):
+        for legacy in (False, True):
+            for entries in ([{"background": image}], [{"video": video, "background": image}]):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "state.json"
+                    ctx = make_ctx(path, now=first, ONLY="maintenance")
+                    record = ctx.state.maintenance_record(game_key)
+                    record.update(seeded_at=GI_START - 100, versions={"7.3": {"maintenance": {
+                        "status": "posted", "media_tier": 1, "posted_at": GI_START, "media_url": video}}},
+                        observed_background_posts={"retained": {"status": "ambiguous", "media_url": image}})
+                    maintenance._hoyoplay_background_observation(
+                        record, [{"video": video, "background": old_image}], first - 60, key=game_key)
+                    if legacy:
+                        record[game_key + "_background"].pop("image_tracking")
+                    baseline = copy.deepcopy(record["versions"])
+                    plans = {"7.3": {"maint_start_ts": GI_START, "maint_provenance": "official"}}
+                    assert maintenance._hoyoplay_background_observation(record, entries, first, key=game_key)
+                    assert image in record[game_key + "_background"]["seen"]
+                    ctx.fetcher = _Fetcher()
+                    ctx.fetcher.verify_media = AsyncMock(side_effect=AssertionError("no static preflight"))
+                    ctx.webhook = ScriptedWebhook([], [])
+                    asyncio.run(maintenance._send_observed_background(
+                        ctx, GAMES[game_key], record, plans, HOOK, ephemeral=False, verified_cache={}))
+                    # A still-only pending memo from the old deployment is also refused.
+                    record[game_key + "_background"].update(
+                        video="", image=image, locator=image, first_seen=first, previous_seen=first - 60)
+                    assert maintenance._observed_background_version(GAMES[game_key], record, plans, first) is None
+                    ctx.state.save()
+                    ctx.state = type(ctx.state).load(path)
+                    persisted = ctx.state.maintenance_record(game_key)
+                    asyncio.run(maintenance._send_observed_background(
+                        ctx, GAMES[game_key], persisted, plans, HOOK, ephemeral=False, verified_cache={}))
+                    assert not ctx.webhook.sends and not ctx.webhook.edits
+                    assert persisted["versions"] == baseline
+                    assert persisted["observed_background_posts"] == {
+                        "retained": {"status": "ambiguous", "media_url": image}}
+                    ctx.fetcher.verify_media.assert_not_awaited()
+
+
+def test_hoyoplay_new_video_requires_video_verification_never_falls_back_to_cover_and_retries_once():
+    first = GI_START + 20 * 86400
+    base = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/17/"
+    old, video, image = base + "old.webm", base + "new.webm", base + "new-cover.webp"
+    for game_key in ("genshin", "starrail", "zzz"):
+        for failure in ("offline", "image-bytes"):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "state.json"
+                ctx = make_ctx(path, now=first, ONLY="maintenance")
+                record = ctx.state.maintenance_record(game_key)
+                record.update(seeded_at=GI_START - 100, versions={"7.3": {"maintenance": {
+                    "status": "posted", "media_tier": 1, "posted_at": GI_START, "media_url": old}}})
+                maintenance._hoyoplay_background_observation(record, [{"video": old}], first - 60, key=game_key)
+                maintenance._hoyoplay_background_observation(
+                    record, [{"video": video, "background": image}], first, key=game_key)
+                ctx.fetcher = _Fetcher(available={image} if failure == "offline" else {image, video})
+                ctx.fetcher.verify_media = AsyncMock(side_effect=ctx.fetcher.verify_media)
+                if failure == "image-bytes":
+                    ctx.fetcher.media_prefixes = {video: (b"RIFF\x00\x00\x00\x00WEBPVP8 ", "image/webp")}
+                ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "new-video")])
+                plans = {"7.3": {"maint_start_ts": GI_START, "maint_provenance": "official"}}
+                asyncio.run(maintenance._send_observed_background(
+                    ctx, GAMES[game_key], record, plans, HOOK, ephemeral=False, verified_cache={}))
+                assert not ctx.webhook.sends and not ctx.webhook.edits
+                assert record["observed_background_posts"] == {}
+                assert [call.args[0] for call in ctx.fetcher.verify_media.await_args_list] == [video]
+                # Subsequent cover changes must not erase the pending genuine video.
+                ctx.now += 60
+                maintenance._hoyoplay_background_observation(
+                    record, [{"video": video, "background": base + "refreshed.webp"}], ctx.now, key=game_key)
+                assert record[game_key + "_background"]["video"] == video
+                assert record[game_key + "_background"]["first_seen"] == first
+                ctx.fetcher.available.add(video)
+                ctx.fetcher.media_prefixes = {video: (b"\x1aE\xdf\xa3video", "video/webm")}
+                asyncio.run(maintenance._send_observed_background(
+                    ctx, GAMES[game_key], record, plans, HOOK, ephemeral=False, verified_cache={}))
+                assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+                card = ctx.webhook.sends[0]
+                assert _gallery_urls(card) == [video] and image not in _flat(card)
+                assert "New Dynamic Background" in _flat(card) and "Phase 2" not in _flat(card)
+                assert card["allowed_mentions"] == {"parse": []}
+                assert f"<t:{first}:f>" in _flat(card) and not validate_payload(card)
+                ctx.state = type(ctx.state).load(path)
+                persisted = ctx.state.maintenance_record(game_key)
+                asyncio.run(maintenance._send_observed_background(
+                    ctx, GAMES[game_key], persisted, plans, HOOK, ephemeral=False, verified_cache={}))
+                assert len(ctx.webhook.sends) == 1 and len(persisted["observed_background_posts"]) == 1
+                assert persisted["versions"]["7.3"]["maintenance"]["media_url"] == old
+
+
+def test_endfield_static_and_legacy_image_candidates_are_silent_in_both_background_paths():
+    import copy
+
+    start, now = 1800000000, 1800000000 + 20 * 86400
+    base = "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/"
+    old = base + "aa/bb/" + "aabb" + "1" * 28 + ".mp4"
+    image = base + "cc/dd/" + "ccdd" + "2" * 28 + ".webp"
+    version = "name:Test Update"
+    plans = {version: {"maint_start_ts": start, "maint_provenance": "official"}}
+    for locked in (False, True):
+        for video in ("", image):  # legacy image candidate; malformed image in video field
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "state.json"
+                ctx = make_ctx(path, now=now, ONLY="maintenance")
+                record = ctx.state.maintenance_record("endfield")
+                state = {"maintenance": {"status": "posted", "media_url": old, "media_tier": 1}}
+                if locked:
+                    state["launch_media"] = {"video": old}
+                record.update(seeded_at=start - 60, versions={version: state},
+                              observed_background_posts={"retained": {"status": "ambiguous", "media_url": image}},
+                              endfield_background={"video": video, "image": image, "locator": image,
+                                                   "first_seen": now, "previous_seen": now - 60})
+                before = copy.deepcopy(record)
+                ctx.fetcher = _Fetcher(available={image})
+                ctx.fetcher.verify_media = AsyncMock(side_effect=AssertionError("no static preflight"))
+                ctx.webhook = ScriptedWebhook([], [])
+                assert maintenance._observed_background_version(GAMES["endfield"], record, plans, now) is None
+                asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
+                                                                 ephemeral=False, verified_cache={}))
+                ctx.state.save()
+                ctx.state = type(ctx.state).load(path)
+                persisted = ctx.state.maintenance_record("endfield")
+                asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], persisted, plans, HOOK,
+                                                                 ephemeral=False, verified_cache={}))
+                assert not ctx.webhook.sends and not ctx.webhook.edits
+                assert persisted == before
+                ctx.fetcher.verify_media.assert_not_awaited()
+
+
+def test_endfield_pending_video_survives_cover_refresh_and_requires_verified_video_without_still_fallback():
+    start, now = 1800000000, 1800000000 + 20 * 86400
+    base = "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/"
+    old = base + "aa/bb/" + "aabb" + "1" * 28 + ".mp4"
+    image = base + "cc/dd/" + "ccdd" + "2" * 28 + ".webp"
+    cover = base + "ee/ff/" + "eeff" + "3" * 28 + ".webp"
+    version = "name:Test Update"
+    plans = {version: {"maint_start_ts": start, "maint_provenance": "official"}}
+    for locked in (False, True):
+        for mode in ("offline", "image-bytes", "ambiguous"):
+            for ext in ("mp4", "webm"):
+                video = base + "11/22/" + "1122" + "4" * 28 + "." + ext
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "state.json"
+                    ctx = make_ctx(path, now=now, ONLY="maintenance")
+                    record = ctx.state.maintenance_record("endfield")
+                    state = {"maintenance": {"status": "posted", "media_url": old, "media_tier": 1}}
+                    if locked:
+                        state["launch_media"] = {"video": old}
+                    record.update(seeded_at=start - 60, versions={version: state})
+                    maintenance._endfield_background_observation(record, {"video": old, "image": image}, now - 60)
+                    maintenance._endfield_background_observation(record, {"video": video, "image": image}, now)
+                    ctx.fetcher = _Fetcher(available={image, cover} if mode == "offline" else {image, cover, video})
+                    ctx.fetcher.media_prefixes = {video: (b"RIFFxxxxWEBPimage", "image/webp")}
+                    ctx.fetcher.verify_media = AsyncMock(side_effect=ctx.fetcher.verify_media)
+                    ctx.webhook = ScriptedWebhook([], [SendResult(False, 500, ambiguous=True)
+                        if mode == "ambiguous" else SendResult(True, 200, "new-video")])
+                    asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
+                                                                     ephemeral=False, verified_cache={}))
+                    assert not ctx.webhook.sends and not ctx.webhook.edits
+                    assert record["observed_background_posts"] == {} and "phase2" not in state
+                    assert [call.args[0] for call in ctx.fetcher.verify_media.await_args_list] == [video]
+                    ctx.now += 60
+                    maintenance._endfield_background_observation(record, {"video": video, "image": cover}, ctx.now)
+                    memo = record["endfield_background"]
+                    assert memo["video"] == video and memo["first_seen"] == now and memo["previous_seen"] == now - 60
+                    assert memo["image"] == memo["snapshot_image"] == cover and not memo["reused"]
+                    ctx.fetcher.available.add(video)
+                    raw = b"\x00\x00\x00\x18ftypisomvideo" if ext == "mp4" else b"\x1aE\xdf\xa3video"
+                    ctx.fetcher.media_prefixes[video] = (raw, "video/" + ext)
+                    asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], record, plans, HOOK,
+                                                                     ephemeral=False, verified_cache={}))
+                    assert len(ctx.webhook.sends) == 1 and not ctx.webhook.edits
+                    card = ctx.webhook.sends[0]
+                    assert _gallery_urls(card) == [video] and cover not in _flat(card)
+                    assert "New Dynamic Background" in _flat(card) and "Phase 2" not in _flat(card)
+                    assert card["allowed_mentions"] == {"parse": []} and f"<t:{now}:f>" in _flat(card)
+                    assert not validate_payload(card)
+                    ctx.state = type(ctx.state).load(path)
+                    persisted = ctx.state.maintenance_record("endfield")
+                    asyncio.run(maintenance._send_observed_background(ctx, GAMES["endfield"], persisted, plans, HOOK,
+                                                                     ephemeral=False, verified_cache={}))
+                    assert len(ctx.webhook.sends) == 1
+                    assert persisted["versions"][version]["maintenance"]["media_url"] == old
+                    receipts = list(persisted["observed_background_posts"].values())
+                    assert len(receipts) == 1 and receipts[0]["status"] == ("ambiguous" if mode == "ambiguous" else "posted")
+
+
+def test_endfield_cover_refresh_real_runner_keeps_artwork_without_background_send():
+    import copy
+
+    base = "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/"
+    video = base + "aa/bb/" + "aabb" + "1" * 28 + ".mp4"
+    old = base + "cc/dd/" + "ccdd" + "2" * 28 + ".webp"
+    new = base + "ee/ff/" + "eeff" + "3" * 28 + ".webp"
+    start, version = 1800000000, "name:Test Update"
+
+    class Fetcher(_Fetcher):
+        image = old
+
+        async def post_json_readonly(self, endpoint, **kwargs):
+            assert endpoint == launcher_mod.GRYPHLINE_WEB_PROXY
+            assert [row["kind"] for row in kwargs["payload"]["proxy_reqs"]] == ["get_main_bg_image"]
+            return {"proxy_rsps": [{"kind": "get_main_bg_image", "get_main_bg_image_rsp": {
+                "main_bg_image": {"url": self.image, "video_url": video}}}]}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = make_ctx(path, now=start + 20 * 86400, ONLY="maintenance", MAINTENANCE_GAMES="endfield",
+                       DISCORD_WEBHOOK_MAINTENANCE_ENDFIELD=HOOK)
+        ctx.games, ctx.items["endfield"], ctx.fetcher = [GAMES["endfield"]], [], Fetcher()
+        ctx.fetcher.verify_media = AsyncMock(side_effect=AssertionError("no cover-only media preflight"))
+        ctx.webhook = ScriptedWebhook([], [])
+        ctx.state.schedule_records("endfield")[version] = {
+            "status": "posted", "data": {"version": version, "maint_start_ts": start},
+            "prov": {"maint_start_ts": [50, 1]}}
+        record = ctx.state.maintenance_record("endfield")
+        record.update(seeded_at=start - 60, versions={version: {
+            "maintenance": {"status": "posted", "media_url": video, "media_tier": 1, "posted_at": start},
+            "launch_media": {"video": video}}},
+            observed_background_posts={"prior": {"status": "posted", "media_url": video, "message_id": "retained"}})
+        receipts = copy.deepcopy(record["observed_background_posts"])
+        with patch.object(maintenance.endfield_launcher_mirror, "background", new=AsyncMock(return_value=None)):
+            asyncio.run(maintenance.run(ctx))
+            ctx.fetcher.image, ctx.now = new, ctx.now + 60
+            asyncio.run(maintenance.run(ctx))
+            ctx.state = type(ctx.state).load(path)
+            asyncio.run(maintenance.run(ctx))
+        persisted = ctx.state.maintenance_record("endfield")
+        assert not ctx.webhook.sends and not ctx.webhook.edits and not ctx.errors and not ctx.warnings
+        assert persisted["endfield_background"]["snapshot_image"] == new
+        assert persisted["endfield_background"]["image"] == new
+        assert persisted["observed_background_posts"] == receipts
+        assert persisted["versions"][version]["launch_media"]["video"] == video
+        ctx.fetcher.verify_media.assert_not_awaited()
 
 
 if __name__ == "__main__":

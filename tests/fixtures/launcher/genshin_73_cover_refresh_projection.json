@@ -1,0 +1,31 @@
+{
+  "_provenance": {
+    "source": "https://sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getAllGameBasicInfo?launcher_id=VYTpXlbWo8&language=en-us",
+    "kind": "Manually trimmed projection of the publisher response read during the owner-reported still-image incident; not a complete raw capture.",
+    "owner_evidence": "feature 4.txt and Screenshot 2026-12-17 125942.webp: a WebP-only New Dynamic Background card. Retained production history already records the paired December 16 video as posted.",
+    "limitations": "Only the listed slot fields were transcribed. The earlier poll in tests is reconstructed, not a captured historical response. No CDN playback or new-video release time is established."
+  },
+  "response": {
+    "retcode": 0,
+    "message": "OK",
+    "data": {
+      "game_info_list": [
+        {
+          "game": {"id": "gopR6Cufr3", "biz": "hk4e_global"},
+          "backgrounds": [
+            {
+              "id": "T9d3AAcbkz",
+              "type": "BACKGROUND_TYPE_VIDEO",
+              "background": {
+                "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/17/643ee357f865ad9ef1b1ace76574e270_2799933792572858066.webp"
+              },
+              "video": {
+                "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/16/582bd9b48d13ca7bcc5efbc49a73ae05_5246673539034653075.webm"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

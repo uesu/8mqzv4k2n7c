@@ -430,7 +430,10 @@ _HOYOPLAY_BACKGROUND_HOSTS = {
 
 
 def _hoyoplay_background_observation(record: dict, entries: list[dict], now: int, *, key: str) -> bool:
-    """Track the launcher snapshot; a newly appearing asset is not a phase declaration."""
+    """Track all launcher assets, but only a new video can announce a dynamic background.
+
+    Still/cover/KV changes remain in the baseline; they are not new animation evidence.
+    """
     hosts = _HOYOPLAY_BACKGROUND_HOSTS.get(key) or ("fastcdn.hoyoverse.com",)
     slot = key + "_background"
     candidates = {}
@@ -469,17 +472,17 @@ def _hoyoplay_background_observation(record: dict, entries: list[dict], now: int
     # paired image once on migration rather than inventing a historical change.
     if not memo.get("image_tracking"):
         known.update(image for image, video in paired_images.items() if video in known)
-    new = [locator for locator in candidates if locator not in known]
+    new = [locator for locator in candidates if locator not in known and candidates[locator]["video"]]
     combined = list(dict.fromkeys([*seen, *candidates]))[-100:]
     if new:
-        # A feed may add several entries at once. Prefer a video over still art;
-        # feed order breaks ties, without pretending it proves phase identity.
-        locator = next((item for item in new if candidates[item]["video"]), new[0])
+        # A refreshed cover for an existing video is not a separate dynamic background.
+        # Feed order breaks video ties, without pretending it proves phase identity.
+        locator = new[0]
         record[slot] = {**candidates[locator], "locator": locator, "first_seen": now,
                         "previous_seen": previous, "last_seen": now, "seen": combined,
                         "image_tracking": True}
         return True
-    if now - previous >= 6 * 3600 or not memo.get("image_tracking"):
+    if now - previous >= 6 * 3600 or not memo.get("image_tracking") or combined != seen:
         memo["last_seen"] = now
         memo["seen"] = combined
         memo["image_tracking"] = True
@@ -547,8 +550,23 @@ def _endfield_background_observation(record: dict, background: dict | None, now:
             record["endfield_background"] = memo
             return True
         return False
-    # Prefer a newly observed video when both assets change; an image-only
-    # change is a distinct candidate, not the unchanged video again.
+    if not video_changed and image_changed and video_locator:
+        # A cover refresh is not a new animation and must not replace a pending
+        # genuine video (including its first observation/owner/reuse guards).
+        history = memo.get("history") if isinstance(memo.get("history"), list) else []
+        history = [v for v in history if isinstance(v, str) and len(v) <= 1000][-23:]
+        if old_image_locator and old_image_locator not in history:
+            history.append(old_image_locator)
+        hashes = memo.get("image_hash_history") if isinstance(memo.get("image_hash_history"), list) else []
+        hashes = [h for h in hashes if isinstance(h, str) and re.fullmatch(r"[0-9a-f]{32}", h)][-23:]
+        if old_md5 and old_md5 not in hashes:
+            hashes.append(old_md5)
+        memo.update(image=image, snapshot_image=image, snapshot_image_md5=image_md5, last_seen=now,
+                    history=history[-24:], image_hash_history=hashes[-24:])
+        record["endfield_background"] = memo
+        return True
+    # Prefer a newly observed video when both assets change. Image-only snapshots
+    # remain tracked, but cannot authorize a dynamic-background notification.
     event_video = video if video_changed else ""
     locator = video_locator if event_video else image_locator
     history = memo.get("history") if isinstance(memo.get("history"), list) else []
@@ -2123,6 +2141,9 @@ def _observed_background_version(game: Game, record: dict, plans: dict, now: int
         return None
     video, image = memo.get("video") or "", memo.get("image") or ""
     hosts = _HOYOPLAY_BACKGROUND_HOSTS.get(game.key)
+    # Refuse persisted image-only candidates too, retaining all history/receipts.
+    if not video or not _is_video_url(video):
+        return None
     if hosts:
         identity = memo.get("locator") or ""
         try:
@@ -2141,7 +2162,7 @@ def _observed_background_version(game: Game, record: dict, plans: dict, now: int
         url = video or image
         try:
             p = urlsplit(url)
-            match = re.fullmatch(r"/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/([0-9a-f]{2})/([0-9a-f]{2})/([0-9a-f]{32})\.(?:mp4|webp|png|jpg|jpeg)", p.path)
+            match = re.fullmatch(r"/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/([0-9a-f]{2})/([0-9a-f]{2})/([0-9a-f]{32})\.(?:mp4|webm)", p.path)
             if (p.scheme != "https" or p.hostname != "gl-utils-public.hg-cdn.com" or p.username or p.password
                     or p.port not in (None, 443) or p.query or p.fragment or not match
                     or not match[3].startswith(match[1] + match[2])):
@@ -2207,17 +2228,7 @@ async def _send_observed_background(ctx, game: Game, record: dict, plans: dict, 
     if key in entries:
         return
     vstate = record["versions"][ver]
-    video, image = memo.get("video") or "", memo.get("image") or ""
-    if image:
-        try:
-            parts = urlsplit(image)
-            hosts = _HOYOPLAY_BACKGROUND_HOSTS.get(game.key, ("gl-utils-public.hg-cdn.com",))
-            if (parts.scheme != "https" or parts.hostname not in hosts or parts.username or parts.password
-                    or parts.port not in (None, 443) or parts.fragment
-                    or not re.search(r"\.(?:png|jpe?g|webp)$", parts.path, re.I)):
-                image = ""
-        except (TypeError, ValueError):
-            image = ""
+    video = memo.get("video") or ""
     shown = {u for k in ("preload", "maintenance", "phase2")
              for u in ((vstate.get(k) or {}).get("media_url"), (vstate.get(k) or {}).get("additional_media_url")) if u}
     if video and video in shown:
@@ -2225,8 +2236,6 @@ async def _send_observed_background(ctx, game: Game, record: dict, plans: dict, 
     if video and await _verify_launch_video(ctx.fetcher, video, ctx.now, cache=verified_cache,
                                              expected_sha256=str(memo.get("sha256") or "") if mirror else ""):
         media = video
-    elif image and image not in shown and await _verify_url(ctx.fetcher, image, ctx.now, cache=verified_cache):
-        media = image
     else:
         return
     payload = maintenance_payload(game, _display_identity(game, ver, plans[ver], vstate), "background",
@@ -2265,12 +2274,14 @@ async def _send_endfield_phase2_from_change(ctx, game: Game, record: dict, plans
         memo = record.get("endfield_mirror_background" if mirror else "endfield_background")
         if not isinstance(memo, dict) or memo.get("reused"):
             continue
-        video, image = memo.get("video") or "", memo.get("image") or ""
+        video = memo.get("video") or ""
         first, previous = memo.get("first_seen"), memo.get("previous_seen")
         if (type(first) is not int or type(previous) is not int or previous <= 0 or first <= previous
                 or first - previous > 48 * 3600 or not 0 <= ctx.now - first <= ACTIVE_WINDOW_S
                 or first <= seeded_at):
             continue
+        if not video or not _is_video_url(video):
+            continue  # a static slot/cover is never evidence of a new animation
         if video:
             if mirror and not endfield_launcher_mirror.valid_video(video, memo.get("sha256")):
                 continue
@@ -2279,18 +2290,14 @@ async def _send_endfield_phase2_from_change(ctx, game: Game, record: dict, plans
                     p = urlsplit(video)
                     match = re.fullmatch(
                         r"/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/"
-                        r"([0-9a-f]{2})/([0-9a-f]{2})/([0-9a-f]{32})\.(?:mp4|webp|png|jpg|jpeg)", p.path or "")
+                        r"([0-9a-f]{2})/([0-9a-f]{2})/([0-9a-f]{32})\.(?:mp4|webm)", p.path or "")
                     if (p.scheme != "https" or p.hostname != "gl-utils-public.hg-cdn.com"
                             or p.username or p.password or p.port not in (None, 443) or p.query
                             or p.fragment or not match or not match[3].startswith(match[1] + match[2])):
                         continue
                 except (ValueError, TypeError):
                     continue
-        elif image and not mirror:
-            continue  # an image-only direct change is the unattributed card's candidate
-        else:
-            continue
-        url = video or image
+        url = video
         key = ("peebify-sha256:" + memo["sha256"]) if mirror and video else url
         prior = entries.get(key)
         if isinstance(prior, dict) and prior.get("status") in ("posted", "ambiguous"):
