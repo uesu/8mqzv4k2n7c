@@ -5153,7 +5153,14 @@
     },
     "nte": {
       "partial": null,
-      "pending": [],
+      "pending": [
+        {
+          "date": "2026-12-16",
+          "id": "265622",
+          "title": "NTE V1.6 Fan Creation Event: Enter to Win $1,000 + Annulith x6,480!",
+          "url": "https://nte.perfectworld.com/en/article/news/gamenews/20261216/265622.html"
+        }
+      ],
       "posted": {
         "252469": {
           "messages": [
