@@ -6256,7 +6256,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "50082595182:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8612,7 +8611,7 @@
         "durable": true,
         "first_seen": 1797258031,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797475845,
+        "last_seen": 1797519645,
         "message_id": "1582039646886695004",
         "msg_codes": [
           "JPOOH"
