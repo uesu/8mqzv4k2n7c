@@ -6256,7 +6256,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "50116534652:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -8333,7 +8332,8 @@
       },
       "YSUQJBOHAYII": {
         "card_sources": [
-          "ennead"
+          "ennead",
+          "prydwen"
         ],
         "first_seen": 1796422638,
         "gate": "active source report (redemption unverified)",
@@ -8353,7 +8353,8 @@
           "Adventurer's Experience ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "prydwen"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
