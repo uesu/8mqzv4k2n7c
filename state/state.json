@@ -6244,7 +6244,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "49963926509:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -12948,8 +12947,8 @@
     },
     "wuwa": {
       "cursor": [
-        1797415200,
-        "5937"
+        1797476400,
+        "5947"
       ],
       "floor": 1794472200,
       "paused": false,
@@ -12968,6 +12967,11 @@
           1797415239,
           2,
           "5bc8a06e371388d2"
+        ],
+        "5947": [
+          1797476435,
+          0,
+          "686f2b9d87554c86"
         ]
       },
       "records": {
@@ -13072,6 +13076,13 @@
           ],
           "status": "posted",
           "ts": 1797415200
+        },
+        "5947": {
+          "messages": [
+            "1582955719571800176"
+          ],
+          "status": "posted",
+          "ts": 1797476400
         }
       },
       "route": "f7e18488aac788d3"
@@ -17327,6 +17338,13 @@
           "published_ts": 1791943225,
           "status": "seeded"
         },
+        "dpX9JkRsNSs": {
+          "first_seen_ts": 1797476484,
+          "message_id": "1582955849716998155",
+          "posted_ts": 1797476484,
+          "published_ts": 1797476423,
+          "status": "posted"
+        },
         "du3hYjOWkCI": {
           "published_ts": 1796180427,
           "status": "seeded"
@@ -17990,6 +18008,13 @@
           "published_ts": 1794111331,
           "status": "seeded"
         },
+        "lmKk7pnfvbI": {
+          "first_seen_ts": 1797476485,
+          "message_id": "1582955857270808660",
+          "posted_ts": 1797476486,
+          "published_ts": 1797476429,
+          "status": "posted"
+        },
         "lvdpafREDLk": {
           "first_seen_ts": 1796712665,
           "published_ts": 1790244010,
@@ -18389,6 +18414,13 @@
         "pm_SW-Gk2PM": {
           "published_ts": 1795233907,
           "status": "seeded"
+        },
+        "qzzA0mGHxzM": {
+          "first_seen_ts": 1797476487,
+          "message_id": "1582955862853423154",
+          "posted_ts": 1797476487,
+          "published_ts": 1797476436,
+          "status": "posted"
         },
         "r4zF_ZmYZSs": {
           "first_seen_ts": 1797040880,
