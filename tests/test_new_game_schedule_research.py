@@ -3129,6 +3129,19 @@ def test_endfield_prydwen_and_silverpalace_gachafeed_prydwen_code_pipeline():
     with patch("gamexpress.sources.codes.time.time", return_value=sp_now):
         src = codes.CodeSources(Fetcher())
         assert asyncio.run(src.fetch("prydwen:endfield")) is None
+    # A later fresh publisher update resumes this configured route without changing policy.
+    fresh_now = ts("2026-11-26T00:00:00")
+    with patch("gamexpress.sources.codes.time.time", return_value=fresh_now):
+        fresh_src = codes.CodeSources(Fetcher())
+        fetched = asyncio.run(fresh_src.fetch("prydwen:endfield"))
+        assert [h.code for h in fetched] == ["ENDFIELD4PC", "AKEGACHAGAMING"]
+        assert fetched == ef_fresh
+        assert codes.parse_prydwen(
+            ef_prydwen_html.replace('data-state="active"', 'data-state="broken"'), "endfield", fresh_now
+        ) is None
+        empty_page = '<p class="codes-edited"><time datetime="2026-11-24">Updated</time></p><div id="active-code-list"></div>'
+        assert codes.parse_prydwen(empty_page, "endfield", fresh_now) == []
+    with patch("gamexpress.sources.codes.time.time", return_value=sp_now):
         sp_pr = asyncio.run(src.fetch("prydwen:silverpalace"))
         sp_gf = asyncio.run(src.fetch("gachafeed:silverpalace"))
         assert [h.code for h in sp_pr] == ["SILVERPALACE1214"]

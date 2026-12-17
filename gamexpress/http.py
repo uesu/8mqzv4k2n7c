@@ -347,9 +347,7 @@ class Fetcher:
                  "mihoyocdn.com", "kurogame.com", "kurogames.com", "aki-game.net",
                  "aki-game.com", "easebar.com", "anantagame.com", "netease.com", "nami-game.com", "nami-game.net",
                  "163.com", "ytimg.com", "twimg.com", "redd.it", "redditmedia.com",
-                 "vxreddit.com", "embedez.com", "deltandy.me",
-                 # feature 5 (beta): the community databases that publish beta revisions
-                 "nanoka.cc", "gachabase.net")
+                 "vxreddit.com", "embedez.com", "deltandy.me")
         # Only the observed official candidate image hosts, not their entire
         # parent namespaces. Every redirect still passes this same policy.
         exact_hosts = ("web-static.hg-cdn.com", "gl-utils-public.hg-cdn.com",

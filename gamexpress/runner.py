@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 import aiohttp
 
-from . import beta, build_id, codeposter, maintenance, schedule, youtube
+from . import build_id, codeposter, maintenance, schedule, youtube
 from .config import Game, Ping, Settings, active_games, load_games, load_overrides
 from .discord import WebhookClient, payload_media_urls, unresolved_media_urls, webhook_fingerprint
 from .http import BOT_UA, Fetcher, Probe
@@ -347,7 +347,6 @@ async def failover_check(ctx: Ctx) -> None:
             peer,
             include_news="news" in s.features,
             include_maintenance="maintenance" in s.features,
-            include_beta="beta" in s.features,
             durable_code_games=ctx.durable_code_games | {g.key for g in (ctx.code_games or ctx.games)
                                                         if codeposter.guarded_codes(g)},
         )
@@ -532,14 +531,6 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                 for record in (news_map.values() if isinstance(news_map, dict) else ()):
                     if isinstance(record, dict):
                         record["paused"] = True
-            if "beta" in features:
-                await _safe_step(ctx, "beta", beta.run(ctx))
-            elif ctx.active and not settings.beta_enabled:
-                # Same one-marker rule: disabling parks the records, it never discovers.
-                beta_map = state.data.get("beta")
-                for record in (beta_map.values() if isinstance(beta_map, dict) else ()):
-                    if isinstance(record, dict):
-                        record["paused"] = True
             if "youtube" in features:
                 await _safe_step(ctx, "youtube", youtube.run(ctx))
             if not features:
@@ -565,7 +556,6 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                 state.heartbeat(settings.instance_name, settings.heartbeat_min, ctx.now)
             # Preserve guarded code identities even while a game or its code feature is disabled.
             state.prune(ctx.now, durable_code_games=durable_code_games)
-            state.prune_beta()
             if not ephemeral:
                 if state.save():
                     log.info("state saved -> %s", settings.state_path)
@@ -610,6 +600,23 @@ def write_summary(ctx: Ctx) -> None:
     instance = clean(f"{ctx.settings.instance_name} ({ctx.settings.instance_role})")
     revision = clean(build_id())
     source_summary = clean(ctx.fetcher.summary())
+    # Format recorded request counters, never make another request to populate diagnostics.
+    # An HTTP success is not parser freshness, code validity or delivery confirmation.
+    health = getattr(ctx.fetcher, "health", None)
+    source_md = [f"- sources: {source_summary}"]
+    source_log = [f"sources: {source_summary}"]
+    if isinstance(health, dict) and health and all(
+            hasattr(value, "ok") and hasattr(value, "fail") and hasattr(value, "last_error")
+            for value in health.values()):
+        source_md = ["| Source | Requests | Last failure detail |", "| --- | --- | --- |"]
+        source_log = []
+        for name, value in sorted(health.items()):
+            label = clean(name)
+            counts = f"{value.ok} ok / {value.fail} fail"
+            detail = clean(value.last_error) if value.fail and value.last_error else "—"
+            source_md.append("| " + " | ".join(v.replace("|", "&#124;") for v in (label, counts, detail)) + " |")
+            source_log.append(f"{label}: {counts}" + (f"; last failure: {detail}" if detail != "—" else ""))
+        source_md += ["", "Request counters only; successful transport does not prove current content or delivery."]
     # Dynamic values are cleaned individually, never the complete Markdown document.
     # Pipes in the overview must not create extra table columns.
     lines = ["## Game-Express · Run overview", "", "| Run | Observation |", "| --- | --- |"]
@@ -733,7 +740,7 @@ def write_summary(ctx: Ctx) -> None:
         youtube_md += ["", "<details>", "<summary>YouTube discovery and queue details</summary>", "", *details, "", "</details>"]
     lines += ["", "### Activity", "", *[f"- {report}" for report in activity], *youtube_md, "",
               "### Source diagnostics", "", "<details>", "<summary>Request counts and timing</summary>", "",
-              f"- sources: {source_summary}", f"- run took {duration}", "", "</details>", "",
+              *source_md, f"- run took {duration}", "", "</details>", "",
               "### Persistence boundary", "",
               "- repository commit/push: not observed here; see the subsequent workflow persistence step."]
     text = "\n".join(lines)
@@ -747,7 +754,7 @@ def write_summary(ctx: Ctx) -> None:
     if not warnings and not ctx.errors:
         console.append("No warnings or errors recorded by the application.")
     console += ["", "ACTIVITY", *[f"- {report}" for report in activity], *youtube_log, "", "SOURCE DIAGNOSTICS",
-                f"sources: {source_summary}", f"run took {duration}", "", "PERSISTENCE",
+                *source_log, f"run took {duration}", "", "PERSISTENCE",
                 "repository commit/push: not observed here; see the subsequent workflow persistence step."]
     log.info("\n%s", "\n".join(console))
     for level, values in (("warning", warnings), ("error", ctx.errors)):

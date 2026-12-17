@@ -725,6 +725,7 @@ def _pack_shared_state(value, *, sources=None, protected_ids=None):
 
 def _valid_main_state(value):
     """Reject malformed known feature slots instead of letting State replace them."""
+    # The retired kit slot remains opaque: validate/preserve old evidence, never activate it.
     slots = ("heartbeat", "bootstrapped", "schedule", "codes", "icons", "news", "maintenance", "beta")
     return (isinstance(value, dict) and type(value.get("schema")) is int and value["schema"] == 1
             and all(key not in value or isinstance(value[key], dict) for key in slots))

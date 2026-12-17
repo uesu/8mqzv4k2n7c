@@ -1,0 +1,56 @@
+{
+  "_baseline": {
+    "revision": "35c983e265fc515b70d354debdcc57cd90d3ebf1",
+    "kind": "actual baseline renderer execution on previously captured inputs; normalized reader body/media events, not raw publisher text",
+    "timestamps": false,
+    "expanded": true
+  },
+  "articles": {
+    "47832778": {
+      "pages": 2,
+      "text_characters": [
+        3765,
+        3064
+      ],
+      "ordered_body_media_sha256": "0e9de28a691f4d135b112da486e13b1ce300106213e6843b0c1df7d326ddfea5"
+    },
+    "47807626": {
+      "pages": 8,
+      "text_characters": [
+        3709,
+        3766,
+        3761,
+        3684,
+        3701,
+        3689,
+        3765,
+        912
+      ],
+      "ordered_body_media_sha256": "e7c5a0acdd5eb2ce3d503164cb48855732480ea88f58274a0ef5e8b0eabfadf8"
+    },
+    "46814308": {
+      "pages": 1,
+      "text_characters": [
+        2077
+      ],
+      "ordered_body_media_sha256": "c69ffc612dd97c514c1c41a30c96e3550bb5b9196dc8cf0415b4d53565fcd198"
+    },
+    "46863847": {
+      "pages": 1,
+      "text_characters": [
+        3726
+      ],
+      "ordered_body_media_sha256": "81ad44926f8d9de83c4dec4dce8ea8c837c91066215126a9b0c3456f3537f2e1"
+    },
+    "5930": {
+      "pages": 4,
+      "text_characters": [
+        3543,
+        1279,
+        3774,
+        1786
+      ],
+      "ordered_body_media_sha256": "78b6a261e09cee8100b1e51084cacf3334242a6e851a49d80c9674b43ee3cb7b"
+    }
+  }
+}

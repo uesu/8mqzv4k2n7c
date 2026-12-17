@@ -705,7 +705,6 @@ def test_relay_edited_revision_supersedes_older_recheck_and_corroborates_nte_cod
             "ogc-case:nte": [],
             "ntebuild:nte": None,
             "prydwen:nte": [],
-            "fandom-nte:Redemption_Codes": None,
         }
         relay_holder = {"msgs": _msgs([_rec(id="1noise0", sub="NevernessToEverness", title="Fan art",
                                             permalink="/r/NevernessToEverness/comments/1noise0/art/",

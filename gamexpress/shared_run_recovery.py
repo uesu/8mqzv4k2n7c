@@ -16,6 +16,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 # Reviewed predecessor workflows have the same pre-live no-send boundary. Never
 # infer compatibility from a filename, step-name prefix or an unknown revision.
 _PREVIOUS_PROTOCOLS = frozenset({
+    "98da612cc399550f7665b901538cc5f37d60c80814ff7be6a3fedca6902a6c55",  # predecessor with retired kit routes; same pre-live no-send boundary
     "fcb182ced1c2117f74f7ec46bf96821c351cce607327c391d6ea39cdfee0b39f",
     "925dad1bce137aaf943dbb66b3483659b6bd7d1f7b917d425bffc20f0d389774",
 })

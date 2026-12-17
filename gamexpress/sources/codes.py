@@ -817,71 +817,18 @@ def social_expiry(text: str, now: float, published_ts=None) -> tuple[bool, int |
     return result if result[1] is not None else _yearless_social_expiry(value, now, published_ts)
 
 
-def parse_nte_fandom(data, now: float | None = None) -> list[CodeHit] | None:
-    """Strict NTE wiki table reader. An old/undated revision is unavailable, not empty."""
-    now = time.time() if now is None else now
-    try:
-        pages = data["query"]["pages"]
-        if not isinstance(pages, dict) or len(pages) != 1:
-            return None
-        page = next(iter(pages.values()))
-        rev = page["revisions"][0]
-        modified = _iso_timestamp(rev["timestamp"])
-        text = rev["slots"]["main"]["*"]
-    except (TypeError, KeyError, IndexError, StopIteration):
-        return None
-    if modified is None or modified > now + 3600 or now - modified > 7 * 86400 or not isinstance(text, str):
-        return None
-    headings = list(re.finditer(r"(?mi)^==\s*(Active|Expired) Codes\s*==\s*$", text))
-    if len(headings) != 2 or [m.group(1).lower() for m in headings] != ["active", "expired"]:
-        return None
-    hits, seen = [], set()
-    for index, heading in enumerate(headings):
-        segment = text[heading.end():headings[index + 1].start() if index + 1 < len(headings) else len(text)]
-        table = re.search(r"\{\|[^\n]*\n(.*?)\n\|\}", segment, re.S)
-        if not table:
-            return None
-        for row in re.split(r"(?m)^\|-\s*$", table.group(1))[1:]:
-            lines = [line[1:].strip() for line in row.splitlines() if line.startswith("|")]
-            cells = []
-            for line in lines:
-                # Double pipes separate table cells, but template pipes do not.
-                cells.extend(re.split(r"\|\|", line))
-            if len(cells) != 4:
-                return None
-            raw = re.sub(r"^'{2,3}|'{2,3}$", "", cells[0].strip()).strip()
-            code = exact_code(raw)
-            flag = cells[3].strip().lower()
-            if not code or code in seen or flag not in {"yes", "no"}:
-                return None
-            seen.add(code)
-            expiry = cells[2].strip()
-            if expiry and not looks_like_expiry(expiry):
-                return None
-            if (_ISO_DATE.search(expiry) or _NAMED_DATE.search(expiry)) and not re.search(r"\b(?:UTC|GMT)\b", expiry, re.I):
-                return None  # the NTE wiki does not establish a default time zone
-            if _ISO_DATE.search(expiry) or _NAMED_DATE.search(expiry):
-                expired, until = _strict_zoned_expiry(expiry, now)
-                if until is None:
-                    return None
-            else:
-                expired, until = parse_expiry(expiry.upper(), now)
-            hits.append(CodeHit(code, "fandom", _wiki_rewards([cells[1]]),
-                                expired=index == 1 or flag == "yes" or expired, expires_at=until,
-                                url="https://neverness-to-everness.fandom.com/wiki/Redemption_Codes"))
-    return hits
-
-
 GACHAFEED = "https://gachafeed.moe/{}/codes/"
 GACHAFEED_GAMES = {"nte", "endfield", "silverpalace", "genshin", "hsr", "zzz", "wuwa"}
 NTEBUILD = "https://www.ntebuild.com/codes"
-# Observed publisher navigation, not generated slugs. ZZZ coverage exists but its
-# sampled page is stale, so do not enable it or weaken the seven-day freshness gate.
+# Observed publisher navigation, not generated slugs. Keep supported pages configured
+# for future updates; every response still passes the shared seven-day freshness gate.
 PRYDWEN_URLS = {
     "genshin": "https://www.prydwen.gg/genshin-impact/codes",
     "starrail": "https://www.prydwen.gg/star-rail/codes",
+    "zzz": "https://www.prydwen.gg/zenless/codes",
     "wuwa": "https://www.prydwen.gg/wuthering-waves/codes",
     "nte": "https://www.prydwen.gg/neverness-to-everness/codes",
+    # Retained for future publisher updates; stale snapshots still fail closed.
     "endfield": "https://www.prydwen.gg/arknights-endfield/codes",
     "silverpalace": "https://www.prydwen.gg/silver-palace/codes",
 }
@@ -993,9 +940,6 @@ class _PrydwenActive(HTMLParser):
                 if self.in_card:
                     self.invalid = True
                 self.section_kind = ""
-
-
-_PrydwenNteActive = _PrydwenActive
 
 
 def parse_prydwen(page: str, game: str, now: float | None = None) -> list[CodeHit] | None:
@@ -1257,10 +1201,6 @@ class CodeSources:
         if kind == "humbao":
             t = await self._once(f"humbao:{arg}", lambda: self._github_raw(HUMBAO, arg, source="codes:humbao"))
             return parse_humbao(t) if t is not None else None
-        if kind == "fandom-nte" and arg == "Redemption_Codes":
-            url = FANDOM.format(wiki="neverness-to-everness", page=arg).replace("rvprop=content", "rvprop=timestamp%7Ccontent")
-            data = await f.get_json(url, source="codes:fandom", headers={"User-Agent": "Game-Express (code monitor)"})
-            return parse_nte_fandom(data) if data is not None else None
         if kind == "wiki.gg" and arg == "wutheringwaves/Redemption_Code":
             data = await f.get_json(WIKIGG_WUWA, source="codes:wiki.gg", retries=1,
                                     headers={"User-Agent": "Game-Express (code monitor)"}, allow_redirects=False)
@@ -1269,7 +1209,15 @@ class CodeSources:
             wiki, _, page = arg.partition("/")
             d = await f.get_json(FANDOM.format(wiki=wiki, page=page or "Redemption_Code"),
                                  source="codes:fandom", headers={"User-Agent": "Game-Express (code monitor)"})
-            return parse_fandom(d) if d is not None else None
+            # A reachable API can report a nonexistent page. That is unavailable,
+            # not a valid empty code snapshot and must never establish a baseline.
+            query = d.get("query") if isinstance(d, dict) else None
+            pages = query.get("pages") if isinstance(query, dict) else None
+            if (not isinstance(pages, dict) or len(pages) != 1
+                    or any(not isinstance(page, dict) or "missing" in page or "invalid" in page
+                           for page in pages.values())):
+                return None
+            return parse_fandom(d)
         if kind == "codehub":
             d = await self._once("codehub", lambda: self._github_raw(CODEHUB, source="codes:codehub", as_json=True))
             return parse_codehub(d, arg) if d is not None else None

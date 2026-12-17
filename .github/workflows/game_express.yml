@@ -25,7 +25,7 @@ name: Game-Express Live Monitor
 #   mode = dryrun  THE REAL MONITOR, NOTHING POSTED. It reads the live sources exactly like a live
 #                 run, builds every card it would post, and logs them as "DRY RUN" in the job log.
 #                 It posts nothing to Discord, saves no state and commits nothing. Use it to see the
-#                 beta cards (Feature 5) before a real run: `only` = beta limits it to beta.
+#                 sample cards before a real run; this never enables an optional feature.
 #
 #   mode = test   CHECK IT WITH **REAL** DATA. No sample cards: every test below fetches the
 #                 live sources and shows what they really returned, so a wrong link, a wrong
@@ -73,9 +73,9 @@ on:
         options: [live, dryrun, test]
         default: live
       only:
-        description: '② LIVE / DRY RUN · which feature — everything, schedule announcements, codes, beta or YouTube uploads'
+        description: '② LIVE / DRY RUN · which feature — everything, schedule announcements, codes or YouTube uploads'
         type: choice
-        options: [all, schedule, codes, beta, youtube]
+        options: [all, schedule, codes, youtube]
         default: all
       game:
         description: '③ BOTH · optional: one game (genshin, starrail, zzz, wuwa, hna, ananta)'
@@ -132,22 +132,6 @@ jobs:
       DISCORD_WEBHOOK_YOUTUBE_WUWA: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_WUWA }}
       DISCORD_WEBHOOK_YOUTUBE_BURNNORBLAZE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_BURNNORBLAZE }}
       DISCORD_WEBHOOK_YOUTUBE_ANANTA: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE_ANANTA }}
-      DISCORD_WEBHOOK_BETA: ${{ secrets.DISCORD_WEBHOOK_BETA }}
-      DISCORD_WEBHOOK_BETA_ANANTA: ${{ secrets.DISCORD_WEBHOOK_BETA_ANANTA }}
-      DISCORD_WEBHOOK_BETA_ENDFIELD: ${{ secrets.DISCORD_WEBHOOK_BETA_ENDFIELD }}
-      DISCORD_WEBHOOK_BETA_GENSHIN: ${{ secrets.DISCORD_WEBHOOK_BETA_GENSHIN }}
-      DISCORD_WEBHOOK_BETA_GI: ${{ secrets.DISCORD_WEBHOOK_BETA_GI }}
-      DISCORD_WEBHOOK_BETA_HNA: ${{ secrets.DISCORD_WEBHOOK_BETA_HNA }}
-      DISCORD_WEBHOOK_BETA_HSR: ${{ secrets.DISCORD_WEBHOOK_BETA_HSR }}
-      DISCORD_WEBHOOK_BETA_NEXUSANIMA: ${{ secrets.DISCORD_WEBHOOK_BETA_NEXUSANIMA }}
-      DISCORD_WEBHOOK_BETA_NTE: ${{ secrets.DISCORD_WEBHOOK_BETA_NTE }}
-      DISCORD_WEBHOOK_BETA_SILVERPALACE: ${{ secrets.DISCORD_WEBHOOK_BETA_SILVERPALACE }}
-      DISCORD_WEBHOOK_BETA_BURNNORBLAZE: ${{ secrets.DISCORD_WEBHOOK_BETA_BURNNORBLAZE }}
-      DISCORD_WEBHOOK_BETA_BNB: ${{ secrets.DISCORD_WEBHOOK_BETA_BNB }}
-      DISCORD_WEBHOOK_BETA_STARRAIL: ${{ secrets.DISCORD_WEBHOOK_BETA_STARRAIL }}
-      DISCORD_WEBHOOK_BETA_WUWA: ${{ secrets.DISCORD_WEBHOOK_BETA_WUWA }}
-      DISCORD_WEBHOOK_BETA_WW: ${{ secrets.DISCORD_WEBHOOK_BETA_WW }}
-      DISCORD_WEBHOOK_BETA_ZZZ: ${{ secrets.DISCORD_WEBHOOK_BETA_ZZZ }}
       DISCORD_WEBHOOK_CODES: ${{ secrets.DISCORD_WEBHOOK_CODES }}
       DISCORD_WEBHOOK_CODES_ANANTA: ${{ secrets.DISCORD_WEBHOOK_CODES_ANANTA }}
       DISCORD_WEBHOOK_CODES_ENDFIELD: ${{ secrets.DISCORD_WEBHOOK_CODES_ENDFIELD }}

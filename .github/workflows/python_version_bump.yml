@@ -114,11 +114,8 @@ jobs:
           python -m gamexpress validate
           python tests/test_smoke.py
           python tests/test_schedule_epithet_and_settled.py
-          python tests/test_gachabase_kit.py
-          python tests/test_beta_sources.py
           python tests/test_bnb_source.py
           python tests/test_youtube_sources.py
-          python tests/test_feature5_gate_media.py
           python tests/test_gachawiki_placeholder.py
           python tests/test_reddit_intake.py
           python tests/test_reddit_usecases.py

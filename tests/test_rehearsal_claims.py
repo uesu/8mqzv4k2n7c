@@ -389,7 +389,7 @@ class WorkflowTests(unittest.TestCase):
         slugs = {slug(k) for k in set(aliases) | SOURCES}
         slugs.update(slug(a) for group in aliases.values() for a in group)
         expected = {"DISCORD_WEBHOOK_URL", "DISCORD_WEBHOOK_SCHEDULE", "DISCORD_WEBHOOK_CODES",
-                    "DISCORD_WEBHOOK_BETA", "DISCORD_WEBHOOK_SCHEDULE_MIRROR", "DISCORD_WEBHOOK_CODES_MIRROR",
+                    "DISCORD_WEBHOOK_SCHEDULE_MIRROR", "DISCORD_WEBHOOK_CODES_MIRROR",
                     "NITTER_RSS_TOKEN", "REDDIT_FEED_TOKEN", "DISCORD_BOT_TOKEN", "DISCORD_GUILD_ID",
                     "NEWS_CANDIDATES_LEDGER_TOKEN", "FORCE_WEBHOOK", "YOUTUBE_API_KEY"}
         expected.update(f"DISCORD_WEBHOOK_{f.upper()}_{g}" for f in FEATURES if f != "youtube" for g in slugs)
@@ -471,7 +471,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(settings.mirror_webhook_source("schedule", "zzz"), ("", None))
         self.assertIsNone(settings.webhook("news", "zzz"))
         for name in ("DISCORD_WEBHOOK_BETA_ZZZ", "DISCORD_WEBHOOK_BETA", "DISCORD_WEBHOOK_NEWS_ZZZ"):
-            self.assertEqual(load_settings(self.named_monitor_environment({name: hook})).webhook("beta", "zzz"), hook)
+            self.assertIsNone(load_settings(self.named_monitor_environment({name: hook})).webhook("beta", "zzz"))
 
     def test_cutover_keeps_exact_verified_live_monitor_protocol(self):
         new = self.load("game_express.yml")

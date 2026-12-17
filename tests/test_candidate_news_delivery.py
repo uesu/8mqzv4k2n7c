@@ -5310,13 +5310,17 @@ class SharedRunGuardTests(unittest.TestCase):
                 run["head_sha"] = "../main"
             elif case == "unknown-protocol":
                 data["workflow"]["content"] = base64.b64encode(b"unreviewed workflow").decode()
-            elif case == "previous-protocol":
-                prior = base64.b64decode(data["workflow"]["content"]).decode()
-                prior = prior.replace("        env:\n          ACTIONS_READ_TOKEN: ${{ github.token }}\n        run: python -m gamexpress.candidate_news_checkpoint begin",
-                                      "        run: python -m gamexpress.candidate_news_checkpoint begin")
-                prior = prior.replace("  actions: read\n", "").replace("          ACTIONS_READ_TOKEN: ${{ github.token }}\n", "")
-                self.assertEqual(recovery._shared_monitor_protocol(prior),
-                    "925dad1bce137aaf943dbb66b3483659b6bd7d1f7b917d425bffc20f0d389774")
+            elif case in ("previous-protocol", "retirement-predecessor"):
+                capture = json.loads((ROOT / "tests/fixtures/workflows/monitor_protocol98da.json").read_text())
+                prior = zlib.decompress(base64.b64decode(capture["workflow"])).decode()
+                if case == "previous-protocol":
+                    prior = prior.replace("        env:\n          ACTIONS_READ_TOKEN: ${{ github.token }}\n        run: python -m gamexpress.candidate_news_checkpoint begin",
+                                          "        run: python -m gamexpress.candidate_news_checkpoint begin")
+                    prior = prior.replace("  actions: read\n", "").replace("          ACTIONS_READ_TOKEN: ${{ github.token }}\n", "")
+                    expected = "925dad1bce137aaf943dbb66b3483659b6bd7d1f7b917d425bffc20f0d389774"
+                else:
+                    expected = "98da612cc399550f7665b901538cc5f37d60c80814ff7be6a3fedca6902a6c55"
+                self.assertEqual(recovery._shared_monitor_protocol(prior), expected)
                 data["workflow"]["content"] = base64.b64encode(prior.encode()).decode()
             elif case == "boolean-count":
                 data["jobs"]["total_count"] = True
@@ -5368,7 +5372,7 @@ class SharedRunGuardTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
                 proof = protocol.prove_no_send("fixture/prod", "main", "123:1", "a" * 40,
                                               "" if case == "no-credential" else "secret-must-not-log", read_json=read)
-            safe = case in ("valid", "cancelled", "timed_out", "guard-completed", "previous-protocol")
+            safe = case in ("valid", "cancelled", "timed_out", "guard-completed", "previous-protocol", "retirement-predecessor")
             self.assertEqual(proof is not None, safe)
             self.assertNotIn("secret-must-not-log", out.getvalue() + err.getvalue())
             self.assertLessEqual(len(calls), 3)
@@ -5379,7 +5383,7 @@ class SharedRunGuardTests(unittest.TestCase):
                 self.assertEqual(calls[2], "repos/fixture/prod/actions/runs/123/attempts/1/jobs?per_page=100")
             if case == "no-credential":
                 self.assertFalse(calls)
-        for case in ("valid", "cancelled", "timed_out", "guard-completed", "previous-protocol", "boolean-count", "running", "success", "wrong-run",
+        for case in ("valid", "cancelled", "timed_out", "guard-completed", "previous-protocol", "retirement-predecessor", "boolean-count", "running", "success", "wrong-run",
                      "wrong-attempt", "wrong-repo", "pr-event", "wrong-branch", "wrong-path", "bad-sha",
                      "unknown-protocol", "bad-base64", "multiple-jobs", "incomplete-jobs", "wrong-job-run",
                      "wrong-job-attempt", "wrong-job-sha", "active-job", "missing-step", "duplicate-step", "live-started", "test-sent", "dryrun-started",

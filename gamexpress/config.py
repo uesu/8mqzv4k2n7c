@@ -23,10 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
 DEFAULT_STATE_PATH = ROOT / "state" / "state.json"
 
-FEATURES = ("schedule", "codes", "news", "maintenance", "beta", "youtube")
-DEDICATED_FEATURES = ("news", "maintenance", "beta", "youtube")
+FEATURES = ("schedule", "codes", "news", "maintenance", "youtube")
+DEDICATED_FEATURES = ("news", "maintenance", "youtube")
 DEFAULT_OPTIONAL_GAMES = ("genshin", "starrail", "zzz", "wuwa", "hna")
-DEFAULT_BETA_GAMES = ("genshin", "starrail", "zzz", "wuwa")
 ALL_MAINTENANCE_GAMES = ("genshin", "starrail", "zzz", "wuwa", "hna", "ananta")
 DEFAULT_COLOR = 14922399  # the gold accent used by every reference card
 MAINTENANCE_NOTE = ("※ In the event that the maintenance is extended, the dev team will issue a "
@@ -594,8 +593,6 @@ class Settings:
     news_media_heal_delay: int = 6
     maintenance_enabled: bool = False
     maintenance_games: set[str] = field(default_factory=set)
-    beta_enabled: bool = False
-    beta_games: set[str] = field(default_factory=lambda: set(DEFAULT_BETA_GAMES))
 
     # -- routing ---------------------------------------------------------------
     def _game_slugs(self, game_key: str) -> list[str]:
@@ -609,6 +606,8 @@ class Settings:
         """(secret name, url). Order: FORCE_WEBHOOK (test channel) > DISCORD_WEBHOOK_<FEATURE>_<GAME>
         (the game key, or its short name: CODES_GENSHIN / CODES_GI, CODES_STARRAIL / CODES_HSR …)
         > DISCORD_WEBHOOK_<FEATURE> > DISCORD_WEBHOOK_URL."""
+        if feature not in FEATURES:
+            return "", None
         if feature == "youtube":
             name = f"DISCORD_WEBHOOK_YOUTUBE_{slug(game_key)}"
             value = _env(self.env, name)
@@ -623,17 +622,10 @@ class Settings:
                     return name, value
             return "", None
         f = slug(feature)
-        if feature == "beta":
-            names = [
-                *(f"DISCORD_WEBHOOK_BETA_{g}" for g in self._game_slugs(game_key)),
-                "DISCORD_WEBHOOK_BETA",
-                *(f"DISCORD_WEBHOOK_NEWS_{g}" for g in self._game_slugs(game_key)),
-            ]
-        else:
-            names = [f"DISCORD_WEBHOOK_{f}_{g}" for g in self._game_slugs(game_key)]
-            # Opt-in per-game features must never inherit the schedule/code catch-all or shared channel.
-            if feature not in DEDICATED_FEATURES:
-                names += [f"DISCORD_WEBHOOK_{f}", "DISCORD_WEBHOOK_URL"]
+        names = [f"DISCORD_WEBHOOK_{f}_{g}" for g in self._game_slugs(game_key)]
+        # Dedicated features never inherit a generic catch-all channel.
+        if feature not in DEDICATED_FEATURES:
+            names += [f"DISCORD_WEBHOOK_{f}", "DISCORD_WEBHOOK_URL"]
         for name in names:
             v = _env(self.env, name)
             if v:
@@ -657,7 +649,7 @@ class Settings:
         FORCE_WEBHOOK (the test channel) switches the fan-out off entirely: it already
         redirects the primary card, so a second copy must not leak into a real game channel.
         """
-        if self.force_webhook or feature in DEDICATED_FEATURES:
+        if feature not in FEATURES or self.force_webhook or feature in DEDICATED_FEATURES:
             return "", None
         f = slug(feature)
         names = [f"DISCORD_WEBHOOK_{f}_MIRROR_{g}" for g in self._game_slugs(game_key)]
@@ -672,9 +664,6 @@ class Settings:
 
     def expected_webhook_names(self, feature: str, game_key: str) -> str:
         f = slug(feature)
-        if feature == "beta":
-            s = slug(game_key)
-            return f"DISCORD_WEBHOOK_BETA_{s} (or DISCORD_WEBHOOK_BETA / DISCORD_WEBHOOK_NEWS_{s})"
         if feature == "codes" and game_key in {"nte", "endfield", "silverpalace"}:
             return f"DISCORD_WEBHOOK_CODES_{slug(game_key)} (or DISCORD_WEBHOOK_NEWS_{slug(game_key)})"
         if feature in DEDICATED_FEATURES:
@@ -689,13 +678,13 @@ class Settings:
         aliases and per-game mute values). Other features retain their resolution.
         'none' = explicit off. NO_PING=1 (test runs) silences everything.
         """
-        if self.no_ping:
+        if self.no_ping or feature not in (*FEATURES, "servers_live"):
             return Ping()
         f = slug(feature)
         shared = feature in ("schedule", "codes", "maintenance", "servers_live")
         names = [] if shared else [f"PING_{f}_{g}" for g in self._game_slugs(game_key)]
         names.append(f"PING_{f}")
-        if feature not in ("maintenance", "servers_live", "beta"):
+        if feature not in ("maintenance", "servers_live"):
             names.append("PING_ROLE_ID")
         for name in names:
             p = parse_ping(_env(self.env, name))
@@ -796,27 +785,21 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         features = {f.strip() for f in feats_raw.split(",") if f.strip() in FEATURES}
     # Mature features are ON unless switched off: NEWS_ENABLED=0 / MAINTENANCE_ENABLED=0 are
     # the opt-OUTs, and ENABLED_FEATURES=none still pauses everything (standby above).
-    # Feature 5 keeps its explicit opt-in because it is still experimental.
     features.discard("news")
     features.discard("maintenance")
-    features.discard("beta")
     if not standby and _bool(env, "NEWS_ENABLED", True):
         features.add("news")
     if not standby and _bool(env, "MAINTENANCE_ENABLED", True):
         features.add("maintenance")
-    if not standby and _bool(env, "BETA_ENABLED"):
-        features.add("beta")
     # Independent opt-out wins even over an explicit ENABLED_FEATURES/ONLY selector.
     features.discard("youtube")
     if not standby and _bool(env, "YOUTUBE_ENABLED", True):
         features.add("youtube")
     if only:
         only_set = {f.strip() for f in only.split(",") if f.strip() in FEATURES}
-        if only_set:
-            features &= only_set
+        features &= only_set
     news_enabled = "news" in features
     maintenance_enabled = "maintenance" in features
-    beta_enabled = "beta" in features
     aliases = _game_aliases()
     games_filter = {g.strip().lower() for g in (_env(env, "GAMES") + "," + _env(env, "GAME")).split(",")
                     if g.strip()}
@@ -904,10 +887,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         maintenance_games=_game_set_env(
             env, "MAINTENANCE_GAMES", aliases, default=(), all_games=ALL_MAINTENANCE_GAMES
         ),
-        beta_enabled=beta_enabled,
-        beta_games=_game_set_env(
-            env, "BETA_GAMES", aliases, default=DEFAULT_BETA_GAMES, all_games=DEFAULT_BETA_GAMES
-        ) - {"hna", "ananta"},
     )
 
 
@@ -1075,7 +1054,6 @@ class Game:
     four_star_count: int | None = None   # rate-up 4★ per banner phase (GI/HSR/WW 3, ZZZ 2); other counts -> TBA
     auto_enable_on: str = ""             # YYYY-MM-DD: a prepared game switches itself on at launch
     cadence: Cadence | None = None       # release rhythm; None = never speculate for this game
-    beta: dict = field(default_factory=dict)   # feature 5: nanoka namespace + beta changelog URL
     # Feature 3 opt-in character-reveal ping: one switch (`NEWS_REVEAL_PING`) and one role list
     # (`PING_NEWS_REVEAL`) cover every game, but a game can be excluded from it in games.json.
     # Wuthering Waves is off (2026-11-18): its official site repeats the `Stars Intertwined` /
@@ -1144,7 +1122,6 @@ def load_games(path: Path | None = None) -> dict[str, Game]:
             four_star_count=(int(g["four_star_count"]) if g.get("four_star_count") else None),
             auto_enable_on=str(g.get("auto_enable_on") or ""),
             cadence=_cadence(g.get("cadence")),
-            beta=(g.get("beta") if isinstance(g.get("beta"), dict) else {}),
             reveal_ping=bool(g.get("reveal_ping", True)),
         )
     return games

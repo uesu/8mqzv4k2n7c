@@ -198,7 +198,7 @@ def remember_guarded_deadline(record: dict, info: dict) -> None:
 
 def guarded_tracker_spec(spec: str) -> bool:
     """Snapshot-style trackers, not rolling Reddit, X, or official news feeds."""
-    return (spec.split(":", 1)[0] in {"ogc-case", "gachafeed", "ntebuild", "prydwen", "fandom-nte"}
+    return (spec.split(":", 1)[0] in {"ogc-case", "gachafeed", "ntebuild", "prydwen"}
             or spec == "fandom:genshin-impact/Promotional_Code")
 
 
