@@ -6256,7 +6256,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "50216356444:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6690,7 +6689,7 @@
         ],
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1797520830,
+        "last_seen": 1797564031,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -8085,7 +8084,7 @@
         ],
         "first_seen": 1796388034,
         "gate": "redeem-validated",
-        "last_seen": 1797520830,
+        "last_seen": 1797564031,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -8159,7 +8158,7 @@
         ],
         "first_seen": 1797390628,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797520830,
+        "last_seen": 1797564031,
         "message_id": "1582595792374472716",
         "msg_codes": [
           "TSARITSASCALLTOARMS"
@@ -8212,7 +8211,7 @@
         ],
         "first_seen": 1797433257,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797520830,
+        "last_seen": 1797564031,
         "message_id": "1582774638994391253",
         "msg_codes": [
           "ULBBS93Q1I7R"
@@ -12973,7 +12972,7 @@
         ],
         "5964": [
           1797563428,
-          0,
+          1,
           "d33393d175832fee"
         ]
       },
