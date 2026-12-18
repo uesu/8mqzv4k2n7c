@@ -6256,7 +6256,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "50209886776:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -10189,7 +10188,7 @@
         ],
         "first_seen": 1796992235,
         "gate": "official",
-        "last_seen": 1797517835,
+        "last_seen": 1797561039,
         "message_id": "1580934873231654973",
         "msg_codes": [
           "MECHREADY"
