@@ -6256,7 +6256,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "50303733354:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6676,7 +6675,7 @@
         "sources": [
           "reddit"
         ],
-        "status": "pending"
+        "status": "rejected"
       },
       "CRYOARCHONAFS": {
         "card_sources": [
