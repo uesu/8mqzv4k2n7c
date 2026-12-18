@@ -6256,7 +6256,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "50227609005:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6395,7 +6394,7 @@
         ],
         "first_seen": 1797394832,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797525633,
+        "last_seen": 1797569431,
         "message_id": "1582613418488238232",
         "msg_codes": [
           "AMONGSNEZHNAYA"
@@ -11278,7 +11277,7 @@
   "heartbeat": {
     "every_min": 1440,
     "instance": "alpha",
-    "last_success": 1797483031
+    "last_success": 1797569431
   },
   "icons": {
     "ananta": "https://pbs.twimg.com/profile_images/1969952047505317888/5LMBg_8L_200x200.jpg",
