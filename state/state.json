@@ -6256,7 +6256,6 @@
       "version": 1
     }
   },
-  "candidate_news_monitor_hold": "50205772844:1",
   "candidate_news_storage": "shared-v1",
   "codes": {
     "ananta": {},
@@ -6435,7 +6434,7 @@
         ],
         "first_seen": 1796422638,
         "gate": "redeem-validated",
-        "last_seen": 1797515429,
+        "last_seen": 1797559240,
         "message_id": "1578535787631480875",
         "msg_codes": [
           "ANASTASYA"
@@ -8429,7 +8428,7 @@
         "durable": true,
         "expiry_disputed": true,
         "first_seen": 1796127630,
-        "last_seen": 1797516034,
+        "last_seen": 1797559240,
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed",
@@ -8895,7 +8894,7 @@
         ],
         "first_seen": 1796990447,
         "gate": "redeem-validated",
-        "last_seen": 1797515429,
+        "last_seen": 1797559240,
         "message_id": "1580917325740122193",
         "msg_codes": [
           "4A5DU8BBHXT3",
@@ -9026,7 +9025,7 @@
         ],
         "first_seen": 1796989829,
         "gate": "redeem-validated",
-        "last_seen": 1797515429,
+        "last_seen": 1797559240,
         "message_id": "1580917325740122193",
         "msg_codes": [
           "4A5DU8BBHXT3",
@@ -9317,7 +9316,7 @@
         ],
         "first_seen": 1796989232,
         "gate": "redeem-validated",
-        "last_seen": 1797515429,
+        "last_seen": 1797559240,
         "message_id": "1580917325740122193",
         "msg_codes": [
           "4A5DU8BBHXT3",
@@ -9942,7 +9941,7 @@
         ],
         "first_seen": 1796990447,
         "gate": "2 independent sources",
-        "last_seen": 1797515429,
+        "last_seen": 1797559240,
         "message_id": "1580919760311422987",
         "msg_codes": [
           "CHAPTEROFTHEYEAR",
@@ -10235,7 +10234,7 @@
         ],
         "first_seen": 1796990447,
         "gate": "2 independent sources",
-        "last_seen": 1797515429,
+        "last_seen": 1797559240,
         "message_id": "1580919760311422987",
         "msg_codes": [
           "CHAPTEROFTHEYEAR",
@@ -10905,7 +10904,7 @@
         ],
         "first_seen": 1796362239,
         "gate": "redeem-validated",
-        "last_seen": 1797515429,
+        "last_seen": 1797559240,
         "message_id": "1578282418174038017",
         "msg_codes": [
           "RETURN2ZZZ"
@@ -12014,21 +12013,6 @@
       },
       "paused": false,
       "rechecks": {
-        "47808673": [
-          1797386439,
-          2,
-          "f836c2b90cbf23c6"
-        ],
-        "47808674": [
-          1797386439,
-          2,
-          "9f03b82465b7647d"
-        ],
-        "47808675": [
-          1797387033,
-          2,
-          "7391a4ac6734cfbe"
-        ],
         "47811352": [
           1797393637,
           2,
@@ -18507,6 +18491,13 @@
           "first_seen_ts": 1796712667,
           "published_ts": 1793530837,
           "status": "seeded"
+        },
+        "unltANjtjBg": {
+          "first_seen_ts": 1797559274,
+          "message_id": "1583303097252454481",
+          "posted_ts": 1797559274,
+          "published_ts": 1797559230,
+          "status": "posted"
         },
         "wVm2cqncnxM": {
           "first_seen_ts": 1796712667,
