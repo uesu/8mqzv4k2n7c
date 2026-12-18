@@ -5918,7 +5918,13 @@
       "version": 1
     },
     "silverpalace": {
-      "partial": null,
+      "partial": {
+        "id": "364",
+        "inflight": false,
+        "messages": [],
+        "pages": 1,
+        "signature": "c5ec50e22507d709d01ce1b11e20a5f8f4457c9e9f85135ece02849552c24e81"
+      },
       "pending": [
         {
           "date": "2026-12-19",
