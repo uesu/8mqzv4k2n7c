@@ -5283,6 +5283,33 @@
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
       },
+      "IVYY6F3FI6ZM": {
+        "card_sources": [
+          "ennead"
+        ],
+        "first_seen": 1797696036,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797696036,
+        "message_id": "1583876755029106911",
+        "msg_codes": [
+          "IVYY6F3FI6ZM",
+          "QIZSPTZEZGVG"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797696036,
+        "rewards": [
+          "Primogem ×60",
+          "Adventurer's Experience ×5"
+        ],
+        "sources": [
+          "ennead"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
+      },
       "KEEPUPWITHMITYA": {
         "card_sources": [
           "codehub",
@@ -5850,6 +5877,33 @@
           "ogc"
         ],
         "status": "seeded"
+      },
+      "QIZSPTZEZGVG": {
+        "card_sources": [
+          "ennead"
+        ],
+        "first_seen": 1797696036,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1797696036,
+        "message_id": "1583876755029106911",
+        "msg_codes": [
+          "IVYY6F3FI6ZM",
+          "QIZSPTZEZGVG"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1797696036,
+        "rewards": [
+          "Primogem ×60",
+          "Adventurer's Experience ×5"
+        ],
+        "sources": [
+          "ennead"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
       },
       "QYJW21ZVV5Z8": {
         "first_seen": 1793804444,
