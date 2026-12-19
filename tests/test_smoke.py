@@ -11819,11 +11819,13 @@ def test_followup_3_complete_expanded_news_disabled_parity_strips_and_failure_ma
             ):
                 asyncio.run(runner.run_news(restarted_ctx))
             assert len(restarted_ctx.webhook.sends) == 2
-            assert restarted_ctx.state.news_record("zzz")["records"]["77001"] == {
+            rec_77001 = restarted_ctx.state.news_record("zzz")["records"]["77001"]
+            assert {k: v for k, v in rec_77001.items() if k != "delivered_at"} == {
                 "status": "posted",
                 "ts": 1792400700,
                 "messages": ["p1-id", "p2-id", "p3-id"],
             }
+            assert rec_77001["delivered_at"] == restarted_ctx.now   # media-recheck window anchor
             assert any("76999: incomplete partial delivery state" in w for w in restarted_ctx.warnings)
             assert any("77000: ValueError: incomplete partial delivery state" in w for w in restarted_ctx.warnings)
 
@@ -18673,8 +18675,10 @@ def test_post_publish_cms_edit_heals_news_and_schedule_cards_across_all_games():
         ]
         assert "psifFhA2QAA" not in json.dumps(posts1)
         assert mock_art1.await_count == 1
-        # Unedited record keeps exact compact 3-key shape:
-        assert set(ctx1.state.news_record("starrail")["records"]["47210911"].keys()) == {"status", "ts", "messages"}
+        # Unedited record keeps exact compact 4-key shape (`delivered_at` anchors the
+        # whole-media recheck window):
+        assert set(ctx1.state.news_record("starrail")["records"]["47210911"].keys()) == {
+            "status", "ts", "messages", "delivered_at"}
 
         # Run #1718 (t = 1793009139, 5m later): HoYoLAB CMS added YouTube link (last_modify_time = 1793008910)!
         txt1, links1, _ = textutil.structured_to_text(json.dumps(ops_edited))
@@ -18800,6 +18804,7 @@ def test_post_publish_cms_edit_heals_news_and_schedule_cards_across_all_games():
             "status": "posted",
             "ts": 1793008804,
             "messages": ["hsr-live-47210911"],
+            "delivered_at": sctx.now,        # whole-media recheck window anchor
         }
 
         # At t+5m (1793009140), getNewsList STILL has NO modified_ts, yet getPostFull now has YouTube link!
@@ -22001,7 +22006,9 @@ def test_news_media_heal_re_sends_a_card_whose_tile_discord_left_cold_ww_38_moni
             self.outcomes, self.heals = list(outcomes), []
 
         async def heal_media(self, webhook, message_id, payload, queued):
-            self.heals.append((message_id, list(queued), payload))
+            # `queued=None` is the later-run recheck path: no original payload, whole
+            # live set; the runner deliberately passes it as-is.
+            self.heals.append((message_id, list(queued) if queued is not None else None, payload))
             return self.outcomes.pop(0)
 
     def ww_item():
@@ -22042,12 +22049,14 @@ def test_news_media_heal_re_sends_a_card_whose_tile_discord_left_cold_ww_38_moni
         assert len(wh.sends) == 1 and set(strips) <= payload_media_urls(wh.sends[0])
         rec = ctx.state.news_record("wuwa")["records"]["5736"]
         assert rec["status"] == "posted" and rec["messages"] == ["msg-1"], ctx.warnings
-        assert wh.heals == [("msg-1", [cold], wh.sends[0])]          # the card's own cold tile only
+        # Whole-set queue: every tile the card owns is revalidated, not only the create-time
+        # cold subset (metadata can look fine while the client shows the tile broken).
+        assert wh.heals == [("msg-1", sorted(strips), wh.sends[0])]
         assert sleeps == [6]                                           # one grace period, default 6 s
-        assert any("🩹 WW news: media heal 5736 — 1 cold tile(s), re-sent identically" in line
+        assert any("🩹 WW news: media heal 5736 — whole set (4 media), re-sent identically" in line
                    for line in ctx.report), ctx.report
         assert any("delivered 5736" in line for line in ctx.report) and not ctx.warnings
-        assert "heal" not in json.dumps(ctx.state.data)                # nothing persisted
+        assert "heal" not in json.dumps(ctx.state.data)                # no heal bookkeeping persisted
 
     with tempfile.TemporaryDirectory() as directory:                   # loaded by itself -> no edit
         ctx, row = ww_ctx(directory)
@@ -22056,19 +22065,22 @@ def test_news_media_heal_re_sends_a_card_whose_tile_discord_left_cold_ww_38_moni
         assert wh.heals and wh.edits == []
         assert any("loaded on its own; no edit" in line for line in ctx.report), ctx.report
 
-    with tempfile.TemporaryDirectory() as directory:                   # all four typed -> nothing queued
+    with tempfile.TemporaryDirectory() as directory:                   # healthy at re-read -> resolved
         ctx, row = ww_ctx(directory)
-        wh = HealingWebhook([SendResult(True, 200, "msg-3", message=discord_message("msg-3", cold_urls=()))], [])
-        assert deliver(ctx, row, wh) == [] and wh.heals == []
-        assert not any("🩹" in line for line in ctx.report)
+        wh = HealingWebhook([SendResult(True, 200, "msg-3", message=discord_message("msg-3", cold_urls=()))],
+                            ["resolved"])
+        assert deliver(ctx, row, wh) == [6] and [h[1] for h in wh.heals] == [sorted(strips)]
+        assert any("🩹 WW news: media heal 5736 — whole set (4 media), loaded on its own" in line
+                   for line in ctx.report), ctx.report
 
     with tempfile.TemporaryDirectory() as directory:                   # a cold tile the card never carried
         ctx, row = ww_ctx(directory)
         foreign = discord_message("msg-4", cold_urls=())
         foreign["components"][0]["components"][2]["items"].append(tile("https://example.com/other.png", loaded=False))
-        wh = HealingWebhook([SendResult(True, 200, "msg-4", message=foreign)], [])
+        wh = HealingWebhook([SendResult(True, 200, "msg-4", message=foreign)], ["resolved"])
         deliver(ctx, row, wh)
-        assert wh.heals == []
+        assert wh.heals and wh.heals[0][1] == sorted(strips)           # scoped to the card's own media
+        assert "https://example.com/other.png" not in wh.heals[0][1]
 
     with tempfile.TemporaryDirectory() as directory:                   # operator switch + custom delay
         ctx, row = ww_ctx(directory, NEWS_MEDIA_HEAL="0")
@@ -22098,11 +22110,213 @@ def test_news_media_heal_re_sends_a_card_whose_tile_discord_left_cold_ww_38_moni
         assert deliver(ctx, row, wh) == []
         assert ctx.state.news_record("wuwa")["records"]["5736"]["status"] == "posted"
 
+    with tempfile.TemporaryDirectory() as directory:    # later-run whole-set recheck (Monitor #2307)
+        ctx, row = ww_ctx(directory)
+        mid = "1583808809191608492"
+        wh = HealingWebhook([SendResult(True, 200, mid, message=discord_message(mid))],
+                            ["resolved", "resolved"])
+        deliver(ctx, row, wh)
+        assert wh.heals and wh.heals[0][1] == sorted(strips)
+        ctx.now += 600                                               # the next scheduled run, 10 min later
+        sends_before = len(wh.sends)
+        with patch.object(kuro, "discover_news", return_value=[]):
+            asyncio.run(run_news(ctx))
+        # No new rows, yet the delivered card is re-read + probed again; the original
+        # payload is gone, so the recheck re-sends the live components themselves.
+        assert wh.heals[-1] == (mid, None, None)
+        assert any("media recheck 5736 — loaded on its own" in line for line in ctx.report), ctx.report
+        assert len(wh.sends) == sends_before                         # a recheck never posts
+        marker = ctx.state.news_record("wuwa")["records"]["5736"]["media_recheck"]
+        assert marker["next"] == marker["until"] and marker["passes"] == 0   # healthy: parked for good
+
+        ctx.now += 1500                                    # still inside the window: parked, never probed again
+        heals_before = len(wh.heals)
+        report_before = len(ctx.report)
+        with patch.object(kuro, "discover_news", return_value=[]):
+            asyncio.run(run_news(ctx))
+        assert len(wh.heals) == heals_before
+        assert not any("media recheck" in line for line in ctx.report[report_before:]), ctx.report
+
     with tempfile.TemporaryDirectory() as directory:                   # dry run: no heal at all
         ctx, row = ww_ctx(directory, DRY_RUN="1")
         wh = HealingWebhook([SendResult(True, 200, "dry-run", message=discord_message("dry-run"))], [])
         deliver(ctx, row, wh)
         assert wh.heals == []
+
+    with tempfile.TemporaryDirectory() as directory:      # a pre-fix card inside the window is armed once
+        ctx, row = ww_ctx(directory)
+        wh = HealingWebhook([SendResult(True, 200, "1583808809191608501", message=discord_message("1583808809191608501"))],
+                            ["edited", "resolved"])
+        deliver(ctx, row, wh)
+        rec = ctx.state.news_record("wuwa")["records"]["5736"]
+        rec.pop("media_recheck", None)                    # delivered before this schedule existed
+        rec["delivered_at"] = ctx.now - 1800
+        ctx.now += 600
+        report_before = len(ctx.report)
+        with patch.object(kuro, "discover_news", return_value=[]):
+            asyncio.run(run_news(ctx))
+        assert wh.heals[-1] == ("1583808809191608501", None, None)     # the live set is re-read and probed
+        assert any("media recheck 5736" in line for line in ctx.report[report_before:]), ctx.report
+        assert rec["media_recheck"]["passes"] == 0         # cured on the first probe: parked
+        assert rec["media_recheck"]["next"] == rec["media_recheck"]["until"]
+
+    with tempfile.TemporaryDirectory() as directory:      # a card older than six hours is left alone
+        ctx, row = ww_ctx(directory)
+        wh = HealingWebhook([SendResult(True, 200, "1583808809191608502", message=discord_message("1583808809191608502"))],
+                            ["edited"])
+        deliver(ctx, row, wh)
+        rec = ctx.state.news_record("wuwa")["records"]["5736"]
+        rec.pop("media_recheck", None)
+        rec["delivered_at"] = ctx.now - 7 * 3600
+        ctx.now += 600
+        report_before = len(ctx.report)
+        with patch.object(kuro, "discover_news", return_value=[]):
+            asyncio.run(run_news(ctx))
+        assert "media_recheck" not in rec
+        assert not any("media recheck" in line for line in ctx.report[report_before:]), ctx.report
+        assert len(wh.heals) == 1                          # only the create-time heal ran
+
+    with tempfile.TemporaryDirectory() as directory:      # three failed cures: the card stops for good
+        ctx, row = ww_ctx(directory)
+        wh = HealingWebhook([SendResult(True, 200, "1583808809191608503", message=discord_message("1583808809191608503"))],
+                            ["edited"] * 4)
+        deliver(ctx, row, wh)                              # the batch heal consumes the first outcome
+        rec = ctx.state.news_record("wuwa")["records"]["5736"]
+        for _step in range(3):
+            ctx.now += 600 if _step == 0 else 900          # first probe at +10 min, then 15-min retries
+            with patch.object(kuro, "discover_news", return_value=[]):
+                asyncio.run(run_news(ctx))
+        assert len(wh.heals) == 4                          # batch + exactly three attempts
+        assert rec["media_recheck"]["passes"] == 3
+        assert rec["media_recheck"]["next"] == rec["media_recheck"]["until"]
+        ctx.now += 900
+        report_before = len(ctx.report)
+        with patch.object(kuro, "discover_news", return_value=[]):
+            asyncio.run(run_news(ctx))                     # capped: never probed again
+        assert len(wh.heals) == 4
+        assert not any("media recheck" in line for line in ctx.report[report_before:]), ctx.report
+
+
+
+def test_media_heal_probes_the_whole_set_when_metadata_lies_monitor_2307():
+    """Monitor #2307 (Rebecca card, 2026-12-19): the re-read reported every tile typed
+    (1080 x N, image/png) while the client still rendered one of them broken, so the
+    metadata-only heal answered "loaded on its own" and never edited. The heal now
+    actively probes every tile of the whole set through the proxy the client actually
+    fetches: a definite non-media answer is cold even when the metadata looks perfect,
+    and only then does the identical re-send run. Probe failures stay unknown — a
+    session without a probe transport keeps the #4909 metadata behaviour exactly —
+    and a host that refuses HEAD falls back to a zero-byte ranged GET."""
+    import asyncio as aio
+
+    from gamexpress import discord as discord_mod
+    from gamexpress.discord import unresolved_media_urls
+
+    cdn = "https://hw-media-cdn-mingchao.kurogame.com/object/1797523200000/"
+    strips = [cdn + f"tile{i}.png" for i in range(4)]
+    broken = strips[2]
+
+    def tile(url):
+        return {"media": {"url": url,
+                          "proxy_url": "https://images-ext-1.discordapp.net/external/x/"
+                                       + url.split("//", 1)[1],
+                          "width": 1080, "height": 4001, "content_type": "image/png"},
+                "description": None, "spoiler": False}
+
+    healthy = {"id": "888", "flags": 32768,
+               "components": [{"type": 12, "items": [tile(u) for u in strips]}]}
+    assert unresolved_media_urls(healthy) == []      # the metadata lies: all four typed
+    payload = {"components": healthy["components"], "flags": 32768}
+
+    def _proxy(url):
+        return "https://images-ext-1.discordapp.net/external/x/" + url.split("//", 1)[1]
+
+    class _Resp:
+        def __init__(self, status, ctype=""):
+            self.status = status
+            self.headers = {"Content-Type": ctype} if ctype else {}
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def text(self):
+            return json.dumps(healthy)
+
+    class _Session:
+        """HEAD answers per proxy URL; GET is either the message re-read or the ranged
+        fallback probe (distinguished by the `Range` header)."""
+
+        def __init__(self, head_status=None, head_ctype="image/png", head_always=None,
+                     get_status=None):
+            self.head_status = head_status or {}
+            self.head_ctype = head_ctype
+            self.head_always = head_always
+            self.get_status = get_status or {}
+            self.calls = []
+
+        def head(self, url, **kw):
+            self.calls.append(("HEAD", url))
+            status = self.head_always if self.head_always is not None else self.head_status.get(url, 200)
+            return _Resp(status, self.head_ctype if 200 <= status < 300 else "")
+
+        def get(self, url, **kw):
+            self.calls.append(("GET", url, kw.get("headers")))
+            if "/messages/" in url:
+                return _Resp(200, "application/json")
+            return _Resp(self.get_status.get(url, 200),
+                         "image/png" if self.get_status.get(url, 200) < 400 else "")
+
+        def request(self, method, url, **kw):
+            self.calls.append((method, url, kw.get("json")))
+            return _Resp(200, "application/json")
+
+    # 1) metadata perfect, proxy lost one tile -> one identical PATCH (the Rebecca case)
+    session = _Session(head_status={_proxy(broken): 404})
+    client = discord_mod.WebhookClient(session, dry_run=False)
+    client._next_slot = 0.0
+    assert aio.run(client.heal_media(HOOK, "888", payload, sorted(strips))) == "edited"
+    assert session.calls[-1][0] == "PATCH"
+    assert session.calls[-1][2]["components"] == payload["components"]
+    assert [c[1] for c in session.calls if c[0] == "HEAD"] == [_proxy(u) for u in strips]
+
+    # 2) whole set probes healthy -> no edit, no blind re-send
+    session = _Session()
+    client = discord_mod.WebhookClient(session, dry_run=False)
+    client._next_slot = 0.0
+    assert aio.run(client.heal_media(HOOK, "888", payload, sorted(strips))) == "resolved"
+    assert not any(c[0] == "PATCH" for c in session.calls)
+
+    # 3) HEAD-405 host -> ranged GET fallback still finds the lost tile
+    session = _Session(head_always=405, get_status={_proxy(broken): 404})
+    client = discord_mod.WebhookClient(session, dry_run=False)
+    client._next_slot = 0.0
+    assert aio.run(client.heal_media(HOOK, "888", payload, sorted(strips))) == "edited"
+    ranged = [c for c in session.calls if c[0] == "GET" and c[2] and "Range" in c[2]]
+    assert len(ranged) == len(strips)
+    assert session.calls[-1][0] == "PATCH"
+
+    # 4) probe transport that raises -> unknown everywhere; metadata decides (never a blind edit)
+    class _Exploding:
+        def head(self, url, **kw):
+            raise OSError("probe transport down")
+
+        def get(self, url, **kw):
+            return _Resp(200, "application/json")
+
+    client = discord_mod.WebhookClient(_Exploding(), dry_run=False)
+    client._next_slot = 0.0
+    assert aio.run(client.heal_media(HOOK, "888", payload, sorted(strips))) == "resolved"
+
+    # 5) a live recheck (no original payload) re-sends the live components themselves
+    session = _Session(head_status={_proxy(broken): 404})
+    client = discord_mod.WebhookClient(session, dry_run=False)
+    client._next_slot = 0.0
+    assert aio.run(client.heal_media(HOOK, "888", None, None)) == "edited"
+    assert session.calls[-1][0] == "PATCH"
+    assert session.calls[-1][2]["components"] == healthy["components"]
 
 
 

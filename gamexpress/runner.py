@@ -975,10 +975,17 @@ async def run_news(ctx: Ctx) -> None:
         if record.get("route") and record["route"] != fp:
             ctx.warnings.append(f"{game.short} news: destination changed; review news state before resuming")
             continue
+        day_only = bool(getattr(source, "DAY_ONLY", False))
         floor_hint = record.get("floor")
         if backfill and (floor_hint is None or floor_hint == 0):
             # Backfill scans the full listing; normal runs keep the 48h discovery window.
             since = 1
+        elif day_only and floor_hint:
+            # Day-granularity rows (UTC midnight) can never exceed an intra-day floor
+            # instant: filtering at `floor + 1` would drop the whole baseline day and
+            # lose every article published after the seed on it (Silver's letter,
+            # Monitor #2307). The seed-time id set below keeps the pre-seed listing out.
+            since = max(ctx.now - 48 * 3600, int(floor_hint) - int(floor_hint) % 86400)
         else:
             since = max(ctx.now - 48 * 3600, int(floor_hint or 0) + 1)
         try:
@@ -1004,6 +1011,14 @@ async def run_news(ctx: Ctx) -> None:
             seed_floor = 0 if (backfill and "floor" not in record and not record.get("paused")) else ctx.now
             record.update(floor=seed_floor, route=fp, paused=False)
             record.setdefault("records", {})
+            if seed_floor and day_only:
+                # Day-only sources cannot tell a same-day pre-seed article from a
+                # same-day post-seed one by timestamp alone (both are UTC midnight),
+                # so the ids visible at the baseline moment are remembered here and
+                # excluded from later eligibility while later discoveries still post.
+                record["seeded"] = {str(row.get("id")): int(row.get("ts") or 0)
+                                    for row in rows
+                                    if isinstance(row, dict) and row.get("id") is not None}
             if rev_ping_cfg:
                 from .reveal_ping import ensure_reveal_baseline
 
@@ -1033,8 +1048,22 @@ async def run_news(ctx: Ctx) -> None:
                             known_reruns.append(rname)
             ensure_reveal_baseline(record, ctx.now, known_rerun_names=known_reruns)
         min_ts = 1 if record["floor"] == 0 else ctx.now - 48 * 3600
-        eligible = [row for row in rows if record["floor"] < row["ts"] <= ctx.now
-                    and row["ts"] >= min_ts]
+        if day_only and record["floor"]:
+            # Floor at day granularity: rows dated the baseline day are admitted only
+            # when they were NOT part of the seed listing (see `seeded` above); rows
+            # from later days clear the plain `> floor` test as usual.
+            floor = int(record["floor"])
+            floor_day = floor - floor % 86400
+            seeded = record.get("seeded") if isinstance(record.get("seeded"), dict) else {}
+            eligible = [
+                row for row in rows
+                if min_ts <= row["ts"] <= ctx.now
+                and (row["ts"] > floor
+                     or (floor_day <= row["ts"] and str(row["id"]) not in seeded))
+            ]
+        else:
+            eligible = [row for row in rows if record["floor"] < row["ts"] <= ctx.now
+                        and row["ts"] >= min_ts]
         failures = attempted = delivered = edited = 0
         # Media heal (Monitor #4909): pages whose create/edit response carried a cold tile.
         heal_queue: list[tuple[str, str, dict, list[str]]] = []
@@ -1043,12 +1072,19 @@ async def run_news(ctx: Ctx) -> None:
                               *, _queue=heal_queue, _short=game.short) -> None:
             if ephemeral or not ctx.settings.news_media_heal or not message_id or payload.get("attachments"):
                 return
+            if not isinstance(message, dict):
+                return          # dry-run / no create response: nothing was delivered to re-read
             own = payload_media_urls(payload)
+            if not own:
+                return          # a text-only card has no tiles to heal
+            # Whole-set pass (not only create-time cold tiles): Discord's metadata can
+            # claim a tile loaded while the client still shows it broken (Rebecca card,
+            # Monitor #2307), so every media card is queued and heal_media re-reads +
+            # actively probes the complete set after the grace period.
             cold = [u for u in unresolved_media_urls(message) if u in own]
-            if cold:
-                _queue.append((article_id, message_id, payload, cold))
-                log.info("[%s news %s] media heal queued: %d cold tile(s) in message %s",
-                         _short, article_id, len(cold), message_id)
+            _queue.append((article_id, message_id, payload, sorted(own)))
+            log.info("[%s news %s] media heal queued: whole set %d media, %d cold at create, message %s",
+                     _short, article_id, len(own), len(cold), message_id)
         # Finish known partial deliveries even if the discovery page/window has moved on.
         for key, rec in records.items():
             if not isinstance(rec, dict) or rec.get("status") != "partial":
@@ -1227,6 +1263,7 @@ async def run_news(ctx: Ctx) -> None:
                             break
                         if not res.ok:
                             raise ValueError(f"Discord edit failed ({res.status}); retry required")
+                        rec.setdefault("delivered_at", ctx.now)
                         _queue_media_heal(row["id"], mid, payload, res.message)
                     if eff_mod > rec_ts:
                         rec["modified_ts"] = eff_mod
@@ -1336,6 +1373,7 @@ async def run_news(ctx: Ctx) -> None:
                     if not result.ok:
                         raise ValueError(f"Discord delivery failed ({result.status}); retry required")
                     rec["messages"].append(result.message_id)
+                    rec["delivered_at"] = ctx.now
                     _queue_media_heal(row["id"], result.message_id, payload, result.message)
                     if start_page_idx == 0 and rel_idx == 0 and reveal_match is not None:
                         from .reveal_ping import commit_reveal_delivery
@@ -1375,24 +1413,105 @@ async def run_news(ctx: Ctx) -> None:
             except Exception as exc:  # noqa: BLE001 — hold single article without aborting remaining news
                 failures += 1
                 ctx.warnings.append(f"{game.short} news {row['id']}: {type(exc).__name__}: {exc}")
-        if heal_queue:
+        if ctx.settings.news_media_heal and (
+            heal_queue or any(isinstance(rec, dict) and rec.get("delivered_at")
+                              for rec in records.values())
+        ):
             heal = getattr(ctx.webhook, "heal_media", None)
             if heal is not None:
-                # One grace period for the whole batch, then revalidate each page; the webhook
-                # pacer already spaces the re-read/edit requests.
-                await asyncio.sleep(ctx.settings.news_media_heal_delay)
-                for article_id, mid, payload, cold in heal_queue:
-                    try:
-                        outcome = await heal(hook, mid, payload, cold)
-                    except Exception as exc:  # noqa: BLE001 — a heal never fails a delivered card
-                        outcome = f"failed ({type(exc).__name__})"
-                    note = {
+
+                def _heal_note(outcome: str) -> str:
+                    return {
                         "edited": "re-sent identically (Discord had not loaded it)",
                         "resolved": "loaded on its own; no edit",
                         "unverified": "could not re-read the message; no blind edit",
                     }.get(outcome, outcome)
-                    ctx.report.append(f"🩹 {game.short} news: media heal {article_id} — "
-                                      f"{len(cold)} cold tile(s), {note}")
+
+                armed = False
+                if heal_queue:
+                    # One grace period for the whole batch, then revalidate each page; the webhook
+                    # pacer already spaces the re-read/edit requests.
+                    await asyncio.sleep(ctx.settings.news_media_heal_delay)
+                    for article_id, mid, payload, owned in heal_queue:
+                        try:
+                            outcome = await heal(hook, mid, payload, owned)
+                        except Exception as exc:  # noqa: BLE001 — a heal never fails a delivered card
+                            outcome = f"failed ({type(exc).__name__})"
+                        ctx.report.append(f"🩹 {game.short} news: media heal {article_id} — "
+                                          f"whole set ({len(owned)} media), {_heal_note(outcome)}")
+                        healed_rec = records.get(article_id)
+                        if isinstance(healed_rec, dict) and healed_rec.get("status") == "posted":
+                            healed_rec["media_recheck"] = {"next": ctx.now + 600,
+                                                           "until": ctx.now + 6 * 3600,
+                                                           "passes": 0}
+                            armed = True
+                # Second-chance pass over cards delivered by EARLIER runs: a tile can fail
+                # after the create-time grace period (the client shows a broken tile while
+                # Discord's metadata looked fine), so recently delivered cards are re-read
+                # and actively probed again. Every card carries a small persisted schedule
+                # (`media_recheck`: next attempt, six-hour expiry, attempt count): the first
+                # probe lands ten minutes after delivery, a healthy card parks itself until
+                # its window closes, and a card whose cure does not stick gets at most three
+                # attempts before it stops for good — a busy day can never become a probe
+                # storm. Cards delivered before this schedule existed are armed once here
+                # (six hours back), which is how pre-fix deliveries still get their heal.
+                if not ephemeral:
+                    mutated = armed
+                    for _aid, rec in records.items():
+                        if not (isinstance(rec, dict) and rec.get("status") == "posted"
+                                and "media_recheck" not in rec):
+                            continue
+                        delivered_at = int(rec.get("delivered_at") or 0)
+                        if not (delivered_at and delivered_at <= ctx.now - 600
+                                and delivered_at >= ctx.now - 6 * 3600):
+                            continue
+                        if not any(isinstance(mid, str) and mid.isdigit()
+                                   for mid in rec.get("messages") or []):
+                            continue
+                        rec["media_recheck"] = {"next": delivered_at + 600,
+                                                "until": delivered_at + 6 * 3600,
+                                                "passes": 0}
+                        mutated = True
+                    due: list[tuple[int, str]] = []
+                    for aid, rec in records.items():
+                        if not isinstance(rec, dict):
+                            continue
+                        marker = rec.get("media_recheck")
+                        if not isinstance(marker, dict):
+                            continue
+                        if not (int(marker.get("next") or 0) <= ctx.now < int(marker.get("until") or 0)
+                                and int(marker.get("passes") or 0) < 3):
+                            continue
+                        due.append((int(marker.get("next") or 0), aid))
+                    budget = 6
+                    for _next, aid in sorted(due):
+                        if budget <= 0:
+                            break
+                        rec = records[aid]
+                        outcomes: list[str] = []
+                        for mid in rec.get("messages") or []:
+                            if not (isinstance(mid, str) and mid.isdigit()) or budget <= 0:
+                                continue
+                            budget -= 1
+                            try:
+                                outcome = await heal(hook, mid, None, None)
+                            except Exception as exc:  # noqa: BLE001
+                                outcome = f"failed ({type(exc).__name__})"
+                            outcomes.append(outcome)
+                            ctx.report.append(f"🩹 {game.short} news: media recheck {aid} — "
+                                              f"{_heal_note(outcome)}")
+                        if not outcomes:
+                            continue                        # budget spent: scheduled for the next run
+                        marker = rec["media_recheck"]
+                        if all(value == "resolved" for value in outcomes):
+                            marker["next"] = int(marker.get("until") or 0)   # healthy: parked for good
+                        else:
+                            marker["passes"] = int(marker.get("passes") or 0) + 1
+                            marker["next"] = (int(marker.get("until") or 0) if marker["passes"] >= 3
+                                              else ctx.now + 900)
+                        mutated = True
+                    if mutated:
+                        ctx.state.save()
         extra_edit = f", edited={edited}" if edited else ""
         ctx.report.append(f"📰 {game.short} news: discovered={len(rows)}, eligible={len(eligible)}, "
                           f"attempted={attempted}, delivered={delivered}, deferred/error={failures}{extra_edit}")

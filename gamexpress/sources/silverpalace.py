@@ -22,6 +22,11 @@ from ..textutil import news_blocks
 BASE = "https://silverpalace.elementagames.com/server/index.php/home/news_list"
 DETAIL = "https://silverpalace.elementagames.com/server/index.php/home/news_detail"
 ARTICLE = "https://silverpalace.elementagames.com/en-us/newsDetail?id={}"
+# Listing rows carry a publication DAY, not an instant: every `ts` this reader emits is
+# UTC midnight. The runner reads this flag and treats the baseline floor at day
+# granularity (plus a seed-time id set) so articles published after the silent baseline
+# on that same day are still delivered — an intra-day floor would lose them forever.
+DAY_ONLY = True
 MAX_PAGES = 30
 MAX_ROWS_PER_PAGE = 100
 _ID = re.compile(r"[0-9]{1,32}\Z")

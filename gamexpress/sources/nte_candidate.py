@@ -16,6 +16,11 @@ from urllib.parse import urlsplit
 from ..models import Item
 from ..textutil import news_blocks
 
+# Listing rows carry a publication DAY, not an instant: every `ts` this reader emits is
+# UTC midnight. The runner reads this flag and treats the baseline floor at day
+# granularity (plus a seed-time id set) so articles published after the silent baseline
+# on that same day are still delivered — an intra-day floor would lose them forever.
+DAY_ONLY = True
 _PATH = re.compile(r"/en/article/news/(?:gamenews|gamebroad|gameevent)/[0-9]{8}/([0-9]{1,32})\.html\Z")
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
 _HOST = "https://nte.perfectworld.com"

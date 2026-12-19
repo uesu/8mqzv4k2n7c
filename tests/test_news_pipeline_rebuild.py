@@ -146,6 +146,61 @@ def test_day_only_discovery_uses_utc_midnight_and_orders_rows():
             assert _run(module.discover_news(None, None, since=0)) is None, module.__name__
 
 
+def test_day_only_baseline_day_articles_deliver_after_the_seed_without_reposts():
+    """Monitor #2307: a day-only reader (Silver Palace, NTE) emits UTC-midnight `ts`, so an
+    intra-day silent-baseline floor drops the whole baseline day — the Silver letter
+    published hours after the 03:00 UTC seed was never delivered. The runner must pass
+    the floor's DAY as `since` (not `floor + 1`), remember the ids visible at the seed,
+    deliver a same-day row that appears later, and never repost the seed listing."""
+    from gamexpress.sources import silverpalace
+
+    game = load_games()["silverpalace"]
+    floor_day = NOW - NOW % 86400
+    day = datetime.fromtimestamp(floor_day).date().isoformat()
+    seed_row = {"id": "370", "title": "Pre-seed notice", "date": day, "ts": floor_day,
+                "url": "https://example.invalid/newsDetail?id=370"}
+    late_row = {"id": "376", "title": "A Letter from Silver Studio", "date": day,
+                "ts": floor_day, "url": "https://example.invalid/newsDetail?id=376"}
+    article = _item("silverpalace", "376", floor_day, late_row["title"])
+    env = {"NEWS_ENABLED": "1", "NEWS_GAMES": "silverpalace",
+           "DISCORD_WEBHOOK_NEWS_SILVERPALACE": HOOKS["silverpalace"]}
+    disc = AsyncMock(side_effect=[[seed_row], [seed_row, late_row], [seed_row, late_row]])
+    art = AsyncMock(return_value=article)
+
+    def run(now, path):
+        ctx = _ctx(path, now=now, games=[game], **env)
+        with patch.object(silverpalace, "discover_news", new=disc), \
+             patch.object(silverpalace, "news_article", new=art), \
+             patch("gamexpress.media.news_media_available", new=AsyncMock(return_value=True)), \
+             patch("gamexpress.sources.candidate_thumbnail.with_verified_fallback",
+                   new=AsyncMock(side_effect=lambda _f, a: a)):
+            _run(run_news(ctx))
+        ctx.state.save()
+        return ctx
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        # Run 1: silent baseline from the listing visible NOW; the seed ids are remembered.
+        ctx = run(NOW, path)
+        assert _posts(ctx) == []
+        assert any("silent baseline" in line for line in ctx.report)
+        record = ctx.state.news_record("silverpalace")
+        assert record["floor"] == NOW
+        assert record["seeded"] == {"370": floor_day}
+        assert disc.await_args_list[0].args[2] == NOW - 48 * 3600   # no floor yet: the 48h window
+        # Run 2: the SAME day now carries a new row — it posts; the seed row never does.
+        ctx = run(NOW + 3600, path)
+        assert len(_posts(ctx)) == 1, ctx.report
+        record = ctx.state.news_record("silverpalace")
+        assert record["records"]["376"]["status"] == "posted"
+        assert "370" not in record["records"]
+        # The source was asked from the floor's DAY: `floor + 1` would hide the row forever.
+        assert disc.await_args_list[1].args[2] == floor_day
+        # Run 3: dedup — nothing reposts.
+        ctx = run(NOW + 7200, path)
+        assert _posts(ctx) == []
+
+
 def test_every_reader_game_delivers_through_the_standard_pipeline():
     games = load_games()
     for index, key in enumerate(READER_GAMES):

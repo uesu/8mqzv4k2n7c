@@ -130,6 +130,56 @@ def payload_media_urls(payload: object) -> set[str]:
     return urls
 
 
+def media_tiles(message: object) -> list[dict]:
+    """Every media dict a Components V2 message carries, deduped by URL, in first-appearance
+    order — the complete tile set a whole-media heal pass validates."""
+    if not isinstance(message, dict):
+        return []
+    tiles: list[dict] = []
+    seen: set[str] = set()
+
+    def visit(media: object) -> None:
+        if not isinstance(media, dict):
+            return
+        url = media.get("url")
+        if not isinstance(url, str) or not url or url in seen:
+            return
+        seen.add(url)
+        tiles.append(media)
+
+    def walk(node: object) -> None:
+        if isinstance(node, list):
+            for child in node:
+                walk(child)
+            return
+        if not isinstance(node, dict):
+            return
+        for item in node.get("items") or []:
+            if isinstance(item, dict):
+                visit(item.get("media"))
+        visit(node.get("media"))
+        walk(node.get("components") or [])
+        walk(node.get("accessory"))
+
+    walk(message.get("components") or [])
+    return tiles
+
+
+def _response_ctype(response: object) -> str:
+    return str((getattr(response, "headers", None) or {}).get("Content-Type") or "").lower()
+
+
+def _probe_verdict(status: int, ctype: str) -> bool | None:
+    """True = serving media bytes, False = definitely broken, None = unknown."""
+    if 200 <= status < 300:
+        if not ctype:
+            return None                    # a 200 without a type proves nothing
+        return ctype.startswith(("image/", "video/", "application/octet-stream"))
+    if status in (400, 403, 404, 410, 451) or 500 <= status < 600:
+        return False                       # the proxy/origin refuses or lost the object
+    return None                            # 429 and friends: no evidence either way
+
+
 def _split(url: str) -> tuple[str, dict]:
     parts = urlsplit(url)
     base = f"{parts.scheme}://{parts.netloc}{parts.path}".rstrip("/")
@@ -427,25 +477,85 @@ class WebhookClient:
             return None
         return parsed if isinstance(parsed, dict) else None
 
-    async def heal_media(self, webhook_url: str, message_id: str, payload: dict,
-                         queued_urls: list[str] | tuple[str, ...] | set[str]) -> str:
-        """Revalidate, then re-send one delivered card IDENTICALLY if a tile is still cold.
+    async def _probe_media(self, media: dict) -> bool | None:
+        """Actively check one tile: True = serving media bytes, False = broken, None = unknown.
 
-        Discord's create response is an early signal, not proof that a client still sees a broken
-        tile: it may omit the optional width/height/content_type while the proxy is merely slow.
-        So the message is re-read first; a tile that resolved on its own costs no edit. Only a
-        queued URL that is STILL unresolved triggers one same-payload PATCH -- the manual
-        "edit without changing anything" cure, automated. Outcomes: ``"edited"``, ``"resolved"``
-        (nothing to do), ``"unverified"`` (re-read failed; no blind edit), ``"failed"`` (edit
-        rejected). A heal never turns a delivered card into a failure.
+        Discord's metadata can claim a tile loaded while the client still renders it
+        broken (Monitor #2307): the proxy URL is what the client actually fetches, so
+        the proxy is what gets probed — HEAD first, a zero-byte ranged GET when the host
+        refuses HEAD. A probe failure is unknown, never evidence; only a definite
+        non-media response marks a tile cold. No probe transport (older test doubles)
+        also means unknown, so metadata stays the fallback.
         """
-        expected = {str(u).strip() for u in queued_urls if u}
-        if not expected or not message_id or message_id == "dry-run":
+        origin = media.get("url")
+        target = media.get("proxy_url") or origin
+        if not isinstance(target, str) or not target or target.startswith("attachment://"):
+            return None
+        session = self.session
+        head = getattr(session, "head", None)
+        if head is None:
+            return None
+        timeout = aiohttp.ClientTimeout(total=10)
+        try:
+            async with head(target, allow_redirects=True, timeout=timeout) as r:
+                status = int(getattr(r, "status", 0) or 0)
+                if status in (405, 501):
+                    getter = getattr(session, "get", None)
+                    if getter is None:
+                        return None
+                    async with getter(target, headers={"Range": "bytes=0-0"},
+                                      allow_redirects=True, timeout=timeout) as g:
+                        return _probe_verdict(int(getattr(g, "status", 0) or 0),
+                                              _response_ctype(g))
+                return _probe_verdict(status, _response_ctype(r))
+        except Exception:  # noqa: BLE001 — a probe never breaks a heal
+            return None
+
+    async def heal_media(self, webhook_url: str, message_id: str, payload: dict | None,
+                         queued_urls: list[str] | tuple[str, ...] | set[str] | None) -> str:
+        """Whole-set revalidation, then one IDENTICAL re-send if any owned tile is cold.
+
+        Discord's create response is an early signal, not proof that a client still sees a
+        broken tile: metadata may look perfect while the proxy tile fails (Monitor #2307),
+        so the complete live tile set is checked — metadata evidence from the re-read PLUS
+        an active probe of every tile — and only a definite cold tile earns one same-payload
+        PATCH, the manual "edit without changing anything" cure, automated. ``queued_urls``
+        is the card's owned media set (the runner passes the whole payload set); an empty
+        collection means the card owns no tiles (nothing to do, no request), while ``None``
+        means "whatever the live message carries" — the later-run recheck path, which
+        re-sends the live components themselves because the original payload is gone.
+        Outcomes: ``"edited"``, ``"resolved"`` (healthy), ``"unverified"`` (re-read failed;
+        no blind edit), ``"failed"`` (edit rejected). A heal never fails a delivered card.
+        """
+        expected: set[str] | None
+        if queued_urls is None:
+            expected = None
+        else:
+            expected = {str(u).strip() for u in queued_urls if u}
+            if not expected:
+                return "resolved"
+        if not message_id or message_id == "dry-run":
             return "resolved"
         current = await self.fetch(webhook_url, message_id)
         if current is None:
             return "unverified"
-        if not any(u.strip() in expected for u in unresolved_media_urls(current)):
+        cold = set(unresolved_media_urls(current))
+        probed: list[tuple[str, dict]] = []
+        for tile in media_tiles(current):
+            url = str(tile.get("url") or "")
+            if not url or url in cold or url.startswith("attachment://"):
+                continue
+            if expected is not None and url not in expected:
+                continue                  # a foreign tile is never this card's to heal
+            probed.append((url, tile))
+        if probed:
+            verdicts = await asyncio.gather(*(self._probe_media(tile) for _, tile in probed))
+            for (url, _tile), verdict in zip(probed, verdicts):
+                if verdict is False:
+                    cold.add(url)
+        if expected is not None:
+            cold &= expected
+        if not cold:
             return "resolved"
-        res = await self.edit(webhook_url, message_id, payload)
+        res = await self.edit(webhook_url, message_id, payload if payload else current)
         return "edited" if res.ok else "failed"
