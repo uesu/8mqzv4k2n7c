@@ -12005,7 +12005,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1797649231
+          "ts": 1797660036
         },
         "data": {
           "announcement_locked": true,
@@ -12036,13 +12036,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797649231,
-          "banners_search_ts": 1797649231,
+          "banners_checked_ts": 1797660036,
+          "banners_search_ts": 1797660036,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797649231,
+          "calendar_ts": 1797660036,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13074,7 +13074,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797649231,
+          "banners_checked_ts": 1797660036,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -13202,8 +13202,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797649231,
-          "banners_search_ts": 1797649231,
+          "banners_checked_ts": 1797660036,
+          "banners_search_ts": 1797660036,
           "compensation": "Astrite x300, Crystal Solvent x2",
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
