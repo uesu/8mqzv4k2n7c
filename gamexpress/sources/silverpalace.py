@@ -1,8 +1,9 @@
-"""Silver Palace listing snapshot for the opt-in candidate monitor.
+"""Silver Palace listing reader for the standard per-game news pipeline.
 
-Publication dates are day-only; this reader intentionally returns no timestamp and
-cannot be plugged into the timestamp-floor news runner. Two identical walks reduce
-some pagination races; they cannot prove the upstream offers a consistent snapshot.
+Publication dates are day-only; `discover_news` derives a UTC-midnight cursor from
+the listed day for floor ordering and windowing only — the rendered Item never
+claims a timestamp (`published_ts=0`). Two identical walks reduce some pagination
+races; they cannot prove the upstream offers a consistent snapshot.
 """
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ import asyncio
 import hashlib
 import re
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
 from urllib.parse import urlsplit
 
 import aiohttp
@@ -84,6 +85,34 @@ async def snapshot(fetcher):
     return first
 
 
+def _day_ts(day) -> int | None:
+    """UTC midnight of the listed publication day — a day-granularity cursor, not an instant."""
+    if not _valid_date(day):
+        return None
+    return int(datetime.fromisoformat(f"{day}T00:00:00+00:00").timestamp())
+
+
+async def discover_news(fetcher, game, since: int) -> list[dict] | None:
+    """Complete double-checked listing rows with a day-granularity `ts` at or after `since`.
+
+    Returns None for any ambiguous or drifting scan so the runner keeps its baseline.
+    """
+    rows = await snapshot(fetcher)
+    if rows is None:
+        return None
+    picked: list[dict] = []
+    for raw in rows:
+        if not isinstance(raw, dict):
+            return None
+        ts = _day_ts(raw.get("date"))
+        if ts is None:
+            return None
+        if ts >= since:
+            picked.append({**raw, "ts": ts})
+    picked.sort(key=lambda row: (row["ts"], str(row["id"])))
+    return picked
+
+
 def _official_cover(value):
     """Only accept the exact observed image host; no network or redirects here."""
     if (not isinstance(value, str) or not value
@@ -104,7 +133,9 @@ async def detail(fetcher, row):
     This is exploratory, not an article-fidelity or Discord-readiness guarantee.
     Delivery must separately validate every media URL and its redirect chain.
     """
-    if not isinstance(row, dict) or set(row) != {"id", "title", "date"}:
+    # `ts` is the runner's day-granularity discovery cursor; every other key must match exactly.
+    if (not isinstance(row, dict) or set(row) - {"ts"} != {"id", "title", "date"}
+            or ("ts" in row and type(row["ts"]) is not int)):
         return None
     cid, title, day = row.get("id"), row.get("title"), row.get("date")
     if (not isinstance(cid, str) or not _ID.fullmatch(cid) or not isinstance(title, str)
@@ -178,6 +209,9 @@ async def news_article(fetcher, game, row):
     data = await detail(fetcher, row)
     if data is None:
         return None
-    return Item(source="silverpalace", game=game.key, id=data["id"], url=data["url"], title=data["title"],
+    item = Item(source="silverpalace", game=game.key, id=data["id"], url=data["url"], title=data["title"],
                 text="", published_ts=0, images=[data["cover"]] if data["cover"] else [],
                 article_blocks=data["blocks"], author="Silver Palace")
+    # The official listing sometimes repeats the leading body image as the cover;
+    # the standard renderer keeps both, so drop the byte-identical duplicate here.
+    return await without_duplicate_leading_cover(fetcher, item)

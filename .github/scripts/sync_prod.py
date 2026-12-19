@@ -5,8 +5,7 @@ Used by .github/workflows/sync_prod.yml whenever commits land on main (or via wo
 Safety guarantees:
   1. Live state and inventory protection: both state files and the named production inventory/log
      files in PROTECTED_PROD_FILES are NEVER created, overwritten, staged, or deleted in the target
-     production repository by tree sync. The reviewed lifecycle planner may stage
-     only never-recorded empty candidate entries beside runtime in the same commit.
+     production repository by tree sync.
   2. Program announcement seed union: `config/program_announcements.json` preserves any tweet IDs
      discovered live by the production monitor while adding/updating entries from the dev repo.
   3. Dev-only exclusion: `docs/`, `README.md`, `AGENTS.md`, `PRIVACY_POLICY.md`,
@@ -15,12 +14,12 @@ Safety guarantees:
   4. Concurrent monitor commit resilience: if the production monitor pushes a state
      commit while a sync is in flight, the push retry fetches the new remote tip, resets to
      `FETCH_HEAD`, and re-applies the deterministic tree sync on top of the fresh state.
-     A committed shared-monitor hold blocks deployment, including after a push race;
-     bounded waits never clear an unproven hold. Main-only execution-aware recovery
-     may separately CAS-remove an authenticated terminal no-send hold, preserving all other state.
   5. Workflow-scope fallback: a rejected monitor-workflow update blocks the whole deployment,
      preserving its runtime/protocol pairing. For other workflow-only changes, a token lacking
      `workflow` permission may still push non-workflow updates, with the skipped files named.
+  6. Reviewed workflow retirement: RETIRED_WORKFLOW_FILES is the exact allowlist of
+     production workflow deletions (retired monitor/recovery/research/delivery workflows);
+     unrelated production workflows must survive.
 """
 
 from __future__ import annotations
@@ -49,17 +48,23 @@ SYNC_DIRS = (
 SYNC_WORKFLOW_FILES = (
     ".github/workflows/ci.yml",
     ".github/workflows/python_version_bump.yml",
-    ".github/workflows/candidate_news_recovery.yml",
-    ".github/workflows/candidate_news_catchup.yml",
     # Sole live monitor after verified attended cutover.
     ".github/workflows/game_express.yml",
 )
 
 # Exact, reviewed retirement only. Do not infer workflow deletions from the
-# allowlist: unrelated production workflows must survive.
+# allowlist: unrelated production workflows must survive. Files absent from
+# production are a no-op (the sync only unlinks paths that exist).
 RETIRED_WORKFLOW_FILES = (
     ".github/workflows/monitor.yml",
     ".github/workflows/workflow_execution_probe.yml",
+    # Candidate shared-monitor rebuild (2026-12): per-game news on game_express.yml.
+    ".github/workflows/candidate_news_recovery.yml",
+    ".github/workflows/candidate_news_catchup.yml",
+    # Completed one-shot delivery/research workflows (dev-only; no-op if absent).
+    ".github/workflows/background_wording_audit.yml",
+    ".github/workflows/private_delivery.yml",
+    ".github/workflows/source_research_probe.yml",
 )
 
 DEV_ONLY_WORKFLOW_FILES = (
@@ -85,7 +90,6 @@ SEMANTIC_MERGE_FILES = (
 
 PROTECTED_PROD_FILES = (
     "state/state.json",
-    "state/candidate_news.json",
     "variable and secrets.txt",
     "variables and secrets.txt",
     "variables and secrets for game express.txt",
@@ -397,72 +401,6 @@ def _stage_and_verify(clone_dir: Path, token: str = "") -> list[str]:
     return staged
 
 
-def stage_candidate_lifecycle(clone_dir: Path, routes: dict[str, str], approved_sources, *, token="") -> list[str]:
-    """Only reviewed, never-recorded additions; stage beside runtime in one FF CAS.
-
-    Tree sync still never copies state from development. Read the authority's HEAD,
-    preserve its packed records exactly, and reconstruct this plan after any race.
-    """
-    sys.path.insert(0, str(ROOT))
-    from gamexpress.candidate_news_checkpoint import ExperimentalCandidateSourceAddition, _parse_shared_state
-    from gamexpress.lifecycle import prepare_candidate_enrollment
-
-    def git(*args):
-        return _run_git(list(args), cwd=clone_dir, token=token).stdout.strip()
-
-    path = "state/state.json"
-    if (not git("ls-tree", "HEAD", "--", path).startswith("100644 blob ")
-            or git("ls-tree", "HEAD", "--", "state/candidate_news.json")):
-        raise RuntimeError("Automatic enrollment requires existing shared authority")
-    content = git("show", f"HEAD:{path}")
-    result, missing = prepare_candidate_enrollment(content, routes, approved_sources)
-    if not missing:
-        return []
-    if git("rev-parse", "--is-shallow-repository") == "true":
-        git("fetch", "--unshallow", "origin")
-    guard = ExperimentalCandidateSourceAddition(clone_dir, "main")
-    if any(not guard._never_recorded(source) for source in missing):
-        raise RuntimeError("Automatic enrollment held: missing source has prior history")
-    target = clone_dir / path
-    if target.is_symlink() or target.parent.is_symlink() or not target.is_file():
-        raise RuntimeError("Automatic enrollment requires regular state file")
-    text = json.dumps(result, indent=2, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n"
-    _parse_shared_state(text)  # Validate the exact deployed encoding, including its byte bound.
-    target.write_text(text, encoding="utf-8")
-    git("add", "--", path)
-    # No POST, no baseline, no receipt is invented here.
-    return [path]
-
-
-def stage_reviewed_lifecycle(clone_dir, *, token, target_repo, source_repo, branch, include_workflows):
-    """Main-only production deployment boundary (not a general migration tool)."""
-    if (target_repo != DEFAULT_TARGET_REPOS[0] or source_repo != DEFAULT_SOURCE_REPO or branch != "main"
-            or os.environ.get("GITHUB_REPOSITORY") != DEFAULT_SOURCE_REPO
-            or os.environ.get("GITHUB_REF") != "refs/heads/main"):
-        return []
-    sys.path.insert(0, str(ROOT))
-    from gamexpress.candidate_news_delivery import SOURCES, destination
-    from gamexpress.config import load_settings
-    from gamexpress.lifecycle import candidate_plan
-
-    policy = candidate_plan(SOURCES)
-    if not include_workflows and _run_git(
-            ["diff", "--cached", "--name-only", "--", "config/game_lifecycle.json"],
-            cwd=clone_dir, token=token).stdout.strip():
-        raise RuntimeError("Lifecycle change requires complete runtime/workflow deployment")
-    settings = load_settings()
-    targets = {source: destination(settings, source) for source in SOURCES}
-    if any(value is None for value in targets.values()):
-        raise RuntimeError("Lifecycle sync requires retained dedicated candidate routes")
-    routes = {source: value[1] for source, value in targets.items()}
-    if len(set(routes.values())) != len(SOURCES):
-        raise RuntimeError("Lifecycle sync requires distinct candidate routes")
-    staged = stage_candidate_lifecycle(clone_dir, routes, policy["candidate_sources"], token=token)
-    if staged and not include_workflows:
-        raise RuntimeError("Candidate enrollment requires complete runtime/workflow deployment")
-    return staged
-
-
 def parse_target_repos(raw: str | None) -> list[str]:
     if not raw or not raw.strip():
         return list(DEFAULT_TARGET_REPOS)
@@ -472,71 +410,6 @@ def parse_target_repos(raw: str | None) -> list[str]:
         if cleaned and cleaned not in repos:
             repos.append(cleaned)
     return repos or list(DEFAULT_TARGET_REPOS)
-
-
-# A live run persists its hold BEFORE any delivery. Competing branch pushes are
-# fast-forward-only: either sync wins first (the monitor stops before posting),
-# or the hold wins and sync must wait. Recheck after every reset/retry. This does
-# not serialize arbitrary manual writes, force pushes, or other deployment tools.
-SHARED_MONITOR_WAIT_ATTEMPTS = 13
-SHARED_MONITOR_WAIT_SECONDS = 10
-
-
-def _committed_monitor_held(clone_dir: Path, token: str = "") -> bool:
-    relative = "state/state.json"
-    tree = _run_git(["ls-tree", "HEAD", "--", relative], cwd=clone_dir, token=token)
-    if not tree.stdout:
-        return False  # First deployment / no committed state yet.
-    if not tree.stdout.startswith("100644 blob "):
-        raise RuntimeError("Production sync held: committed state is not a regular file.")
-    blob = _run_git(["show", f"HEAD:{relative}"], cwd=clone_dir, token=token)
-
-    def unique_object(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError("duplicate key")
-            result[key] = value
-        return result
-
-    try:
-        data = json.loads(blob.stdout, object_pairs_hook=unique_object)
-        if not isinstance(data, dict):
-            raise ValueError("invalid state")
-        if "candidate_news_monitor_hold" not in data:
-            return False
-        hold = data["candidate_news_monitor_hold"]
-        if (data.get("candidate_news_storage") != "shared-v1" or not isinstance(hold, str)
-                or not re.fullmatch(r"[0-9]{1,32}:[0-9]{1,10}", hold)):
-            raise ValueError("invalid hold")
-        return True
-    except (ValueError, TypeError):
-        # Never print state contents or JSON parser errors in Actions annotations.
-        raise RuntimeError("Production sync held: committed state/hold is malformed; inspect before retry.") from None
-
-
-def _wait_for_shared_monitor(clone_dir: Path, token: str = "", *, recovery_repository="", branch="main") -> None:
-    for attempt in range(SHARED_MONITOR_WAIT_ATTEMPTS):
-        if not _committed_monitor_held(clone_dir, token):
-            return
-        if attempt == 0 and recovery_repository and token:
-            sys.path.insert(0, str(ROOT))
-            from gamexpress.candidate_news_checkpoint import recover_abandoned_monitor
-
-            if recover_abandoned_monitor(clone_dir, branch, repository=recovery_repository, api_token=token):
-                print("Production sync recovered a proven terminal no-send hold; all receipts retained.")
-                return
-        if attempt + 1 == SHARED_MONITOR_WAIT_ATTEMPTS:
-            raise RuntimeError(
-                "Production sync held: shared monitor hold did not clear within the bounded wait. "
-                "No deployment was pushed; inspect run/delivery evidence before retry."
-            )
-        print("Production sync waiting for the committed shared monitor hold; no unproven release.")
-        time.sleep(SHARED_MONITOR_WAIT_SECONDS)
-        # The temporary branch clone has no operator work to preserve. Refresh
-        # from its original branch, not a moving caller-supplied ref or stale tip.
-        _run_git(["fetch", "origin", "--depth", "1"], cwd=clone_dir, token=token)
-        _run_git(["reset", "--hard", "@{upstream}"], cwd=clone_dir, token=token)
 
 
 def sync_remote_repo(
@@ -551,7 +424,6 @@ def sync_remote_repo(
     skip_ci: bool = False,
     dry_run: bool = False,
     strict_auth: bool = False,
-    recover_abandoned: bool = False,
 ) -> dict[str, object]:
     """Clone `target_repo`, apply `sync_tree`, and push atomically with retry on race."""
     if target_repo.strip().lower() == source_repo.strip().lower():
@@ -610,16 +482,8 @@ def sync_remote_repo(
         skipped_workflows: list[str] = []
 
         for attempt in range(1, 6):
-            recovery_repository = (target_repo if recover_abandoned and not dry_run and branch == "main"
-                                   and source_repo == DEFAULT_SOURCE_REPO and target_repo in DEFAULT_TARGET_REPOS
-                                   and os.environ.get("GITHUB_REPOSITORY") == DEFAULT_SOURCE_REPO
-                                   and os.environ.get("GITHUB_REF") == "refs/heads/main" else "")
-            _wait_for_shared_monitor(clone_dir, token, recovery_repository=recovery_repository, branch=branch)
             sync_tree(src_root, clone_dir, include_workflows=include_workflows)
             staged = _stage_and_verify(clone_dir, token=token)
-            staged += stage_reviewed_lifecycle(
-                clone_dir, token=token, target_repo=target_repo, source_repo=source_repo,
-                branch=branch, include_workflows=include_workflows)
             if not staged:
                 msg = (
                     f"{target_repo} is already up to date with {source_repo}@{short_sha}"
@@ -729,8 +593,6 @@ def write_step_summary(results: list[dict[str, object]], source_sha: str) -> Non
         status = str(res.get("status", ""))
         commit = str(res.get("commit", "—"))
         files = res.get("files") or []
-        if res.get("bnb_enrollment"):
-            lines.append(f"BNB enrollment: `{res['bnb_enrollment']}` (no Discord requests).\n")
         file_count = len(files) if isinstance(files, list) else 0
         msg = str(res.get("message", ""))
         lines.append(f"| `{repo}` | `{status}` | `{commit}` | {file_count} | {msg} |")
@@ -768,6 +630,12 @@ def main() -> int:
         proc = _run_git(["log", "-1", "--pretty=%s"], cwd=ROOT, check=False)
         commit_subject = proc.stdout.strip()
 
+    # Fail closed on a lifecycle manifest that names a retired game/channel nothing retains.
+    sys.path.insert(0, str(ROOT))
+    from gamexpress.lifecycle import retirement_plan
+
+    retirement_plan()
+
     results: list[dict[str, object]] = []
     for repo in target_repos:
         res = sync_remote_repo(
@@ -781,7 +649,6 @@ def main() -> int:
             skip_ci=skip_ci,
             dry_run=dry_run,
             strict_auth=strict_auth,
-            recover_abandoned=True,
         )
         results.append(res)
 

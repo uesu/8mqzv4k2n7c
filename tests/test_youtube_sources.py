@@ -193,7 +193,7 @@ class YouTubeDeliveryTests(unittest.TestCase):
         opts = {"ONLY": "youtube", "GAME": "wuwa", "YOUTUBE_API_KEY": "api-fixture", CHANNEL.webhook_secret:
                 "https://discord.com/api/webhooks/100000000000000001/fixture", **env}
         return SimpleNamespace(settings=load_settings(opts), active=True, youtube_authorized=True,
-            state=State.load(path), now=1800000000, candidate_deadline=None, report=[], warnings=[], errors=[],
+            state=State.load(path), now=1800000000, run_deadline=None, report=[], warnings=[], errors=[],
             fetcher=SimpleNamespace(), webhook=SimpleNamespace(unconfirmed_post=False,
             send_plain=AsyncMock(return_value=SendResult(True, 200, message_id="123")),
             fetch=AsyncMock(), edit_plain=AsyncMock(return_value=SendResult(True, 200, message_id="123"))))
@@ -396,7 +396,7 @@ class YouTubeDeliveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             ctx = self.seeded(Path(td) / "state.json")
             uploads = tuple(youtube.Upload(f"{n:011d}", "new", 2) for n in range(7))
-            ctx.candidate_deadline = 1000
+            ctx.run_deadline = 1000
             with patch.object(delivery.time, "monotonic", side_effect=lambda: 980 if ctx.webhook.send_plain.await_count >= 5 else 0):
                 self.execute(ctx, uploads)
             self.assertEqual(ctx.webhook.send_plain.await_count, 5)
@@ -791,24 +791,20 @@ class YouTubeDeliveryTests(unittest.TestCase):
             self.assertEqual(result.state.data['youtube'], before)
             self.assertFalse(result.errors)
 
-    def test_runner_reaches_youtube_after_guard_without_gathering_other_features(self):
+    def test_runner_reaches_youtube_without_gathering_other_features(self):
         from gamexpress import runner
         from gamexpress.config import load_settings
         from gamexpress.state import State
 
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "state.json"
-            state = State(path)
-            state.data["candidate_news_storage"] = "shared-v1"
-            state.save()
+            State(path).save()
             opts = load_settings({"ONLY": "youtube", "GAME": "wuwa", "STATE_PATH": str(path),
                  CHANNEL.webhook_secret: "https://discord.com/api/webhooks/100000000000000001/fixture"})
-            with patch("gamexpress.candidate_news_checkpoint.verify_monitor_run") as guard, \
-                 patch.object(runner, "gather_items", new_callable=AsyncMock) as other, \
+            with patch.object(runner, "gather_items", new_callable=AsyncMock) as other, \
                  patch.object(youtube, "load_channels", return_value=(CHANNEL,)), \
                  patch.object(youtube, "fetch_uploads", new_callable=AsyncMock, return_value=youtube.Discovery(CHANNEL, (), playlist_id="UUfixture")) as f:
                 ctx = asyncio.run(runner.run_once(opts, session=object()))
-            guard.assert_called_once()
             self.assertTrue(ctx.youtube_authorized)
             self.assertFalse(ctx.errors or other.called)
             self.assertEqual(f.await_count, 1)
@@ -953,14 +949,13 @@ class YouTubeDiscordEventTests(unittest.TestCase):
             **extra_env,
         }
         state = State.load(path)
-        state.data["candidate_news_storage"] = "shared-v1"
         return SimpleNamespace(
             settings=load_settings(env),
             active=True,
             youtube_authorized=True,
             state=state,
             now=1764800000,
-            candidate_deadline=None,
+            run_deadline=None,
             report=[],
             warnings=[],
             errors=[],
@@ -1153,7 +1148,6 @@ class YouTubeDiscordEventTests(unittest.TestCase):
             hook = "https://discord.com/api/webhooks/100000000000000009/fixture"
             initial_state = {
                 "bootstrapped": {"youtube": ["starrail"]},
-                "candidate_news_storage": "shared-v1",
                 "youtube": {
                     "starrail": {
                         "channel_id": hsr.channel_id,
@@ -1297,7 +1291,6 @@ class YouTubeDiscordEventTests(unittest.TestCase):
             path = Path(td) / "state.json"
             path.write_text(json.dumps({
                 "bootstrapped": {"youtube": ["starrail"]},
-                "candidate_news_storage": "shared-v1",
                 "youtube": {
                     "starrail": {
                         "channel_id": hsr.channel_id,
@@ -1434,7 +1427,6 @@ class YouTubeDiscordEventTests(unittest.TestCase):
             path = Path(td) / "state.json"
             path.write_text(json.dumps({
                 "bootstrapped": {"youtube": ["starrail"]},
-                "candidate_news_storage": "shared-v1",
                 "youtube": {
                     "starrail": {
                         "channel_id": hsr.channel_id,
@@ -1527,7 +1519,6 @@ class YouTubeDiscordEventTests(unittest.TestCase):
             path = Path(td) / "state.json"
             path.write_text(json.dumps({
                 "bootstrapped": {"youtube": ["starrail"]},
-                "candidate_news_storage": "shared-v1",
                 "youtube": {
                     "starrail": {
                         "channel_id": hsr.channel_id,
@@ -1606,7 +1597,6 @@ class YouTubeDiscordEventTests(unittest.TestCase):
             path = Path(tmp) / "state.json"
             path.write_text(json.dumps({
                 "bootstrapped": {"youtube": ["starrail"]},
-                "candidate_news_storage": "shared-v1",
                 "youtube": {"starrail": {
                     "channel_id": hsr.channel_id,
                     "route": webhook_fingerprint(hook),
@@ -1721,7 +1711,6 @@ class YouTubeDiscordEventTests(unittest.TestCase):
             path = Path(tmp) / "state.json"
             path.write_text(json.dumps({
                 "bootstrapped": {"youtube": ["wuwa"]},
-                "candidate_news_storage": "shared-v1",
                 "youtube": {"wuwa": {
                     "channel_id": wuwa.channel_id,
                     "route": webhook_fingerprint(hook),

@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 import aiohttp
 
 from . import build_id, codeposter, maintenance, schedule, youtube
-from .config import Game, Ping, Settings, active_games, load_games, load_overrides
+from .config import Game, Ping, Settings, active_games, load_games, load_overrides, news_reader_module
 from .discord import WebhookClient, payload_media_urls, unresolved_media_urls, webhook_fingerprint
 from .http import BOT_UA, Fetcher, Probe
 from .lifecycle import retired_games
@@ -50,16 +50,18 @@ class Ctx:
     reachable: dict[str, bool] = field(default_factory=dict)   # did ANY source answer for this game?
     report: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
-    candidate_capacity_advisories: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     active: bool = True
     youtube_channels: list[dict] = field(default_factory=list)  # ephemeral per-run observations, not ledger state
     youtube_deliveries: list[dict] = field(default_factory=list)  # confirmed in this application run only
-    youtube_authorized: bool = False  # set only after the existing committed shared-run verification
+    youtube_authorized: bool = False  # live primary runs only; standby and ephemeral runs stay passive
     elapsed: float = 0.0
-    # Best-effort guard before starting each candidate Discord page. This leaves
-    # room inside the 15-minute workflow for checkpoints and state persistence.
-    candidate_deadline: float | None = None
+    # Best-effort wall-clock guard for long feature loops (YouTube sends, news backfill);
+    # leaves room inside the 15-minute workflow for state persistence.
+    run_deadline: float | None = None
+    # Full game registry including disabled games — Feature 3's NEWS_GAMES roster is
+    # independent of `enabled`, so run_news must see games ctx.games excludes.
+    games_all: dict = field(default_factory=dict)
     estimates: dict = field(default_factory=dict)   # game key -> countdown-site estimate
     media: dict = field(default_factory=dict)       # game key -> version -> program announcement
     banners: dict = field(default_factory=dict)     # game key -> list of 5★ rate-up banners
@@ -400,21 +402,20 @@ def reddit_targets(games: list[Game]) -> dict[str, set[str]]:
     return {"sub": subs, "user": users}
 
 
-async def reddit_candidate_scope_probe(settings: Settings, games_all: dict[str, Game], code_games: list[Game],
+async def reddit_silverpalace_scope_probe(settings: Settings, games_all: dict[str, Game], code_games: list[Game],
                                        features: set[str], reddit) -> str:
-    """Ask the relay about a parked candidate's coverage; never a prose note.
+    """Ask the relay about Silver Palace's official-subreddit coverage; never a prose note.
 
     The shared Devvit relay demonstrably lists Silver Palace subreddits for News-Express
     (including `r/SilverPalaceLeak`, whose records are News-Express's scope by design and
-    never Game-Express targets). When this engine's candidate-official-news opt-in is active
-    but the game sits outside the schedule/code scope, actually ask the relay for the
-    configured official subreddit through the normal intake listing — a served listing
-    then simply appears in the intake summary's served list, so the summary can never
-    claim relay coverage that was not observed. Returns no prose of its own: this must
-    never read as relay health, as an enablement claim, or as a separate summary line.
+    never Game-Express targets). When Silver Palace news is active but the game sits
+    outside the schedule/code scope, actually ask the relay for the configured official
+    subreddit through the normal intake listing — a served listing then simply appears
+    in the intake summary's served list, so the summary can never claim relay coverage
+    that was not observed. Returns no prose of its own: this must never read as relay
+    health, as an enablement claim, or as a separate summary line.
     """
     if (not ("news" in features and settings.news_enabled and settings.reddit_enabled
-             and settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1"
              and "silverpalace" in settings.news_games and "silverpalace" in games_all
              and "silverpalace" not in retired_games()
              and (not settings.games_filter or "silverpalace" in settings.games_filter)
@@ -461,12 +462,13 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
     games_all = games_all if games_all is not None else load_games()
     overrides = overrides if overrides is not None else load_overrides()
     state = State.load(settings.state_path)
-    shared_live = state.data.get("candidate_news_storage") == "shared-v1" and not (settings.dry_run or settings.test_mode)
-    if shared_live:
-        from .candidate_news_checkpoint import verify_monitor_run
-        from .config import ROOT
-
-        verify_monitor_run(ROOT, settings)
+    # Legacy candidate/shared-monitor state is dead data after the per-game rebuild.
+    # Drop it once so the next save commits a clean ledger — a stale shared hold in
+    # production state used to fail-closed every monitor run before this rebuild.
+    legacy_keys = [key for key in ("candidate_news", "candidate_news_storage",
+                                   "candidate_news_monitor_hold") if key in state.data]
+    for key in legacy_keys:
+        del state.data[key]
     own_session = session is None
     session = session or aiohttp.ClientSession(headers={"User-Agent": BOT_UA})
     try:
@@ -481,11 +483,16 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
         ctx = Ctx(settings=settings, games=games, state=state, fetcher=fetcher,
                   webhook=WebhookClient(session, dry_run=settings.dry_run), x=XClient(fetcher, settings),
                   code_sources=CodeSources(fetcher, reddit=reddit, lookback_hours=settings.lookback_hours), overrides=overrides,
-                  now=int(time.time()), reddit=reddit, candidate_deadline=started + 600, code_games=code_games,
-                  durable_code_games=durable_code_games)
-        ctx.youtube_authorized = shared_live
-        ctx.webhook.strict_posts = shared_live
+                  now=int(time.time()), reddit=reddit, run_deadline=started + 600, code_games=code_games,
+                  durable_code_games=durable_code_games, games_all=games_all)
         ephemeral = settings.dry_run or settings.test_mode
+        # One writer per run: the workflow's concurrency group serializes live runs, so a
+        # live primary run owns the ledger. Fail closed inside the run after any ambiguous
+        # outcome; never post from a standby or an ephemeral run.
+        ctx.youtube_authorized = settings.instance_role == "primary" and not ephemeral
+        ctx.webhook.strict_posts = not ephemeral
+        if legacy_keys:
+            ctx.report.append(f"🧹 legacy candidate-news state removed: {', '.join(legacy_keys)}")
         features: set[str] = set()
         try:
             await failover_check(ctx)
@@ -518,13 +525,6 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
                         record["paused"] = True
             if "news" in features:
                 await _safe_step(ctx, "news", run_news(ctx))
-                if settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1":
-                    from .candidate_news_runner import run_candidate_news
-
-                    if shared_live and ctx.webhook.unconfirmed_post:
-                        ctx.warnings.append("Candidate news: shared run held after unconfirmed ordinary POST")
-                    else:
-                        await _safe_step(ctx, "candidate news", run_candidate_news(ctx))
             elif ctx.active and not settings.news_enabled:
                 # One control-marker write on disabling, no discovery or per-tick news churn.
                 news_map = state.data.get("news")
@@ -538,7 +538,7 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
             # The probe's relay listing must run BEFORE the summary renders so a
             # served r/SilverPalaceOfficial simply appears in the intake's served
             # list; the probe deliberately adds no prose line of its own.
-            await reddit_candidate_scope_probe(settings, games_all, code_games, features, reddit)
+            await reddit_silverpalace_scope_probe(settings, games_all, code_games, features, reddit)
             intake_line = reddit.intake.summary_line()
             if intake_line:
                 ctx.report.append(intake_line)
@@ -549,9 +549,10 @@ async def run_once(settings: Settings, games_all: dict[str, Game] | None = None,
             # Read-only discovery outages leave the affected baseline untouched
             # and retry on the next tick. Unknown warnings and delivery failures
             # remain fail-closed, even if a retryable warning occurred as well.
-            if shared_live and (any(not isinstance(w, RetryableWarning) for w in ctx.warnings)
-                                or ctx.webhook.unconfirmed_post):
-                ctx.errors.append("Shared monitor run held: inspect warnings and delivery evidence before resuming")
+            if not ephemeral and (any(not isinstance(w, RetryableWarning) for w in ctx.warnings)
+                                  or ctx.webhook.unconfirmed_post):
+                ctx.errors.append("Live run held after an ambiguous outcome: inspect warnings and delivery "
+                                  "evidence before the next run (state was still persisted)")
             if ctx.active and features and not ctx.errors and not ephemeral:
                 state.heartbeat(settings.instance_name, settings.heartbeat_min, ctx.now)
             # Preserve guarded code identities even while a game or its code feature is disabled.
@@ -593,8 +594,7 @@ def write_summary(ctx: Ctx) -> None:
     """Render the same run evidence as a dashboard and a plain-text log, without I/O to sources."""
     clean = _summary_text
     mode = "DRY RUN" if ctx.settings.dry_run else "TEST MODE" if ctx.settings.test_mode else "LIVE"
-    advisories = getattr(ctx, "candidate_capacity_advisories", [])
-    warnings = [*advisories, *ctx.warnings]
+    warnings = list(ctx.warnings)
     status = "Errors recorded" if ctx.errors else "Attention needed" if warnings else "No application issues recorded"
     duration = f"{ctx.elapsed:.1f}s" if ctx.elapsed is not None else "not recorded"
     instance = clean(f"{ctx.settings.instance_name} ({ctx.settings.instance_role})")
@@ -938,21 +938,31 @@ async def run_news(ctx: Ctx) -> None:
         ctx.warnings.append(f"{gm.short} news {art.id}: reveal mention did not fit; attempting article without ping")
         return base_pls
 
-    for game in ctx.games:
-        if game.key not in ctx.settings.news_games:
-            continue
-        source = hoyolab if game.hoyolab_gid else kuro if game.kuro_news else None
+    # Feature 3's roster is NEWS_GAMES itself: a game delivers news whenever it is listed
+    # here and not retired — independent of `enabled`, which gates features 1/2/4/5
+    # (Burn Nor Blaze is news-only and stays enabled=false for those).
+    backfill = ctx.settings.env.get("NEWS_BACKFILL", "").strip() == "1"
+    try:
+        backfill_limit = int(str(ctx.settings.env.get("NEWS_BACKFILL_LIMIT", "") or "20").strip() or "20")
+    except ValueError:
+        backfill_limit = 20
+    backfill_limit = max(1, backfill_limit)
+    registry = ctx.games_all or load_games()
+    # The active-run view (and the test harness) may replace Game objects in ctx.games —
+    # e.g. flipping `reveal_ping` back on for a mechanics test — so those objects win
+    # over the registry copies of the same key; the registry only fills the rest.
+    by_key = {g.key: g for g in ctx.games}
+    for g in registry.values():
+        by_key.setdefault(g.key, g)
+    retired = retired_games()
+    games_filter = ctx.settings.games_filter
+    news_roster = [g for g in by_key.values()
+                   if g.key in ctx.settings.news_games and g.key not in retired
+                   and (not games_filter or g.key in games_filter)]
+    for game in news_roster:
+        source = news_reader_module(game)
         if source is None:
-            # NTE, Endfield and Silver use the separately guarded official-site
-            # reader. When it is enabled, its own report (or failure warning)
-            # is authoritative; reporting this legacy reader as "inactive"
-            # beside a healthy official-site summary looks contradictory.
-            from .candidate_news_delivery import SOURCES as CANDIDATE_NEWS_SOURCES
-
-            if (game.key in CANDIDATE_NEWS_SOURCES
-                    and ctx.settings.env.get("NEWS_CANDIDATES_BACKFILL", "").strip() == "1"):
-                continue
-            ctx.report.append(f"ℹ️ {game.short} standard news: inactive (no HoYoLAB/Kuro reader)")
+            ctx.report.append(f"ℹ️ {game.short} standard news: inactive (no news reader configured)")
             continue
         hook = ctx.settings.webhook("news", game.key)
         if not hook:
@@ -965,7 +975,12 @@ async def run_news(ctx: Ctx) -> None:
         if record.get("route") and record["route"] != fp:
             ctx.warnings.append(f"{game.short} news: destination changed; review news state before resuming")
             continue
-        since = max(ctx.now - 48 * 3600, record.get("floor", 0) + 1)
+        floor_hint = record.get("floor")
+        if backfill and (floor_hint is None or floor_hint == 0):
+            # Backfill scans the full listing; normal runs keep the 48h discovery window.
+            since = 1
+        else:
+            since = max(ctx.now - 48 * 3600, int(floor_hint or 0) + 1)
         try:
             rows = await source.discover_news(ctx.fetcher, game, since)
         except (aiohttp.ClientError, OSError, TypeError, ValueError, KeyError, AttributeError) as exc:
@@ -983,7 +998,11 @@ async def run_news(ctx: Ctx) -> None:
         # keeps its ping.
         rev_ping_cfg = ctx.settings.reveal_ping(game.key, allowed=game.reveal_ping)
         if "floor" not in record or record.get("paused"):
-            record.update(floor=ctx.now, route=fp, paused=False)
+            # Normal runs seed a silent baseline (historical articles are never posted).
+            # NEWS_BACKFILL=1 deliberately opens an empty floor for a never-baselined
+            # game so its oldest unposted articles post first, oldest-first and capped.
+            seed_floor = 0 if (backfill and "floor" not in record and not record.get("paused")) else ctx.now
+            record.update(floor=seed_floor, route=fp, paused=False)
             record.setdefault("records", {})
             if rev_ping_cfg:
                 from .reveal_ping import ensure_reveal_baseline
@@ -991,8 +1010,14 @@ async def run_news(ctx: Ctx) -> None:
                 ensure_reveal_baseline(record, ctx.now)
             if not ephemeral:
                 ctx.state.save()
-            ctx.report.append(f"🌱 {game.short} news: silent baseline; historical articles not posted")
-            continue
+            if seed_floor:
+                ctx.report.append(f"🌱 {game.short} news: silent baseline; historical articles not posted")
+                continue
+            ctx.report.append(f"⏬ {game.short} news: backfill floor opened; oldest articles post first")
+        backfill_open = backfill and record.get("floor") == 0
+        if backfill_open:
+            # Historical catch-up must never attach a fresh reveal ping to an old article.
+            rev_ping_cfg = None
         record.setdefault("route", fp)
         records = record.setdefault("records", {})
         sched_game = (ctx.state.data.get("schedule") or {}).get(game.key)
@@ -1007,8 +1032,9 @@ async def run_news(ctx: Ctx) -> None:
                         if isinstance(rname, str) and rname:
                             known_reruns.append(rname)
             ensure_reveal_baseline(record, ctx.now, known_rerun_names=known_reruns)
+        min_ts = 1 if record["floor"] == 0 else ctx.now - 48 * 3600
         eligible = [row for row in rows if record["floor"] < row["ts"] <= ctx.now
-                    and row["ts"] >= ctx.now - 48 * 3600]
+                    and row["ts"] >= min_ts]
         failures = attempted = delivered = edited = 0
         # Media heal (Monitor #4909): pages whose create/edit response carried a cold tile.
         heal_queue: list[tuple[str, str, dict, list[str]]] = []
@@ -1051,16 +1077,26 @@ async def run_news(ctx: Ctx) -> None:
         # Process every discovered eligible row in publication order. The stored
         # cursor remains diagnostic only, never a floor or delivery checkpoint.
         for row in eligible:
+            if backfill_open and (delivered >= backfill_limit
+                                  or (ctx.run_deadline and time.monotonic() >= ctx.run_deadline - 90)):
+                # Backfill is a manual catch-up: bound each run so a large historical
+                # listing cannot exhaust the workflow timeout; records persist and the
+                # next dispatch continues from the same floor.
+                ctx.warnings.append(RetryableWarning(
+                    f"{game.short} news: backfill paused after {delivered} delivered this run; continues next run"))
+                break
             rec = records.get(row["id"])
             if rec and rec.get("status") == "posted":
                 msgs = rec.get("messages")
                 rec_ts = int(rec.get("ts") or row["ts"])
                 prev_mod = max(rec_ts, int(rec.get("modified_ts") or 0))
-                art_url = (
-                    hoyolab.ARTICLE_URL.format(row["id"])
-                    if source is hoyolab
-                    else kuro.LINK.format(row["id"])
-                )
+                if source is hoyolab:
+                    art_url = hoyolab.ARTICLE_URL.format(row["id"])
+                elif source is kuro:
+                    art_url = kuro.LINK.format(row["id"])
+                else:
+                    # Site readers carry their canonical URL on the row itself.
+                    art_url = str(row.get("url") or "")
                 # Official HoYoLAB / Kuro backstage CMS edits can update getPostFull / detail.json
                 # shortly after publication without bumping getNewsList.last_modify_time or
                 # MainMenu.updateTime (verified live on HSR 4.7 / 47210911). Every newly delivered

@@ -1,12 +1,15 @@
-"""NTE English news reader for the opt-in candidate monitor.
+"""NTE English news reader for the standard per-game news pipeline.
 
 Identical bounded double-walks reduce, but cannot rule out, upstream pagination races.
+Publication dates are day-only: `discover_news` derives a UTC-midnight cursor from the
+listed day for floor ordering and windowing only — the rendered Item never claims a
+timestamp (`published_ts=0`).
 """
 from __future__ import annotations
 
 import asyncio
 import re
-from datetime import date
+from datetime import date, datetime
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
@@ -245,6 +248,34 @@ async def snapshot(fetcher):
     return first if second == first else None
 
 
+def _day_ts(day) -> int | None:
+    """UTC midnight of the listed publication day — a day-granularity cursor, not an instant."""
+    if not isinstance(day, str) or not _day(day):
+        return None
+    return int(datetime.fromisoformat(f"{day}T00:00:00+00:00").timestamp())
+
+
+async def discover_news(fetcher, game, since: int) -> list[dict] | None:
+    """Complete double-checked listing rows with a day-granularity `ts` at or after `since`.
+
+    Returns None for any ambiguous or drifting scan so the runner keeps its baseline.
+    """
+    rows = await snapshot(fetcher)
+    if rows is None:
+        return None
+    picked: list[dict] = []
+    for raw in rows:
+        if not isinstance(raw, dict):
+            return None
+        ts = _day_ts(raw.get("date"))
+        if ts is None:
+            return None
+        if ts >= since:
+            picked.append({**raw, "ts": ts})
+    picked.sort(key=lambda row: (row["ts"], str(row["id"])))
+    return picked
+
+
 class _Body(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=False)
@@ -323,7 +354,9 @@ def _body(html):
 
 async def news_article(fetcher, game, row):
     """Read only a validated canonical listing URL; no redirects or synthetic timestamp."""
-    if not isinstance(row, dict) or set(row) != {"id", "title", "date", "url"}:
+    # `ts` is the runner's day-granularity discovery cursor; every other key must match exactly.
+    if (not isinstance(row, dict) or set(row) - {"ts"} != {"id", "title", "date", "url"}
+            or ("ts" in row and type(row["ts"]) is not int)):
         return None
     cid, title, day, url = (row.get(k) for k in ("id", "title", "date", "url"))
     if (not isinstance(cid, str) or not isinstance(title, str) or not title.strip() or len(title) > 512

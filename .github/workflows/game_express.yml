@@ -18,9 +18,11 @@ name: Game-Express Live Monitor
 #                 a crash after posting but before state persistence can still cause a duplicate. Code sources are fetched
 #                 once per run and shared between games (CodeSources cache), and the Fetcher
 #                 caps concurrent requests, so a run costs a handful of HTTP calls.
-#                   · only    everything / only schedule announcements / only codes
+#                   · only    everything / only schedule / codes / news / maintenance / youtube
 #                   · game    one game
 #                   · repost  post a version card again as a NEW message, e.g. starrail:4.6
+#                   · backfill  (manual, with only=news) post a never-baselined game's oldest
+#                               unposted news articles first — no separate workflow needed
 #
 #   mode = dryrun  THE REAL MONITOR, NOTHING POSTED. It reads the live sources exactly like a live
 #                 run, builds every card it would post, and logs them as "DRY RUN" in the job log.
@@ -73,18 +75,22 @@ on:
         options: [live, dryrun, test]
         default: live
       only:
-        description: '② LIVE / DRY RUN · which feature — everything, schedule announcements, codes or YouTube uploads'
+        description: '② LIVE / DRY RUN · which feature — everything, schedule announcements, codes, news, maintenance or YouTube uploads'
         type: choice
-        options: [all, schedule, codes, youtube]
+        options: [all, schedule, codes, news, maintenance, youtube]
         default: all
       game:
-        description: '③ BOTH · optional: one game (genshin, starrail, zzz, wuwa, hna, ananta)'
+        description: '③ BOTH · optional: one game (genshin, starrail, zzz, wuwa, hna, ananta, endfield, nte, silverpalace, burnnorblaze)'
         required: false
         default: ''
       repost:
         description: '④ LIVE · optional: post a version card AGAIN as a new message, e.g. starrail:4.6 (only versions the monitor has already seen; the summary lists them)'
         required: false
         default: ''
+      backfill:
+        description: '④ LIVE + only=news · optional: open the news floor for a never-baselined game so its oldest unposted articles post first (manual catch-up; existing games ignore it)'
+        type: boolean
+        default: false
       youtube_repair:
         description: 'Optional one-time native preview repair: channel_key:video_id; existing delivered message only, no repost'
         required: false
@@ -228,7 +234,6 @@ jobs:
       DISCORD_WEBHOOK_SCHEDULE_ZZZ: ${{ secrets.DISCORD_WEBHOOK_SCHEDULE_ZZZ }}
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       FORCE_WEBHOOK: ${{ secrets.FORCE_WEBHOOK }}
-      NEWS_CANDIDATES_LEDGER_TOKEN: ${{ secrets.NEWS_CANDIDATES_LEDGER_TOKEN }}
       NITTER_RSS_TOKEN: ${{ secrets.NITTER_RSS_TOKEN }}
       REDDIT_FEED_TOKEN: ${{ secrets.REDDIT_FEED_TOKEN }}
       # Non-secret feature/routing controls remain generic repository variables.
@@ -248,10 +253,13 @@ jobs:
       NO_PING: ${{ inputs.mode != 'live' && !inputs.ping && '1' || '0' }}
       PING_FLAG: ${{ inputs.ping && '--ping' || '' }}
       GAME_ARG: ${{ inputs.game != 'all' && inputs.game || '' }}
+      # Manual news catch-up only (workflow_dispatch). cron-job.org sends no inputs, so
+      # scheduled runs always emit '0' — never '', for the same GE_VARS_JSON reason as NO_PING.
+      NEWS_BACKFILL: ${{ inputs.backfill && '1' || '0' }}
     steps:
       - name: Check out (branch HEAD, so a queued run sees the previous run's state)
         # zizmor: ignore[artipacked] — the credentials are the point: the last step pushes
-        # state/state.json back to this branch. A failed shared-state push preserves evidence.
+        # state/state.json back to this branch. A failed state push preserves evidence.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.ref_name }}
@@ -290,22 +298,6 @@ jobs:
           echo '::error::Live monitor may run only on main; use read-only research or fake rehearsal for PRs.'
           exit 1
 
-      - name: Check live state storage
-        id: state_mode
-        if: inputs.mode == 'live'
-        env:
-          ACTIONS_READ_TOKEN: ${{ github.token }}
-          ONLY: ${{ inputs.only != 'all' && inputs.only || '' }}
-          GAME: ${{ inputs.game }}
-        run: python -m gamexpress.candidate_news_checkpoint preflight >> "$GITHUB_OUTPUT"
-
-      - name: Guard shared live run before posting
-        id: shared_guard
-        if: inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared'
-        env:
-          ACTIONS_READ_TOKEN: ${{ github.token }}
-        run: python -m gamexpress.candidate_news_checkpoint begin
-
       - name: LIVE · monitor run
         id: run
         if: inputs.mode == 'live'
@@ -319,21 +311,7 @@ jobs:
       - name: LIVE · persist state and report repository outcome
         id: persist_state
         if: always() && inputs.mode == 'live' && steps.run.conclusion != 'skipped'
-        env:
-          SHARED_STORAGE_MODE: ${{ steps.state_mode.outputs.mode }}
-          SHARED_MONITOR_RUN_OUTCOME: ${{ steps.run.conclusion }}
         run: |
-          case "${SHARED_STORAGE_MODE:-}" in
-            shared)
-              if ! python -m gamexpress.candidate_news_checkpoint publish >> "$GITHUB_OUTPUT"; then
-                echo "::error::shared state persistence not confirmed; inspect remote and local evidence before retry"
-                exit 1
-              fi
-              exit 0
-              ;;
-            separate) ;;
-            *) echo "::error::state storage mode not confirmed; repository persistence held"; exit 1 ;;
-          esac
           # Only tracked run output is staged here: state and the discovered announcement id. The
           # run summary stays in the job summary and its warnings/errors stay in the annotations;
           # no operator notes folder is read or written by this workflow.
@@ -378,51 +356,19 @@ jobs:
           echo "::error::could not push state/state.json after 5 attempts"
           exit 1
 
-      - name: Preserve held shared-state evidence
-        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && (steps.shared_guard.outcome == 'failure' || steps.shared_guard.outcome == 'cancelled' || (steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held'))
-        run: |
-          set -euo pipefail
-          evidence="$RUNNER_TEMP/shared-state-held"
-          mkdir -p "$evidence"
-          if [ -L state/state.json ] || [ ! -f state/state.json ] || [ -L config/program_announcements.json ]; then
-            echo "::error::held state evidence is missing or unsafe to capture"
-            exit 1
-          fi
-          cp state/state.json "$evidence/state.json"
-          if [ -f config/program_announcements.json ]; then
-            cp config/program_announcements.json "$evidence/program_announcements.json"
-          fi
-          git rev-parse HEAD > "$evidence/base-head.txt"
-          printf '%s\n' "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" > "$evidence/run-token.txt"
-          printf '%s\n' "$GITHUB_REF" > "$evidence/base-ref.txt"
-          echo "Held evidence may be stale: inspect remote and Discord before any replay or restoration."
-
-      - name: Upload held shared-state evidence
-        if: always() && inputs.mode == 'live' && steps.state_mode.outputs.mode == 'shared' && (steps.shared_guard.outcome == 'failure' || steps.shared_guard.outcome == 'cancelled' || (steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held'))
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: shared-state-held-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/shared-state-held/
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Summarize live state persistence
         if: always() && inputs.mode == 'live'
         env:
-          PREFLIGHT_OUTCOME: ${{ steps.state_mode.outcome }}
           LIVE_OUTCOME: ${{ steps.run.outcome }}
           PERSIST_OUTCOME: ${{ steps.persist_state.outcome }}
           PERSIST_RESULT: ${{ steps.persist_state.outputs.result }}
         run: |
-          if [ "$PREFLIGHT_OUTCOME" != success ]; then
-            result="not attempted — live state preflight did not succeed; inspect hold/storage before retry"
-          elif [ "$LIVE_OUTCOME" = skipped ]; then
-            result="not attempted — live run did not start; inspect the shared run guard"
+          if [ "$LIVE_OUTCOME" = skipped ]; then
+            result="not attempted — live run did not start"
           else
             case "${PERSIST_OUTCOME}:${PERSIST_RESULT}" in
               success:unchanged) result="no staged changes observed" ;;
               success:pushed) result="committed and pushed" ;;
-              success:held) result="state persistence confirmed; monitor hold retained — reconcile delivery evidence before resuming" ;;
               failure:pushed_seed_staging_failed) result="state pushed; program announcement staging failed — inspect before retry" ;;
               failure:*) result="failed — inspect the state persistence step" ;;
               cancelled:*) result="cancelled — repository persistence not confirmed" ;;

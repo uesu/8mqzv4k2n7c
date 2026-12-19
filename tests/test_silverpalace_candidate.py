@@ -220,200 +220,37 @@ class SilverTableTests(unittest.TestCase):
                          [r['UID'].replace('*', r'\*') for r in fixture['records']])
         self.assertTrue(all(p['allowed_mentions'] == {'parse': []} for p in pages))
 
-    def test_polished_328_revision_patches_same_three_ids_and_keeps_original_receipts(self):
+    def test_article_328_owner_polish_bodies_match_requested_pages(self):
+        """Pin the owner-confirmed article328 polish against the shared renderer.
+
+        Restores the payload regression the retired candidate-revision tests carried:
+        both the pre-fix boundary loss (observed pages) and the requested bodies must
+        still reproduce from the surviving silver reader + ``news_payloads``. Uses only
+        live modules — the candidate delivery/revision machinery is gone.
+        """
         import copy
         import json
-        from datetime import UTC, datetime
-        from types import SimpleNamespace
-
-        from gamexpress import candidate_news_delivery as delivery
-        from gamexpress import candidate_news_revision as revision
 
         fixture = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_reconstruction.json').read_text())
+        exported = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_refinements.json').read_text())
         game = Game(key='silverpalace', name='Silver Palace', short='Silver', enabled=False, color=0)
         item = asyncio.run(silverpalace.news_article(Fetcher([fixture['response']]), game, fixture['row']))
         original = copy.deepcopy(item)
         for block in original.article_blocks:
             if block['kind'] == 'text':
-                block['text'] = block['text'].strip()  # reproduce pre-fix boundary loss
-        old_pages = news_payloads(game, original, expand_full=True)
-        pages = news_payloads(game, item, expand_full=True)
-        self.assertEqual((len(old_pages), len(pages)), (3, 3))
-        exported = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_refinements.json').read_text())
+                block['text'] = block['text'].strip()  # reproduce the pre-fix boundary loss
+
         def bodies(payloads):
             return [max((c.get('content', '') for box in page['components']
                          for c in box.get('components', [])), key=len).strip() for page in payloads]
+
+        old_pages = news_payloads(game, original, expand_full=True)
+        pages = news_payloads(game, item, expand_full=True)
+        self.assertEqual((len(old_pages), len(pages)), (3, 3))
         # Exact owner-exported reproduction and requested polish, modulo page-edge whitespace.
         self.assertEqual(bodies(old_pages), [body.strip() for body in exported['observed_body_pages']])
         self.assertEqual(bodies(pages), [body.strip() for body in exported['requested_body_pages']])
-        self.assertNotEqual(revision.signature(old_pages), revision.signature(pages))
-        route = 'a' * 16
-        state = delivery.ingest('silverpalace', route, None, [fixture['row']])
-        state['pending'] = []
-        receipt = {'signature': revision.signature(old_pages), 'messages': ['101', '102', '103']}
-        state['posted']['328'] = copy.deepcopy(receipt)
-        writes, edits = [], []
-        async def checkpoint(snapshot):
-            writes.append(copy.deepcopy(snapshot))
-            return True
-        async def render(row):
-            self.assertEqual(row, fixture['row'])
-            return pages, {}
-        async def edit(mid, payload):
-            self.assertTrue(writes[-1]['posted']['328']['recheck']['pending'])
-            edits.append((mid, payload))
-            return SimpleNamespace(ok=True, status=200)
-        now = int(datetime(2026, 12, 15, 0, 1, tzinfo=UTC).timestamp())
-        result, changed, notices = asyncio.run(revision.revise_recent(state, 'silverpalace', route,
-            [fixture['row']], now=now, checkpoint=checkpoint, render=render, edit=edit))
-        self.assertEqual((changed, notices), (1, []))
-        self.assertEqual([mid for mid, _ in edits], receipt['messages'])
-        self.assertEqual({k: v for k, v in result['posted']['328'].items() if k != 'recheck'}, receipt)
-        self.assertEqual(result['posted']['328']['recheck']['signature'], revision.signature(pages))
-        again, changed, notices = asyncio.run(revision.revise_recent(result, 'silverpalace', route,
-            [fixture['row']], now=now + 1800, checkpoint=checkpoint, render=render, edit=edit))
-        self.assertEqual((changed, notices, len(edits)), (0, [], 3))
-        self.assertEqual(again['posted']['328']['messages'], receipt['messages'])
-
-    def test_production_328_applied_signature_matches_polish_and_replay_is_quiet(self):
-        """Pin the payload confirmed by production, not just a synthetic color-zero card."""
-        import copy
-        import json
-        from types import SimpleNamespace
-        from unittest.mock import AsyncMock
-
-        from gamexpress import candidate_news_delivery as delivery
-        from gamexpress import candidate_news_revision as revision
-
-        fixture = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_reconstruction.json').read_text())
-        exported = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_refinements.json').read_text())
-        # Freeze the deployed display identity/color, not mutable process environment.
-        game = Game(key='silverpalace', name='Silver Palace', short='SILVERPALACE', enabled=True, color=14922399)
-        item = asyncio.run(silverpalace.news_article(Fetcher([fixture['response']]), game, fixture['row']))
-        pages = news_payloads(game, item, expand_full=True)
-        original = '793519114466e9e48f407495ec990605bf9d90368a6bd1de3ab629ce1d716da3'
-        applied = 'fcffd1ea70e46cca27593aa7a1cc4d7238df317e6551ccf2d0d3d47de32c02f6'
-        self.assertEqual(revision.signature(pages), applied)
-        self.assertEqual([max((c.get('content', '') for box in p['components']
-                               for c in box.get('components', [])), key=len).strip() for p in pages],
-                         [body.strip() for body in exported['requested_body_pages']])
-        self.assertTrue(all(not delivery.validate_payload(p) for p in pages))
-        route = 'a' * 16
-        state = delivery.ingest('silverpalace', route, None, [fixture['row']])
-        state['pending'] = []
-        # Sanitized IDs; signatures and confirmation epoch are from the observed ledger.
-        receipt = {'signature': original, 'messages': ['101', '102', '103'],
-                   'recheck': {'at': 1797292841, 'signature': original, 'pending': True}}
-        state['posted']['328'] = copy.deepcopy(receipt)
-        checkpoint = AsyncMock(return_value=True)
-        render = AsyncMock(return_value=(pages, {}))
-        edit = AsyncMock(return_value=SimpleNamespace(ok=True, status=200))
-        now = 1797294636
-        result, changed, notices = asyncio.run(revision.revise_recent(state, 'silverpalace', route,
-            [fixture['row']], now=now, checkpoint=checkpoint, render=render, edit=edit))
-        self.assertEqual((changed, notices), (1, []))
-        self.assertEqual([c.args[0] for c in edit.await_args_list], receipt['messages'])
-        self.assertEqual([c.args[1] for c in edit.await_args_list], pages)
-        self.assertEqual(checkpoint.await_args_list[0].args[0]['posted']['328']['recheck'],
-                         {'at': now, 'signature': original, 'pending': True})
-        self.assertEqual(result['posted']['328'], {'signature': original, 'messages': receipt['messages'],
-                                                 'recheck': {'at': now, 'signature': applied}})
-        self.assertEqual(state['posted']['328'], receipt)
-        # Next due official-detail check may render, but must not PATCH or repost.
-        edit.reset_mock()
-        checkpoint.reset_mock()
-        again, changed, notices = asyncio.run(revision.revise_recent(result, 'silverpalace', route,
-            [fixture['row']], now=now + 1800, checkpoint=checkpoint, render=render, edit=edit))
-        self.assertEqual((changed, notices), (0, []))
-        edit.assert_not_awaited()
-        checkpoint.assert_awaited_once()
-        self.assertEqual(again['posted']['328']['signature'], original)
-        self.assertEqual(again['posted']['328']['messages'], receipt['messages'])
-        self.assertEqual(again['posted']['328']['recheck']['signature'], applied)
-
-    def test_public_328_before_utc_midnight_real_snapshot_detail_render_delivery_and_replay(self):
-        import copy
-        import json
-        from datetime import UTC, datetime
-        from types import SimpleNamespace
-        from unittest.mock import AsyncMock, patch
-
-        from gamexpress import candidate_news_delivery as delivery
-        from gamexpress.cards import validate_payload
-        from gamexpress.config import load_settings
-
-        fixture = json.loads((ROOT / 'tests/fixtures/silverpalace/penalties_328_reconstruction.json').read_text())
-        candidate = fixture['row']
-        public = {'code': 0, 'data': {'current_page': '1', 'total_page': 1,
-                  'list': [{'id': candidate['id'], 'title': candidate['title'],
-                            'publish_date': candidate['date']}]}}
-        observed = int(datetime(2026, 12, 14, 21, 51, tzinfo=UTC).timestamp())
-        def exercise_case(mode):
-            response = copy.deepcopy(fixture['response'])
-            if mode == 'missing-detail':
-                response = None
-            elif mode == 'wrong-id':
-                response['data']['id'] = '329'
-            elif mode == 'wrong-title':
-                response['data']['title'] = 'Other'
-            elif mode == 'wrong-date':
-                response['data']['publish_date'] = '2026-12-16'
-            elif mode == 'bad-table':
-                response['data']['content'] = '<table><tr><td>unclosed'
-            fetcher = Fetcher([public, public, response])
-            writes, sends, ack = [], [], []
-            async def checkpoint(record):
-                writes.append(copy.deepcopy(record))
-                return True
-            async def reserve(record):
-                self.assertIsNotNone(record['partial'])
-                self.assertFalse(record['partial']['inflight'])
-                ack.append(record['id'] if 'id' in record else candidate['id'])
-                return True
-            async def render(article):
-                return await delivery.render_candidate(fetcher, load_settings({}), 'silverpalace', article)
-            async def send(page):
-                self.assertTrue(writes[-1]['partial']['inflight'])
-                self.assertFalse(validate_payload(page))
-                sends.append(page)
-                return SimpleNamespace(ok=True, ambiguous=False, message_id=str(100 + len(sends)))
-            async def exercise():
-                listing = await delivery.discover(fetcher, 'silverpalace')
-                self.assertEqual(listing, [candidate])
-                state = delivery.ingest('silverpalace', 'a' * 16, None, listing)
-                self.assertTrue(delivery.future_dated('silverpalace', candidate, observed))
-                result = await delivery.deliver_oldest(state, 'silverpalace', 'a' * 16, as_of=observed,
-                    checkpoint=checkpoint, render=render, send=send, reserve_ack=reserve,
-                    publication_listing=listing)
-                replay = delivery.ingest('silverpalace', 'a' * 16, result, listing)
-                await delivery.deliver_oldest(replay, 'silverpalace', 'a' * 16, as_of=observed,
-                    checkpoint=checkpoint, render=render, send=send, reserve_ack=reserve,
-                    publication_listing=listing)
-                return result
-            with (self.subTest(mode=mode),
-                  patch('gamexpress.media.news_media_available', new_callable=AsyncMock,
-                        return_value=mode != 'media')):
-                if mode == 'valid':
-                    result = asyncio.run(exercise())
-                    self.assertEqual(len(sends), 3)
-                    self.assertEqual(len(ack), 3)
-                    self.assertEqual(result['posted']['328']['messages'], ['101', '102', '103'])
-                    self.assertEqual(result['pending'], [])
-                    text = json.dumps(sends, ensure_ascii=False)
-                    self.assertEqual(text.count('**UID:**'), 81)
-                    self.assertIn(fixture['prose_after'], text)
-                    self.assertEqual([c[0] for c in fetcher.calls],
-                                     [silverpalace.BASE, silverpalace.BASE, silverpalace.DETAIL])
-                    self.assertEqual(candidate['date'], '2026-12-15')
-                else:
-                    from gamexpress.models import SourceUnavailable
-                    with self.assertRaises(SourceUnavailable):
-                        asyncio.run(exercise())
-                    self.assertFalse(sends or ack)
-                    self.assertEqual(writes[0]['pending'], [candidate])
-                    self.assertIsNone(writes[-1]['partial'])
-        for mode in ('valid', 'missing-detail', 'wrong-id', 'wrong-title', 'wrong-date', 'bad-table', 'media'):
-            exercise_case(mode)
+        self.assertNotEqual(bodies(old_pages), bodies(pages))
 
     def test_headers_empty_cells_links_emphasis_and_source_order(self):
         from gamexpress.textutil import news_blocks

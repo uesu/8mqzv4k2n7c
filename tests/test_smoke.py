@@ -1309,7 +1309,8 @@ def test_workflows_cron_job_org_and_test_bench():
     # 2026-11-02), or a test that uses REAL live data. No other input.
     assert not (wf / "test.yml").exists()
     inputs = on["workflow_dispatch"]["inputs"]
-    assert set(inputs) == {"mode", "only", "game", "repost", "test", "ping", "youtube_repair"}   # no dry_run/probe/kind
+    assert set(inputs) == {"mode", "only", "game", "repost", "backfill", "test", "ping", "youtube_repair"}   # no dry_run/probe/kind
+    assert inputs["backfill"]["default"] in (False, "false")      # opt-in catch-up, never a cron default
     assert inputs["mode"]["options"] == ["live", "dryrun", "test"] and inputs["mode"]["default"] == "live"
     assert "beta" not in inputs["only"]["options"]
     # cron-job.org sends NO inputs at all, so the defaults must be a plain live run
@@ -1438,7 +1439,7 @@ def test_ci_and_the_python_bump_gate_run_every_offline_test_file():
                            if line.strip().startswith("python ")]
         assert len(python_commands) == len(set(python_commands)), f"{label}: duplicate Python commands"
 
-    for duplicate in ("python tests/test_smoke.py", "python tools/source_research_probe.py --self-test",
+    for duplicate in ("python tests/test_smoke.py", "python tests/test_bnb_source.py",
                       "python -m gamexpress validate"):
         try:
             unique_test_commands("fixture", duplicate + "\n  " + duplicate)
@@ -1460,13 +1461,6 @@ def test_ci_and_the_python_bump_gate_run_every_offline_test_file():
         assert f"python tests/{name}" in ci_runs, f"ci.yml's test job does not run tests/{name}"
         assert f"python tests/{name}" in gate["run"], f"the python-bump gate does not run tests/{name}"
     assert ".github/scripts" in ci_runs and ".github/scripts" in gate["run"]   # compileall covers the bump script too
-    # The synced production repository intentionally does not contain dev-only tools.
-    steps = ci["jobs"]["test"]["steps"]
-    private_step = next(s for s in steps if "python tests/test_candidate_private_pipeline.py" in str(s.get("run", "")))
-    assert private_step.get("if") == "github.repository == 'uesu/Game-Express'"
-    for step in steps:
-        if "python tools/" in str(step.get("run", "")):
-            assert step.get("if") == "github.repository == 'uesu/Game-Express'"
 
 
 def test_every_action_is_pinned_to_a_commit_sha_with_a_readable_version_comment():
@@ -4427,7 +4421,7 @@ def test_python_patch_selection_is_numeric_stable_and_one_series_at_a_time():
         assert module.bump_ruff_toml(int(target[0]), int(target[1:])) is False
 
 
-WORKFLOW_PINS = ("ci.yml", "game_express.yml", "python_version_bump.yml", "sync_prod.yml", "candidate_news_recovery.yml", "candidate_news_catchup.yml", "source_research_probe.yml", "private_delivery.yml")
+WORKFLOW_PINS = ("ci.yml", "game_express.yml", "python_version_bump.yml", "sync_prod.yml")
 
 
 def _assert_runtime_python_docs_agree(root: Path) -> None:
@@ -7341,7 +7335,6 @@ def test_summary_dashboard_and_plain_log_preserve_evidence_without_side_effects(
         ctx.report = ["NTE: status=up-to-date", "Silver Palace: status=held"]
         ctx.warnings = ["source unavailable\n::error::injected"]
         ctx.errors = ["delivery outcome unknown"]
-        ctx.candidate_capacity_advisories = ["capacity near limit"]
         original = copy.deepcopy(ctx.state.data)
         path = Path(directory) / "summary.md"
         with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(path)}), \
@@ -7353,7 +7346,7 @@ def test_summary_dashboard_and_plain_log_preserve_evidence_without_side_effects(
                     "### Source diagnostics", "### Persistence boundary"]
         assert [text.index(h) for h in headings] == sorted(text.index(h) for h in headings)
         assert "| Application | Errors recorded |" in text
-        assert "| Warnings / errors | 2 / 1 |" in text
+        assert "| Warnings / errors | 1 / 1 |" in text
         assert "| Duration | 0.0s |" in text
         assert "primary&#124;&lt;unsafe&gt;" in text
         assert text.index("delivery outcome unknown") < text.index("NTE: status=up-to-date")
@@ -7364,12 +7357,12 @@ def test_summary_dashboard_and_plain_log_preserve_evidence_without_side_effects(
         assert console.index(ctx.report[0]) < console.index(ctx.report[1])
         for report in ctx.report:
             assert text.count(report) == 1 and console.count(report) == 1
-        assert sum(line.startswith("::warning::") for line in output.getvalue().splitlines()) == 2
+        assert sum(line.startswith("::warning::") for line in output.getvalue().splitlines()) == 1
         assert sum(line.startswith("::error::") for line in output.getvalue().splitlines()) == 1
         assert "\n::error::injected" not in output.getvalue()
         assert ctx.state.data == original and not ctx.webhook.sent
         assert not (Path(directory) / "state.json").exists()
-        ctx.warnings, ctx.errors, ctx.candidate_capacity_advisories = [], [], []
+        ctx.warnings, ctx.errors = [], []
         ctx.report = []
         for mode, dry_run, test_mode in (("LIVE", False, False), ("DRY RUN", True, False),
                                          ("TEST MODE", False, True)):
@@ -7792,18 +7785,17 @@ def test_news_unsafe_media_defers_and_long_tokens_use_labelled_excerpt():
     assert "Excerpt" in json.dumps(payload)
 
 
-def test_shared_unavailable_announcement_scans_warn_without_global_hold():
+def test_unavailable_announcement_scans_warn_without_global_hold():
     from unittest.mock import AsyncMock, patch
 
     from gamexpress import runner as monitor
 
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "state.json"
-        path.write_text('{"schema":1,"candidate_news_storage":"shared-v1"}')
+        State(path).save()
         config = settings(STATE_PATH=str(path), ENABLED_FEATURES="schedule", REDDIT_ENABLED="0")
         x = types.SimpleNamespace(items=AsyncMock(return_value=[]), reachable=set(), avatars={})
-        with (patch("gamexpress.candidate_news_checkpoint.verify_monitor_run"),
-              patch.object(monitor, "XClient", return_value=x),
+        with (patch.object(monitor, "XClient", return_value=x),
               patch.object(monitor, "gather_versions", new_callable=AsyncMock),
               patch.object(monitor, "gather_program_media", new_callable=AsyncMock),
               patch.object(monitor, "gather_estimates", new_callable=AsyncMock),
@@ -7825,7 +7817,7 @@ def test_shared_unavailable_announcement_scans_warn_without_global_hold():
         assert State.load(path).data["schedule"] == {}  # no false source baseline
 
 
-def test_shared_wording_read_refusal_does_not_hold_monitor_but_patch_uncertainty_does():
+def test_wording_read_refusal_does_not_hold_monitor_but_patch_uncertainty_does():
     from unittest.mock import AsyncMock, patch
 
     from gamexpress import background_wording as wording
@@ -7836,7 +7828,6 @@ def test_shared_wording_read_refusal_does_not_hold_monitor_but_patch_uncertainty
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "state.json"
             st = State.load(path)
-            st.data["candidate_news_storage"] = "shared-v1"
             rec = st.maintenance_record("genshin")
             rec.update(route=stable_hash([webhook_fingerprint(HOOK), HOOK.partition("?")[2]]),
                        observed_background_posts={"receipt": {"status": "posted", "version": "7.3",
@@ -7859,8 +7850,7 @@ def test_shared_wording_read_refusal_does_not_hold_monitor_but_patch_uncertainty
                                          ctx.state.maintenance_record("genshin"), ephemeral=False)
             config = settings(STATE_PATH=str(path), ONLY="maintenance", REDDIT_ENABLED="0",
                               MAINTENANCE_GAMES="genshin", DISCORD_WEBHOOK_MAINTENANCE_GENSHIN=HOOK)
-            with (patch("gamexpress.candidate_news_checkpoint.verify_monitor_run"),
-                  patch.object(monitor, "WebhookClient", return_value=webhook),
+            with (patch.object(monitor, "WebhookClient", return_value=webhook),
                   patch.object(monitor, "gather_nte_completion", new_callable=AsyncMock),
                   patch.object(monitor.maintenance, "run", side_effect=attempt),
                   contextlib.redirect_stdout(io.StringIO())):
@@ -8088,7 +8078,7 @@ def test_news_cleanup_bounded_safe_floor_and_partial_protection():
         assert old[checks_key] == {} and recent[checks_key] == {"0": 1}
 
 
-def test_manual_nov29_hoyolab_records_survive_shared_conversion_and_do_not_repost():
+def test_manual_nov29_hoyolab_records_do_not_repost():
     """IDs/timestamps from manual runs 7709/7710; message IDs and signatures are synthetic.
 
     These are replay fixtures, not a live Discord or publisher integration test.
@@ -8097,7 +8087,6 @@ def test_manual_nov29_hoyolab_records_survive_shared_conversion_and_do_not_repos
     """
     from unittest.mock import patch
 
-    from gamexpress.candidate_news_checkpoint import _pack_shared_state, prepare_separate_state, prepare_shared_state
     from gamexpress.runner import run_news
 
     observed = {
@@ -8113,21 +8102,10 @@ def test_manual_nov29_hoyolab_records_survive_shared_conversion_and_do_not_repos
                         for index, (aid, ts, _, _) in enumerate(entries)},
             "rechecks": {aid: [delivered_at, stage, "a" * 16] for aid, _, delivered_at, stage in entries},
         }
-    routes = {"nte": "a" * 16, "endfield": "b" * 16, "silverpalace": "c" * 16, "burnnorblaze": "e" * 16}
-    candidates = {source: {"version": 1, "source": source, "route": route, "pending": [],
-                           "posted": {}, "partial": None} for source, route in routes.items()}
-    candidates["silverpalace"]["posted"] = {
-        str(i): {"messages": [str(100000 + i)], "signature": f"{i:064x}"} for i in range(1, 251)}
-    ledger = {"schema": 1, "candidate_news": candidates}
-    shared = _pack_shared_state(prepare_shared_state(json.dumps(main), json.dumps(ledger), routes))
-    assert shared["candidate_news"]["silverpalace"]["version"] == 2
-    rolled_back, restored = prepare_separate_state(json.dumps(shared), routes)
-    assert restored == ledger and rolled_back["news"] == main["news"]
-
     async def listing(_fetcher, game, _since):
         return [{"id": aid, "ts": ts} for aid, ts, _, _ in observed[game.key]]
 
-    for format_name, state in (("shared", shared), ("rolled-back", rolled_back)):
+    for format_name, state in (("main-state", main),):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "state.json"
             path.write_text(json.dumps(state))
@@ -18404,8 +18382,6 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
 
         live_state_payload = b'{"posted": {"genshin:7.2": {"message_id": "999888777"}}, "live": true}\n'
         (prod_root / "state" / "state.json").write_bytes(live_state_payload)
-        candidate_state_payload = b'{"schema":1,"candidate_news":{"test":"preserve"}}\n'
-        (prod_root / "state" / "candidate_news.json").write_bytes(candidate_state_payload)
         inventory_payload = b"synthetic production inventory; never a credential\n"
         inventory_names = ("variable and secrets.txt", "variables and secrets.txt",
                            "variables and secrets for game express.txt",
@@ -18426,14 +18402,12 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         assert "gamexpress/obsolete_module.py" in res["removed"]
         assert ".github/workflows/sync_prod.yml" in res["removed"]
         assert "state/state.json" in res["preserved"]
-        assert "state/candidate_news.json" in res["preserved"]
         for name in inventory_names:
             assert name in res["preserved"]
             assert (prod_root / name).read_bytes() == inventory_payload
         assert not stale_fixture.exists()
         assert not (prod_root / "tests/fixtures/beta").exists()
         assert (prod_root / "state" / "state.json").read_bytes() == live_state_payload
-        assert (prod_root / "state" / "candidate_news.json").read_bytes() == candidate_state_payload
         assert (prod_root / "placeholder" / "README.txt").read_text(encoding="utf-8") == "keep placeholder\n"
         assert not (prod_root / ".github" / "workflows" / "sync_prod.yml").exists()
         assert not (prod_root / "docs").exists()
@@ -18449,20 +18423,6 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         res_idempotent = sync_mod.sync_tree(ROOT, prod_root, include_workflows=True)
         assert res_idempotent["updated"] == [] and res_idempotent["removed"] == []
         assert (prod_root / "state" / "state.json").read_bytes() == live_state_payload
-        # Sync must never bootstrap a missing candidate ledger either; an accidental
-        # empty replacement after loss would cause a full backlog replay.
-        (prod_root / "state" / "candidate_news.json").unlink()
-        sync_mod.sync_tree(ROOT, prod_root, include_workflows=True)
-        assert not (prod_root / "state" / "candidate_news.json").exists()
-        # After a shared-state transition, sync must preserve the combined file
-        # and must not recreate the retired candidate ledger.
-        shared_payload = b'{"schema":1,"candidate_news_storage":"shared-v1","candidate_news":{"synthetic":"keep"}}\n'
-        (prod_root / "state" / "state.json").write_bytes(shared_payload)
-        sync_mod.sync_tree(ROOT, prod_root, include_workflows=True)
-        assert (prod_root / "state" / "state.json").read_bytes() == shared_payload
-        assert not (prod_root / "state" / "candidate_news.json").exists()
-        (prod_root / "state" / "state.json").write_bytes(live_state_payload)
-        (prod_root / "state" / "candidate_news.json").write_bytes(candidate_state_payload)
 
         # Monotonic workflow pin guard: newer prod Dependabot / python_version_bump pins
         # (e.g. Python 3.14.99 or a newer SHA-pinned action) are NEVER downgraded by dev -> prod sync,
@@ -18502,19 +18462,16 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         sync_mod._run_git(["init", "-q"], cwd=prod_root)
         sync_mod._run_git(["config", "user.name", "test"], cwd=prod_root)
         sync_mod._run_git(["config", "user.email", "test@example.com"], cwd=prod_root)
-        sync_mod._run_git(["add", "-f", "state/state.json", "state/candidate_news.json", "config/games.json", *inventory_names], cwd=prod_root)
+        sync_mod._run_git(["add", "-f", "state/state.json", "config/games.json", *inventory_names], cwd=prod_root)
         sync_mod._run_git(["commit", "-q", "-m", "init"], cwd=prod_root)
         (prod_root / "state" / "state.json").write_bytes(b'{"corrupted": true}\n')
-        (prod_root / "state" / "candidate_news.json").write_bytes(b'{"corrupted": true}\n')
         for name in inventory_names:
             (prod_root / name).write_bytes(b"unexpected modification\n")
         staged_files = sync_mod._stage_and_verify(prod_root)
         assert "state/state.json" not in staged_files
-        assert "state/candidate_news.json" not in staged_files
         for name in inventory_names:
             assert name not in staged_files
             assert (prod_root / name).read_bytes() == inventory_payload
-        assert (prod_root / "state" / "candidate_news.json").read_bytes() == candidate_state_payload
         assert ".github/workflows/sync_prod.yml" not in staged_files
         assert (prod_root / "state" / "state.json").read_bytes() == live_state_payload
 
@@ -18539,9 +18496,10 @@ def test_prod_sync_workflow_and_tree_synchronizer_preserve_live_state_and_merge_
         assert "persist-credentials: false" in wf_text
         assert "python .github/scripts/sync_prod.py" in wf_text
         assert "python tests/test_smoke.py" in wf_text
-        for name in ("test_endfield_candidate.py", "test_silverpalace_candidate.py", "test_day_news_candidate.py",
-                     "test_nte_candidate.py", "test_candidate_thumbnail.py", "test_candidate_news_delivery.py",
-                     "test_candidate_private_pipeline.py", "test_new_game_schedule_research.py", "test_youtube_sources.py"):
+        for name in ("test_schedule_epithet_and_settled.py", "test_new_game_schedule_research.py",
+                     "test_youtube_sources.py", "test_gachawiki_placeholder.py", "test_bnb_source.py",
+                     "test_endfield_candidate.py", "test_silverpalace_candidate.py", "test_nte_candidate.py",
+                     "test_candidate_thumbnail.py"):
             assert "python tests/" + name in wf_text
         assert "secrets.PROD_SYNC_PAT || secrets.BUMP_PAT" in wf_text
 
@@ -19150,15 +19108,12 @@ def test_live_persistence_summary_reports_observed_outcomes():
         sleep.chmod(0o755)
         python = bindir / 'python'
         python.write_text('#!/bin/sh\nprintf "python %s\\n" "$*" >> "$RUN_LOG"\n'
-                          '[ "$MODE" != shared_failure ] || exit 1\n'
-                          '[ "$MODE" != shared_held ] || { printf "result=held\\n"; exit 0; }\n'
                           'printf "result=pushed\\n"\n')
         python.chmod(0o755)
         output, report, run_log = root / 'output', root / 'summary', root / 'run-log'
         env = {**os.environ, 'PATH': str(bindir) + ':' + os.environ['PATH'],
                'GITHUB_OUTPUT': str(output), 'GITHUB_STEP_SUMMARY': str(report), 'GITHUB_REF_NAME': 'main',
-               'SHARED_STORAGE_MODE': 'separate', 'RUN_LOG': str(run_log),
-               'PREFLIGHT_OUTCOME': 'success', 'LIVE_OUTCOME': 'success'}
+               'RUN_LOG': str(run_log), 'LIVE_OUTCOME': 'success'}
         cases = [('unchanged', 0, 'unchanged', 'no staged changes observed'),
                  ('pushed', 0, 'pushed', 'committed and pushed'),
                  ('failed', 1, '', 'failed — inspect'),
@@ -19178,29 +19133,6 @@ def test_live_persistence_summary_reports_observed_outcomes():
             assert expected_text in report.read_text()
             assert '| Repository write | ' + expected_text in report.read_text()
             assert 'REPOSITORY PERSISTENCE\nResult: ' + expected_text in rendered.stdout
-        for mode, exit_code in (('shared_success', 0), ('shared_failure', 1), ('shared_held', 0)):
-            output.write_text('')
-            run_log.write_text('')
-            env.update(MODE=mode, SHARED_STORAGE_MODE='shared')
-            result = subprocess.run(['bash', '-e', '-c', persist], env=env, capture_output=True, check=False)
-            assert result.returncode == exit_code
-            assert run_log.read_text() == 'python -m gamexpress.candidate_news_checkpoint publish\n'
-            observed = output.read_text().strip().removeprefix('result=')
-            assert observed == ('held' if mode == 'shared_held' else 'pushed' if exit_code == 0 else '')
-            report.write_text('')
-            env.update(LIVE_OUTCOME='failure' if mode == 'shared_held' else 'success',
-                       PERSIST_OUTCOME='success' if exit_code == 0 else 'failure', PERSIST_RESULT=observed)
-            subprocess.run(['bash', '-e', '-c', summary], env=env, check=True)
-            if mode == 'shared_held':
-                assert 'state persistence confirmed; monitor hold retained' in report.read_text()
-                assert 'not confirmed' not in report.read_text()
-                assert 'failed —' not in report.read_text()
-        output.write_text('')
-        run_log.write_text('')
-        env.update(MODE='unknown', SHARED_STORAGE_MODE='')
-        result = subprocess.run(['bash', '-e', '-c', persist], env=env, capture_output=True, check=False)
-        assert result.returncode == 1 and not run_log.read_text()
-        assert b'storage mode not confirmed' in result.stdout
         for outcome in ('skipped', 'cancelled', ''):
             report.write_text('')
             env.update(PERSIST_OUTCOME=outcome, PERSIST_RESULT='')
@@ -19211,60 +19143,6 @@ def test_live_persistence_summary_reports_observed_outcomes():
         assert result.returncode == 0
         assert b'Could not append repository persistence summary' in result.stderr
         assert b'::error::' not in result.stdout and b'::warning::' not in result.stdout
-
-
-def test_shared_state_failure_evidence_is_bounded_and_never_blindly_restored():
-    import os
-    import subprocess
-    import tempfile
-    from pathlib import Path
-
-    import yaml
-
-    workflow = yaml.load(Path('.github/workflows/game_express.yml').read_text(), Loader=yaml.BaseLoader)
-    steps = workflow['jobs']['monitor']['steps']
-    capture = next(s for s in steps if s.get('name') == 'Preserve held shared-state evidence')
-    upload = next(s for s in steps if s.get('name') == 'Upload held shared-state evidence')
-    for step in (capture, upload):
-        assert "steps.state_mode.outputs.mode == 'shared'" in step['if']
-        assert "(steps.persist_state.outcome == 'failure' || steps.persist_state.outputs.result == 'held')" in step['if']
-        assert "inputs.mode == 'live'" in step['if']
-        assert "steps.shared_guard.outcome == 'failure'" in step['if']
-        assert "steps.shared_guard.outcome == 'cancelled'" in step['if']
-    guard = next(s for s in steps if s.get("id") == "shared_guard")
-    assert guard["run"] == "python -m gamexpress.candidate_news_checkpoint begin"
-    assert capture["if"] == upload["if"]
-    assert upload['uses'].startswith('actions/upload-artifact@')
-    assert upload['with']['retention-days'] == '7'
-    assert upload['with']['if-no-files-found'] == 'error'
-    assert upload['with']['path'] == '${{ runner.temp }}/shared-state-held/'
-    assert 'restore' not in capture['run'].lower().replace('restoration', '')
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        (root / 'state').mkdir()
-        (root / 'config').mkdir()
-        (root / 'bin').mkdir()
-        (root / 'state/state.json').write_text('{"synthetic":"state"}')
-        (root / 'config/program_announcements.json').write_text('{"synthetic":"seed"}')
-        git = root / 'bin/git'
-        git.write_text('#!/bin/sh\nprintf "synthetic-base-head\\n"\n')
-        git.chmod(0o755)
-        env = {**os.environ, 'PATH': str(root / 'bin') + ':' + os.environ['PATH'],
-               'RUNNER_TEMP': str(root), 'GITHUB_REF': 'refs/heads/test',
-               'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1'}
-        result = subprocess.run(['bash', '-e', '-c', capture['run']], cwd=root, env=env, capture_output=True)
-        assert result.returncode == 0
-        folder = root / 'shared-state-held'
-        assert (folder / 'state.json').read_text() == '{"synthetic":"state"}'
-        assert (folder / 'program_announcements.json').read_text() == '{"synthetic":"seed"}'
-        assert (folder / 'base-head.txt').read_text().strip() == 'synthetic-base-head'
-        assert (folder / 'base-ref.txt').read_text().strip() == 'refs/heads/test'
-        assert (folder / 'run-token.txt').read_text().strip() == '123:1'
-        assert b'inspect remote and Discord' in result.stdout
-        (root / 'state/state.json').unlink()
-        (root / 'state/state.json').symlink_to(root / 'config/program_announcements.json')
-        result = subprocess.run(['bash', '-e', '-c', capture['run']], cwd=root, env=env, capture_output=True)
-        assert result.returncode != 0 and b'unsafe to capture' in result.stdout
 
 
 def test_wuwa_labelled_maintenance_time_range_cross_day_dual_tz_and_subsystem_maint_filter():
@@ -20595,28 +20473,6 @@ def test_run_summary_never_writes_into_the_operator_notes_folder():
     assert "result=unchanged" in persist["run"] and "result=pushed" in persist["run"]
     names = [s.get("name") for s in steps]
     assert "Summarize live state persistence" in names
-
-
-def test_live_news_probe_cli_guards_without_network():
-    """The read-only live probe is a developer tool: it must exist, reject unknown games, and
-    never reach the network from a test (it requires an explicit game argument).
-
-    `tools/` is a dev-only directory and is not synced to a production repo, so the check is
-    skipped there instead of failing: a guard that asserts a file the deployment never carries is
-    how a green PR turns into a red production CI run.
-    """
-    import subprocess
-    import sys
-    from pathlib import Path
-
-    probe = Path(__file__).resolve().parents[1] / "tools" / "live_news_probe.py"
-    if not probe.is_file():
-        return                      # production checkout: no dev tools, nothing to guard
-    for argv in ([], ["not-a-game"], ["genshin", "extra"]):
-        proc = subprocess.run([sys.executable, str(probe), *argv],
-                              capture_output=True, text=True, timeout=120)
-        assert proc.returncode != 0, argv
-        assert "Pass one of: genshin, starrail, zzz, wuwa" in (proc.stderr + proc.stdout), argv
 
 
 def test_reveal_ping_location_matches_user_astra_yao_capture():
@@ -26580,8 +26436,7 @@ def test_shared_code_discovery_survives_100_runs_and_source_changes_without_hidi
         x = types.SimpleNamespace(reachable=set(), avatars={})
         fetch = AsyncMock(return_value=None)
         webhook = WebhookClient(None)
-        with (patch("gamexpress.candidate_news_checkpoint.verify_monitor_run"),
-              patch.object(monitor, "XClient", return_value=x),
+        with (patch.object(monitor, "XClient", return_value=x),
               patch.object(monitor, "CodeSources", return_value=types.SimpleNamespace(fetch=fetch)),
               patch.object(monitor, "WebhookClient", return_value=webhook),
               patch.object(monitor, "gather_versions", new_callable=AsyncMock),
@@ -26605,8 +26460,9 @@ def test_shared_code_discovery_survives_100_runs_and_source_changes_without_hidi
                 assert sibling.await_count == tick + 1
                 saved = State.load(path)
                 assert saved.code_records("ananta") == {"KNOWNCODE": retained}, tick
-                assert saved.data["candidate_news"] == {} and "candidate_news_monitor_hold" not in saved.data
-                assert not (path.parent / "candidate_news.json").exists()
+                assert "candidate_news" not in saved.data
+                assert "candidate_news_storage" not in saved.data
+                assert "candidate_news_monitor_hold" not in saved.data
             # Safe discovery warnings never excuse a second, unsafe condition.
             for failure in ("unknown-warning", "unconfirmed-post", "delivery-error", "exception"):
                 async def unsafe(ctx, failure=failure):

@@ -1039,6 +1039,9 @@ class Game:
     subreddits: list[str] = field(default_factory=list)
     reddit_official: list[str] = field(default_factory=list)
     kuro_news: bool = False
+    # Feature-3 site reader module under gamexpress.sources/ for games with neither a
+    # HoYoLAB gid nor a Kuro feed (e.g. "nte_candidate"); resolved by news_reader_module().
+    news_reader: str = ""
     program_label: str = "Special Program"
     program_patterns: list[str] = field(default_factory=lambda: ["special program"])
     banner_patterns: list[str] = field(default_factory=list)
@@ -1107,6 +1110,7 @@ def load_games(path: Path | None = None) -> dict[str, Game]:
             subreddits=list(rd.get("subreddits") or []),
             reddit_official=list(rd.get("official") or []),
             kuro_news=bool(g.get("kuro_news", False)),
+            news_reader=str(g.get("news_reader", "") or ""),
             program_label=g.get("program_label", "Special Program"),
             program_patterns=list(g.get("program_patterns") or ["special program"]),
             banner_patterns=list(g.get("banner_patterns") or []),
@@ -1125,6 +1129,29 @@ def load_games(path: Path | None = None) -> dict[str, Game]:
             reveal_ping=bool(g.get("reveal_ping", True)),
         )
     return games
+
+
+def news_reader_module(game: Game):
+    """Feature-3 reader module for a game: HoYoLAB, Kuro, or its configured site reader.
+
+    Returns None when the game has no reader at all, or when `news_reader` names a
+    module that cannot be loaded — `validate` reports both as configuration problems.
+    """
+    if game.hoyolab_gid:
+        from .sources import hoyolab
+        return hoyolab
+    if game.kuro_news:
+        from .sources import kuro
+        return kuro
+    if game.news_reader:
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", game.news_reader):
+            return None
+        import importlib
+        try:
+            return importlib.import_module(f".sources.{game.news_reader}", __package__)
+        except ImportError:
+            return None
+    return None
 
 
 def game_is_on(g: Game, settings: Settings, now: float | None = None) -> bool:

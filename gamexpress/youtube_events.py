@@ -669,7 +669,7 @@ class DiscordEventManager:
             activity["open_events"] = len(open_rows)
             return
 
-        deadline = self.ctx.candidate_deadline
+        deadline = self.ctx.run_deadline
         if not await self._ensure_guild_events(deadline):
             activity["open_events"] = self.open_count(videos)
             return

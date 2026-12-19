@@ -415,7 +415,7 @@ def test_kuro_completion_notice_posts_servers_live_for_wuthering_waves():
 
 # ------------------------------------------------------------------ WuWa KV milestone gallery (the feature-4 scenario ladder)
 # The real 3.8 launcher KV, captured from the live chain on the CI runners
-# (source_research_probe.yml scope=kuro-kv-probe, run 47297115155) and matched by
+# (historical kuro-kv-probe research run 47297115155) and matched by
 # the operator against their own delivered 3.8 record: the KV slot is the video
 # plus its full-resolution KV artwork (firstFrameImage), never the slogan overlay.
 _WUWA_38_BG_CODE = "d5f20901184c427d97817dfa289b4cbd"

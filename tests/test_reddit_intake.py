@@ -953,10 +953,10 @@ def test_silver_probe_folds_into_intake_served_list_and_never_prints_prose():
     from pathlib import Path as _Path
 
     import gamexpress.runner as runner_module
-    from gamexpress.runner import reddit_candidate_scope_probe, reddit_targets
+    from gamexpress.runner import reddit_silverpalace_scope_probe, reddit_targets
 
     games = load_games()
-    settings = load_settings({"NEWS_CANDIDATES_BACKFILL": "1", "NEWS_GAMES": "silverpalace"})
+    settings = load_settings({"NEWS_GAMES": "silverpalace"})
     active = [games["nte"], games["endfield"]]
     assert "SilverPalaceOfficial" not in reddit_targets(active)["sub"]
 
@@ -981,17 +981,18 @@ def test_silver_probe_folds_into_intake_served_list_and_never_prints_prose():
             self.intake = intake
 
     def probe(intake):
-        return _run(reddit_candidate_scope_probe(settings, games, active, {"news"}, _FakeReddit(intake)))
+        return _run(reddit_silverpalace_scope_probe(settings, games, active, {"news"}, _FakeReddit(intake)))
 
-    # Gating: only the candidate-news scope asks the relay at all, and it never prints prose.
+    # Gating: only the Silver Palace news scope asks the relay at all, and it never prints prose.
     gated = _FakeIntake("ok", [])
-    assert not _run(reddit_candidate_scope_probe(settings, games, active + [games["silverpalace"]], {"news"}, _FakeReddit(gated)))
+    assert not _run(reddit_silverpalace_scope_probe(settings, games, active + [games["silverpalace"]], {"news"}, _FakeReddit(gated)))
     assert gated.calls == []
     gated = _FakeIntake("ok", [])
-    assert not _run(reddit_candidate_scope_probe(settings, games, active, {"schedule"}, _FakeReddit(gated)))
+    assert not _run(reddit_silverpalace_scope_probe(settings, games, active, {"schedule"}, _FakeReddit(gated)))
     assert gated.calls == []
     gated = _FakeIntake("ok", [])
-    assert not _run(reddit_candidate_scope_probe(load_settings({"NEWS_CANDIDATES_BACKFILL": "0"}), games, active, {"news"}, _FakeReddit(gated)))
+    assert not _run(reddit_silverpalace_scope_probe(load_settings({"NEWS_GAMES": "silverpalace", "REDDIT_ENABLED": "0"}),
+                                                     games, active, {"news"}, _FakeReddit(gated)))
     assert gated.calls == []
     off = _FakeIntake("off", [])
     assert probe(off) == ""
@@ -1009,7 +1010,7 @@ def test_silver_probe_folds_into_intake_served_list_and_never_prints_prose():
     # The runner orders the probe BEFORE the summary renders, so the served list
     # carries r/SilverPalaceOfficial, and no separate SilverPalace line exists.
     source = _Path(runner_module.__file__).read_text(encoding="utf-8")
-    assert source.index("await reddit_candidate_scope_probe(settings, games_all") \
+    assert source.index("await reddit_silverpalace_scope_probe(settings, games_all") \
         < source.index("reddit.intake.summary_line()")
     assert "ctx.report.append(scope_note)" not in source
     assert "SILVERPALACE Reddit:" not in source

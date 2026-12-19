@@ -407,31 +407,22 @@ def cmd_validate(_args) -> int:
     if settings.discord_guild_id and not GUILD_SNOWFLAKE_RE.fullmatch(settings.discord_guild_id):
         print("  ! DISCORD_GUILD_ID is not a valid Discord guild snowflake (15–25 digits)")
         ok = False
-    candidate_opt_in = str(settings.env.get("NEWS_CANDIDATES_BACKFILL", "") or "").strip() == "1"
-    from .candidate_news_delivery import SOURCES as CANDIDATE_NEWS_SOURCES
-    from .candidate_news_delivery import destination as candidate_destination
-
-    if candidate_opt_in:
-        from .candidate_news_runner import CANDIDATE_NEWS_READY
-
-        if not CANDIDATE_NEWS_READY and CANDIDATE_NEWS_SOURCES & settings.news_games:
-            print("  ! candidate news delivery is not released; no posts will be sent")
-            ok = False
-        for key in sorted(CANDIDATE_NEWS_SOURCES & settings.news_games):
-            available = candidate_destination(settings, key) is not None
-            print(f"      candidate news {key}: {'dedicated route configured' if available else 'missing/invalid dedicated route'}")
-            if not available:
-                ok = False
     for name, gset in (("NEWS_GAMES", settings.news_games),
                        ("MAINTENANCE_GAMES", settings.maintenance_games)):
-        candidate_keys = CANDIDATE_NEWS_SOURCES if name == "NEWS_GAMES" and candidate_opt_in else ()
-        # Registering a schedule-only game does not make its ordinary news
-        # reader available or bypass the candidate-news opt-in and route gate.
-        unknown = sorted(k for k in gset if (k not in games and k not in candidate_keys) or (
-            name == "NEWS_GAMES" and k in CANDIDATE_NEWS_SOURCES and not candidate_opt_in
-            and k in games and not (games[k].hoyolab_gid or games[k].kuro_news)))
+        unknown = sorted(k for k in gset if k not in games)
         if unknown:
             print(f"  ! {name} contains unknown game key(s): {', '.join(unknown)}")
+            ok = False
+    # Every NEWS_GAMES entry needs a real Feature-3 reader: a HoYoLAB gid, a Kuro feed,
+    # or a games.json `news_reader` module exposing the standard discover_news contract.
+    from .config import news_reader_module
+
+    for key in sorted(settings.news_games & set(games)):
+        reader = news_reader_module(games[key])
+        if (reader is None or not callable(getattr(reader, "discover_news", None))
+                or not callable(getattr(reader, "news_article", None))):
+            print(f"  ! NEWS_GAMES {key}: reader '{games[key].news_reader or '(none)'}' does not expose "
+                  "discover_news/news_article")
             ok = False
     ping_env_names = ["PING_ROLE_ID", "PING_SCHEDULE", "PING_CODES", "PING_MAINTENANCE", "PING_SERVERS_LIVE"]
     for name in ping_env_names:
@@ -851,14 +842,9 @@ def cmd_benchmark(args) -> int:
 
 
 async def cmd_run(_args) -> int:
-    from .candidate_news_checkpoint import checkout_storage_mode, verify_monitor_run
     from .runner import run_once
 
     settings = load_settings()
-    # Inspect the committed format before State.load can replace a malformed
-    # working file with empty state. Direct CLI runs must not bypass the hold.
-    if not (settings.dry_run or settings.test_mode) and checkout_storage_mode(ROOT) == "shared":
-        verify_monitor_run(ROOT, settings)
     ctx = await run_once(settings)
     return 1 if ctx.errors else 0
 

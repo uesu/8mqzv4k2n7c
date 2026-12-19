@@ -150,7 +150,7 @@ async def run(ctx):
          "events_created": 0, "events_updated": 0, "events_completed": 0, "events_canceled": 0}
         for channel in channels]
     for channel, activity in zip(channels, ctx.youtube_channels):
-        if ctx.candidate_deadline is not None and time.monotonic() + 40 >= ctx.candidate_deadline:
+        if ctx.run_deadline is not None and time.monotonic() + 40 >= ctx.run_deadline:
             activity.update(status="budget deferred", detail="No requests; pending IDs retained")
             continue
         if channel.events_only:
@@ -195,7 +195,7 @@ async def run(ctx):
             discovery = await source.fetch_uploads(
                 ctx.fetcher, channel, api_key, known=record["videos"] if record is not None else None,
                 playlist_id=record.get("uploads_playlist_id") if record else None,
-                deadline=ctx.candidate_deadline, event_guild_id=ev_guild,
+                deadline=ctx.run_deadline, event_guild_id=ev_guild,
                 reconcile_seeded=reconcile_seeded)
         except Exception:  # isolate read failure; never reflect credentials/raw responses
             discovery = source.Discovery(channel, None, "YouTube API request unavailable")
@@ -207,7 +207,7 @@ async def run(ctx):
                 continue
             try:
                 uploads = await source.fetch_pending(ctx.fetcher, api_key, channel, record["videos"],
-                                                     deadline=ctx.candidate_deadline, event_guild_id=ev_guild)
+                                                     deadline=ctx.run_deadline, event_guild_id=ev_guild)
                 checked_ids = tuple(u.video_id for u in uploads)
             except Exception:
                 uploads = ()
@@ -292,7 +292,7 @@ async def run(ctx):
             for vid, row in sorted(videos.items(), key=lambda pair: (pair[1]["published_ts"], pair[0])):
                 if row["status"] != "pending":
                     continue
-                if ctx.candidate_deadline is not None and time.monotonic() + 40 >= ctx.candidate_deadline:
+                if ctx.run_deadline is not None and time.monotonic() + 40 >= ctx.run_deadline:
                     activity.update(status="budget deferred", detail="Ready IDs retained for the next run")
                     break
                 if row["published_ts"] > ctx.now + 3600:

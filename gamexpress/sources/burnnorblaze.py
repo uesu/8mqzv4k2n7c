@@ -9,8 +9,7 @@ the other regional host is official.nami-game.com) and the default oversea langu
 minute cache-buster. First real English listing/detail verified on 2026-12-07
 (article 5874): the global site's data host is official.nami-game.net, IDs
 are integers, and startTime is the scheduled UTC+8 publication time.
-Creation time is not a safe publication fallback. These fixtures do not
-authorize candidate-ledger enrollment or live delivery.
+Creation time is not a safe publication fallback.
 """
 from __future__ import annotations
 
