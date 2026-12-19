@@ -8110,6 +8110,7 @@ def test_manual_nov29_hoyolab_records_do_not_repost():
             path = Path(tmp) / "state.json"
             path.write_text(json.dumps(state))
             ctx = make_ctx(path, now=1795927250, NEWS_ENABLED="1", NEWS_GAMES="genshin,starrail,zzz",
+                           NEWS_MEDIA_HEAL="0",
                            DISCORD_WEBHOOK_NEWS_GENSHIN=HOOK, DISCORD_WEBHOOK_NEWS_STARRAIL=HOOK,
                            DISCORD_WEBHOOK_NEWS_ZZZ=HOOK)
             ctx.games = [GAMES[game] for game in observed]
@@ -22159,6 +22160,24 @@ def test_news_media_heal_re_sends_a_card_whose_tile_discord_left_cold_ww_38_moni
         assert any("media recheck 5736" in line for line in ctx.report[report_before:]), ctx.report
         assert rec["media_recheck"]["passes"] == 0         # cured on the first probe: parked
         assert rec["media_recheck"]["next"] == rec["media_recheck"]["until"]
+
+    with tempfile.TemporaryDirectory() as directory:      # pre-fix card: no delivered_at, anchored on ts
+        ctx, row = ww_ctx(directory)
+        wh = HealingWebhook([SendResult(True, 200, "1583808809191608504",
+                                        message=discord_message("1583808809191608504"))],
+                            ["edited", "resolved"])
+        deliver(ctx, row, wh)
+        rec = ctx.state.news_record("wuwa")["records"]["5736"]
+        rec.pop("media_recheck", None)
+        rec.pop("delivered_at", None)                # written before delivered_at existed
+        rec["ts"] = ctx.now - 1800
+        ctx.now += 600
+        report_before = len(ctx.report)
+        with patch.object(kuro, "discover_news", return_value=[]):
+            asyncio.run(run_news(ctx))
+        assert wh.heals[-1] == ("1583808809191608504", None, None)
+        assert any("media recheck 5736" in line for line in ctx.report[report_before:]), ctx.report
+        assert rec["media_recheck"]["passes"] == 0         # publish instant carried the window
 
     with tempfile.TemporaryDirectory() as directory:      # a card older than six hours is left alone
         ctx, row = ww_ctx(directory)

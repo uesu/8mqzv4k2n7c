@@ -1413,10 +1413,10 @@ async def run_news(ctx: Ctx) -> None:
             except Exception as exc:  # noqa: BLE001 — hold single article without aborting remaining news
                 failures += 1
                 ctx.warnings.append(f"{game.short} news {row['id']}: {type(exc).__name__}: {exc}")
-        if ctx.settings.news_media_heal and (
-            heal_queue or any(isinstance(rec, dict) and rec.get("delivered_at")
-                              for rec in records.values())
-        ):
+        # The scan below is cheap and must also reach pre-fix records that carry
+        # neither `delivered_at` nor a schedule yet, so it is gated only by the
+        # operator switch; the webhook's own capability gates everything inside.
+        if ctx.settings.news_media_heal:
             heal = getattr(ctx.webhook, "heal_media", None)
             if heal is not None:
 
@@ -1461,15 +1461,18 @@ async def run_news(ctx: Ctx) -> None:
                         if not (isinstance(rec, dict) and rec.get("status") == "posted"
                                 and "media_recheck" not in rec):
                             continue
-                        delivered_at = int(rec.get("delivered_at") or 0)
-                        if not (delivered_at and delivered_at <= ctx.now - 600
-                                and delivered_at >= ctx.now - 6 * 3600):
+                        # Cards delivered before `delivered_at` existed anchor on their
+                        # publish instant instead — that is how pre-fix deliveries
+                        # (WuWa detail/6015) still enter the window.
+                        anchor = int(rec.get("delivered_at") or rec.get("ts") or 0)
+                        if not (anchor and anchor <= ctx.now - 600
+                                and anchor >= ctx.now - 6 * 3600):
                             continue
                         if not any(isinstance(mid, str) and mid.isdigit()
                                    for mid in rec.get("messages") or []):
                             continue
-                        rec["media_recheck"] = {"next": delivered_at + 600,
-                                                "until": delivered_at + 6 * 3600,
+                        rec["media_recheck"] = {"next": anchor + 600,
+                                                "until": anchor + 6 * 3600,
                                                 "passes": 0}
                         mutated = True
                     due: list[tuple[int, str]] = []
