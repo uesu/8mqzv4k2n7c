@@ -4272,7 +4272,7 @@
         ],
         "first_seen": 1797394832,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797612645,
+        "last_seen": 1797656429,
         "message_id": "1582613418488238232",
         "msg_codes": [
           "AMONGSNEZHNAYA"
@@ -10522,8 +10522,8 @@
     },
     "starrail": {
       "cursor": [
-        1797652806,
-        "47867689"
+        1797656407,
+        "47868266"
       ],
       "floor": 1794830405,
       "paused": false,
@@ -10537,6 +10537,11 @@
           1797652829,
           2,
           "cbdee66a1efab90f"
+        ],
+        "47868266": [
+          1797656429,
+          0,
+          "ffd0eb1071cb2290"
         ]
       },
       "records": {
@@ -10814,6 +10819,13 @@
           ],
           "status": "posted",
           "ts": 1797652806
+        },
+        "47868266": {
+          "messages": [
+            "1583710654609752155"
+          ],
+          "status": "posted",
+          "ts": 1797656407
         }
       },
       "route": "d6cfe8654063c7ee"
