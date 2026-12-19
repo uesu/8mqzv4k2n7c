@@ -5880,7 +5880,8 @@
       },
       "QIZSPTZEZGVG": {
         "card_sources": [
-          "ennead"
+          "ennead",
+          "prydwen"
         ],
         "first_seen": 1797696036,
         "gate": "active source report (redemption unverified)",
@@ -5900,7 +5901,8 @@
           "Adventurer's Experience ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "prydwen"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
