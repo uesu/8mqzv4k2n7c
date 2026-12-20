@@ -10430,12 +10430,12 @@ def test_maintenance_media_priority_version_matching_phase2_lock_and_wuwa_signed
         # After `1792498595` expires with no renewal -> falls back cleanly to official 3.7 broadcast key art!
         ctx.now = 1792500000
         assert asyncio.run(resolve_launch_media(ctx, GAMES["wuwa"], "3.7", plan_ww, wuwa_state, basic_info={}, program_pins=pins)) == (
-            4, pins["wuwa"]["3.7"]["image"]
+            3, pins["wuwa"]["3.7"]["image"]
         )
         # Same host/path WITHOUT matching corroboration -> STILL rejected, falls back to official 3.7 art:
         ctx.versions["wuwa"]["pre_media"] = {"version": "3.7", "video": wuwa_renewed, "artwork": ""}
         assert asyncio.run(resolve_launch_media(ctx, GAMES["wuwa"], "3.7", plan_ww, wuwa_state, basic_info={}, program_pins=pins)) == (
-            4, pins["wuwa"]["3.7"]["image"]
+            3, pins["wuwa"]["3.7"]["image"]
         )
         # Corroborated same asset (`video_md5 == "wuwa37md5"`) -> renews `auth_key` cleanly to Tier 1!
         ctx.versions["wuwa"]["pre_media"] = {"version": "3.7", "video": wuwa_renewed, "video_md5": "wuwa37md5", "artwork": ""}
@@ -11009,7 +11009,29 @@ def test_correction_2_expiring_tier1_video_same_tier_renewal_and_safe_fallbacks(
         }
         ctx.items["wuwa"] = []
         valid_urls = {vid_tok1, vid_tok2, unrelated_vid, art_37}
-        ctx.fetcher = types.SimpleNamespace(verify_media=lambda u: asyncio.sleep(0, result=(u in valid_urls)))
+        # The version's Update Maintenance Notice (Feature 3's article) is the
+        # ladder's tier-2 source; serve its menu + detail so the safe fallback
+        # after the expired tier-1 video lands on the notice art, not a substitute.
+        from gamexpress.sources import kuro as kuro_notice_mod
+        notice_menu = {"article": [{"articleId": "9001",
+                                    "articleTitle": "Wuthering Waves Version 3.7 Update Maintenance Notice",
+                                    "startTime": "2026-11-01 10:00:00"}]}
+        notice_detail = {"articleId": "9001",
+                         "articleTitle": "Wuthering Waves Version 3.7 Update Maintenance Notice",
+                         "articleContent": f'<p><img src="{art_37}"/></p>'}
+
+        async def _notice_json(url, **_kw):
+            if url == kuro_notice_mod.BASE + "MainMenu.json":
+                return notice_menu
+            if url == kuro_notice_mod.DETAIL.format("9001"):
+                return notice_detail
+            return None
+
+        ctx.fetcher = types.SimpleNamespace(
+            verify_media=lambda u: asyncio.sleep(0, result=(u in valid_urls)),
+            get_json=_notice_json,
+            get_text=lambda _url, **_kw: asyncio.sleep(0, result=None),
+        )
 
         # Seed baseline at 1790560000.
         ctx.versions["wuwa"] = kuro_mod.parse_launcher_index({"default": {"version": "3.6.0"}})
@@ -11054,7 +11076,7 @@ def test_correction_2_expiring_tier1_video_same_tier_renewal_and_safe_fallbacks(
             for c in ctx.webhook.edits[0][1]["components"][0]["components"]
             if c["type"] == 12
             for it in c["items"]
-        ] == [vid_tok2]
+        ] == [art_37, vid_tok2]
 
         # 3) When `vid_tok2` expires (`now > 1790568000`) and ONLY an uncorroborated/unrelated video is offered,
         #    unrelated video is NEVER substituted — card falls back to matching-version `art_37` (`tier 2`)!
@@ -17348,7 +17370,7 @@ def test_audit_fix_3_kuro_g153_launcher_background_allowlist_and_ww_lifecycle():
         ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww38-pre-msg")])
         asyncio.run(maintenance.run(ctx))
         pre_state = ctx.state.maintenance_record("wuwa")["versions"]["3.8"]["preload"]
-        assert pre_state["media_tier"] == 4 and pre_state["media_url"] == ww38_prog
+        assert pre_state["media_tier"] == 3 and pre_state["media_url"] == ww38_prog
         assert parsed_37["video"] in ctx.state.maintenance_record("wuwa")["versions"]["3.7"]["seen_media"]
 
         # 2) WW 3.8 Maintenance T+1m (`live=3.8`, `en.json` temporarily still serving 3.7 slug): STILL blocks stale 3.7 slug!
@@ -17357,7 +17379,7 @@ def test_audit_fix_3_kuro_g153_launcher_background_allowlist_and_ww_lifecycle():
         ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww38-maint-msg")])
         asyncio.run(maintenance.run(ctx))
         maint_state = ctx.state.maintenance_record("wuwa")["versions"]["3.8"]["maintenance"]
-        assert maint_state["media_tier"] == 4 and maint_state["media_url"] == ww38_prog
+        assert maint_state["media_tier"] == 3 and maint_state["media_url"] == ww38_prog
 
         # 3) WW 3.8 Maintenance T+15m (`en.json` rotates to 3.8 `.mp4` slug): silent `PATCH` upgrades card to Tier 1 `.mp4`!
         cur_en = {
@@ -19301,12 +19323,27 @@ def test_maintenance_mid_patch_7h_extension_tba_postponement_and_kuro_bg_hash_re
             "versions": {"3.8": {"preload": {"status": "seeded", "ts": start_04 - 151200}}},
         })
 
+        art_launch = "https://hw-media-cdn-mingchao.kurogame.com/akiwebsite/website2.0/images/3.8_kv.webp"
+        notice_menu = {"article": [{"articleId": "9100",
+                                    "articleTitle": "Wuthering Waves Version 3.8 Update Maintenance Notice",
+                                    "startTime": "2026-11-07 15:00:00"}]}
+        notice_detail = {"articleId": "9100",
+                         "articleTitle": "Wuthering Waves Version 3.8 Update Maintenance Notice",
+                         "articleContent": f'<p><img src="{art_launch}"/></p>'}
+
         class _OkMediaFetcher:
             async def verify_media(self, _u):
                 return True
 
-        # Post `Maintenance Started` at `04:01` (`start_04 + 60`) with Tier-2 artwork.
-        art_launch = "https://hw-media-cdn-mingchao.kurogame.com/akiwebsite/website2.0/images/3.8_kv.webp"
+            async def get_json(self, url, **_kw):
+                from gamexpress.sources import kuro as kuro_notice_mod
+                if url == kuro_notice_mod.BASE + "MainMenu.json":
+                    return notice_menu
+                if url == kuro_notice_mod.DETAIL.format("9100"):
+                    return notice_detail
+                return None
+
+        # Post `Maintenance Started` at `04:01` (`start_04 + 60`) with the tier-2 notice art.
         wh1 = ScriptedWebhook([], [SendResult(True, 200, "ww-38-maint-msg")])
         ctx1 = make_ctx(
             Path(tmp) / "m_ext.json",
@@ -21518,11 +21555,11 @@ def test_kuro_launcher_background_is_attributed_to_the_version_it_belongs_to():
                                 fetcher=types.SimpleNamespace(verify_media=AsyncMock(return_value=True)))
     vs: dict = {}
     assert asyncio.run(maintenance.resolve_launch_media(ctx, GAMES["wuwa"], "3.8", plan_38, {}, basic_info={}, program_pins={},
-                                                        kuro_media={**bg_37, "version": "3.7"}, versions_state=vs)) == (5, None)
+                                                        kuro_media={**bg_37, "version": "3.7"}, versions_state=vs)) == (4, None)
     assert vs["3.7"]["seen_media"] == [maintenance._canonical_url_locator(bg_37["video"]), maintenance._canonical_url_locator(bg_37["artwork"])]
     vs = {}
     assert asyncio.run(maintenance.resolve_launch_media(ctx, GAMES["wuwa"], "3.8", plan_38, {}, basic_info={}, program_pins={},
-                                                        kuro_media={**bg_37, "version": ""}, versions_state=vs)) == (5, None)
+                                                        kuro_media={**bg_37, "version": ""}, versions_state=vs)) == (4, None)
     assert vs == {}
     assert asyncio.run(maintenance.resolve_launch_media(ctx, GAMES["wuwa"], "3.8", plan_38, {}, basic_info={}, program_pins={},
                                                         kuro_media={**bg_38, "version": "3.8"}, versions_state={})) == (1, ww38_mp4)
@@ -21572,7 +21609,7 @@ def test_kuro_launcher_background_is_attributed_to_the_version_it_belongs_to():
                                       fetcher=types.SimpleNamespace(verify_media=dated_fetcher.verify_media, media_dates=dated_fetcher.media_dates))
     cache: dict = {}
     assert asyncio.run(maintenance.resolve_launch_media(ctx_dated, GAMES["wuwa"], "3.8", plan_38, {}, basic_info={}, program_pins={},
-                                                        kuro_media={**bg_37, "version": "3.8"}, versions_state={}, verified_cache=cache)) == (5, None)
+                                                        kuro_media={**bg_37, "version": "3.8"}, versions_state={}, verified_cache=cache)) == (4, None)
     assert cache == {bg_37["video"]: True, bg_37["artwork"]: True}  # verified once, reused; no second request later
     assert asyncio.run(maintenance.resolve_launch_media(ctx_dated, GAMES["wuwa"], "3.8", plan_38, {}, basic_info={}, program_pins={},
                                                         kuro_media={**bg_38, "video_meta": {}, "artwork": "", "version": "3.8"}, versions_state={})) == (1, ww38_mp4)
@@ -21636,7 +21673,7 @@ def test_kuro_launcher_background_is_attributed_to_the_version_it_belongs_to():
         assert rec["versions"]["3.8"]["maintenance"]["media_tier"] == 1 and rec["versions"]["3.8"]["maintenance"]["media_url"] == ww38_mp4
         assert rec["kuro_background"]["owner"] == "3.8" and "seen_media" not in (rec["versions"].get("3.7") or {})
 
-def test_kuro_new_protocol_index_background_and_carousel_tiers():
+def test_kuro_new_protocol_index_background_and_notice_tiers():
     from unittest.mock import AsyncMock
 
     from gamexpress import maintenance
@@ -21696,17 +21733,6 @@ def test_kuro_new_protocol_index_background_and_carousel_tiers():
     assert bg_fetcher.calls == [kuro.LAUNCHER_V2_BACKGROUND.format(code), kuro.LAUNCHER_CONFIG,
                                 kuro.LAUNCHER_BACKGROUND.format(legacy_cfg["functionCode"]["background"])]
 
-    slides = kuro.parse_launcher_slides({"slideshow": [
-        {"url": "https://cdn.example/G153/official/assets/news/20260929/faca4ffed4a44767a0f9da73a6a24ee7.png",
-         "jumpUrl": "https://youtu.be/xLWZ-bApa2c", "carouselNotes": "3.7版本pv"},
-        {"url": "https://cdn.example/news/20261110/key.jpg", "jumpUrl": "https://youtube.com/watch?v=x"},
-        {"url": "https://cdn.example/video.mp4", "jumpUrl": "https://youtube.com/watch?v=x"},
-        {"url": "", "jumpUrl": "https://youtube.com/watch?v=x"},
-    ]})
-    assert len(slides) == 2
-    assert slides[0]["asset_date"] == "2026-09-29" and slides[0]["version"] == "3.7"
-    assert slides[1]["version"] == "" and slides[1]["asset_date"] == "2026-11-10"
-
     # Dated backgrounds are assigned by their publication window, never by the mutable legacy memo.
     plan_38 = {"preinstall_ts": 1794276000, "maint_start_ts": 1794427200, "schedule_images": [], "override": {}}
     plans = {"3.7": {"preinstall_ts": 1790560800, "maint_start_ts": 1790712000}, "3.8": plan_38}
@@ -21730,55 +21756,32 @@ def test_kuro_new_protocol_index_background_and_carousel_tiers():
 
     ctx = types.SimpleNamespace(now=1794276000, versions={"wuwa": {"live": "3.7", "pre": "3.8"}},
                                 fetcher=types.SimpleNamespace(verify_media=AsyncMock(return_value=True)))
-    slide = {"url": "https://cdn.example/news/20261110/version-pv.png", "jump": "https://youtu.be/trailer",
-             "asset_date": "2026-11-10", "version": "3.8"}
-    untrusted_slide = {**slide, "url": "https://cdn.example/news/20261110/untrusted.png",
-                       "jump": "https://youtube.com.evil.example/trailer", "version": ""}
-    wrong_version_slide = {**slide, "url": "https://cdn.example/news/20261110/old-version.png",
-                           "version": "3.7"}
+    notice_img = "https://cdn.example/news/20261107/notice-38.png"
 
-    async def get_slides():
-        return [untrusted_slide, wrong_version_slide, slide]
+    async def get_notice(_version):
+        return ({"id": "9001", "title": "Wuthering Waves Version 3.8 Update Maintenance Notice",
+                 "image": notice_img} if _version == "3.8" else None)
 
+    # The version's Update Maintenance Notice art is Kuro tier 2; a notice that
+    # names another version never satisfies this card.
     assert asyncio.run(maintenance.resolve_launch_media(
         ctx, GAMES["wuwa"], "3.8", plan_38, {}, basic_info={}, program_pins={},
-        kuro_media={}, get_kuro_slides=get_slides,
-    )) == (3, slide["url"])
-
-    # Pin the complete new-protocol path: read the English Information endpoint, preserve
-    # carouselNotes during parsing, and pass its explicit matching version to tier-3 selection.
-    v2_slides_fetcher = JsonFetcher({kuro.LAUNCHER_V2_INFORMATION: {"slideshow": [
-        {"url": "https://cdn.example/news/20261110/v38-pv.png", "carouselNotes": "3.8版本pv"},
-        {"url": "https://cdn.example/news/20261110/unlabeled.jpg", "jumpUrl": "https://youtu.be/trailer"},
-    ]}})
-    v2_slides = asyncio.run(kuro.launcher_slides(v2_slides_fetcher))
-    assert v2_slides_fetcher.calls == [kuro.LAUNCHER_V2_INFORMATION]
-    assert [(item["notes"], item["version"]) for item in v2_slides] == [
-        ("3.8版本pv", "3.8"), ("", "")
-    ]
-
-    async def get_v2_slides():
-        return v2_slides
-
+        kuro_media={}, get_kuro_notice=get_notice,
+    )) == (2, notice_img)
+    # With no notice and no program source Kuro omits at tier 4 (the compact ladder
+    # has no tier 5), and the launcher carousel surface is gone from the protocol.
     assert asyncio.run(maintenance.resolve_launch_media(
-        ctx, GAMES["wuwa"], "3.8", plan_38, {}, basic_info={}, program_pins={},
-        kuro_media={}, get_kuro_slides=get_v2_slides,
-    )) == (3, v2_slides[0]["url"])
-
-    async def get_unlabeled_slides():
-        return [untrusted_slide]
-
-    # A date and YouTube link alone cannot promote a character PV/showcase thumbnail over key art.
-    assert asyncio.run(maintenance.resolve_launch_media(
-        ctx, GAMES["wuwa"], "3.8", plan_38, {}, basic_info={}, program_pins={},
-        kuro_media={}, get_kuro_slides=get_unlabeled_slides,
-    )) == (5, None)
-    # Background artwork/video remains stronger than the carousel (and carousel is never video).
+        ctx, GAMES["wuwa"], "3.7", plan_38, {}, basic_info={}, program_pins={},
+        kuro_media={}, get_kuro_notice=get_notice,
+    )) == (4, None)
+    assert not hasattr(kuro, "parse_launcher_slides") and not hasattr(kuro, "launcher_slides")
+    assert not hasattr(kuro, "LAUNCHER_V2_INFORMATION")
+    # The launcher's dated background/video remains the strongest source (tier 1).
     bg_candidate = {"video": dated_38["video"], "artwork": dated_38["artwork"], "version": "3.8",
                     "video_meta": dated_38["video_meta"], "artwork_meta": dated_38["artwork_meta"]}
     assert asyncio.run(maintenance.resolve_launch_media(
         ctx, GAMES["wuwa"], "3.8", plan_38, {}, basic_info={}, program_pins={},
-        kuro_media=bg_candidate, get_kuro_slides=get_slides,
+        kuro_media=bg_candidate,
     )) == (1, bg_candidate["video"])
 
 

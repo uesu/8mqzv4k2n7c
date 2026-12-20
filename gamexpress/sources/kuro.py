@@ -41,13 +41,9 @@ LAUNCHER_V2_INDEX = (
 LAUNCHER_V2_BACKGROUND = (
     f"https://prod-alicdn-gamestarter.kurogame.com/launcher/game/{_V2_KEY}/G153/official/background/{{}}/en.json"
 )
-LAUNCHER_V2_INFORMATION = (
-    f"https://prod-alicdn-gamestarter.kurogame.com/launcher/app/{_V2_KEY}/G153/official/information/en.json"
-)
 GAME_NOTICE = ("https://aki-gm-resources-back.aki-game.net/gamenotice/G153/"
                "6eb2a235b30d05efd77bedb5cf60999e/notice.json")
 _DATED_PATH_RE = re.compile(r"/(20\d{2})(\d{2})(\d{2})/")
-_SLIDE_VERSION_RE = re.compile(r"(\d+\.\d+)\s*(?:版本|ver(?:sion)?)?\s*pv", re.I)
 
 
 async def live_notice_ts(fetcher: Fetcher, version: str) -> int | None:
@@ -313,35 +309,6 @@ async def launcher_media(fetcher: Fetcher, versions: dict | None = None) -> dict
         return {}
     bg = await fetcher.get_json(LAUNCHER_BACKGROUND.format(bg_hash), source="kuro-launcher-bg", retries=1)
     return parse_launcher_background(bg, bg_hash=bg_hash) if bg else {}
-
-
-def parse_launcher_slides(data: dict) -> list[dict]:
-    """Read image slides from the English launcher carousel, retaining dates and version notes."""
-    if not isinstance(data, dict):
-        return []
-    out = []
-    for slide in data.get("slideshow") or []:
-        if not isinstance(slide, dict):
-            continue
-        url = str(slide.get("url") or "").strip()
-        if not url.lower().split("?", 1)[0].endswith((".png", ".jpg", ".jpeg", ".webp")):
-            continue
-        notes = str(slide.get("carouselNotes") or "").strip()
-        match = _SLIDE_VERSION_RE.search(notes)
-        out.append({
-            "url": url,
-            "jump": str(slide.get("jumpUrl") or "").strip(),
-            "notes": notes,
-            "asset_date": _asset_date(url),
-            "version": match.group(1) if match else "",
-        })
-    return out
-
-
-async def launcher_slides(fetcher: Fetcher) -> list[dict]:
-    """Lazily read the global English launcher information carousel."""
-    data = await fetcher.get_json(LAUNCHER_V2_INFORMATION, source="kuro-launcher-info", retries=1)
-    return parse_launcher_slides(data) if data else []
 
 
 async def discover_news(fetcher: Fetcher, game: Game, since: int) -> list[dict] | None:

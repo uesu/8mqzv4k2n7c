@@ -479,7 +479,15 @@ def test_wuwa_milestone_cards_carry_the_launcher_kv_video_and_its_full_resolutio
 
     ww_start, ww_pre, ww_end = 1794427200, 1794276000, 1794452400
     notice = _wuwa_notice()
-    json_map = {kuro.LAUNCHER_V2_BACKGROUND.format(_WUWA_38_BG_CODE): _WUWA_38_BG_JSON}
+    json_map = {
+        kuro.LAUNCHER_V2_BACKGROUND.format(_WUWA_38_BG_CODE): _WUWA_38_BG_JSON,
+        kuro.BASE + "MainMenu.json": {"article": [{"articleId": "5890",
+                                                   "articleTitle": "Wuthering Waves Version 3.8 Update Maintenance Notice",
+                                                   "startTime": "2026-11-07 15:00:00"}]},
+        kuro.BASE + "article/5890.json": {"articleId": "5890",
+                                          "articleTitle": "Wuthering Waves Version 3.8 Update Maintenance Notice",
+                                          "articleContent": f'<p><img src="{_WUWA_38_KV}"/></p>'},
+    }
     available = {_WUWA_38_VIDEO, _WUWA_38_KV}
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "state.json"
@@ -497,7 +505,8 @@ def test_wuwa_milestone_cards_carry_the_launcher_kv_video_and_its_full_resolutio
             ctx.webhook.sends[0])
         preload = _vstate(ctx, "wuwa", "3.8")["preload"]
         assert preload["media_tier"] == 1 and preload["media_url"] == _WUWA_38_VIDEO
-        assert preload["additional_media_url"] == _WUWA_38_KV
+        # Pre-load shows the notice KV, never the next version's launcher frame.
+        assert not preload["additional_media_url"] and preload["kv_media_urls"] == [_WUWA_38_KV]
         ctx.state.save()
         ctx = _wuwa_ctx(path, ww_start + 120, [notice], json_map=json_map, available=available)
         ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "ww-maint")])
@@ -514,7 +523,8 @@ def test_wuwa_milestone_cards_carry_the_launcher_kv_video_and_its_full_resolutio
         assert len(ctx.webhook.sends) == 1
         assert _gallery_urls(ctx.webhook.sends[0]) == [_WUWA_38_KV, _WUWA_38_VIDEO]
         live = _vstate(ctx, "wuwa", "3.8")["live"]
-        assert live["status"] == "posted" and live["additional_media_url"] == _WUWA_38_KV
+        assert live["status"] == "posted" and not live["additional_media_url"]
+        assert live["kv_media_urls"] == [_WUWA_38_KV]
         ctx.state.save()
         ctx = _wuwa_ctx(path, done + 900, [notice, _kuro_notice(done)],
                         json_map=json_map, available=available)
@@ -523,8 +533,10 @@ def test_wuwa_milestone_cards_carry_the_launcher_kv_video_and_its_full_resolutio
         assert ctx.webhook.sends == [] and ctx.webhook.edits == []
 
 
-def test_wuwa_without_a_kv_video_pairs_program_art_with_the_notice_article_cover():
-    """No KV video -> Special Program art (full-res twimg orig) + the official article cover."""
+def test_wuwa_program_art_card_carries_the_notice_as_its_kv_and_never_a_slot_pair():
+    """No KV video -> Special Program art (full-res twimg orig) with the notice as its KV."""
+    from gamexpress.launch_kv import select as launch_kv_select
+
     plan = {"version": "3.8", "preinstall_ts": 1794276000, "maint_start_ts": 1794427200,
             "schedule_images": [_WUWA_38_ARTICLE], "override": {}}
     pins = {"wuwa": {"3.8": {"image": _WUWA_38_PROGRAM}}}
@@ -533,39 +545,54 @@ def test_wuwa_without_a_kv_video_pairs_program_art_with_the_notice_article_cover
                                                               _WUWA_38_ARTICLE})})()
     tier, url = asyncio.run(maintenance.resolve_launch_media(
         ctx, GAMES["wuwa"], "3.8", plan, {}, basic_info={}, program_pins=pins, kuro_media={}))
-    assert tier == 4 and url == _WUWA_38_PROGRAM + "?name=orig"            # never a small variant
-    additional = asyncio.run(maintenance._milestone_additional_media(
-        ctx, GAMES["wuwa"], plan, url, {}, kuro_media={}))
-    assert additional == _WUWA_38_ARTICLE
-    # A KV slot owned by the version must not hijack a program-art card either:
-    # without the KV video as the primary the ladder stays program art + article cover.
+    assert tier == 3 and url == _WUWA_38_PROGRAM + "?name=orig"            # never a small variant
+    # The notice article is the card's KV gallery — on a live/maintenance card the
+    # launcher frame may ride behind it, but never onto an image-only primary.
+    kvs = asyncio.run(launch_kv_select(
+        ctx, GAMES["wuwa"], "3.8", plan, url, None, basic_info={}, versions_state={}, cache={},
+        kuro_media={}, kind="maintenance", kuro_notice=_WUWA_38_ARTICLE))
+    assert kvs == [_WUWA_38_ARTICLE]
+    # An owned slot never self-pairs onto an image-only card either.
     tagged = {"video": _WUWA_38_VIDEO, "artwork": _WUWA_38_KV, "version": "3.8"}
-    additional = asyncio.run(maintenance._milestone_additional_media(
-        ctx, GAMES["wuwa"], plan, url, {}, kuro_media=tagged))
-    assert additional == _WUWA_38_ARTICLE
+    assert asyncio.run(maintenance._kuro_concurrent_video(
+        ctx, GAMES["wuwa"], "3.8", plan, url, tagged, {}, verified_cache={})) is None
 
 
-def test_wuwa_kv_pair_requires_the_owned_slot_and_never_self_pairs():
-    """Unowned/other-version slots and non-KV primaries pair nothing; the KV never self-pairs."""
-    fetcher = _Fetcher(available={_WUWA_38_KV})
-    ctx = type("Context", (), {"now": 1794276000, "versions": {"wuwa": {}}, "fetcher": fetcher})()
-    plan = {"version": "3.8", "schedule_images": [], "override": {}}
-    unowned = {"video": _WUWA_38_VIDEO, "artwork": _WUWA_38_KV, "version": ""}
-    other = {"video": _WUWA_38_VIDEO, "artwork": _WUWA_38_KV, "version": "3.9"}
-    for tagged in (unowned, other, None):
-        assert asyncio.run(maintenance._milestone_additional_media(
-            ctx, GAMES["wuwa"], plan, _WUWA_38_VIDEO, {}, kuro_media=tagged)) is None
-    owned = {"video": _WUWA_38_VIDEO, "artwork": _WUWA_38_KV, "version": "3.8"}
-    # An image-only card (the KV artwork itself as the primary) never self-pairs...
-    assert asyncio.run(maintenance._milestone_additional_media(
-        ctx, GAMES["wuwa"], plan, _WUWA_38_KV, {}, kuro_media=owned)) is None
-    # ...and a primary video that is not this slot's clip pairs nothing either.
-    assert asyncio.run(maintenance._milestone_additional_media(
-        ctx, GAMES["wuwa"], plan, "https://hw-pcdownload-qcloud.aki-game.net/launcher/other/clip.mp4",
-        {}, kuro_media=owned)) is None
-    # The owned KV video pairs exactly its slot's full-resolution artwork.
-    assert asyncio.run(maintenance._milestone_additional_media(
-        ctx, GAMES["wuwa"], plan, _WUWA_38_VIDEO, {}, kuro_media=owned)) == _WUWA_38_KV
+def test_wuwa_dual_video_sibling_requires_an_owned_version_matched_slot_video():
+    """A video card may gain only a second, version-matched, verified launcher slot video."""
+    second = ("https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50019/G153/steam/assets/"
+              "background/20261106/second-slot.mp4")
+    plan = {"version": "3.8", "preinstall_ts": 1794276000, "maint_start_ts": 1794427200,
+            "schedule_images": [], "override": {}}
+    fetcher = _Fetcher(available={_WUWA_38_VIDEO, second})
+    ctx = type("Context", (), {"now": 1794276000,
+                               "versions": {"wuwa": {"live": "3.7", "pre": "3.8",
+                                                     "pre_media": {"version": "3.8", "video": second}}},
+                               "fetcher": fetcher})()
+    kmedia = {"video": _WUWA_38_VIDEO, "artwork": _WUWA_38_KV, "version": "3.8"}
+    # The owned, version-matched second slot video rides beside the primary.
+    assert asyncio.run(maintenance._kuro_concurrent_video(
+        ctx, GAMES["wuwa"], "3.8", plan, _WUWA_38_VIDEO, kmedia, {}, verified_cache={})) == second
+    # An image-only primary never gains a video sibling.
+    assert asyncio.run(maintenance._kuro_concurrent_video(
+        ctx, GAMES["wuwa"], "3.8", plan, _WUWA_38_KV, kmedia, {}, verified_cache={})) is None
+    # The primary never pairs with itself, whatever slot carries it.
+    ctx.versions["wuwa"]["pre_media"] = {"version": "3.8", "video": _WUWA_38_VIDEO}
+    assert asyncio.run(maintenance._kuro_concurrent_video(
+        ctx, GAMES["wuwa"], "3.8", plan, _WUWA_38_VIDEO, kmedia, {}, verified_cache={})) is None
+    # A slot owned by another version (or unowned) offers nothing.
+    ctx.versions["wuwa"]["pre_media"] = {"version": "3.7", "video": second}
+    assert asyncio.run(maintenance._kuro_concurrent_video(
+        ctx, GAMES["wuwa"], "3.8", plan, _WUWA_38_VIDEO, kmedia, {}, verified_cache={})) is None
+    ctx.versions["wuwa"]["pre_media"] = {"version": "", "video": second}
+    assert asyncio.run(maintenance._kuro_concurrent_video(
+        ctx, GAMES["wuwa"], "3.8", plan, _WUWA_38_VIDEO, kmedia, {}, verified_cache={})) is None
+    # A URL a prior version's card actually carried stays blocked (locks always count;
+    # a bare in-window date observation would not).
+    prior = {"3.7": {"launch_media": {"version": "3.7", "video": second}}}
+    ctx.versions["wuwa"]["pre_media"] = {"version": "3.8", "video": second}
+    assert asyncio.run(maintenance._kuro_concurrent_video(
+        ctx, GAMES["wuwa"], "3.8", plan, _WUWA_38_VIDEO, None, prior, verified_cache={})) is None
 
 
 _NTE_FEED_VIDEO = "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=eb075979"
@@ -1253,7 +1280,7 @@ def test_kuro_dated_background_ambiguous_or_mixed_dates_never_bind_or_lock():
         state = {}
         result = asyncio.run(maintenance.resolve_launch_media(
             ctx, GAMES["wuwa"], "3.8", plan, state, basic_info={}, program_pins={}, kuro_media=tagged))
-        assert result == (5, None) and not state["launch_media"].get("video")
+        assert result == (4, None) and not state["launch_media"].get("video")
 
 
 def test_feature4_unreachable_program_pin_falls_through_to_official_program_lookup():
@@ -1601,7 +1628,7 @@ def test_endfield_catalogue_later_phase2_is_silent_and_never_historical_backfill
         asyncio.run(run())
 
 
-def test_wuwa_38_recorded_carousel_stays_tier3_then_automatically_upgrades_to_recorded_video():
+def test_wuwa_38_notice_art_stays_tier2_then_automatically_upgrades_to_recorded_video():
     # Real URLs and timestamps from production state; HTTP, clock and webhooks are mocked.
     from gamexpress.sources import kuro
 
@@ -1611,8 +1638,15 @@ def test_wuwa_38_recorded_carousel_stays_tier3_then_automatically_upgrades_to_re
              "background/20261106/ff0934ed0155490ebee95201b758e07a.mp4")
     bg_art = "https://hw-pcdownload-qcloud.aki-game.net/launcher/test/20261106/fixture.webp"
     start, pre, end = 1794427200, 1794276000, 1794452400
-    slide = {"url": art, "version": "3.8", "asset_date": "2026-11-11"}
     bg = {"video": video, "video_meta": {"bg_hash": "d5f20901184c427d97817dfa289b4cbd", "slot": "background"}}
+    # Feature 3's maintenance notice: exact title pattern, version-bearing, image = the KV.
+    main_menu = {"article": [{"articleId": "5890",
+                              "articleTitle": "Wuthering Waves Version 3.8 Update Maintenance Notice",
+                              "startTime": "2026-11-07 15:00:00"}]}
+    detail = {"articleId": "5890",
+              "articleTitle": "Wuthering Waves Version 3.8 Update Maintenance Notice",
+              "articleContent": f'<p><img src="{art}"/></p>'}
+    json_map = {kuro.BASE + "MainMenu.json": main_menu, kuro.BASE + "article/5890.json": detail}
     with tempfile.TemporaryDirectory() as tmp:
         ctx = make_ctx(Path(tmp) / "state.json", now=start - 3600, ONLY="maintenance",
                        MAINTENANCE_GAMES="wuwa", DISCORD_WEBHOOK_MAINTENANCE_WUWA=HOOK)
@@ -1620,45 +1654,52 @@ def test_wuwa_38_recorded_carousel_stays_tier3_then_automatically_upgrades_to_re
         ctx.versions["wuwa"] = {"live": "3.7", "pre": "3.8"}
         ctx.items["wuwa"] = []
         ctx.overrides = {}  # prove no per-version manual media override is required
-        ctx.fetcher = _Fetcher(available={art, video, bg_art})
+        ctx.fetcher = _KuroFetcher(json_map=json_map, available={art, video, bg_art})
         ctx.state.schedule_records("wuwa")["3.8"] = {
             "status": "posted", "data": {"version": "3.8", "preinstall_ts": pre,
-                                           "maint_start_ts": start, "maint_end_ts": end},
+                                         "maint_start_ts": start, "maint_end_ts": end},
             "prov": {"preinstall_ts": [50, 1], "maint_start_ts": [50, 1], "maint_end_ts": [50, 1]}}
-        with (patch.object(kuro, "launcher_media", new=AsyncMock(return_value={})) as media,
-              patch.object(kuro, "launcher_slides", new=AsyncMock(return_value=[slide]))):
+        with patch.object(kuro, "launcher_media", new=AsyncMock(return_value={})) as media:
             asyncio.run(maintenance.run(ctx))  # silent baseline
             ctx.now = start + 33
             ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, "maint")])
             asyncio.run(maintenance.run(ctx))
             state = ctx.state.maintenance_record("wuwa")["versions"]["3.8"]
             assert not ctx.errors and len(ctx.webhook.sends) == 1
+            # The notice art IS the card: KV gallery plus the same image as primary (deduped).
             assert _gallery_urls(ctx.webhook.sends[0]) == [art]
-            assert state["maintenance"]["media_tier"] == 3
+            assert state["maintenance"]["media_tier"] == 2
+            assert state["maintenance"]["kv_media_urls"] == [art]
             ctx.now = start + 619
             ctx.webhook = ScriptedWebhook([])
             asyncio.run(maintenance.run(ctx))
             assert not ctx.webhook.edits and not ctx.webhook.sends
-            assert state["maintenance"]["media_tier"] == 3
-            # A genuine newly matched launcher artwork may outrank the carousel.
+            assert state["maintenance"]["media_tier"] == 2
+            # The notice resolves at tier 2 even when a launcher artwork also matches;
+            # without a notice a stray launcher artwork is not a Kuro primary source.
             plan = {"preinstall_ts": pre, "maint_start_ts": start, "schedule_images": [], "override": {}}
             scratch = {"launch_media": dict(state["launch_media"])}
             artwork = {"version": "3.8", "artwork": bg_art}
             tier = asyncio.run(maintenance.resolve_launch_media(ctx, GAMES["wuwa"], "3.8", plan, scratch,
-                               basic_info={}, program_pins={}, kuro_media=artwork))
-            assert tier == (2, bg_art) and scratch["launch_media"]["artwork"] == bg_art
+                               basic_info={}, program_pins={}, kuro_media=artwork,
+                               get_kuro_notice=AsyncMock(return_value={"image": art})))
+            assert tier == (2, art)
+            tier = asyncio.run(maintenance.resolve_launch_media(ctx, GAMES["wuwa"], "3.8", plan,
+                               {"launch_media": {}}, basic_info={}, program_pins={}, kuro_media=artwork))
+            assert tier == (4, None)
             media.return_value = bg
             ctx.now = start + 3454
             ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
             asyncio.run(maintenance.run(ctx))
             assert not ctx.errors and not ctx.webhook.sends and len(ctx.webhook.edits) == 1
             mid, payload = ctx.webhook.edits[0]
-            assert mid == "maint" and _gallery_urls(payload) == [video] and not validate_payload(payload)
+            assert mid == "maint" and _gallery_urls(payload) == [art, video] and not validate_payload(payload)
             assert state["maintenance"]["media_tier"] == 1 and state["maintenance"]["media_url"] == video
             assert state["launch_media"]["video_meta"]["bg_hash"] == bg["video_meta"]["bg_hash"]
             ctx.webhook = ScriptedWebhook([])
             asyncio.run(maintenance.run(ctx))
             assert not ctx.webhook.sends and not ctx.webhook.edits
+
 
 
 def _endfield_launcher_archive_fixture():
@@ -3018,7 +3059,6 @@ def test_four_game_future_version_quiet_runner_waits_for_evidence_then_posts_liv
                   patch.object(launcher_mod, "hoyoplay_maintenance_status", AsyncMock(return_value=False)),
                   patch.object(maintenance.kuro, "live_notice_ts", AsyncMock(return_value=None)),
                   patch.object(maintenance.kuro, "launcher_media", AsyncMock(return_value={})),
-                  patch.object(maintenance.kuro, "launcher_slides", AsyncMock(return_value=[])),
                   patch.object(maintenance, "resolve_launch_media", AsyncMock(return_value=(5, None)))):
                 asyncio.run(maintenance.run(ctx))
                 assert not ctx.webhook.sends and not ctx.webhook.edits, key

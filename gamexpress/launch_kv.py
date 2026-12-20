@@ -35,7 +35,9 @@ def image_url(url):
 
 
 async def select(ctx, game, version, plan, primary, secondary, *, basic_info, versions_state,
-                 cache, kuro_media=None, retained=None):
+                 cache, kuro_media=None, retained=None, kind=None, kuro_notice=None):
+    # `kuro_notice` is the version's Update Maintenance Notice article image (the
+    # KV); `kind` gates the launcher first frame to live/maintenance video cards.
     # Lazy import avoids a maintenance/module cycle and reuses its exact launch
     # identity, prior-use, byte-signature and hash verification rules.
     from . import maintenance as m
@@ -77,8 +79,16 @@ async def select(ctx, game, version, plan, primary, secondary, *, basic_info, ve
                         preinstall_ts=plan.get("preinstall_ts"), maint_start_ts=plan.get("maint_start_ts")))):
                 continue
             candidates.append((url, row.get("background_md5") or ""))
-    elif game.launcher.get("type") == "kuro" and isinstance(kuro_media, dict):
-        if (kuro_media.get("version") == version and primary == kuro_media.get("video")):
+    elif game.launcher.get("type") == "kuro":
+        # Card order: [KV article] then [KV first frame]. The notice article is
+        # the version's KV and posts days before pre-load; the launcher first
+        # frame rides only on live/maintenance video cards — a pre-load frame
+        # would name a pre-load with the next version's splash art.
+        if kuro_notice and image_url(kuro_notice):
+            candidates.append((kuro_notice, ""))
+        if (kind in ("maintenance", "live") and isinstance(kuro_media, dict)
+                and kuro_media.get("version") == version and primary == kuro_media.get("video")
+                and image_url(kuro_media.get("artwork") or "")):
             candidates.append((kuro_media.get("artwork"), ""))
     elif game.key in ("nte", "endfield"):
         background = plan.get(game.key + "_observed_background") or {}

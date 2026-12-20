@@ -22,12 +22,24 @@ Design guarantees:
     actual reopening moment through the existing timing-correction budget (`end_actual`).
   * Structured version-verified media selection with priority:
       1. Matching-version launch video
-      2. Matching-version launch artwork / WebP
-      3. Explicitly version-matched WuWa launcher carousel artwork
-      4. Reviewed override, program pin, qualifying schedule or Special Program artwork
-      5. Omit gallery cleanly
+      2. Matching-version launch artwork / WebP; for Kuro launchers (WuWa) the
+         version's official "Update Maintenance Notice" article art (Feature 3) —
+         every version's notice title carries its version and posts days before
+         pre-load, so the ladder climbs to version art early
+      3. Kuro ladder: reviewed override, program pin, qualifying schedule or
+         Special Program artwork (other launchers keep Priority 4 numbering)
+      4. Reviewed override, program pin, qualifying schedule or Special Program
+         artwork for non-Kuro launchers; Kuro omits here
+      5. Omit gallery cleanly for non-Kuro launchers (Kuro omits at tier 4)
+    Kuro launcher carousel slides are no longer media sources: their
+    `carouselNotes` labelling is publisher-controlled and unreliable (4.0's
+    slide read "4.0H5活动"), while the maintenance-notice title pattern is
+    exact for every version from 1.1 through 4.0.
     HoYoPlay pairs up to two distinct, verified, same-snapshot launch videos;
-    missing second galleries can be appended inside the existing bounded edit window.
+    Kuro joins that dual-video family through `_kuro_concurrent_video` (a
+    second version-matched launcher slot video, e.g. collab-era dual
+    backgrounds). Missing second galleries can be appended inside the existing
+    bounded edit window.
     Independent tier-one KV companions precede the retained videos, without
     changing their primary/secondary identity or legacy primary tier numbers.
     With no verified KV, the existing program/notice-art fallback ladder remains;
@@ -1504,16 +1516,18 @@ async def resolve_launch_media(
     kuro_media: dict | None = None,
     versions_state: dict | None = None,
     verified_cache: dict[str, bool] | None = None,
-    get_kuro_slides=None,
+    get_kuro_notice=None,
     get_endfield_art=None,
 ) -> tuple[int, str | None]:
     """Select and verify media strictly following priority, identity-lock, and renewal rules:
 
       Priority 1: Matching-version launch video
-      Priority 2: Matching-version launch artwork / WebP
-      Priority 3: Dated/version-matched Kuro launcher carousel artwork
-      Priority 4: Matching-version official X / HoYoLAB Special Program artwork
-      Priority 5: Omit gallery (`(5, None)`)
+      Priority 2: Matching-version launch artwork / WebP; Kuro launchers: the
+                  version's official Update Maintenance Notice article art (Feature 3)
+      Priority 3: Kuro only — matching-version official X / HoYoLAB Special Program
+                  artwork (other launchers return it at Priority 4)
+      Priority 4: Matching-version official X / HoYoLAB Special Program artwork (non-Kuro)
+      Priority 5: Omit gallery — `(5, None)` non-Kuro, `(4, None)` Kuro
 
     Launch/version identity (`lock["version"]`) is separated from selected media tier:
       * Locking launch artwork (`tier 2`) binds the card to `version` and rejects Phase II or
@@ -1521,8 +1535,8 @@ async def resolve_launch_media(
         to upgrade the card inside the bounded late-edit window.
       * When a locked Tier 1 video URL expires (e.g. signed WuWa `auth_key`), same-tier renewal
         is approved ONLY when `_corroborated_same_asset` proves identical launch asset identity;
-        otherwise selection falls back cleanly to matching-version artwork (`tier 2`/`3`) or
-        safe omission (`(5, None)`).
+        otherwise selection falls back cleanly to matching-version artwork / notice art or
+        safe omission.
     """
     now = ctx.now
     pre_ts = plan.get("preinstall_ts")
@@ -1531,9 +1545,16 @@ async def resolve_launch_media(
     vinfo = ctx.versions.get(game.key) or {}
     lock = version_state.setdefault("launch_media", {})
 
+    # Kuro (WuWa) runs the compact ladder — video → version notice art → program
+    # art → omit (tiers 1-4). Every other launcher keeps the original numbering
+    # where program art is tier 4 and omission is tier 5 (tier 3 unused).
+    is_kuro = game.launcher.get("type") == "kuro"
+    program_tier = 3 if is_kuro else 4
+    omit_tier = 4 if is_kuro else 5
+
     locked_ver = str(lock.get("version") or "").strip()
     if locked_ver and locked_ver != version:
-        return 5, None
+        return omit_tier, None
 
     launcher_matches = (vinfo.get("pre") == version) or (vinfo.get("live") == version)
 
@@ -1739,8 +1760,8 @@ async def resolve_launch_media(
         locked_aid = str(locked_ameta.get("asset_id") or "").strip()
         for cand_url, cand_meta in fresh_videos:
             cand_aid = str(cand_meta.get("asset_id") or "").strip()
-            # Reject an unrelated undated carousel entry if an explicit version-linked HoYoPlay
-            # background was locked first; allow launch-dated shortlink ID rotations (e.g. Oct 19
+            # Reject an unrelated undated candidate if an explicit version-linked background
+            # was locked first; allow launch-dated shortlink ID rotations (e.g. Oct 19
             # static .webp -> Oct 21 animated .webm inside the launch window).
             if (
                 locked_aid
@@ -1757,7 +1778,10 @@ async def resolve_launch_media(
                 lock["version"] = version
                 lock["video"] = cand_url
                 lock["video_meta"] = cand_meta
-                if not lock.get("artwork"):
+                # Kuro never persists the companion artwork: its tier 2 is the
+                # version's notice article, and a first-frame hash would poison
+                # re-verification of that article URL.
+                if not is_kuro and not lock.get("artwork"):
                     for art_url, art_meta in fresh_artworks:
                         if await _verify_launch_artwork(ctx.fetcher, art_url, now, cache=verified_cache,
                                                         expected_sha256=str(art_meta.get("hash") or "")):
@@ -1795,66 +1819,48 @@ async def resolve_launch_media(
                 url, version, explicit_version_link=True,
                 extra={"asset_id": f"gryphline-news:{data['article_id']}", "slot": "launcher-banner"})))
 
-    # --- Priority 2: Matching-version launch artwork / WebP ---
-    locked_art = str(lock.get("artwork") or "").strip()
-    locked_ameta = lock.get("artwork_meta") if isinstance(lock.get("artwork_meta"), dict) else {}
-    # Carousel art is tier 3 even when persisted under the shared artwork lock.
-    # It must not masquerade as tier 2 or block a matching launcher background.
-    locked_carousel = bool(locked_art and game.launcher.get("type") == "kuro"
-                           and locked_ameta.get("slot") == "carousel")
-    if locked_art and not locked_carousel:
-        if await _verify_launch_artwork(ctx.fetcher, locked_art, now, cache=verified_cache,
-                                        expected_sha256=str(locked_ameta.get("hash") or "")):
-            return 2, locked_art
-        for cand_url, cand_meta in fresh_artworks:
-            if _corroborated_same_asset(cand_url, cand_meta, locked_art, locked_ameta, version) and await _verify_launch_artwork(
-                ctx.fetcher, cand_url, now, cache=verified_cache, expected_sha256=str(cand_meta.get("hash") or "")
-            ):
-                lock["artwork"] = cand_url
-                lock["artwork_meta"] = cand_meta
-                lock["renewed_at"] = now
-                return 2, cand_url
-    else:
-        for cand_url, cand_meta in fresh_artworks:
-            if await _verify_launch_artwork(ctx.fetcher, cand_url, now, cache=verified_cache,
-                                            expected_sha256=str(cand_meta.get("hash") or "")):
-                lock["version"] = version
-                lock["artwork"] = cand_url
-                lock["artwork_meta"] = cand_meta
-                lock["locked"] = True
-                lock.setdefault("locked_at", now)
-                return 2, cand_url
+    # --- Priority 2 (Kuro): the version's official Update Maintenance Notice art ---
+    # Feature 3 already reads this article daily; its title carries the version
+    # ("Wuthering Waves Version X.Y Update Maintenance Notice" for every version
+    # 1.1-4.0), so identity is exact without any date guess and the art is live
+    # days before pre-load. Nothing is locked: the title match re-derives the
+    # same answer on every run, and the notice has no hash to persist.
+    if is_kuro and callable(get_kuro_notice):
+        notice = await get_kuro_notice(version)
+        notice_img = str((notice or {}).get("image") or "") if isinstance(notice, dict) else ""
+        if notice_img and await _verify_url(ctx.fetcher, notice_img, now, cache=verified_cache):
+            return 2, notice_img
 
-    # --- Priority 3: Dated, version-matched Kuro launcher carousel artwork ---
-    if locked_carousel and await _verify_url(ctx.fetcher, locked_art, now, cache=verified_cache):
-        return 3, locked_art
-    # Request only after the stronger background video/artwork could not be used. The callback
-    # applies the same launch-window gate as background polling and memoizes once per run.
-    if game.launcher.get("type") == "kuro" and callable(get_kuro_slides):
-        for slide in await get_kuro_slides():
-            if not isinstance(slide, dict):
-                continue
-            slide_url = str(slide.get("url") or "").strip()
-            slide_version = str(slide.get("version") or "").strip()
-            # Only a slide that names this version (for example, "3.8版本pv" / "3.8 PV")
-            # is version art. Character PV/showcase slides also carry launch-window dates and
-            # YouTube jumps, so date + destination alone must never promote one over key art.
-            if not slide_version or slide_version != version:
-                continue
-            explicit = True
-            meta = _build_asset_meta(
-                slide_url, version, explicit_version_link=explicit,
-                extra={"asset_id": f"kuro-slide:{version}", "slot": "carousel"},
-            )
-            if await _verify_url(ctx.fetcher, slide_url, now, cache=verified_cache):
-                lock["version"] = version
-                lock["artwork"] = slide_url
-                lock["artwork_meta"] = meta
-                lock["locked"] = True
-                lock.setdefault("locked_at", now)
-                return 3, slide_url
+    # --- Priority 2: Matching-version launch artwork / WebP (non-Kuro) ---
+    # Kuro launch artwork (the launcher's first frame) is not a primary source:
+    # it lags the notice article and re-appears only as a companion on video cards.
+    if not is_kuro:
+        locked_art = str(lock.get("artwork") or "").strip()
+        locked_ameta = lock.get("artwork_meta") if isinstance(lock.get("artwork_meta"), dict) else {}
+        if locked_art:
+            if await _verify_launch_artwork(ctx.fetcher, locked_art, now, cache=verified_cache,
+                                            expected_sha256=str(locked_ameta.get("hash") or "")):
+                return 2, locked_art
+            for cand_url, cand_meta in fresh_artworks:
+                if _corroborated_same_asset(cand_url, cand_meta, locked_art, locked_ameta, version) and await _verify_launch_artwork(
+                    ctx.fetcher, cand_url, now, cache=verified_cache, expected_sha256=str(cand_meta.get("hash") or "")
+                ):
+                    lock["artwork"] = cand_url
+                    lock["artwork_meta"] = cand_meta
+                    lock["renewed_at"] = now
+                    return 2, cand_url
+        else:
+            for cand_url, cand_meta in fresh_artworks:
+                if await _verify_launch_artwork(ctx.fetcher, cand_url, now, cache=verified_cache,
+                                                expected_sha256=str(cand_meta.get("hash") or "")):
+                    lock["version"] = version
+                    lock["artwork"] = cand_url
+                    lock["artwork_meta"] = cand_meta
+                    lock["locked"] = True
+                    lock.setdefault("locked_at", now)
+                    return 2, cand_url
 
-    # --- Priority 4: Matching-version official X / HoYoLAB Special Program artwork ---
+    # --- Priority 4 (Kuro: 3): Matching-version official X / HoYoLAB Special Program artwork ---
     program_candidates: list[str] = []
     if ov.get("image") and not _is_video_url(str(ov["image"])):
         program_candidates.append(upgrade(str(ov["image"]).strip()))
@@ -1881,7 +1887,7 @@ async def resolve_launch_media(
             continue
         seen_prog.add(prog_url)
         if await _verify_url(ctx.fetcher, prog_url, now, cache=verified_cache):
-            return 4, prog_url
+            return program_tier, prog_url
 
     # An unreachable pin or schedule image must not hide an otherwise usable
     # official program image. Keep this lookup after all preferred candidates,
@@ -1898,10 +1904,10 @@ async def resolve_launch_media(
             if prog_url and prog_url not in seen_prog:
                 seen_prog.add(prog_url)
                 if await _verify_url(ctx.fetcher, prog_url, now, cache=verified_cache):
-                    return 4, prog_url
+                    return program_tier, prog_url
 
     # --- Priority 5: Omit gallery ---
-    return 5, None
+    return omit_tier, None
 
 
 async def _ensure_inputs_for_games(ctx, target_games: list[Game]) -> None:
@@ -2355,22 +2361,15 @@ async def _send_endfield_phase2_from_change(ctx, game: Game, record: dict, plans
 
 
 async def _milestone_additional_media(ctx, game: Game, plan: dict, media_url: str | None,
-                                      verified_cache: dict, *, kuro_media: dict | None = None) -> str | None:
+                                      verified_cache: dict) -> str | None:
     """The milestone card's second gallery: the publisher's other media for this launch.
 
     A tier-1 launcher video pairs with the feed's own static KV image (the video's
     poster pair); an image-only card pairs the program/notice art with the
     official notice's full-res article cover. Never duplicates the primary, never
     invents a source: every URL comes from this version's plan media and is
-    re-verified here at selection time.
-
-    Kuro (Wuthering Waves): the launcher's own background slot is the KV pair —
-    when the primary is that slot's video, the same slot's full-resolution KV
-    artwork (`firstFrameImage`, operator-verified against the live launcher)
-    completes the gallery. The slot must be attributed to this version
-    (`_attribute_kuro_background`; `""` is offered to nobody), and the slogan
-    overlay is never media. Without a KV video the card falls through to the
-    program/notice art ladder like every other game.
+    re-verified here at selection time. Kuro cards do not come through here: their
+    galleries are the notice/first-frame KV pair plus `_kuro_concurrent_video`.
     """
     if not media_url:
         return None
@@ -2380,18 +2379,56 @@ async def _milestone_additional_media(ctx, game: Game, plan: dict, media_url: st
         if (kv and nte_launcher.valid_image(kv, (background or {}).get("image_sha256")) and kv != media_url
                 and await _verify_url(ctx.fetcher, kv, ctx.now, cache=verified_cache)):
             return kv
-    if game.launcher.get("type") == "kuro" and isinstance(kuro_media, dict) and _is_video_url(media_url):
-        owner = str(kuro_media.get("version") or "").strip()
-        if owner and owner == str(plan.get("version") or "").strip() and media_url == str(kuro_media.get("video") or ""):
-            artwork = str(kuro_media.get("artwork") or "").strip()
-            if (artwork and safe_url(artwork) == artwork and not _is_video_url(artwork) and artwork != media_url
-                    and await _verify_url(ctx.fetcher, artwork, ctx.now, cache=verified_cache)):
-                return artwork
     for img in plan.get("schedule_images") or []:
         u = str(img or "").strip()
         if (u and safe_url(u) == u and not _is_video_url(u) and u != media_url
                 and await _verify_url(ctx.fetcher, u, ctx.now, cache=verified_cache)):
             return u
+    return None
+
+
+async def _kuro_concurrent_video(ctx, game: Game, ver: str, plans: dict, primary: str | None,
+                                 kmedia: dict | None, versions_state: dict, *,
+                                 verified_cache: dict) -> str | None:
+    """Kuro's dual-video sibling: a second verified launch video on a video card.
+
+    WuWa joins the dual-video family (HoYoPlay's GI/HSR/ZZZ/Endfield pairs):
+    collab-era milestones have shipped two video backgrounds, so a version-matched
+    second video — from the launcher's live/prefetch media slots or the
+    background JSON media block — rides as the card's secondary gallery. Only a
+    video primary may gain a sibling, every candidate passes the same identity,
+    launch-window and prior-version gates as Priority 1, and the URL must differ
+    from the primary itself.
+    """
+    if not primary or not _is_video_url(primary):
+        return None
+    plan = (plans or {}).get(ver) if isinstance(plans, dict) else None
+    plan = plan if isinstance(plan, dict) else {}
+    pre_ts, start_ts = plan.get("preinstall_ts"), plan.get("maint_start_ts")
+    vinfo = ctx.versions.get(game.key) or {}
+    cands: list[tuple[str, dict]] = []
+    for slot_key in ("pre_media", "live_media"):
+        slot = vinfo.get(slot_key) if isinstance(vinfo, dict) else None
+        if isinstance(slot, dict) and str(slot.get("version") or "") == ver and slot.get("video"):
+            cands.append((str(slot["video"]), dict(slot.get("video_meta") or {})))
+    if isinstance(kmedia, dict) and str(kmedia.get("version") or "") == ver and kmedia.get("video"):
+        cands.append((str(kmedia["video"]), dict(kmedia.get("video_meta") or {})))
+    seen: set[str] = {primary}
+    for url, meta in cands:
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        upload_ts = await _undated_asset_upload_ts(ctx.fetcher, url, ctx.now, cache=verified_cache)
+        if _url_used_by_prior_version(url, ver, versions_state,
+                                       preinstall_ts=pre_ts, maint_start_ts=start_ts,
+                                       upload_ts=upload_ts):
+            continue
+        if not _is_launch_window_compatible(url, now=ctx.now, preinstall_ts=pre_ts,
+                                            maint_start_ts=start_ts, upload_ts=upload_ts):
+            continue
+        if await _verify_launch_video(ctx.fetcher, url, ctx.now, cache=verified_cache,
+                                      expected_sha256=str(meta.get("hash") or "")):
+            return url
     return None
 
 
@@ -3121,7 +3158,7 @@ async def _run_game_maintenance(
         is_kuro = game.launcher.get("type") == "kuro"
         vinfo_now = ctx.versions.get(game.key) or {}
         kuro_tagged: dict | None = None
-        kuro_slides_cache: list[dict] | None = None
+        kuro_notice_cache: dict[str, dict | None] = {}
         endfield_art_cache: dict | None = None
 
         async def get_endfield_art() -> dict:
@@ -3198,18 +3235,37 @@ async def _run_game_maintenance(
             if changed and not ephemeral:
                 ctx.state.save()
 
-        async def get_kuro_slides(_vinfo=vinfo_now, _plans=plans, _is_kuro=is_kuro) -> list[dict]:
-            nonlocal kuro_slides_cache
-            if kuro_slides_cache is None:
-                if (
-                    _is_kuro
-                    and _kuro_background_window_open(_plans, _vinfo, ctx.now)
-                    and callable(getattr(ctx.fetcher, "get_json", None))
-                ):
-                    kuro_slides_cache = await kuro.launcher_slides(ctx.fetcher)
-                else:
-                    kuro_slides_cache = []
-            return kuro_slides_cache
+        async def get_kuro_notice(_version: str, _game=game, _plans=plans,
+                                  _is_kuro=is_kuro, _cache=kuro_notice_cache) -> dict | None:
+            """The version's official Update Maintenance Notice article (Feature 3), memoized.
+
+            The maintenance-notice title pattern is exact — one article per version,
+            titled "Wuthering Waves Version X.Y Update Maintenance Notice" from 1.1
+            through 4.0 — so the title match is the identity proof. Returns
+            `{"id", "title", "image"}` (first article image block) or None.
+            """
+            if not _is_kuro or not callable(getattr(ctx.fetcher, "get_json", None)):
+                return None
+            if _version in _cache:
+                return _cache[_version]
+            found: dict | None = None
+            rows = await kuro.discover_news(ctx.fetcher, _game, 0)
+            match = None
+            for row in rows or ():
+                title = str(row.get("title") or "")
+                if "Maintenance Notice" not in title or find_version(title) != _version:
+                    continue
+                if match is None or int(row.get("ts") or 0) >= int(match.get("ts") or 0):
+                    match = row
+            if match:
+                item = await kuro.news_article(ctx.fetcher, _game, match)
+                for block in (getattr(item, "article_blocks", None) or ()):
+                    if block.get("kind") == "image" and block.get("url"):
+                        found = {"id": str(match.get("id") or ""),
+                                 "title": str(item.title or ""), "image": str(block["url"])}
+                        break
+            _cache[_version] = found
+            return found
 
         async def kuro_media_tagged(_record=record, _vinfo=vinfo_now, _plans=plans) -> dict:
             nonlocal kuro_tagged
@@ -3363,7 +3419,8 @@ async def _run_game_maintenance(
                                     cur_url_unusable = not await _verify_launch_video(
                                         ctx.fetcher, cur_url, ctx.now, cache=verified_cache,
                                         expected_sha256=str(video_meta.get("hash") or ""))
-                                elif cur_tier == 2:
+                                elif cur_tier == 2 and game.launcher.get("type") != "kuro":
+                                    # Kuro tier 2 is the notice article URL — generic verifier.
                                     artwork_meta = (vstate.get("launch_media") or {}).get("artwork_meta") or {}
                                     cur_url_unusable = not await _verify_launch_artwork(
                                         ctx.fetcher, cur_url, ctx.now, cache=verified_cache,
@@ -3413,7 +3470,7 @@ async def _run_game_maintenance(
                                         kuro_media=kmedia,
                                         versions_state=staged_all,
                                         verified_cache=verified_cache,
-                                        get_kuro_slides=get_kuro_slides if is_kuro else None,
+                                        get_kuro_notice=get_kuro_notice if is_kuro else None,
                                         get_endfield_art=get_endfield_art if game.key == "endfield" else None,
                                     )
                                     for s_ver, s_state in staged_all.items():
@@ -3449,14 +3506,17 @@ async def _run_game_maintenance(
                                         edit_gallery = await _hoyoplay_concurrent_video(
                                             ctx, game, ver, plan, new_url, await get_basic_info(),
                                             versions_state, verified_cache)
-                                    if ((game.key in ("nte", "endfield")
-                                         or game.launcher.get("type") == "kuro")
-                                            and new_url
+                                    if is_kuro and new_url:
+                                        # Fresh every edit: the dual-video sibling is
+                                        # re-derived, and legacy secondaries from the
+                                        # old artwork pairing never linger.
+                                        edit_gallery = await _kuro_concurrent_video(
+                                            ctx, game, ver, plans, new_url, await kuro_media_tagged(),
+                                            versions_state, verified_cache=verified_cache)
+                                    elif (game.key in ("nte", "endfield") and new_url
                                             and not (game.key == "endfield" and locked_video)):
                                         edit_gallery = await _milestone_additional_media(
-                                            ctx, game, plan, new_url, verified_cache,
-                                            kuro_media=(await kuro_media_tagged()
-                                                        if is_kuro else None))
+                                            ctx, game, plan, new_url, verified_cache)
                                     selected_kvs = entry.get("kv_media_urls") or []
                                     if in_media_window and media_allowed:
                                         selected_kvs = await launch_kv.select(
@@ -3464,7 +3524,10 @@ async def _run_game_maintenance(
                                             basic_info=(await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {}),
                                             versions_state=versions_state, cache=verified_cache,
                                             kuro_media=(await kuro_media_tagged() if is_kuro else None),
-                                            retained=entry.get("kv_media_urls"))
+                                            retained=entry.get("kv_media_urls"),
+                                            kind=kind,
+                                            kuro_notice=((await get_kuro_notice(ver)) or {}).get("image")
+                                            if is_kuro else None)
                                     edit_card = maintenance_payload(
                                         game,
                                         _display_identity(game, ver, plan, vstate),
@@ -3478,7 +3541,10 @@ async def _run_game_maintenance(
                                         ping=ping,
                                         live_ping=live_ping,
                                         media_url=new_url,
-                                        additional_media_url=edit_gallery or entry.get("additional_media_url") or None,
+                                        additional_media_url=(
+                                            edit_gallery if is_kuro
+                                            else edit_gallery or entry.get("additional_media_url")
+                                        ) or None,
                                         kv_media_urls=selected_kvs,
                                         estimated=is_est if auth_ts_upgrade else entry.get("provenance") == "estimated",
                                         estimate_source=(est_src if auth_ts_upgrade else
@@ -3560,7 +3626,7 @@ async def _run_game_maintenance(
                     kuro_media=kmedia,
                     versions_state=staged_all,
                     verified_cache=verified_cache,
-                    get_kuro_slides=get_kuro_slides if is_kuro else None,
+                    get_kuro_notice=get_kuro_notice if is_kuro else None,
                     get_endfield_art=get_endfield_art if game.key == "endfield" else None,
                 )
                 seen_changed = False
@@ -3592,15 +3658,20 @@ async def _run_game_maintenance(
                     additional = await _hoyoplay_concurrent_video(
                         ctx, game, ver, plan, media_url, binfo, staged_all, verified_cache)
                 gallery_additional = None
-                if (additional is None
-                        and (game.key in ("nte", "endfield") or game.launcher.get("type") == "kuro")
+                if (additional is None and is_kuro
+                        and kind in ("preload", "maintenance", "live")):
+                    gallery_additional = await _kuro_concurrent_video(
+                        ctx, game, ver, plans, media_url, kmedia, staged_all,
+                        verified_cache=verified_cache)
+                elif (additional is None and game.key in ("nte", "endfield")
                         and kind in ("preload", "maintenance", "live")):
                     gallery_additional = await _milestone_additional_media(
-                        ctx, game, plan, media_url, verified_cache,
-                        kuro_media=kmedia if game.launcher.get("type") == "kuro" else None)
+                        ctx, game, plan, media_url, verified_cache)
                 selected_kvs = await launch_kv.select(
                     ctx, game, ver, plan, media_url, additional or gallery_additional,
-                    basic_info=binfo, versions_state=versions_state, cache=verified_cache, kuro_media=kmedia)
+                    basic_info=binfo, versions_state=versions_state, cache=verified_cache, kuro_media=kmedia,
+                    kind=kind,
+                    kuro_notice=((await get_kuro_notice(ver)) or {}).get("image") if is_kuro else None)
                 payload = maintenance_payload(
                     game,
                     _display_identity(game, ver, plan, vstate),
