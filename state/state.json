@@ -4567,7 +4567,7 @@
         ],
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1797738622,
+        "last_seen": 1797781826,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -6018,7 +6018,7 @@
         ],
         "first_seen": 1796388034,
         "gate": "redeem-validated",
-        "last_seen": 1797738622,
+        "last_seen": 1797781826,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -6092,7 +6092,7 @@
         ],
         "first_seen": 1797390628,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797738622,
+        "last_seen": 1797781826,
         "message_id": "1582595792374472716",
         "msg_codes": [
           "TSARITSASCALLTOARMS"
@@ -6148,7 +6148,7 @@
         ],
         "first_seen": 1797433257,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797738622,
+        "last_seen": 1797781826,
         "message_id": "1582774638994391253",
         "msg_codes": [
           "ULBBS93Q1I7R"
@@ -12153,7 +12153,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1797771024
+          "ts": 1797781826
         },
         "data": {
           "announcement_locked": true,
@@ -12184,13 +12184,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797771024,
-          "banners_search_ts": 1797771024,
+          "banners_checked_ts": 1797781826,
+          "banners_search_ts": 1797781826,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797771024,
+          "calendar_ts": 1797781826,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13222,7 +13222,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797771024,
+          "banners_checked_ts": 1797781826,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -13350,8 +13350,8 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796353259,
-          "banners_checked_ts": 1797771024,
-          "banners_search_ts": 1797771024,
+          "banners_checked_ts": 1797781826,
+          "banners_search_ts": 1797781826,
           "compensation": "Astrite x300, Crystal Solvent x2",
           "images": [
             "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig"
