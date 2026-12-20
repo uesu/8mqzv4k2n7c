@@ -9797,14 +9797,17 @@
           "preload": {
             "additional_media_url": "",
             "edit_attempts": 0,
-            "edit_count": 0,
+            "edit_count": 1,
+            "edited_at": 1797752424,
             "end_ts": null,
             "estimate_source": "",
-            "kv_media_tier": null,
-            "kv_media_urls": [],
+            "kv_media_tier": 1,
+            "kv_media_urls": [
+              "https://hw-media-cdn-mingchao.kurogame.com/object/1797177600000/cua91v3573k50wut7o-1797249521383.jpg"
+            ],
             "media_inferred": false,
-            "media_tier": 4,
-            "media_url": "https://pbs.twimg.com/media/HYqcm1ubEAAgUk7.jpg?name=orig",
+            "media_tier": 2,
+            "media_url": "https://hw-media-cdn-mingchao.kurogame.com/object/1797177600000/cua91v3573k50wut7o-1797249521383.jpg",
             "message_id": "1584027741307674645",
             "observed_source": "",
             "posted_at": 1797732033,
