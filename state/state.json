@@ -5289,7 +5289,7 @@
         ],
         "first_seen": 1797696036,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797783040,
+        "last_seen": 1797826826,
         "message_id": "1583876755029106911",
         "msg_codes": [
           "IVYY6F3FI6ZM",
@@ -5885,7 +5885,7 @@
         ],
         "first_seen": 1797696036,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797783040,
+        "last_seen": 1797826826,
         "message_id": "1583876755029106911",
         "msg_codes": [
           "IVYY6F3FI6ZM",
@@ -11216,8 +11216,8 @@
     },
     "zzz": {
       "cursor": [
-        1797825604,
-        "47893013"
+        1797826505,
+        "47893134"
       ],
       "floor": 1795233603,
       "paused": false,
@@ -11231,6 +11231,11 @@
           1797825632,
           1,
           "54e3e128bdb1ab3e"
+        ],
+        "47893134": [
+          1797826826,
+          0,
+          "36e92b2a381058e2"
         ]
       },
       "records": {
@@ -11772,6 +11777,19 @@
           ],
           "status": "posted",
           "ts": 1797825604
+        },
+        "47893134": {
+          "delivered_at": 1797826826,
+          "media_recheck": {
+            "next": 1797827426,
+            "passes": 0,
+            "until": 1797848426
+          },
+          "messages": [
+            "1584425361226207253"
+          ],
+          "status": "posted",
+          "ts": 1797826505
         }
       },
       "route": "5f931f917050e29a"
