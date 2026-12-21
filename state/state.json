@@ -4988,7 +4988,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1797840623,
+        "last_seen": 1797884426,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -9871,20 +9871,33 @@
         },
         "3.9": {},
         "4.0": {
-          "launch_media": {},
+          "launch_media": {
+            "locked": true,
+            "locked_at": 1797884426,
+            "version": "4.0",
+            "video": "https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50009/G153/google/assets/background/20261218/21ebf09e76a4456ea3eb196486157b51.mp4",
+            "video_meta": {
+              "bg_hash": "05191d37fc48463db6324b78996f7459",
+              "slot": "background",
+              "upload_ts": 1797595200,
+              "version": "4.0"
+            }
+          },
           "maintenance": {
             "additional_media_url": "",
             "edit_attempts": 0,
-            "edit_count": 0,
+            "edit_count": 1,
+            "edited_at": 1797884426,
             "end_ts": 1797908400,
             "estimate_source": "",
             "kv_media_tier": 1,
             "kv_media_urls": [
-              "https://hw-media-cdn-mingchao.kurogame.com/object/1797177600000/cua91v3573k50wut7o-1797249521383.jpg"
+              "https://hw-media-cdn-mingchao.kurogame.com/object/1797177600000/cua91v3573k50wut7o-1797249521383.jpg",
+              "https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50009/G153/google/assets/background/20261218/624ff87c4a9244b4a61c444a5d884fc7.webp"
             ],
             "media_inferred": false,
-            "media_tier": 2,
-            "media_url": "https://hw-media-cdn-mingchao.kurogame.com/object/1797177600000/cua91v3573k50wut7o-1797249521383.jpg",
+            "media_tier": 1,
+            "media_url": "https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50009/G153/google/assets/background/20261218/21ebf09e76a4456ea3eb196486157b51.mp4",
             "message_id": "1584661960962867332",
             "observed_source": "",
             "posted_at": 1797883236,
@@ -16980,7 +16993,7 @@
             "guild": "5ebd44ab88821623",
             "id": "1584571441871855636",
             "saw_live": true,
-            "scheduled_end_ts": 1797887478,
+            "scheduled_end_ts": 1797898865,
             "scheduled_start_ts": 1797861761,
             "status": "active"
           },
