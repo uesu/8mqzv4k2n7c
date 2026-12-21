@@ -5095,7 +5095,7 @@
         ],
         "first_seen": 1797220848,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797788427,
+        "last_seen": 1797832223,
         "message_id": "1581883700868554904",
         "msg_codes": [
           "GS73XANALH"
@@ -9684,7 +9684,29 @@
             "ts": 1794351603
           }
         },
-        "4.8": {}
+        "4.8": {
+          "launch_media": {},
+          "observed_preinstall_ts": 1797832223,
+          "preload": {
+            "additional_media_url": "",
+            "edit_attempts": 0,
+            "edit_count": 0,
+            "end_ts": null,
+            "estimate_source": "",
+            "kv_media_tier": null,
+            "kv_media_urls": [],
+            "media_inferred": false,
+            "media_tier": 4,
+            "media_url": "https://upload-os-bbs.hoyolab.com/upload/community/2026/12/04/65ed90282e63851c0e85b2a2287a950f_4079451476279926327.jpg",
+            "message_id": "1584447975093178369",
+            "observed_source": "launcher observation",
+            "posted_at": 1797832223,
+            "preload_note_hidden": true,
+            "provenance": "observed",
+            "status": "posted",
+            "ts": 1797832223
+          }
+        }
       }
     },
     "wuwa": {
