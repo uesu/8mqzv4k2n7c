@@ -9227,7 +9227,7 @@
   "heartbeat": {
     "every_min": 1440,
     "instance": "alpha",
-    "last_success": 1797742833
+    "last_success": 1797829234
   },
   "icons": {
     "ananta": "https://pbs.twimg.com/profile_images/1969952047505317888/5LMBg_8L_200x200.jpg",
@@ -10661,11 +10661,6 @@
       "floor": 1795173303,
       "paused": false,
       "rechecks": {
-        "47868266": [
-          1797656429,
-          2,
-          "ffd0eb1071cb2290"
-        ],
         "47881217": [
           1797739230,
           2,
@@ -11239,7 +11234,7 @@
         ],
         "47893246": [
           1797827437,
-          1,
+          2,
           "fc1b6bdc8a6f9280"
         ]
       },
