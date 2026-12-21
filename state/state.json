@@ -9872,6 +9872,26 @@
         "3.9": {},
         "4.0": {
           "launch_media": {},
+          "maintenance": {
+            "additional_media_url": "",
+            "edit_attempts": 0,
+            "edit_count": 0,
+            "end_ts": 1797908400,
+            "estimate_source": "",
+            "kv_media_tier": 1,
+            "kv_media_urls": [
+              "https://hw-media-cdn-mingchao.kurogame.com/object/1797177600000/cua91v3573k50wut7o-1797249521383.jpg"
+            ],
+            "media_inferred": false,
+            "media_tier": 2,
+            "media_url": "https://hw-media-cdn-mingchao.kurogame.com/object/1797177600000/cua91v3573k50wut7o-1797249521383.jpg",
+            "message_id": "1584661960962867332",
+            "observed_source": "",
+            "posted_at": 1797883236,
+            "provenance": "official",
+            "status": "posted",
+            "ts": 1797883200
+          },
           "preload": {
             "additional_media_url": "",
             "edit_attempts": 0,
