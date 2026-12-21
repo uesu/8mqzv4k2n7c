@@ -10978,8 +10978,8 @@
     },
     "wuwa": {
       "cursor": [
-        1797760800,
-        "6025"
+        1797822900,
+        "6027"
       ],
       "floor": 1794472200,
       "paused": false,
@@ -11003,6 +11003,11 @@
           1797761426,
           2,
           "38e517d720a9b9a3"
+        ],
+        "6027": [
+          1797823222,
+          0,
+          "d95b601839177bca"
         ]
       },
       "records": {
@@ -11184,6 +11189,21 @@
           ],
           "status": "posted",
           "ts": 1797760800
+        },
+        "6027": {
+          "delivered_at": 1797823222,
+          "media_recheck": {
+            "next": 1797823822,
+            "passes": 0,
+            "until": 1797844822
+          },
+          "messages": [
+            "1584410258254856375",
+            "1584410263254335640",
+            "1584410274268581900"
+          ],
+          "status": "posted",
+          "ts": 1797822900
         }
       },
       "route": "f7e18488aac788d3"
@@ -13358,7 +13378,10 @@
           "announcement_ts": 1796353259,
           "banners": {
             "phase1": [
-              "Anna"
+              "Anna",
+              "Aemeath",
+              "Mornye",
+              "Lucy"
             ],
             "phase1_4": [
               "Chixia",
@@ -13402,20 +13425,20 @@
         ],
         "first_seen": 1796353832,
         "message_id": "1578247133868593313",
-        "mirror_hash": "e484e3d6fe7c514c",
+        "mirror_hash": "6490b1ac6112c74c",
         "mirror_message_id": "1578247138742112340",
         "mirror_webhook_fp": "a85deaa1f0fb",
-        "payload_hash": "8de73dfa4ae8db5c",
+        "payload_hash": "497879d8d9f3dea3",
         "posted_at": 1796353832,
         "preinstall_offset_h": 42.0,
         "prov": {
           "b_phase1": [
-            40,
-            1797822002
+            50,
+            1797823200
           ],
           "b_phase1_4": [
-            40,
-            1797822002
+            50,
+            1797823200
           ],
           "b_phase1_4_by": [
             "official"
@@ -13423,7 +13446,7 @@
           "b_phase1_by": [
             "official"
           ],
-          "b_phase1_id": "2134846325674164720",
+          "b_phase1_multi": true,
           "compensation": [
             50,
             1797249218
@@ -13458,7 +13481,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797822646,
+        "updated_at": 1797823222,
         "webhook_fp": "19991534cf6d"
       }
     },
