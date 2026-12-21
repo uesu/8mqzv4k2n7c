@@ -10625,7 +10625,7 @@
         "47895563": {
           "delivered_at": 1797847237,
           "media_recheck": {
-            "next": 1797847837,
+            "next": 1797868837,
             "passes": 0,
             "until": 1797868837
           },
@@ -11153,7 +11153,7 @@
         ],
         "6026": [
           1797847826,
-          0,
+          1,
           "22d23903cdbe2665"
         ],
         "6027": [
@@ -11350,7 +11350,7 @@
         "6026": {
           "delivered_at": 1797847826,
           "media_recheck": {
-            "next": 1797848426,
+            "next": 1797869426,
             "passes": 0,
             "until": 1797869426
           },
@@ -12399,7 +12399,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1797837038
+          "ts": 1797848428
         },
         "data": {
           "announcement_locked": true,
@@ -12430,13 +12430,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797837038,
-          "banners_search_ts": 1797837038,
+          "banners_checked_ts": 1797848428,
+          "banners_search_ts": 1797848428,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797837038,
+          "calendar_ts": 1797848428,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13489,7 +13489,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797837038,
+          "banners_checked_ts": 1797848428,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -13631,8 +13631,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1797837038,
-          "banners_search_ts": 1797837038,
+          "banners_checked_ts": 1797848428,
+          "banners_search_ts": 1797848428,
           "banners_settled": [
             "phase1",
             "phase1_4"
