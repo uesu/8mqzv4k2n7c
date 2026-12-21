@@ -11136,11 +11136,6 @@
       "floor": 1794472200,
       "paused": false,
       "rechecks": {
-        "5958": [
-          1797679827,
-          2,
-          "a09671e825bdcbbb"
-        ],
         "6025": [
           1797761426,
           2,
@@ -11391,7 +11386,7 @@
         1797827405,
         "47893246"
       ],
-      "floor": 1795233603,
+      "floor": 1795258802,
       "paused": false,
       "rechecks": {
         "47893013": [
@@ -11411,13 +11406,6 @@
         ]
       },
       "records": {
-        "47519586": {
-          "messages": [
-            "1573654404056481923"
-          ],
-          "status": "posted",
-          "ts": 1795258802
-        },
         "47527098": {
           "messages": [
             "1573918619421900882"
@@ -16582,6 +16570,13 @@
         "9aS5yX_1xuk": {
           "published_ts": 1795143910,
           "status": "seeded"
+        },
+        "9sIADeYKIbc": {
+          "first_seen_ts": 1797850869,
+          "message_id": "1584526133708197888",
+          "posted_ts": 1797850869,
+          "published_ts": 1797850819,
+          "status": "posted"
         },
         "AQkuWYyymQQ": {
           "first_seen_ts": 1797562873,
