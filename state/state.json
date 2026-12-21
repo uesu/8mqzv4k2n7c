@@ -12403,7 +12403,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1797859230
+          "ts": 1797870631
         },
         "data": {
           "announcement_locked": true,
@@ -12434,13 +12434,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797859230,
-          "banners_search_ts": 1797859230,
+          "banners_checked_ts": 1797870631,
+          "banners_search_ts": 1797870631,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797859230,
+          "calendar_ts": 1797870631,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13493,7 +13493,7 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797859230,
+          "banners_checked_ts": 1797870631,
           "banners_search_ts": 1796181038,
           "banners_settled": [
             "phase1",
@@ -13635,8 +13635,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1797859230,
-          "banners_search_ts": 1797859230,
+          "banners_checked_ts": 1797870631,
+          "banners_search_ts": 1797870631,
           "banners_settled": [
             "phase1",
             "phase1_4"
