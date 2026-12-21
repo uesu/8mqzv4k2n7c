@@ -9575,13 +9575,22 @@
       "route": "d6cfe8654063c7ee",
       "seeded_at": 1794362701,
       "starrail_background": {
+        "first_seen": 1797832831,
+        "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
         "image_tracking": true,
-        "last_seen": 1797823830,
+        "last_seen": 1797832831,
+        "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
+        "previous_seen": 1797823830,
         "seen": [
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/9a062ecd9e08884c85e56b578b53a658_1329093915683017185.webm",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/710a2f8876cd135cb631c8ea52b1341a_6140674871532348054.webp",
-          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/f383fc632a50870add2ac3a95b7a6dc9_481814734637372119.webp"
-        ]
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/06/f383fc632a50870add2ac3a95b7a6dc9_481814734637372119.webp",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/2a0d28baedafec29e4c0395080f4bc0f_3348072673228774437.webp",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/baf56a500ffa099f199712fb378a893e_4905854898949017309.webp"
+        ],
+        "video": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm"
       },
       "versions": {
         "4.6": {
@@ -9685,28 +9694,57 @@
           }
         },
         "4.8": {
-          "launch_media": {},
+          "launch_media": {
+            "artwork": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
+            "artwork_meta": {
+              "asset_id": "KdaErBuKow",
+              "upload_ts": 1797595200,
+              "version": "4.8"
+            },
+            "locked": true,
+            "locked_at": 1797832831,
+            "version": "4.8",
+            "video": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
+            "video_meta": {
+              "asset_id": "KdaErBuKow",
+              "upload_ts": 1797595200,
+              "version": "4.8"
+            }
+          },
           "observed_preinstall_ts": 1797832223,
           "preload": {
             "additional_media_url": "",
             "edit_attempts": 0,
             "edit_count": 0,
+            "edited_at": 1797832831,
             "end_ts": null,
             "estimate_source": "",
-            "kv_media_tier": null,
-            "kv_media_urls": [],
+            "kv_media_tier": 1,
+            "kv_media_urls": [
+              "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp"
+            ],
             "media_inferred": false,
-            "media_tier": 4,
-            "media_url": "https://upload-os-bbs.hoyolab.com/upload/community/2026/12/04/65ed90282e63851c0e85b2a2287a950f_4079451476279926327.jpg",
+            "media_tier": 1,
+            "media_url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
             "message_id": "1584447975093178369",
-            "observed_source": "launcher observation",
+            "observed_source": "",
             "posted_at": 1797832223,
             "preload_note_hidden": true,
-            "provenance": "observed",
+            "provenance": "official",
             "status": "posted",
-            "ts": 1797832223
+            "timing_edit_attempts": 0,
+            "timing_edit_count": 1,
+            "ts": 1797832800
+          },
+          "timing_notice": {
+            "end_ts": 1797994800,
+            "postponed": false,
+            "rank": 50,
+            "start_ts": 1797976800,
+            "ts": 1797832807
           }
-        }
+        },
+        "4.9": {}
       }
     },
     "wuwa": {
@@ -10677,8 +10715,8 @@
     },
     "starrail": {
       "cursor": [
-        1797822004,
-        "47892678"
+        1797832807,
+        "47893861"
       ],
       "floor": 1795173303,
       "paused": false,
@@ -10692,6 +10730,11 @@
           1797822031,
           2,
           "604f65e3a01d52db"
+        ],
+        "47893861": [
+          1797832831,
+          0,
+          "8187e28b67737a27"
         ]
       },
       "records": {
@@ -10995,6 +11038,20 @@
           ],
           "status": "posted",
           "ts": 1797822004
+        },
+        "47893861": {
+          "delivered_at": 1797832831,
+          "media_recheck": {
+            "next": 1797833431,
+            "passes": 0,
+            "until": 1797854431
+          },
+          "messages": [
+            "1584450553037987863",
+            "1584450560969547866"
+          ],
+          "status": "posted",
+          "ts": 1797832807
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -13020,19 +13077,13 @@
             "reruns"
           ],
           "calendar_ts": 1797016229,
-          "estimate_sources": [
-            "version cadence"
-          ],
-          "estimated": [
-            "preinstall_ts",
-            "maint_start_ts",
-            "maint_end_ts"
-          ],
+          "compensation": "Stellar Jade ×300",
           "images": [
             "https://upload-os-bbs.hoyolab.com/upload/community/2026/12/04/65ed90282e63851c0e85b2a2287a950f_4079451476279926327.jpg"
           ],
           "maint_end_ts": 1797994800,
           "maint_start_ts": 1797976800,
+          "preinstall_clock_explicit": true,
           "preinstall_ts": 1797832800,
           "program_name": "Special Program",
           "program_seen": true,
@@ -13058,11 +13109,12 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "f3f79e11305b8ef6",
+        "mirror_hash": "7f86f99f30e7e340",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "8a0b671ae2d2190b",
+        "payload_hash": "1ebabbaa36715430",
         "posted_at": 1796637648,
+        "preinstall_offset_h": 40.0,
         "prov": {
           "b_phase1": [
             5,
@@ -13103,17 +13155,21 @@
           "b_reruns_by": [
             "wiki"
           ],
+          "compensation": [
+            50,
+            1797832807
+          ],
           "maint_end_ts": [
-            9,
-            1797016229
+            50,
+            1797832807
           ],
           "maint_start_ts": [
-            9,
-            1797016229
+            50,
+            1797832807
           ],
           "preinstall_ts": [
-            9,
-            1797016229
+            50,
+            1797832807
           ],
           "program_name": [
             50,
@@ -13133,7 +13189,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797150638,
+        "updated_at": 1797832831,
         "webhook_fp": "19991534cf6d"
       }
     },
