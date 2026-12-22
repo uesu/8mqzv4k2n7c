@@ -5095,7 +5095,7 @@
         ],
         "first_seen": 1797220848,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797875430,
+        "last_seen": 1797919232,
         "message_id": "1581883700868554904",
         "msg_codes": [
           "GS73XANALH"
@@ -10876,8 +10876,8 @@
     },
     "starrail": {
       "cursor": [
-        1797912005,
-        "47903289"
+        1797919208,
+        "47904098"
       ],
       "floor": 1795320004,
       "paused": false,
@@ -10896,6 +10896,11 @@
           1797912041,
           2,
           "0b37f9b1039162ea"
+        ],
+        "47904098": [
+          1797919232,
+          0,
+          "cee8f38bab5cb05b"
         ]
       },
       "records": {
@@ -11219,6 +11224,20 @@
           ],
           "status": "posted",
           "ts": 1797912005
+        },
+        "47904098": {
+          "delivered_at": 1797919232,
+          "media_recheck": {
+            "next": 1797919832,
+            "passes": 0,
+            "until": 1797940832
+          },
+          "messages": [
+            "1584812947140644962",
+            "1584812952396107809"
+          ],
+          "status": "posted",
+          "ts": 1797919208
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -13271,8 +13290,6 @@
           "banner_details_revision": 1,
           "banners": {
             "phase1": [
-              "Ellen",
-              "Astra Yao",
               "Robin • Summeretto"
             ],
             "phase1_4": [
@@ -13347,29 +13364,30 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "7f86f99f30e7e340",
+        "mirror_hash": "b6018933077305c8",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "1ebabbaa36715430",
+        "payload_hash": "d5f0386262c613bb",
         "posted_at": 1796637648,
         "preinstall_offset_h": 40.0,
         "prov": {
           "b_phase1": [
-            5,
-            1797002430
+            40,
+            1797919200
           ],
           "b_phase1_4": [
-            5,
-            1797002430
+            50,
+            1797919208
           ],
           "b_phase1_4_by": [
             "calendar",
+            "official",
             "wiki"
           ],
           "b_phase1_by": [
-            "calendar",
-            "wiki"
+            "official"
           ],
+          "b_phase1_id": "2135254004980392368",
           "b_phase2": [
             5,
             1796994628
@@ -13427,7 +13445,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797832831,
+        "updated_at": 1797919232,
         "webhook_fp": "19991534cf6d"
       }
     },
