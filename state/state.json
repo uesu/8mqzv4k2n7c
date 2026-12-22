@@ -9614,9 +9614,9 @@
     },
     "starrail": {
       "maint_api": {
-        "last_set_at": 1794362433,
-        "seen_set_at": 1794349219,
-        "version": "4.7"
+        "last_set_at": 1797978026,
+        "seen_set_at": 1797978026,
+        "version": "4.8"
       },
       "paused": false,
       "route": "d6cfe8654063c7ee",
