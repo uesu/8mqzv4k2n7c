@@ -191,8 +191,9 @@ def test_nte_patch_board_extraction_and_merge():
 
 def test_nte_update_notice_title_variant_classifies_too():
     """The 1.6 publisher notice ships as "… Update Notice" (official site 265734 on
-    2026-12-21, Steam gid 1852363463750422 on 2026-12-22 — both captured by
-    nte_sources_probe.yml). It is the same document as 1.5's "Patch Notes": it carries
+    2026-12-21, Steam gid 1852363463750422 on 2026-12-22 — both captured by the
+    nte_sources probe; retired, YAML handout in PR #293). It is the same document as
+    1.5's "Patch Notes": it carries
     the maintenance window, the compensation and the phase-one Board Details.
 
     Before the `notes|notice` widening, classify() returned None for this title, so the

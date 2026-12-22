@@ -1725,6 +1725,36 @@ def test_repost_feedback_and_first_run_notes():
         assert [x["method"] for x in ctx.webhook.sent] == ["POST"] and not any("repost" in r for r in ctx.report)
 
 
+def test_repost_problem_accepts_the_milestone_targets_the_runners_honour():
+    """A REPOST the milestone path honours must never draw a false rejection.
+
+    `maintenance._repost_matches` accepts `game:version:kind` (kind ∈
+    maintenance.MILESTONE_KINDS; CONFIGURATION.md documents `:live`), comma-separated
+    targets, and `all`, but repost_problem used to parse only `game:version` — so the
+    working `repost=nte:1.6:preload` run reported "version 1.6:preload isn't tracked"
+    in the same summary that carried "🚀 … posted".
+    """
+    from gamexpress import maintenance
+
+    records = {"nte": {"1.6": {}}, "starrail": {"4.8": {}}}
+
+    def records_of(key):
+        return records.get(key, {})
+
+    games = [GAMES["nte"], GAMES["starrail"]]
+    for target in ("nte:1.6:preload", "nte:1.6:maintenance", "nte:1.6:live", "all",
+                   "starrail:4.8", "nte:1.6:preload, starrail:4.8:live"):
+        assert schedule.repost_problem(target, games, records_of) is None, target
+    # a real problem still names the real problem — the version, not the suffix:
+    bad = schedule.repost_problem("nte:1.7:preload", games, records_of)
+    assert "version 1.7 isn't tracked" in bad and "version 1.7:preload" not in bad, bad
+    assert "unknown milestone kind 'bogus'" in schedule.repost_problem("nte:1.6:bogus", games, records_of)
+    assert "unknown or inactive game 'gensin'" in schedule.repost_problem("gensin:7.1", games, records_of)
+    assert "use game:version" in schedule.repost_problem("genshin7.2", games, records_of)
+    # the validator's vocabulary is the one maintenance runs (pinned by test_maintenance_live):
+    assert maintenance.MILESTONE_KINDS == ("preload", "maintenance", "live")
+
+
 # =========================================================================== 1.2.0 (card buttons + countdown estimates)
 def test_code_card_has_a_redeem_button_per_code_then_the_community_footer():
     """2026-11-22 code card: no backticks around a code, one `Redeem` button per code sitting ON
@@ -2534,9 +2564,10 @@ def test_a_stale_banner_feed_is_ignored_not_served():
 def test_the_ntebuild_banner_board_fills_nte_from_its_jsonld():
     """ntebuild.com/banners — NTE's community banner board (hub.json carries no NTE).
 
-    The page's JSON-LD ItemList, captured 2026-12-22 by nte_sources_probe.yml, fills NTE
-    1.6's still-empty phases at PRIORITY['bannerfeed'] = 5; the official notice (50)
-    corrects and locks them when it posts.
+    The page's JSON-LD ItemList, captured 2026-12-22 by the nte_sources probe (retired;
+    YAML handout in PR #293), fills NTE 1.6's still-empty phases at
+    PRIORITY['bannerfeed'] = 5; the official notice (50) corrects and locks them when it
+    posts.
     """
     from gamexpress.sources import bannerfeed
     page = (FIX / "bannerfeed" / "ntebuild_banners_2026-12-22.html").read_text(encoding="utf-8")

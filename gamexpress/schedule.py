@@ -3568,21 +3568,43 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
 
 # --------------------------------------------------------------------------- pipeline
 def repost_problem(repost: str, games: list, records_of) -> str | None:
-    """Explain why a REPOST request can't be honoured (None = fine)."""
+    """Explain why a REPOST request can't be honoured (None = fine).
+
+    Validates every target the runners actually accept, so a request the milestone
+    path honours never draws a false rejection: `game:version` posts a schedule card,
+    `game:version:<kind>` re-sends one milestone card (kind in
+    maintenance.MILESTONE_KINDS — `:live` is documented in CONFIGURATION.md),
+    `all` covers every milestone, and comma-separated targets are checked one by one
+    exactly as maintenance._repost_matches splits them. A bare `game` still asks for
+    `game:version`: schedule cards take exactly one target.
+    """
     if not repost:
         return None
-    rg, _, rv = repost.strip().partition(":")
+    from .maintenance import MILESTONE_KINDS  # deferred: maintenance imports this module
     keys = [g.key for g in games]
-    if not rv:
-        return f"⚠️ repost '{repost}': use game:version, e.g. starrail:4.6"
-    if rg not in keys:
-        return f"⚠️ repost '{repost}': unknown or inactive game '{rg}' (use one of: {', '.join(keys)})"
-    tracked = sorted(records_of(rg), key=version_key)
-    if rv not in tracked:
-        have = ", ".join(tracked) if tracked else "none yet"
-        return (f"⚠️ repost '{repost}': version {rv} isn't tracked — only versions the bot has already seen "
-                f"in an official post can be reposted (tracked: {have})")
-    return None
+    problems: list[str] = []
+    for raw in repost.split(","):
+        tok = raw.strip()
+        if not tok or tok == "all":                    # `all` is a milestone target, not a game
+            continue
+        rg, _, rv = tok.partition(":")
+        if not rv:
+            problems.append("use game:version, e.g. starrail:4.6")
+            continue
+        if rg not in keys:
+            problems.append(f"unknown or inactive game '{rg}' (use one of: {', '.join(keys)})")
+            continue
+        rv_ver, _, kind = rv.partition(":")
+        tracked = sorted(records_of(rg), key=version_key)
+        if rv_ver not in tracked:
+            have = ", ".join(tracked) if tracked else "none yet"
+            problems.append(f"version {rv_ver} isn't tracked — only versions the bot has already seen "
+                            f"in an official post can be reposted (tracked: {have})")
+        elif kind and kind not in MILESTONE_KINDS:
+            problems.append(f"unknown milestone kind '{kind}' (use one of: {', '.join(MILESTONE_KINDS)})")
+    if not problems:
+        return None
+    return f"⚠️ repost '{repost}': " + "; ".join(problems)
 
 
 async def run(ctx) -> None:

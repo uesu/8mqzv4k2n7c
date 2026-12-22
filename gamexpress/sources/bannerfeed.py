@@ -90,7 +90,7 @@ def parse_hub(data: dict[str, Any], now: int) -> dict[str, list[dict]]:
 
 
 # --- ntebuild.com/banners (NTE) -------------------------------------------------------------
-# Captured 2026-12-22 by .github/workflows/nte_sources_probe.yml (JSON-LD block, verbatim):
+# Captured 2026-12-22 by the nte_sources probe (retired; YAML handout in PR #293) — JSON-LD block, verbatim:
 #   {"@type":"ItemList","name":"NTE Banner Schedule","itemListElement":[
 #     {"@type":"ListItem","position":3,"name":"Nitsa banner (Version 1.6 Phase 1), upcoming,
 #      from Dec 23, 2026 per the official Version 1.6 overview (UTC+8).","url":"..."},
