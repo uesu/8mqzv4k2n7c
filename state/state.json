@@ -9884,12 +9884,34 @@
               "version": "4.0"
             }
           },
+          "live": {
+            "additional_media_url": "",
+            "edit_attempts": 0,
+            "edit_count": 0,
+            "end_ts": null,
+            "estimate_source": "",
+            "kv_media_tier": 1,
+            "kv_media_urls": [
+              "https://hw-media-cdn-mingchao.kurogame.com/object/1797177600000/cua91v3573k50wut7o-1797249521383.jpg",
+              "https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50009/G153/google/assets/background/20261218/624ff87c4a9244b4a61c444a5d884fc7.webp"
+            ],
+            "media_inferred": false,
+            "media_tier": 1,
+            "media_url": "https://hw-pcdownload-qcloud.aki-game.net/launcher/game/50009/G153/google/assets/background/20261218/21ebf09e76a4456ea3eb196486157b51.mp4",
+            "message_id": "1584737434246058085",
+            "observed_source": "",
+            "posted_at": 1797901233,
+            "provenance": "official",
+            "status": "posted",
+            "ts": 1797901200
+          },
           "maintenance": {
             "additional_media_url": "",
             "edit_attempts": 0,
             "edit_count": 1,
-            "edited_at": 1797884426,
-            "end_ts": 1797908400,
+            "edited_at": 1797901233,
+            "end_actual": true,
+            "end_ts": 1797901200,
             "estimate_source": "",
             "kv_media_tier": 1,
             "kv_media_urls": [
@@ -9904,6 +9926,8 @@
             "posted_at": 1797883236,
             "provenance": "official",
             "status": "posted",
+            "timing_edit_attempts": 0,
+            "timing_edit_count": 1,
             "ts": 1797883200
           },
           "preload": {
