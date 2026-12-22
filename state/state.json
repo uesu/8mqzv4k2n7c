@@ -12770,6 +12770,25 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1796288402,
+          "banners": {
+            "phase1": [
+              "Nitsa",
+              "Iroi"
+            ],
+            "phase1_4": [
+              "Mint",
+              "Edgar",
+              "Adler"
+            ],
+            "phase2": [
+              "Ellie",
+              "Zankou"
+            ]
+          },
+          "banners_settled": [
+            "phase1",
+            "phase1_4"
+          ],
           "compensation": "Annulith x300",
           "images": [
             "https://pbs.twimg.com/media/HYhw2UJaQAAHoZ5.jpg?name=orig"
@@ -12795,13 +12814,35 @@
         },
         "first_seen": 1796296800,
         "message_id": "1578007949727637625",
-        "mirror_hash": "6c028fd546ae0211",
+        "mirror_hash": "18ecb410b4bb3b48",
         "mirror_message_id": "1578007954148556851",
         "mirror_webhook_fp": "d650e0524658",
-        "payload_hash": "51e59d94862a7b12",
+        "payload_hash": "9393d847e2baadd5",
         "posted_at": 1796296800,
         "preinstall_offset_h": 39.0,
         "prov": {
+          "b_phase1": [
+            50,
+            1797811200
+          ],
+          "b_phase1_4": [
+            50,
+            1797924987
+          ],
+          "b_phase1_4_by": [
+            "official"
+          ],
+          "b_phase1_by": [
+            "official"
+          ],
+          "b_phase1_id": "265734",
+          "b_phase2": [
+            5,
+            1797946252
+          ],
+          "b_phase2_by": [
+            "feed"
+          ],
           "compensation": [
             50,
             1797811200
@@ -12832,7 +12873,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797835845,
+        "updated_at": 1797946252,
         "webhook_fp": "19991534cf6d"
       }
     },
@@ -13367,6 +13408,8 @@
           "banner_details_revision": 1,
           "banners": {
             "phase1": [
+              "Ellen",
+              "Astra Yao",
               "Robin • Summeretto"
             ],
             "phase1_4": [
@@ -13441,16 +13484,16 @@
         ],
         "first_seen": 1796637648,
         "message_id": "1579437547229020201",
-        "mirror_hash": "b6018933077305c8",
+        "mirror_hash": "7f86f99f30e7e340",
         "mirror_message_id": "1579437561687048236",
         "mirror_webhook_fp": "6f8f20d42db3",
-        "payload_hash": "d5f0386262c613bb",
+        "payload_hash": "1ebabbaa36715430",
         "posted_at": 1796637648,
         "preinstall_offset_h": 40.0,
         "prov": {
           "b_phase1": [
-            40,
-            1797919200
+            100,
+            1797946252
           ],
           "b_phase1_4": [
             50,
@@ -13522,7 +13565,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797919232,
+        "updated_at": 1797946252,
         "webhook_fp": "19991534cf6d"
       }
     },
