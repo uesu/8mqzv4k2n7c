@@ -9614,7 +9614,7 @@
     },
     "starrail": {
       "maint_api": {
-        "last_set_at": 1797981023,
+        "last_set_at": 1797981633,
         "seen_set_at": 1797978026,
         "version": "4.8"
       },
@@ -11352,7 +11352,7 @@
         "47911800": {
           "delivered_at": 1797980434,
           "media_recheck": {
-            "next": 1797981034,
+            "next": 1798002034,
             "passes": 0,
             "until": 1798002034
           },
@@ -12697,7 +12697,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1797970244
+          "ts": 1797981633
         },
         "data": {
           "announcement_locked": true,
@@ -12728,13 +12728,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797970244,
-          "banners_search_ts": 1797970244,
+          "banners_checked_ts": 1797981633,
+          "banners_search_ts": 1797981633,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797970244,
+          "calendar_ts": 1797981633,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13971,8 +13971,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1797970244,
-          "banners_search_ts": 1797970244,
+          "banners_checked_ts": 1797981633,
+          "banners_search_ts": 1797981633,
           "banners_settled": [
             "phase1",
             "phase1_4"
