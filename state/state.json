@@ -9564,6 +9564,24 @@
         "1.5": {},
         "1.6": {
           "launch_media": {},
+          "maintenance": {
+            "additional_media_url": "https://ntevmg.perfectworld.com/webops/nte/c8c2916b74514354bf07377240de3c75.jpg",
+            "edit_attempts": 0,
+            "edit_count": 0,
+            "end_ts": 1797994800,
+            "estimate_source": "",
+            "kv_media_tier": null,
+            "kv_media_urls": [],
+            "media_inferred": false,
+            "media_tier": 4,
+            "media_url": "https://pbs.twimg.com/media/HYhw2UJaQAAHoZ5.jpg?name=orig",
+            "message_id": "1585054547917803572",
+            "observed_source": "",
+            "posted_at": 1797976833,
+            "provenance": "official",
+            "status": "posted",
+            "ts": 1797976800
+          },
           "preload": {
             "additional_media_url": "https://ntevmg.perfectworld.com/webops/nte/c8c2916b74514354bf07377240de3c75.jpg",
             "edit_attempts": 0,
@@ -9739,6 +9757,26 @@
               "upload_ts": 1797595200,
               "version": "4.8"
             }
+          },
+          "maintenance": {
+            "additional_media_url": "",
+            "edit_attempts": 0,
+            "edit_count": 0,
+            "end_ts": 1797994800,
+            "estimate_source": "",
+            "kv_media_tier": 1,
+            "kv_media_urls": [
+              "https://launcher-webstatic.mihoyo.com/launcher-public/2026/12/09/33a65cb3092c31c8d39913a4875b9ea0_7770696884248889702.webp"
+            ],
+            "media_inferred": false,
+            "media_tier": 1,
+            "media_url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
+            "message_id": "1585054520801632308",
+            "observed_source": "",
+            "posted_at": 1797976833,
+            "provenance": "official",
+            "status": "posted",
+            "ts": 1797976800
           },
           "observed_preinstall_ts": 1797832223,
           "preload": {
