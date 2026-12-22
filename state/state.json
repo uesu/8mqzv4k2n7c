@@ -10141,8 +10141,8 @@
     },
     "genshin": {
       "cursor": [
-        1797912185,
-        "47903316"
+        1797933786,
+        "47905815"
       ],
       "floor": 1795341606,
       "heading_fit_checks": {
@@ -10167,6 +10167,11 @@
           1797912629,
           2,
           "3b0a06788cc8c288"
+        ],
+        "47905815": [
+          1797934229,
+          0,
+          "156d72a3bb43ceb3"
         ]
       },
       "records": {
@@ -10713,6 +10718,20 @@
           ],
           "status": "posted",
           "ts": 1797912185
+        },
+        "47905815": {
+          "delivered_at": 1797934229,
+          "media_recheck": {
+            "next": 1797934829,
+            "passes": 0,
+            "until": 1797955829
+          },
+          "messages": [
+            "1584875828318175333",
+            "1584875832688640197"
+          ],
+          "status": "posted",
+          "ts": 1797933786
         }
       },
       "route": "a0f2147590c35140"
@@ -14959,6 +14978,13 @@
         "UZexGgfhZLs": {
           "published_ts": 1796388678,
           "status": "seeded"
+        },
+        "VkfXMnOIN2w": {
+          "first_seen_ts": 1797934274,
+          "message_id": "1584875961047064668",
+          "posted_ts": 1797934275,
+          "published_ts": 1797933813,
+          "status": "posted"
         },
         "WK6nOemxACQ": {
           "first_seen_ts": 1796712663,
