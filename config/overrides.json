@@ -27,6 +27,40 @@
         "urls": ["https://launcher-webstatic.mihoyo.com/launcher-public/2026/11/26/e40611b9de73a0fcae82a840b59a2c34_1430401973605591412.webp"],
         "_why": "Owner-supplied clean Version 7.3 key visual, visually cross-checked in read-only audit 49685122652 against the live HoYoPlay static aaCdHnQQ3s slot (December 11 branded The World She Loves crop of the same composition) and the supplied Discord template. Prefer this full-bleed KV before the two retained videos. The October 26 image is the distinct prior 7.2 composition, not a 7.3 fallback. This is artwork identity, not first-availability or release-time evidence. Normal edit window, existing-message and failure budgets still apply."
       }
+    },
+    "7.2": {
+      "launch_kv": {
+        "reviewed": true,
+        "urls": ["https://launcher-webstatic.mihoyo.com/launcher-public/2026/10/26/92a99b0d88182fd97689c8c81dbec67e_8179057238173878114.webp"],
+        "_why": "Owner-supplied Version 7.2 key visual from the HoYoPlay launcher static host (launcher-public/2026/10/26/…webp), saved as the version-keyed registry entry for genshin 7.2 — the same image the 7.3 pin's audit identified as the distinct prior 7.2 composition. The entry reaches only 7.2 plans, so it can never appear on 7.3 or any other version. Artwork identity only — not first-availability or release-time evidence. Normal edit window, existing-message and failure budgets still apply; the URL is re-prefetched before every use."
+      }
+    },
+    "7.1": {
+      "launch_kv": {
+        "reviewed": true,
+        "urls": [
+          "https://launcher-webstatic.mihoyo.com/launcher-public/2026/09/07/7acd963424d6d8bc893f0eb7c0bb0fbc_7765224576065397289.webp",
+          "https://launcher-webstatic.mihoyo.com/launcher-public/2026/09/07/544bf0d17e4570f886fd1b731a3274da_2781179287929742503.webp"
+        ],
+        "_why": "Owner-supplied Version 7.1 pair from the HoYoPlay launcher static host (launcher-public/2026/09/07/…webp): the version key visual first, the anniversary KV second, in the order the owner supplied them. Both slots belong to the 7.1 entry only and apply together as the two KV companions. Artwork identity only — not first-availability or release-time evidence. Normal edit window, existing-message and failure budgets still apply; the URLs are re-prefetched before every use."
+      }
+    }
+  },
+
+  "starrail": {
+    "4.8": {
+      "launch_kv": {
+        "reviewed": true,
+        "urls": ["https://launcher-webstatic.mihoyo.com/launcher-public/2026/12/09/33a65cb3092c31c8d39913a4875b9ea0_7770696884248889702.webp"],
+        "_why": "Owner-supplied HSR Version 4.8 key visual served from the HoYoPlay launcher static host (launcher-public/2026/12/09/…webp), the same host family as the reviewed Genshin 7.3 pin. Pinned so the 4.8 preload card's in-place edits and the maintenance/live cards carry it as the tier-one KV ahead of the retained videos. Artwork identity only — not first-availability or release-time evidence. Normal edit window, existing-message and failure budgets still apply; the URL is re-prefetched before every use."
+      }
+    },
+    "4.7": {
+      "launch_kv": {
+        "reviewed": true,
+        "urls": ["https://launcher-webstatic.mihoyo.com/launcher-public/2026/11/06/ce3ebbe8a36cd9d322f90b5e0d27d4c4_4237664407428768550.webp"],
+        "_why": "Owner-supplied Version 4.7 key visual from the HoYoPlay launcher static host (launcher-public/2026/11/06/…webp) — the same date family as the 4.7 fastcdn slot art observed in read-only audit 49685122652, a different asset on a different host. Saved as the version-keyed registry entry for starrail 4.7 so it applies only to 4.7 cards and never to 4.8 or later. Artwork identity only — not first-availability or release-time evidence. Normal edit window, existing-message and failure budgets still apply; the URL is re-prefetched before every use."
+      }
     }
   },
 
@@ -103,6 +137,13 @@
   },
 
   "zzz": {
+    "3.4": {
+      "launch_kv": {
+        "reviewed": true,
+        "urls": ["https://launcher-webstatic.mihoyo.com/launcher-public/2026/11/26/d137d41f1794bde4dbcde6e1444ae5f7_375075068850557128.webp"],
+        "_why": "Owner-supplied Version 3.4 key visual from the HoYoPlay launcher static host (launcher-public/2026/11/26/…webp), saved as the version-keyed registry entry for zzz 3.4 so it applies only to ZZZ 3.4 cards and never to 3.5 or later. Artwork identity only — not first-availability or release-time evidence. Normal edit window, existing-message and failure budgets still apply; the URL is re-prefetched before every use."
+      }
+    },
     "3.3": {
       "_why": "2026-10-09: the card's link and key art had switched to ZZZ_EN's 05:00 UTC 'Share to Win Master Tape x10' giveaway (2108422202974499088), which repeats the air time. Pinned back to the Special Program announcement itself on X (ZZZ_EN 2106957553435312559, posted 2026-10-05 04:00 UTC), because X is the preferred source for the lock. Its key art is that post's own photo. HoYoLAB article 46972907 is the fallback announcement and was the card's source before this pin.",
       "title_url": "https://x.com/ZZZ_EN/status/2106957553435312559",

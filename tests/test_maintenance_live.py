@@ -3531,6 +3531,48 @@ def test_genshin_73_owner_log_retained_receipt_pair_reproduction():
         assert len(ctx.webhook.edits) == 1 and not ctx.errors
 
 
+def test_every_launch_kv_pin_in_overrides_is_reviewed_verified_and_selected():
+    """Each config/overrides.json launch_kv pin (4.8 today; 5.0, 5.1+ later) meets the contract.
+
+    Version-keyed by construction: a pin under ``starrail.4.8`` reaches only 4.8 plans
+    (``resolve_version_plans`` attaches ``game_overrides[version]``), so past versions
+    (4.7) never match it and future pins are picked up here without test edits.
+    """
+    from gamexpress.launch_kv import image_url, reviewed_urls
+    from gamexpress.launch_kv import select as launch_kv_select
+
+    raw = json.loads((ROOT / "config/overrides.json").read_text(encoding="utf-8"))
+    pins = [(g, str(v), e["launch_kv"]) for g, entry in raw.items()
+            if not g.startswith("_") and isinstance(entry, dict)
+            for v, e in entry.items() if isinstance(e, dict) and "launch_kv" in e]
+    assert ("starrail", "4.8") in [(g, v) for g, v, _ in pins], pins
+    # The owner-confirmed HSR 4.8 key visual, exactly as pinned.
+    hsr = next(lkv for g, v, lkv in pins if (g, v) == ("starrail", "4.8"))
+    assert hsr["urls"] == [
+        "https://launcher-webstatic.mihoyo.com/launcher-public/2026/12/09/"
+        "33a65cb3092c31c8d39913a4875b9ea0_7770696884248889702.webp"]
+    video = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/09/first.webm"
+    slot = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/09/slot.webp"
+    for game_key, version, launch_kv in pins:
+        ov = {"launch_kv": launch_kv}
+        reviewed = reviewed_urls({"override": ov})
+        assert reviewed and all(image_url(u) for u in reviewed), (game_key, version)
+        # The reviewed gate: the same pin without reviewed=True is inert.
+        assert reviewed_urls({"override": {"launch_kv": {"urls": reviewed}}}) == [], (game_key, version)
+        gid = str(GAMES[game_key].launcher.get("game_id") or "")
+        binfo = {gid: [{"video": video, "background": slot, "links": []}]}
+        ctx = type("Context", (), {"now": 1797832200,
+                                   "versions": {game_key: {"pre": version, "live": version}},
+                                   "fetcher": _Fetcher(available={*reviewed, video, slot})})()
+        plan = {"override": ov, "preinstall_ts": None, "maint_start_ts": None}
+        # The override pin wins over the same-slot launcher background (first select() branch).
+        assert asyncio.run(launch_kv_select(ctx, GAMES[game_key], version, plan, video, None,
+                                            basic_info=binfo, versions_state={}, cache={})) == reviewed, (game_key, version)
+        # An unprefetchable pin ships nothing rather than falling back to the slot.
+        ctx.fetcher = _Fetcher(available={video, slot})
+        assert asyncio.run(launch_kv_select(ctx, GAMES[game_key], version, plan, video, None,
+                                            basic_info=binfo, versions_state={}, cache={})) == [], (game_key, version)
+
 
 def test_hoyoplay_missing_pair_exact_window_boundary_and_secondary_format_preflight():
     for key in ("genshin", "starrail", "zzz"):
