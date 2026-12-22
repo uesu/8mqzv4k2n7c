@@ -11216,7 +11216,7 @@
         ],
         "6037": [
           1797904849,
-          0,
+          1,
           "88851c66b412c7bd"
         ],
         "6043": [
@@ -17046,7 +17046,7 @@
             "saw_live": true,
             "scheduled_end_ts": 1797910270,
             "scheduled_start_ts": 1797861761,
-            "status": "active"
+            "status": "completed"
           },
           "first_seen_ts": 1797861669,
           "message_id": "1584571435593240646",
