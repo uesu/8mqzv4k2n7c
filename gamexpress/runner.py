@@ -20,7 +20,7 @@ from .discord import WebhookClient, payload_media_urls, unresolved_media_urls, w
 from .http import BOT_UA, Fetcher, Probe
 from .lifecycle import retired_games
 from .models import Item, RetryableWarning, SourceUnavailable
-from .sources import bannerfeed, countdown, hoyolab, kuro, launcher, new_schedule, newspage
+from .sources import bannerfeed, countdown, hoyolab, kuro, launcher, new_schedule, newspage, steam
 from .sources.codes import CodeSources
 from .sources.reddit import RedditClient
 from .sources.twitter import XClient
@@ -96,6 +96,7 @@ async def _gather_game(ctx: Ctx, g: Game, since: int) -> None:
     parts = await asyncio.gather(hoyolab.fetch_items(probe, g, want, since),
                                  kuro.fetch_items(probe, g, want, since),
                                  ctx.x.items(g, want, since),
+                                 steam.fetch_items(ctx.fetcher, g, want, since),
                                  new_schedule.fetch_items(ctx.fetcher, g, want, since, ctx.now))
     articles = parts[-1]
     items: list[Item] = [it for part in parts if part is not None for it in part]
@@ -143,8 +144,9 @@ async def gather_estimates(ctx: Ctx) -> None:
 
 
 async def gather_banners(ctx: Ctx) -> None:
-    """Fetch the community banner feed (ertezy.github.io/Kitsudock-data/hub.json) — one request
-    per run for all games. Refused when older than 14 days, and BANNER_FEED=0 switches it off."""
+    """Fetch the banner fill sources — ertezy.github.io/Kitsudock-data/hub.json for the
+    released games and ntebuild.com/banners for NTE — two requests per run at most.
+    Each source is refused when older than 14 days, and BANNER_FEED=0 switches it off."""
     if "schedule" not in ctx.settings.features or not ctx.settings.banner_feed:
         return
     try:

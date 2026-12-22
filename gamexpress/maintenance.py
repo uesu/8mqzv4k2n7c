@@ -3286,8 +3286,6 @@ async def _run_game_maintenance(
             for ver, plan in plans.items():
                 vstate = versions_state.setdefault(ver, {})
                 for kind, field_name in (("preload", "preinstall_ts"), ("maintenance", "maint_start_ts")):
-                    if kind == "preload" and game.key == "nte":
-                        continue  # NTE is maintenance-only: no pre-install stage to seed
                     if kind in vstate:
                         continue
                     ev_ts = plan.get(field_name)
@@ -3351,12 +3349,10 @@ async def _run_game_maintenance(
                 ("live", live_ts, None, False, live_src, live_obs, live_prov),
             )
             for kind, start_ts, end_ts, is_est, est_src, is_obs, prov_tag in milestones:
-                # NTE has no per-version pre-install stage (verified across the complete
-                # official listing scan; operator-directed maintenance-only). Never post,
-                # seed, or repost a Pre-Load Started card for NTE — even an explicit
-                # operator REPOST target cannot, so no surprise pre-load card is possible.
-                if kind == "preload" and game.key == "nte":
-                    continue
+                # NTE pre-load milestones post from real state like every other game
+                # (suppression reversed 2026-12-22: official per-version pre-download
+                # notices exist since Version 1.6). A version with no preinstall_ts has
+                # no preload milestone at all, so no card can appear without real data.
                 if plan.get("nte_event_suppressed") and kind in ("maintenance", "live"):
                     continue
                 force = _repost_matches(ctx.settings.repost, game.key, ver, kind)

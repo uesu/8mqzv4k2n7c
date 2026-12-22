@@ -1,0 +1,42 @@
+{
+ "_note": "Verbatim ISteamNews/GetNewsForApp capture (probe 2026-12-22, appid 4508340). Publisher notice text truncated to the probe's 6000-char dump; all schedule payload (maintenance window, compensation, both Board Details) is inside.",
+ "appnews": {
+  "appid": 4508340,
+  "newsitems": [
+   {
+    "gid": "1852363463750422",
+    "title": "Version 1.6 \"Crimson Vows and Final Bows\" Update Notice",
+    "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852363463750422",
+    "is_external_url": false,
+    "feedlabel": "Community Announcements",
+    "date": 1797919200,
+    "contents": "[p]Hey Appraisers,[/p][p]NTE will undergo maintenance on Dec 23, 06:00 – 11:00 (UTC+8). Once it's done, the all-new Version 1.6 \"Crimson Vows and Final Bows\" goes live. Entry to \"Pink Paws Heist\" will close temporarily starting Dec 23, 05:30 (UTC+8), and will reopen once maintenance wraps up.[/p][p]Login will be unavailable during this period, so please plan accordingly. Since this is a large update, please keep your data plan in mind when choosing between Wi-Fi and mobile data. We apologize for any inconvenience.[/p][p]※ Exe's \"Offline Equations\" Limited Board is available until Dec 23, 2026, 05:59 (UTC+8). Be sure to visit the Readout Perks page to redeem the cosmetic rewards from this board before the event ends.[/p][p] [/p][p] [/p][p]\\[Maintenance & Compensation][/p][p]● Maintenance Period: Dec 23, 2026, 06:00 – 11:00 (UTC+8)[/p][p]● Maintenance Compensation: Annulith x300[/p][p]● Eligibility: Appraisers who created a character before Dec 23, 2026, 06:00 (UTC+8)[/p][p]● Distribution: Sent via in-game mail after maintenance. Be sure to claim the items before they expire.[/p][p]※ Maintenance may end earlier or later than scheduled depending on actual progress. Please keep an eye on our official announcements for updates.[/p][p] [/p][p]● Bug Fix Compensation: Annulith x300[/p][p]● Eligibility: Appraisers who created a character before Dec 23, 2026, 06:00 (UTC+8)[/p][p]● Distribution: Sent via in-game mail after maintenance. Be sure to claim the items before they expire.[/p][p] [/p][p] [/p][p]\\[How to Update][/p][p]Steam: Close the game, exit and restart the Steam client, go to your Library, find NTE, and click Update to start the download.[/p][p][/p][p]\\[Update Details][/p][p]1. New Character & Arc[/p][p]● New Limited S-Class Character: Nitsa[/p][p]Available: Dec 23 (after update) – Jan 13, 05:59 (UTC+8)[/p][p]Unlock Requirement: Complete the main story quest \"Prologue - A New Destination - Head to Eibon Antique Shop\"[/p][p]Board Details: The \"Theory of Fluidity\" Limited Board features S-class character Nitsa, alongside A-class characters Mint, Edgar, and Adler.[/p][p]During the event, the \"Theory of Fluidity\" Limited Board also features the \"Flights of Fancy\" glider, the \"Phantom Flame\" Novus SW01 RS livery, and Nitsa's \"Indigo Moon\" outfit. The \"Flux Perks\" event opens alongside the board, so you can claim these rewards directly from the event page once you reach 50/120/200 cumulative rolls, or obtain them randomly through rolls before reaching these milestones.[/p][p]*For full details, head to Scarborough Fair in-game.[/p][p]※ When Nitsa is out of combat and is high enough off the ground, she can use her Esper Locks to swing through the city. This drains her stamina continuously.[/p][p] [/p][p]● New Limited S-Class Arc: \"e8=Q#\"[/p][p]Available: Dec 23 (after update) – Jan 13, 05:59 (UTC+8)[/p][p]Unlock Requirement: Complete the main story quest \"Prologue - A New Destination - Head to Eibon Antique Shop\"[/p][p]Research Guide: Spend Tri-Keys or Endgame Keys to participate in the \"Endgame Special\" Arc Research Program and obtain the limited S-Class Arc \"e8=Q#\". This Arc is currently only available through this program.[/p][p]*For full details, head to Arc Shop › Arc Research Program in-game.[/p][p] [/p][p]● Limited S-Class Character Iroi Returns[/p][p]Available: Dec 23 (after update) – Jan 13, 05:59 (UTC+8)[/p][p]Unlock Requirement: Complete the main story quest \"Prologue - A New Destination - Head to Eibon Antique Shop\"[/p][p]Board Details: \"The Lifeline\" Limited Board features S-class character Iroi, alongside A-class characters Mint, Edgar, and Adler.[/p][p]During the event, \"The Lifeline\" limited board features the \"Sheepcopter\" glider livery, the \"Three's Company\" B100 livery, and Iroi's \"Archmage\" outfit. The Wayfarer Perks event opens alongside the board, so you can claim these rewards directly from the event page once you reach 50/120/200 cumulative rolls, or obtain them randomly through rolls before reaching these milestones.[/p][p]※ Only rolls on \"The Lifeline\" Limited Board count toward Wayfarer Perks progress. Each board is tracked independently, and progress carries over between boards with the same name.[/p][p]*For full details, head to Scarborough Fair in-game.[/p][p] [/p][p]● Limited S-Class Arc \"The Wrong Gate\" Returns[/p][p]Available: Dec 23 (after update) – Jan 13, 05:59 (UTC+8)[/p][p]Unlock Requirement: Complete the main story quest \"Prologue - A New Destination - Head to Eibon Antique Shop\"[/p][p]Research Guide: Spend Tri-Keys or Dreamgate Keys to participate in the \"Dreamgate Special\" Arc Research Program and obtain the limited S-Class Arc \"The Wrong Gate\". This Arc is currently only available through this program.[/p][p]*For full details, head to Arc Shop › Arc Research Program in-game.[/p][p] [/p][p]2. New Story[/p][p]● New Main Episode: \"A Carnival Night to Forget\"[/p][p]Pukaland is about to throw a grand festival, and Ellie, the park's idol and brand ambassador, is set to debut her new puppet show, Thousand Faces. But strange rumors are spreading on Bagel: people vanishing inside the park, others coming home acting like total strangers... The reports have caught the attention of the Bureau of Anomaly Control, and you've been asked to investigate alongside Nitsa, a reserve member of ETD-6. What she doesn't know is that her squad lieutenant, Elyms, has given you a separate job of your own...[/p][p]Available: After the Version 1.6 update[/p][p]Unlock Requirement: Complete the main story episode \"Meet Me in the Data Stream\"[/p][p] [/p][p]● City Hangouts[/p][p]New City Hangouts story featuring Nitsa[/p][p]Available: After the Version 1.6 update[/p][p]Unlock Requirement: Obtain Nitsa and reach the required Bond Level[/p][p] [/p][p]● Home Time[/p][p]A new Invitation mode featuring Nitsa[/p][p]Available: After the Version 1.6 update[/p][p]Unlock Requirement: Obtain Nitsa and reach the required Bond Level[/p][p] [/p][p]3. New Stages[/p][p]● New Anomaly Pilgrimage: \"Inqu",
+    "feed_type": "community",
+    "appid": 4508340
+   },
+   {
+    "gid": "1852100000000001",
+    "title": "В NTE показали персонажа Ницу и её способности",
+    "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1852100000000001",
+    "is_external_url": true,
+    "feedlabel": "PlayGround.ru - официальная группа",
+    "date": 1797825600,
+    "contents": "Third-party press coverage — must never be read as a publisher notice.",
+    "feed_type": "community",
+    "appid": 4508340
+   },
+   {
+    "gid": "1849900000000002",
+    "title": "NTE: Elyms-Themed Items Now Available in the Steam Points Shop!",
+    "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849900000000002",
+    "is_external_url": false,
+    "feedlabel": "Community Announcements",
+    "date": 1795728000,
+    "contents": "Publisher post outside the lookback window — must be dropped by `since`.",
+    "feed_type": "community",
+    "appid": 4508340
+   }
+  ],
+  "last_check": "ok"
+ }
+}

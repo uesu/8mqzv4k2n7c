@@ -461,11 +461,12 @@ def maintenance_block(game: Game, d: dict) -> str:
             (game.key == "endfield" and bool(d.get("endfield_regional_hold_ts"))))
     if held:
         pre = start = end = None
-    # NTE has no per-version pre-install stage: the complete official listing scan
-    # (first version to latest) found pre-download notices only for the closed tests and
-    # the launch, never for a version patch. Operator-directed maintenance-only: render
-    # the line only from real data for other games, and never for NTE.
-    if pre and game.key != "nte":
+    # Pre-install renders from real state for every game. NTE carried a "never for a
+    # version patch" suppression here (older complete-listing scan), reversed 2026-12-22:
+    # the official site now ships per-version pre-download notices (first: Version 1.6,
+    # clock explicit in state as preinstall_ts). Versions without a pre-download simply
+    # have no preinstall_ts and render no line, exactly as before.
+    if pre:
         pre_display = discord_ts(pre, 'F')
     elif not held and game.key == "endfield" and d.get("preinstall_available"):
         # The availability announcement's own instant is exact and real; it is

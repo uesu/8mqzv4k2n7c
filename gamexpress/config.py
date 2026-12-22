@@ -1039,6 +1039,9 @@ class Game:
     subreddits: list[str] = field(default_factory=list)
     reddit_official: list[str] = field(default_factory=list)
     kuro_news: bool = False
+    # Steam appid for the publisher's own Steam channel (ISteamNews, key-less). Optional
+    # bounded schedule source; None = the game has no Steam app configured.
+    steam_appid: int | None = None
     # Feature-3 site reader module under gamexpress.sources/ for games with neither a
     # HoYoLAB gid nor a Kuro feed (e.g. "nte_candidate"); resolved by news_reader_module().
     news_reader: str = ""
@@ -1082,6 +1085,7 @@ def load_games(path: Path | None = None) -> dict[str, Game]:
         card = CardStyle(**{k: v for k, v in card_raw.items() if k in CardStyle.__dataclass_fields__})
         hl = g.get("hoyolab") or {}
         rd = g.get("reddit") or {}
+        st = g.get("steam") or {}
         raw_display = g.get("reviewed_display_versions")
         # Explicit reviewed exact name→number labels only; never infer a future number.
         # Malformed or excessive config fails closed to the publisher's name. Endfield
@@ -1110,6 +1114,7 @@ def load_games(path: Path | None = None) -> dict[str, Game]:
             subreddits=list(rd.get("subreddits") or []),
             reddit_official=list(rd.get("official") or []),
             kuro_news=bool(g.get("kuro_news", False)),
+            steam_appid=(int(st["appid"]) if st.get("appid") else None),
             news_reader=str(g.get("news_reader", "") or ""),
             program_label=g.get("program_label", "Special Program"),
             program_patterns=list(g.get("program_patterns") or ["special program"]),

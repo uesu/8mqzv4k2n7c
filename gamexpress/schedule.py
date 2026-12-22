@@ -191,7 +191,13 @@ _CLOCK_TZ_RE = re.compile(
     r"\b(?P<h>\d{1,2}):(?P<mi>[0-5]\d)\s*[\(（]?\s*(?:UTC|GMT)\s*(?P<sign>[+\-−–])\s*"
     r"(?P<zh>\d{1,2})(?::?(?P<zm>\d{2}))?\s*[\)）]?", re.I)
 COMP_RE = re.compile(r"(?:Maintenance\s+)?Compensation\s*[:：]\s*([^\n(（]{3,80})", re.I)
+# The optional collab infix: HoYoverse's ZZZ-crossover notices write "the limited 5-star
+# collaboration character Ellen (Destruction: Ice)" (HSR 4.8 Event Warp, 2026-12-22). Without
+# it only the plain "5-star character Robin • Summeretto" sentence matched, the official write
+# carried a Robin-only list into phase1, and Ellen + Astra Yao were dropped from the card
+# (X 2135254004980392368; state commit 98e6b66d).
 FIVE_RE = re.compile(r"(?:5[-\s]?star|5\s?★|★\s?5|S[-\s]?Rank)\s+(?:limited[-\s]?(?:time\s+)?)?(?:event[-\s]exclusive\s+)?"
+                     r"(?:(?:collab(?:oration)?)\s+)?"
                      r"(?:character|resonator|agent)s?", re.I)
 FOUR_RE = re.compile(r"(?:4[-\s]?star|4\s?★|★\s?4|A[-\s]?Rank)\s+(?:character|resonator|agent)s?", re.I)
 QUOTED = re.compile(r"[\"“「『]([^\"”」』\n]{2,40})[\"”」』]")
@@ -336,7 +342,7 @@ LABEL_NO_TIME = re.compile(r"storage|space|GB|file\s+size|download\s+size", re.I
 # precedence of sources for a field (higher wins). Derived values are below external countdown
 # estimates; the banner feed is the lowest (5). Any official source or override replaces both.
 PRIORITY = {"override": 100, "hoyolab": 50, "kuro": 50, "nte": 50, "endfield": 50,
-            "news": 45, "x": 40, "reddit": 38, "launcher": 20,
+            "news": 45, "steam": 45, "x": 40, "reddit": 38, "launcher": 20,
             "countdown": 10, "pattern": 9, "gachawiki": 6, "bannerfeed": 5}
 # Which program post may HOLD the card's link and key art (the lock). X first: its post carries the
 # announcement's own URL and its photo at full size. HoYoLAB and the official sites hold the card
@@ -397,7 +403,9 @@ def wants(game: Game):
     pats = program_patterns(game) + [MAINT_RE.pattern, DEFAULT_BANNER_RE] + game.banner_patterns + \
         [r"redemption\s+codes?|redeem\s+codes?|\bcodes?\s*[:：]"]
     if game.key == "nte":
-        pats.append(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\b(?:patch|update)\s+notes\b")
+        # The publisher titles version notices either "… Patch Notes" or "… Update Notice"
+        # (both carry the maintenance window; 1.6 shipped the latter on 2026-12-21/22).
+        pats.append(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\b(?:patch|update)\s+(?:notes|notice)\b")
     elif game.key == "endfield":
         pats.append(r"\bversion\s+update\s+notes\b")
     rx = re.compile("|".join(f"(?:{p})" for p in pats), re.I)
@@ -416,7 +424,7 @@ def classify(game: Game, item: Item) -> str | None:
     # though their title is only "Version 1.5 [...] Patch Notes". Require an
     # official item and maintenance in the opening, not an arbitrary event patch.
     nte_patch = (game.key == "nte" and item.official
-                 and re.search(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\b(?:patch|update)\s+notes\b", title_str, re.I)
+                 and re.search(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\b(?:patch|update)\s+(?:notes|notice)\b", title_str, re.I)
                  and re.search(r"\b(?:undergo|undergoing|begin|start)\s+(?:version\s+|server\s+)?maintenance\b", lead, re.I))
     endfield_patch = (game.key == "endfield" and item.official
                       and re.search(r"\bversion\s+update\s+notes\b", title_str, re.I))
@@ -1138,7 +1146,7 @@ def extract(game: Game, item: Item) -> Extract | None:
             fields["version_name"] = vn
     elif kind == "maintenance":
         if (game.key == "nte" and item.official and not maintenance_completed(item)
-                and not re.search(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\b(?:patch|update)\s+notes\b",
+                and not re.search(r"\b(?:version|ver\.?)\s+\d+\.\d+\b[^\n]{0,100}\b(?:patch|update)\s+(?:notes|notice)\b",
                                   item.title or "", re.I)
                 and re.search(r"\bbefore\s+(?:the\s+)?version\s+\d+\.\d+\s+ends\b", item.full[:5000], re.I)):
             # NTE's publisher also schedules maintenance INSIDE an existing
@@ -1240,7 +1248,7 @@ def extract_all(game: Game, item: Item) -> list[Extract]:
         # anchored, officially locked existing phase-one card below.
         return out + _nte_midversion_board(item)
     if (game.key != "nte" or not item.official or not primary or primary.kind != "maintenance"
-            or not primary.version or not re.search(r"\b(?:patch|update)\s+notes\b", item.title or "", re.I)):
+            or not primary.version or not re.search(r"\b(?:patch|update)\s+(?:notes|notice)\b", item.title or "", re.I)):
         return out
     five, four = [], None
     for match in _NTE_BOARD.finditer(item.text or ""):
@@ -3304,13 +3312,29 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
                     else:
                         prov.pop(f"b_{key5}_conflict", None)
                 elif five and (same5 or _official_may_write(prov, key5)):
-                    if _names(banners.get(key5)) != _names(five):
-                        prov[f"b_{key5}_by"] = ["official"]           # a new name from the notice
-                    banners[key5] = five
-                    prov[f"b_{key5}"] = [PRIORITY.get(src, 10), ts]
-                    prov[f"b_{key5}_id"] = e.item.id
-                    prov.pop(f"b_{key5}_multi", None)
-                    _confirm(data, prov, key5, "official", five, five, banners)   # the notice locks it
+                    have5 = list(banners.get(key5) or [])
+                    if (not same5 and have5 and not _same_names(have5, five)
+                            and all(any(_same_person(n, h) for h in have5) for n in five)):
+                        # Publishers also post SINGLE banners of a co-running phase (a rerun
+                        # notice while the debuts run the whole version). A notice whose names
+                        # are all already on the card MENTIONS the phase; it does not correct
+                        # it, so the unnamed co-runners are kept — HSR 4.8 lost Ellen and Astra
+                        # Yao this way on 2026-12-22 (X 2135254004980392368): a Robin-only read
+                        # replaced the locked roster and the whole-version line vanished with
+                        # it. A name NOT on the card is still a correction and still replaces.
+                        if prov.get(f"b_{key5}_partial") != ",".join(five):
+                            log.info("banner %s: notice names only %s — keeping the card's %s",
+                                     key5, ", ".join(five), ", ".join(have5))
+                            prov[f"b_{key5}_partial"] = ",".join(five)
+                    else:
+                        if _names(banners.get(key5)) != _names(five):
+                            prov[f"b_{key5}_by"] = ["official"]           # a new name from the notice
+                        banners[key5] = five
+                        prov[f"b_{key5}"] = [PRIORITY.get(src, 10), ts]
+                        prov[f"b_{key5}_id"] = e.item.id
+                        prov.pop(f"b_{key5}_multi", None)
+                        prov.pop(f"b_{key5}_partial", None)
+                        _confirm(data, prov, key5, "official", five, five, banners)   # the notice locks it
                 four = list(f.get("banner_four") or [])
                 if (four or f.get("banner_four_unsure")) and prov.get(f"b_{key4}", [0])[0] < PRIORITY["override"]:
                     flag = f"b_{key4}_tba"

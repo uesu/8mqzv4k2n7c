@@ -2531,6 +2531,118 @@ def test_a_stale_banner_feed_is_ignored_not_served():
     assert stale == {}
 
 
+def test_the_ntebuild_banner_board_fills_nte_from_its_jsonld():
+    """ntebuild.com/banners — NTE's community banner board (hub.json carries no NTE).
+
+    The page's JSON-LD ItemList, captured 2026-12-22 by nte_sources_probe.yml, fills NTE
+    1.6's still-empty phases at PRIORITY['bannerfeed'] = 5; the official notice (50)
+    corrects and locks them when it posts.
+    """
+    from gamexpress.sources import bannerfeed
+    page = (FIX / "bannerfeed" / "ntebuild_banners_2026-12-22.html").read_text(encoding="utf-8")
+    entries = bannerfeed.parse_ntebuild_banners(page, now=1797900000)
+    # "live now" rows (the 1.5 reruns) carry no start and are skipped; four upcoming
+    # rows remain, in page order.
+    assert [e["featured"][0] for e in entries] == ["Nitsa", "Iroi", "Ellie", "Zankou"]
+    assert all(e["rarity"] == 5 and e["startsAt"] > 0 and not e["endsAt"] for e in entries)
+    # UTC+8 day boundaries: Dec 23 2026 (phase 1) and Jan 13 2027 (phase 2).
+    assert {e["startsAt"] for e in entries[:2]} == {1797955200}
+    assert {e["startsAt"] for e in entries[2:]} == {1799769600}
+
+    # Phase-split around NTE 1.6's maintenance end (prod state value).
+    lineup = bannerfeed.banner_feed_for(entries, 1797994800)
+    assert lineup["phase1"] == ["Nitsa", "Iroi"]
+    assert lineup["phase2"] == ["Ellie", "Zankou"]
+
+    # merge() fills the empty card at tier 5 — the card as it stands BEFORE the
+    # official Server Maintenance Notice posts its Board Details.
+    record: dict = {"data": {"version": "1.6", "maint_end_ts": 1797994800}, "prov": {}}
+    merged = schedule.merge(GAMES["nte"], "1.6", [], record, {}, {}, 1797900000,
+                            banner_feed=entries)
+    banners = merged.get("banners") or {}
+    assert banners.get("phase1") == ["Nitsa", "Iroi"]
+    assert banners.get("phase2") == ["Ellie", "Zankou"]
+    assert record["prov"]["b_phase1"][0] == 5
+    assert record["prov"]["b_phase2"][0] == 5
+
+
+def test_the_ntebuild_banner_board_refuses_stale_and_broken_payloads():
+    from gamexpress.sources import bannerfeed
+    page = (FIX / "bannerfeed" / "ntebuild_banners_2026-12-22.html").read_text(encoding="utf-8")
+    # Article dateModified 2026-12-17 → refused 15 days later (the hub's 14-day rule).
+    assert bannerfeed.parse_ntebuild_banners(page, now=1797900000 + 15 * 86400) == []
+    assert bannerfeed.parse_ntebuild_banners("<html><body>no jsonld here</body></html>",
+                                             1797900000) == []
+    assert bannerfeed.parse_ntebuild_banners("", 1797900000) == []
+    # A payload that lost its ItemList (redesign, truncation) yields no entries — the
+    # fill simply stays empty and the official notice remains the only writer.
+    broken = page.replace('"@type":"ItemList"', '"@type":"ItemLis"', 1)
+    assert bannerfeed.parse_ntebuild_banners(broken, 1797900000) == []
+
+
+def test_the_steam_news_channel_feeds_the_official_update_notice():
+    """ISteamNews/GetNewsForApp (appid 4508340) — the publisher's own Steam channel.
+
+    Fixture = verbatim probe capture (2026-12-22): one publisher notice (the full 1.6
+    "Update Notice", gid 1852363463750422 — maintenance window, compensation and both
+    Board Details inside), one press item under its own feedlabel, one publisher post
+    outside the window. The press row and the old row must never become items; a fetch
+    error must return None so the primary official reader keeps the run.
+    """
+    from gamexpress.sources import steam
+    fx = json.loads((FIX / "steam" / "nte_news_4508340.json").read_text(encoding="utf-8"))
+    g = GAMES["nte"]
+    assert g.steam_appid == 4508340
+
+    class _Scripted:
+        async def get_json(self, url, source=None, retries=0, **kw):
+            assert "appid=4508340" in url
+            return fx
+
+    want = schedule.wants(g)
+    items = asyncio.run(steam.fetch_items(_Scripted(), g, want, 1797700000))
+    assert len(items) == 1
+    it = items[0]
+    assert it.source == "steam" and it.id == "1852363463750422" and it.official is True
+    # Steam BBCode paragraphs become real lines — no "[p]" markup and no field bleed.
+    assert "[p]" not in it.text and it.text.startswith("Hey Appraisers,")
+
+    extracts = schedule.extract_all(g, it)
+    assert [e.kind for e in extracts] == ["maintenance", "banner"]
+    assert extracts[0].fields["maint_start_ts"] == 1797976800   # Dec 23 06:00 UTC+8
+    assert extracts[0].fields["maint_end_ts"] == 1797994800     # Dec 23 11:00 UTC+8
+    assert extracts[0].fields["compensation"] == "Annulith x300"
+    assert extracts[1].fields["banner_five"] == ["Nitsa", "Iroi"]
+    assert extracts[1].fields["banner_four"] == ["Mint", "Edgar", "Adler"]
+    assert extracts[1].fields["banner_phase"] == 1
+
+    # The merge lands at PRIORITY['steam'] = 45: above X, below the official site (50),
+    # which corrects and locks over this channel when its own copy of the notice lands.
+    record: dict = {"data": {"version": "1.6"}, "prov": {}}
+    merged = schedule.merge(g, "1.6", extracts, record, {}, {}, 1797919200, [])
+    assert merged["banners"]["phase1"] == ["Nitsa", "Iroi"]
+    assert record["prov"]["b_phase1"][0] == 45
+    assert schedule.PRIORITY["nte"] > schedule.PRIORITY["steam"] > schedule.PRIORITY["x"]
+
+    # Window filter: a `since` after the notice drops everything.
+    assert asyncio.run(steam.fetch_items(_Scripted(), g, want, 1797950000)) == []
+
+    class _Boom:
+        async def get_json(self, *a, **kw):
+            raise RuntimeError("steam down")
+    assert asyncio.run(steam.fetch_items(_Boom(), g, want, 1797700000)) is None
+    # Games without a configured appid are untouched.
+    assert asyncio.run(steam.fetch_items(_Scripted(), GAMES["genshin"], want, 1797700000)) is None
+
+
+def test_steam_contents_normalization_turns_bbcode_into_lines():
+    """Flat Steam BBCode must not bleed one field into the next ("Annulith x300[/p][p]● …")."""
+    from gamexpress.sources import steam
+    assert steam.normalize_contents("[p]A[/p][p]B[/p][p] [/p][p]C[/p]") == "A\n\nB\n\nC"
+    out = steam.normalize_contents("Compensation: Annulith x300[/p][p]● Eligibility: before Dec 23")
+    assert out == "Compensation: Annulith x300\n\n● Eligibility: before Dec 23"
+
+
 def test_the_banner_feed_never_overrides_an_official_lineup():
     """PRIORITY['bannerfeed'] = 5 (lowest). An official post (priority 40/50) or override (100)
     beats the feed and is never overwritten."""
@@ -5209,6 +5321,51 @@ def test_a_community_lock_is_corrected_by_a_later_official_notice():
     rec["data"] = schedule.merge(game, "9.9", [official], rec, {}, {}, now + 600)
     assert rec["data"]["banners"]["phase1"] == ["Soukaku"]
     assert rec["data"]["banners_settled"] == ["phase1"]
+
+
+def test_a_partial_official_mention_keeps_the_phase_s_other_banners():
+    """HSR 4.8 (2026-12-22, X 2135254004980392368): a notice naming only some of the phase's
+    co-running banners replaced the locked community roster [Ellen, Astra Yao,
+    Robin • Summeretto] with [Robin • Summeretto], and the card's whole-version line vanished
+    with it (cards.py hides `※ Throughout Version …` when a whole-version name is missing from
+    phase1). A notice whose names are all already on the card MENTIONS the phase; it does not
+    correct it, so the unnamed co-runners stay. A name not on the card is still a correction."""
+    game, now, rec = GAMES["starrail"], 1791522000, {}
+    rec["data"] = schedule.merge(game, "9.9", [], rec, {}, {}, now)
+    lineup = ["Ellen", "Astra Yao", "Robin • Summeretto"]
+    schedule.apply_banner_feed(rec["data"], rec["prov"],
+                               {"phase1": lineup, "phase2": [], "titles": []}, now)
+    schedule.apply_gacha_wiki(game, rec["data"], rec["prov"], {"phase1": lineup}, now + 60)
+    assert rec["data"]["banners_settled"] == ["phase1"]          # feed + wiki agree -> locked
+    partial = _banner_notice("starrail", "x", "https://x.com/HONKAISTARRAIL/status/2135254004980392368",
+                             1, ["Robin • Summeretto"], now + 120)
+    rec["data"] = schedule.merge(game, "9.9", [partial], rec, {}, {}, now + 600, [])
+    assert rec["data"]["banners"]["phase1"] == lineup            # the partial mention changed nothing
+    other = _banner_notice("starrail", "hoyolab", "https://www.hoyolab.com/article/99", 1, ["Kafka"], now + 180)
+    rec["data"] = schedule.merge(game, "9.9", [other], rec, {}, {}, now + 1200, [])
+    assert rec["data"]["banners"]["phase1"] == ["Kafka"]         # an unknown name still corrects
+
+
+def test_the_starrail_48_phase1_override_pins_the_verified_roster():
+    """The 2026-12-22 repair pin: the bad edit left phase1 Robin-only and LOCKED as official,
+    so config/overrides.json carries the human-verified roster (the value production held
+    before state repo commit 98e6b66d). The override outranks the official lock and survives
+    the same partial notice that caused the incident."""
+    ov = load_overrides()["starrail"]["4.8"]["banners"]["phase1"]
+    assert ov == ["Ellen", "Astra Yao", "Robin • Summeretto"]
+    game, now, rec = GAMES["starrail"], 1791522000, {}
+    rec["data"] = {"version": "4.8", "banners": {"phase1": ["Robin • Summeretto"]},
+                   "banners_settled": ["phase1"]}                # the post-incident record: locked, wrong
+    rec["prov"] = {"b_phase1": [schedule.PRIORITY["x"], now - 600],
+                   "b_phase1_id": "2135254004980392368", "b_phase1_by": ["official"]}
+    rec["data"] = schedule.merge(game, "4.8", [], rec, {"banners": {"phase1": ov}}, {}, now, [])
+    assert rec["data"]["banners"]["phase1"] == ov
+    assert rec["prov"]["b_phase1"][0] == schedule.PRIORITY["override"]
+    assert "phase1" in rec["data"]["banners_settled"]
+    partial = _banner_notice("starrail", "x", "https://x.com/HONKAISTARRAIL/status/2135254004980392368",
+                             1, ["Robin • Summeretto"], now + 60)
+    rec["data"] = schedule.merge(game, "4.8", [partial], rec, {"banners": {"phase1": ov}}, {}, now + 600, [])
+    assert rec["data"]["banners"]["phase1"] == ov                # override outranks the official notice
 
 
 def test_an_official_banner_locks_when_the_hub_confirms_it_and_never_changes_after():

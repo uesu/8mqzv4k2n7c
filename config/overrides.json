@@ -53,6 +53,10 @@
         "reviewed": true,
         "urls": ["https://launcher-webstatic.mihoyo.com/launcher-public/2026/12/09/33a65cb3092c31c8d39913a4875b9ea0_7770696884248889702.webp"],
         "_why": "Owner-supplied HSR Version 4.8 key visual served from the HoYoPlay launcher static host (launcher-public/2026/12/09/…webp), the same host family as the reviewed Genshin 7.3 pin. Pinned so the 4.8 preload card's in-place edits and the maintenance/live cards carry it as the tier-one KV ahead of the retained videos. Artwork identity only — not first-availability or release-time evidence. Normal edit window, existing-message and failure budgets still apply; the URL is re-prefetched before every use."
+      },
+      "banners": {
+        "phase1": ["Ellen", "Astra Yao", "Robin • Summeretto"],
+        "_why": "Repair pin after the 2026-12-22 06:01 UTC bad edit (state repo 98e6b66d): the official-over-feed write replaced the locked phase1 roster [Ellen, Astra Yao, Robin • Summeretto] with a Robin-only read and the whole-version line vanished with it. Root cause was the extractor missing the ZZZ-collab wording '5-star collaboration character Ellen/Astra Yao' (only '5-star character Robin • Summeretto' matched) plus a partial official mention being allowed to drop names it never mentioned. Human-verified against the official Version 4.8 warp table and the 2026-12-22 Event Warp post: Ellen + Astra Yao run the whole version (12/23 -> 02/01), Robin • Summeretto Phase I (-> 01/13), Aventurine • Waveflair Phase II (01/13 -> 02/01); 4-star rate-ups Natasha/Pela/Hanya on all four character warps."
       }
     },
     "4.7": {

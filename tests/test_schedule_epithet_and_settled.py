@@ -135,6 +135,31 @@ def test_bare_name_notices_are_untouched():
     assert got["banner_four"] == ["Qingque", "Xueyi", "Misha"], got["banner_four"]
 
 
+def test_collab_worded_5star_characters_are_extracted():
+    """HSR 4.8 Event Warp (2026-12-22): the ZZZ-crossover notices write
+    "5-star collaboration character Ellen/Astra Yao", which FIVE_RE used to miss — only the
+    plain "5-star character Robin • Summeretto" sentence matched, so the official write
+    carried a Robin-only list into phase1 and dropped the debuts (X 2135254004980392368,
+    state repo 98e6b66d). All three Phase I 5★s must read out of one notice."""
+    got = schedule.extract_banner(_item(
+        "Version 4.8 Event Warp: Phase I",
+        'During the "Let Sleeping Sharks Lie" Character Event Warp, the drop rates of the '
+        'Zenless Zone Zero limited 5-star collaboration character Ellen (Destruction: Ice) '
+        'and 4-star characters Natasha (Abundance: Physical), Pela (Nihility: Ice), and '
+        'Hanya (Harmony: Physical) will be boosted for a limited time. During the "The '
+        'Greatest Glow" Character Event Warp, the drop rates of the Zenless Zone Zero '
+        'limited 5-star collaboration character Astra Yao (Harmony: Quantum) and 4-star '
+        'characters Natasha (Abundance: Physical), Pela (Nihility: Ice), and Hanya '
+        '(Harmony: Physical) will be boosted for a limited time. During the "Summer '
+        'Chorus" Character Event Warp, the drop rates of the limited 5-star character '
+        'Robin • Summeretto (Remembrance: Wind) and 4-star characters Natasha '
+        '(Abundance: Physical), Pela (Nihility: Ice), and Hanya (Harmony: Physical) will '
+        'be boosted for a limited time.'))
+    assert got["banner_five"] == ["Ellen", "Astra Yao", "Robin • Summeretto"], got["banner_five"]
+    assert got["banner_four"] == ["Natasha", "Pela", "Hanya"], got["banner_four"]
+    assert got["banner_phase"] == 1
+
+
 def test_quoted_character_notices_are_untouched():
     """Notices that really do quote the character keep reading the quote."""
     got = schedule.extract_banner(_item(

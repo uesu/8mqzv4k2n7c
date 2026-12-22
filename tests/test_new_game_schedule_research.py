@@ -189,6 +189,45 @@ def test_nte_patch_board_extraction_and_merge():
     assert [e.kind for e in schedule.extract_all(g, replace(post, text=no_phase))] == ["maintenance"]
 
 
+def test_nte_update_notice_title_variant_classifies_too():
+    """The 1.6 publisher notice ships as "… Update Notice" (official site 265734 on
+    2026-12-21, Steam gid 1852363463750422 on 2026-12-22 — both captured by
+    nte_sources_probe.yml). It is the same document as 1.5's "Patch Notes": it carries
+    the maintenance window, the compensation and the phase-one Board Details.
+
+    Before the `notes|notice` widening, classify() returned None for this title, so the
+    notice never reached state — prod schedule/nte/1.6 filled its clock from the
+    pre-download article while `banners` stayed TBA even though Board Details were
+    published. This is the regression guard for that gap.
+    """
+    g = GAMES["nte"]
+    text = ("Hey Appraisers,\n"
+            "NTE will undergo maintenance on Dec 23, 06:00 – 11:00 (UTC+8).\n"
+            "● Maintenance Period: Dec 23, 2026, 06:00 – 11:00 (UTC+8)\n"
+            "● Maintenance Compensation: Annulith x300\n"
+            "● New Limited S-Class Character: Nitsa\n"
+            "Available: Dec 23 (after update) – Jan 13, 05:59 (UTC+8)\n"
+            'Board Details: The "Theory of Fluidity" Limited Board features S-class '
+            "character Nitsa, alongside A-class characters Mint, Edgar, and Adler.\n"
+            "● Limited S-Class Character Iroi Returns\n"
+            "Available: Dec 23 (after update) – Jan 13, 05:59 (UTC+8)\n"
+            'Board Details: "The Lifeline" Limited Board features S-class character Iroi, '
+            "alongside A-class characters Mint, Edgar, and Adler.")
+    post = item("nte", 'Version 1.6 "Crimson Vows and Final Bows" Update Notice', text, source="nte")
+    assert schedule.wants(g)(f"{post.title}\n{text}")       # prefilter accepts the title
+    assert schedule.classify(g, post) == "maintenance"
+    extracts = schedule.extract_all(g, post)
+    assert [e.kind for e in extracts] == ["maintenance", "banner"]
+    assert extracts[0].fields["maint_start_ts"] == ts("2026-12-22T22:00:00")  # Dec 23 06:00 UTC+8
+    assert extracts[0].fields["maint_end_ts"] == ts("2026-12-23T03:00:00")    # Dec 23 11:00 UTC+8
+    assert extracts[0].fields["compensation"] == "Annulith x300"
+    assert extracts[1].fields["banner_five"] == ["Nitsa", "Iroi"]
+    assert extracts[1].fields["banner_phase"] == 1
+    data = schedule.merge(g, "1.6", extracts, {}, {}, {}, ts("2026-12-22T14:00:00"), [])
+    assert data["banners"]["phase1"] == ["Nitsa", "Iroi"]
+    assert data["banners"]["phase1_4"] == ["Mint", "Edgar", "Adler"]
+
+
 def test_endfield_named_and_unnamed_programs_never_guess():
     g = GAMES["endfield"]
     text = ("Arknights: Endfield Core Chapter [Sanctuary of Ink] Version Preview Special Program "
@@ -1648,12 +1687,16 @@ def test_special_banner_order_survives_sorted_state_save():
 
 
 def test_new_games_show_preload_unknown_and_official_availability_without_inventing_a_time():
-    # NTE has no per-version pre-install stage (verified across the complete official
-    # listing scan) and is operator-directed maintenance-only: the line never renders,
-    # even when legacy data exists.
+    # NTE pre-install renders from real state like every game (suppression reversed
+    # 2026-12-21: official per-version pre-download notices exist since Version 1.6).
+    # No preinstall_ts still means no line — nothing is invented.
     assert "Pre-Install" not in cards.maintenance_block(GAMES["nte"], {})
-    assert "Pre-Install" not in cards.maintenance_block(
+    nte_preload = cards.maintenance_block(
         GAMES["nte"], {"preinstall_ts": ts("2026-11-23T00:00:00")})
+    assert f"✦ Pre-Install: <t:{ts('2026-11-23T00:00:00')}:F>" in nte_preload
+    # The NTE timing hold still nulls every window, pre-install included.
+    assert "Pre-Install" not in cards.maintenance_block(
+        GAMES["nte"], {"preinstall_ts": ts("2026-11-23T00:00:00"), "nte_timing_hold_day": 1})
     # Nothing is known beyond pre-install: one honest placeholder line, never
     # the dead `Start: TBA` + `End: TBA` pair.
     unknown = cards.maintenance_block(GAMES["endfield"], {"preinstall_ts": ts("2026-11-23T00:00:00")})
@@ -1670,13 +1713,14 @@ def test_new_games_show_preload_unknown_and_official_availability_without_invent
     assert "Pre-Install" not in held and "Timing held" in held
 
 
-def test_nte_is_fully_maintenance_only_no_preload_extraction_or_card():
+def test_nte_preload_comes_only_from_a_real_clock_never_from_text_or_legacy_state():
     from test_smoke import HOOK, ScriptedWebhook, make_ctx
 
     from gamexpress.discord import SendResult
 
     g = GAMES["nte"]
-    # Even an official NTE pre-download announcement extracts no pre-install timing.
+    # A clockless "pre-download is now available" mention extracts no pre-install
+    # timing (an availability sentence is not a clock) — same rule as every game.
     post = item("nte", "Version 1.6 Patch Notes",
                 "NTE will undergo version maintenance on December 23, 2026 from 06:00 to 11:00 (UTC+8). "
                 "Once it's done, the all-new Version 1.6 goes live.\n"
@@ -1693,23 +1737,41 @@ def test_nte_is_fully_maintenance_only_no_preload_extraction_or_card():
     later = maintenance.resolve_version_plans(g, {}, [post], {}, {}, ts("2026-12-21T03:00:00"),
                                               maintenance_versions=legacy)
     assert later.get("1.6", {}).get("preinstall_ts") is None
-    # And even a plan that carries pre-install timing (legacy/peer state) can never
-    # produce a Pre-Load Started card — with or without an explicit REPOST target.
+    # An official notice WITH an explicit clock (the real Version 1.6 shape) extracts,
+    # plans and renders — NTE pre-load is real data now, not a permanently off switch.
+    clocked = item("nte", "Version 1.6 PC Pre-Download Available",
+                   "NTE Version 1.6 pre-download opens December 21, 2026 15:00 (UTC+8). "
+                   "The update weighs about 65 GB.",
+                   source="nte", published="2026-12-21T14:00:00")
+    ce = schedule.extract(g, clocked)
+    assert ce and ce.fields.get("preinstall_ts") == ts("2026-12-21T07:00:00")  # 15:00 UTC+8
+    cplans = maintenance.resolve_version_plans(g, {}, [clocked], {}, {}, ts("2026-12-21T16:00:00"))
+    assert cplans.get("1.6", {}).get("preinstall_ts") == ts("2026-12-21T07:00:00")
+    block = cards.maintenance_block(g, {"version": "1.6",
+                                        "preinstall_ts": ts("2026-12-21T07:00:00")})
+    assert f"✦ Pre-Install: <t:{ts('2026-12-21T07:00:00')}:F>" in block
+    # An elapsed preload that was already seeded stays silent (baseline rule, all games);
+    # an explicit operator REPOST of the same milestone posts it — the old NTE blanket
+    # ban is gone, real-state gating is what remains.
     start = ts("2026-12-22T22:00:00")
-    for repost in ({}, {"nte:1.6:preload"}):
+    # Both notices are live inputs: the maintenance one carries the window, the clocked
+    # pre-download one carries plan.preinstall_ts — real data is what arms the milestone.
+    for repost, expect_post in (({}, False), ({"nte:1.6:preload"}, True)):
         opts = {"ONLY": "maintenance", "MAINTENANCE_ENABLED": "1", "MAINTENANCE_GAMES": "nte",
                 "DISCORD_WEBHOOK_MAINTENANCE_NTE": HOOK, **({"REPOST": " ".join(repost)} if repost else {})}
         with tempfile.TemporaryDirectory() as tmp:
-            ctx = make_ctx(Path(tmp) / "state.json", items={"nte": [post]}, now=start + 60, **opts)
+            ctx = make_ctx(Path(tmp) / "state.json", items={"nte": [post, clocked]}, now=start + 60, **opts)
             ctx.games = [g]
             ctx.state.maintenance_record("nte").update(seeded_at=start - 3600, versions={
                 "1.6": {"preload": {"status": "seeded", "ts": ts("2026-12-21T02:00:00")}}})
-            ctx.webhook = ScriptedWebhook([], [SendResult(True, 200, message_id="should-not-post")])
+            ctx.webhook = ScriptedWebhook([], [
+                SendResult(True, 200, message_id="reposted-preload"),
+                SendResult(True, 200, message_id="maintenance-started")])
             asyncio.run(maintenance.run(ctx))
             assert not ctx.errors
             kinds = [k for k in ("Pre-Load Started", "Scheduled Maintenance End", "Maintenance Started")
                      if k in json.dumps(ctx.webhook.sends)]
-            assert "Pre-Load Started" not in kinds
+            assert ("Pre-Load Started" in kinds) is expect_post, (repost, kinds)
             assert "Maintenance Started" in kinds  # maintenance itself still posts normally
 
 

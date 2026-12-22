@@ -295,7 +295,7 @@ jobs:
       - name: Refuse live writes from a code or PR branch
         if: inputs.mode == 'live' && github.ref != 'refs/heads/main'
         run: |
-          echo '::error::Live monitor may run only on main; use read-only research or fake rehearsal for PRs.'
+          echo '::error::Live monitor may run only on main; PRs get read-only probe workflows and offline tests only.'
           exit 1
 
       - name: LIVE · monitor run
