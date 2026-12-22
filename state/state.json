@@ -4567,7 +4567,7 @@
         ],
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1797868241,
+        "last_seen": 1797912041,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -6018,7 +6018,7 @@
         ],
         "first_seen": 1796388034,
         "gate": "redeem-validated",
-        "last_seen": 1797868241,
+        "last_seen": 1797912041,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -6092,7 +6092,7 @@
         ],
         "first_seen": 1797390628,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797868241,
+        "last_seen": 1797912041,
         "message_id": "1582595792374472716",
         "msg_codes": [
           "TSARITSASCALLTOARMS"
@@ -6148,7 +6148,7 @@
         ],
         "first_seen": 1797433257,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797868241,
+        "last_seen": 1797912041,
         "message_id": "1582774638994391253",
         "msg_codes": [
           "ULBBS93Q1I7R"
@@ -10109,9 +10109,34 @@
       "route": "a71d8f8f810d0057"
     },
     "endfield": {
+      "cursor": [
+        1797912000,
+        "1318"
+      ],
       "floor": 1797649231,
       "paused": false,
-      "records": {},
+      "rechecks": {
+        "1318": [
+          1797912041,
+          0,
+          "e24d97254c368783"
+        ]
+      },
+      "records": {
+        "1318": {
+          "delivered_at": 1797912041,
+          "media_recheck": {
+            "next": 1797912641,
+            "passes": 0,
+            "until": 1797933641
+          },
+          "messages": [
+            "1584782846638424085"
+          ],
+          "status": "posted",
+          "ts": 1797912000
+        }
+      },
       "route": "b065a5413b2dc845"
     },
     "genshin": {
@@ -10119,7 +10144,7 @@
         1797847205,
         "47895563"
       ],
-      "floor": 1795233603,
+      "floor": 1795320004,
       "heading_fit_checks": {
         "47807626": 1
       },
@@ -10128,11 +10153,6 @@
       },
       "paused": false,
       "rechecks": {
-        "47881218": [
-          1797739230,
-          2,
-          "58f81938f3bfe11b"
-        ],
         "47882741": [
           1797750031,
           2,
@@ -10150,13 +10170,6 @@
         ]
       },
       "records": {
-        "47526860": {
-          "messages": [
-            "1573911092000854190"
-          ],
-          "status": "posted",
-          "ts": 1795320004
-        },
         "47529570": {
           "messages": [
             "1574001698744307814"
@@ -10845,17 +10858,12 @@
     },
     "starrail": {
       "cursor": [
-        1797832807,
-        "47893861"
+        1797912005,
+        "47903289"
       ],
-      "floor": 1795173303,
+      "floor": 1795320004,
       "paused": false,
       "rechecks": {
-        "47881217": [
-          1797739230,
-          2,
-          "ea60c4ec4fe83453"
-        ],
         "47892678": [
           1797822031,
           2,
@@ -10865,16 +10873,14 @@
           1797832831,
           2,
           "8187e28b67737a27"
+        ],
+        "47903289": [
+          1797912041,
+          0,
+          "0b37f9b1039162ea"
         ]
       },
       "records": {
-        "47526861": {
-          "messages": [
-            "1573911101626781848"
-          ],
-          "status": "posted",
-          "ts": 1795320004
-        },
         "47558482": {
           "messages": [
             "1574998272827719734"
@@ -11182,6 +11188,19 @@
           ],
           "status": "posted",
           "ts": 1797832807
+        },
+        "47903289": {
+          "delivered_at": 1797912041,
+          "media_recheck": {
+            "next": 1797912641,
+            "passes": 0,
+            "until": 1797933641
+          },
+          "messages": [
+            "1584782782905847919"
+          ],
+          "status": "posted",
+          "ts": 1797912005
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -17008,6 +17027,13 @@
         "oKy-7S77nLQ": {
           "published_ts": 1795748403,
           "status": "seeded"
+        },
+        "pFtrVt8lUbs": {
+          "first_seen_ts": 1797912099,
+          "message_id": "1584782957242089482",
+          "posted_ts": 1797912101,
+          "published_ts": 1797912002,
+          "status": "posted"
         },
         "pm_SW-Gk2PM": {
           "published_ts": 1795233907,
