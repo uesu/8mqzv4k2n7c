@@ -4225,7 +4225,10 @@ def test_hoyoplay_new_video_requires_video_verification_never_falls_back_to_cove
                     ctx, GAMES[game_key], record, plans, HOOK, ephemeral=False, verified_cache={}))
                 assert not ctx.webhook.sends and not ctx.webhook.edits
                 assert record["observed_background_posts"] == {}
-                assert [call.args[0] for call in ctx.fetcher.verify_media.await_args_list] == [video]
+                # A failed preflight retries once before the URL is condemned; the
+                # verdict still only ever concerns the video (never the cover).
+                expected = [video, video] if failure == "offline" else [video]
+                assert [call.args[0] for call in ctx.fetcher.verify_media.await_args_list] == expected
                 # Subsequent cover changes must not erase the pending genuine video.
                 ctx.now += 60
                 maintenance._hoyoplay_background_observation(
@@ -4320,7 +4323,10 @@ def test_endfield_pending_video_survives_cover_refresh_and_requires_verified_vid
                                                                      ephemeral=False, verified_cache={}))
                     assert not ctx.webhook.sends and not ctx.webhook.edits
                     assert record["observed_background_posts"] == {} and "phase2" not in state
-                    assert [call.args[0] for call in ctx.fetcher.verify_media.await_args_list] == [video]
+                    # A failed preflight retries once before the URL is condemned; the
+                    # verdict still only ever concerns the video (never the cover).
+                    expected = [video, video] if mode == "offline" else [video]
+                    assert [call.args[0] for call in ctx.fetcher.verify_media.await_args_list] == expected
                     ctx.now += 60
                     maintenance._endfield_background_observation(record, {"video": video, "image": cover}, ctx.now)
                     memo = record["endfield_background"]
@@ -4394,6 +4400,99 @@ def test_endfield_cover_refresh_real_runner_keeps_artwork_without_background_sen
         assert persisted["observed_background_posts"] == receipts
         assert persisted["versions"][version]["launch_media"]["video"] == video
         ctx.fetcher.verify_media.assert_not_awaited()
+
+
+def test_maintenance_kv_inherits_the_versions_delivered_pair_and_never_rotates_it():
+    key = "genshin"
+    art = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/delivered-art.webp"
+    pin = "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/03/reviewed-pin.webp"
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx, vs, info, first, second = _hoyo_concurrent_ctx(Path(tmp) / "s.json", key, "maintenance")
+        ctx.fetcher.available.update([art, pin])
+        # The preload shipped the pair; the maintenance card posted only the pin.
+        vs["preload"]["kv_media_urls"] = [art, pin]
+        vs["maintenance"]["kv_media_urls"] = [pin]
+        ctx.overrides = {key: {"7.2": {"launch_kv": {"reviewed": True, "urls": [pin]}}}}
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+        _run(ctx, info)
+        assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1, ctx.errors
+        assert vs["maintenance"]["kv_media_urls"] == [art, pin]
+        # The inherited pair leads the gallery, ahead of both delivered videos.
+        assert _gallery_urls(ctx.webhook.edits[0][1]) == [art, pin, first, second]
+        # Idempotent: the inherited pair is now this card's own receipt.
+        _run(ctx, info)
+        assert len(ctx.webhook.edits) == 1
+
+
+def test_stored_primary_is_condemned_only_after_two_consecutive_failed_verifications():
+    program = "https://pbs.twimg.com/media/two-strike-a.jpg?name=orig"
+    sibling = "https://pbs.twimg.com/media/two-strike-b.jpg?name=orig"
+    binfo = {"gopR6Cufr3": [{"id": "launch-72", "video": GI_VIDEO, "background": "",
+                             "links": ["https://hoyo.link/v7.2"]}]}
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = _gi_ctx(Path(tmp) / "state.json", GI_PRE + 60)
+        ctx.fetcher = _Fetcher(available={sibling})
+        rec = ctx.state.maintenance_record("genshin")
+        rec["seeded_at"] = GI_PRE - 3600
+        entry = {"status": "posted", "ts": GI_PRE, "posted_at": GI_PRE, "message_id": "preload",
+                 "provenance": "official", "media_tier": 4, "media_url": program,
+                 "edit_attempts": 0, "edit_count": 0}
+        rec["versions"] = {"7.2": {"preload": entry}}
+        ctx.state.schedule_records("genshin")["7.2"]["data"]["images"] = [program, sibling]
+        # Strike one: the primary fails its preflight, but a lone failure may be a
+        # CDN/runner blip — stamp the entry and leave the card untouched.
+        ctx.webhook = ScriptedWebhook([], [])
+        _run(ctx, binfo)
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        assert entry.get("media_check_failed_at") == ctx.now
+        # A passing re-check clears the stamp: the blip healed, nothing to edit.
+        ctx.now += 60
+        ctx.fetcher.available.add(program)
+        _run(ctx, binfo)
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        assert "media_check_failed_at" not in entry
+        # The healed URL failing again re-arms the strike...
+        ctx.now += 60
+        ctx.fetcher.available.discard(program)
+        _run(ctx, binfo)
+        assert not ctx.webhook.sends and not ctx.webhook.edits
+        assert entry.get("media_check_failed_at") == ctx.now
+        # ...and the next consecutive failure condemns the primary: the healthy
+        # sibling replaces it in a single silent edit.
+        ctx.now += 60
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+        _run(ctx, binfo)
+        assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1
+        assert entry["media_url"] == sibling and entry["media_tier"] == 4
+        assert _gallery_urls(ctx.webhook.edits[0][1]) == [sibling]
+
+
+def test_same_tier_swap_that_collapses_the_gallery_repairs_the_second_slot():
+    primary = "https://pbs.twimg.com/media/collapse-primary.jpg?name=orig"
+    other = "https://pbs.twimg.com/media/collapse-other.jpg?name=orig"
+    binfo = {"gopR6Cufr3": [{"id": "launch-72", "video": GI_VIDEO, "background": "",
+                             "links": ["https://hoyo.link/v7.2"]}]}
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = _gi_ctx(Path(tmp) / "state.json", GI_PRE + 60)
+        ctx.fetcher = _Fetcher(available={primary, other})
+        rec = ctx.state.maintenance_record("genshin")
+        rec["seeded_at"] = GI_PRE - 3600
+        # The incident shape: a same-tier swap left both gallery slots on one URL,
+        # so the card renders a single image where it shipped two.
+        entry = {"status": "posted", "ts": GI_PRE, "posted_at": GI_PRE, "message_id": "preload",
+                 "provenance": "official", "media_tier": 4, "media_url": primary,
+                 "additional_media_url": primary, "edit_attempts": 0, "edit_count": 0}
+        rec["versions"] = {"7.2": {"preload": entry}}
+        ctx.state.schedule_records("genshin")["7.2"]["data"]["images"] = [primary, other]
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)], [])
+        _run(ctx, binfo)
+        assert not ctx.webhook.sends and len(ctx.webhook.edits) == 1, ctx.errors
+        payload = ctx.webhook.edits[0][1]
+        assert _gallery_urls(payload) == [primary, other]
+        assert entry["media_url"] == primary and entry["additional_media_url"] == other
+        # Idempotent: the repaired slot no longer matches the primary.
+        _run(ctx, binfo)
+        assert len(ctx.webhook.edits) == 1
 
 
 if __name__ == "__main__":

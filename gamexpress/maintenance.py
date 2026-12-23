@@ -225,6 +225,34 @@ def _url_used_by_prior_version(
     return False
 
 
+def _version_kv_receipts(vstate: dict, kind: str) -> list[str]:
+    """This version's delivered KV receipts, ready for launch_kv.select's `retained`.
+
+    Every milestone kind may carry KV art a sibling card already shipped (the
+    preload's pair is the maintenance card's pair), so a card whose own list is
+    short inherits the version's receipts instead of dropping companions the
+    siblings display. Sibling order (preload first) keeps galleries identical;
+    this card's own first receipt is hoisted when it would otherwise fall out
+    of the retained pair, so a URL delivered on THIS card never rotates off it.
+    """
+    version_urls: list[str] = []
+    seen: set[str] = set()
+    for slot in ("preload", "maintenance", "live"):
+        for url in ((vstate.get(slot) or {}).get("kv_media_urls") or []):
+            if isinstance(url, str) and url and url not in seen:
+                seen.add(url)
+                version_urls.append(url)
+    own = (vstate.get(kind) or {}).get("kv_media_urls") or []
+    first_own = own[0] if own and isinstance(own[0], str) and own[0] else ""
+    if first_own and first_own not in version_urls[:2]:
+        hoisted = [first_own]
+        for url in version_urls:
+            if url not in hoisted:
+                hoisted.append(url)
+        return hoisted
+    return version_urls
+
+
 def _build_asset_meta(
     url: str,
     version: str,
@@ -850,6 +878,12 @@ async def _verify_url(
         return cache[url]
     verify = getattr(fetcher, "verify_media", None)
     ok = bool(await verify(url)) if callable(verify) else True
+    if not ok and callable(verify):
+        # One immediate retry: a single transport blip must not fail the check —
+        # the verdict memoizes for the whole run, so an un-retried blip would
+        # also poison every later decision sharing this cache (candidate
+        # selection, gallery pairing, the stored primary's own verdict).
+        ok = bool(await verify(url))
     if cache is not None:
         cache[url] = ok
     return ok
@@ -3410,20 +3444,60 @@ async def _run_game_maintenance(
                             )
                             cur_url_unusable = False
                             if media_allowed and in_media_window and cur_tier in (1, 2, 3, 4) and cur_url:
+                                # A signed URL past its auth_key expiry and bytes that fetched but are not
+                                # the declared format are deterministic verdicts; only a transport-class
+                                # failure (nothing usable came back) earns the two-strike debounce below.
+                                expiry = _auth_key_expiry(cur_url)
+                                expired = expiry is not None and expiry <= ctx.now
+                                transport_ok = await _verify_url(ctx.fetcher, cur_url, ctx.now, cache=verified_cache)
                                 if cur_tier == 1:
                                     video_meta = (vstate.get("launch_media") or {}).get("video_meta") or {}
-                                    cur_url_unusable = not await _verify_launch_video(
+                                    cur_url_ok = await _verify_launch_video(
                                         ctx.fetcher, cur_url, ctx.now, cache=verified_cache,
                                         expected_sha256=str(video_meta.get("hash") or ""))
                                 elif cur_tier == 2 and game.launcher.get("type") != "kuro":
                                     # Kuro tier 2 is the notice article URL — generic verifier.
                                     artwork_meta = (vstate.get("launch_media") or {}).get("artwork_meta") or {}
-                                    cur_url_unusable = not await _verify_launch_artwork(
+                                    cur_url_ok = await _verify_launch_artwork(
                                         ctx.fetcher, cur_url, ctx.now, cache=verified_cache,
                                         expected_sha256=str(artwork_meta.get("hash") or ""))
                                 else:
-                                    cur_url_unusable = not await _verify_url(ctx.fetcher, cur_url, ctx.now,
-                                                                              cache=verified_cache)
+                                    cur_url_ok = transport_ok  # the generic path: the transport verdict from above
+                                strike = False
+                                if cur_url_ok:
+                                    pass
+                                elif expired or (cur_tier in (1, 2) and transport_ok):
+                                    # Deterministic: an expired signed URL, or bytes that fetched
+                                    # but are not the declared format, condemn the primary at once.
+                                    cur_url_unusable = True
+                                else:
+                                    # Two strikes for a transport-class failure: one failed
+                                    # preflight may be a CDN/runner blip — an instant same-tier
+                                    # swap that duplicates the second gallery slot silently drops
+                                    # an image (HSR 4.8 / NTE 1.6, Dec 2026). The first failure
+                                    # only stamps the entry; the primary is condemned on the
+                                    # next run's fresh failure, and any passing check clears it.
+                                    strike = True
+                                    cur_url_unusable = bool(entry.get("media_check_failed_at"))
+                                    entry["media_check_failed_at"] = ctx.now
+                                # The stamp lives in persisted state: a cleared stamp must be
+                                # saved too, or a later run would reload it and treat a fresh
+                                # first failure as the second strike.
+                                if strike:
+                                    if not ephemeral:
+                                        ctx.state.save()
+                                elif entry.pop("media_check_failed_at", None) is not None and not ephemeral:
+                                    ctx.state.save()
+                            # A same-tier swap that left the second gallery slot pointing at the
+                            # primary itself renders one image where the card shipped two: repair
+                            # the slot with the publisher's other official media while the
+                            # late-media window still allows edits.
+                            collapse_repair = None
+                            if (media_allowed and in_media_window and cur_url
+                                    and game.launcher.get("type") != "kuro" and not _is_video_url(cur_url)
+                                    and entry.get("additional_media_url") == cur_url):
+                                collapse_repair = await _milestone_additional_media(
+                                    ctx, game, plan, cur_url, verified_cache)
                             # ZZZ and Endfield's selected top-tier video is locked: a
                             # later launcher change is a separate phase-two card, not
                             # a replacement of the first milestone's video.
@@ -3446,10 +3520,11 @@ async def _run_game_maintenance(
                                     basic_info=(await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {}),
                                     versions_state=versions_state, cache=verified_cache,
                                     kuro_media=(await kuro_media_tagged() if is_kuro else None),
-                                    retained=entry.get("kv_media_urls"))
+                                    retained=_version_kv_receipts(vstate, kind))
                                 if kvs == (entry.get("kv_media_urls") or []):
                                     kvs = []
-                            if want_media_check or auth_ts_upgrade or presentation_update or concurrent or kvs:
+                            if (want_media_check or auth_ts_upgrade or presentation_update
+                                    or concurrent or kvs or bool(collapse_repair)):
                                 if in_media_window and media_allowed and not locked_video and want_media_check:
                                     binfo = await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {}
                                     kmedia = await kuro_media_tagged() if is_kuro else {}
@@ -3488,6 +3563,7 @@ async def _run_game_maintenance(
                                     (in_media_window and bool(new_url) and new_tier < cur_tier)
                                     or (in_media_window and cur_url_unusable and (new_url or "") != cur_url)
                                     or auth_ts_upgrade or presentation_update or bool(concurrent) or bool(kvs)
+                                    or bool(collapse_repair)
                                 )
                                 if should_edit:
                                     effective_ts = (
@@ -3520,7 +3596,7 @@ async def _run_game_maintenance(
                                             basic_info=(await get_basic_info() if game.launcher.get("type") == "hoyoplay" else {}),
                                             versions_state=versions_state, cache=verified_cache,
                                             kuro_media=(await kuro_media_tagged() if is_kuro else None),
-                                            retained=entry.get("kv_media_urls"),
+                                            retained=_version_kv_receipts(vstate, kind),
                                             kind=kind,
                                             kuro_notice=((await get_kuro_notice(ver)) or {}).get("image")
                                             if is_kuro else None)
@@ -3539,7 +3615,7 @@ async def _run_game_maintenance(
                                         media_url=new_url,
                                         additional_media_url=(
                                             edit_gallery if is_kuro
-                                            else edit_gallery or entry.get("additional_media_url")
+                                            else edit_gallery or collapse_repair or entry.get("additional_media_url")
                                         ) or None,
                                         kv_media_urls=selected_kvs,
                                         estimated=is_est if auth_ts_upgrade else entry.get("provenance") == "estimated",
@@ -3563,7 +3639,7 @@ async def _run_game_maintenance(
                                                 and not vstate.get("phase2")):
                                             vstate["phase2"] = {"status": "included", "media_url": edit_gallery,
                                                                 "message_id": msg_id, "included_in": kind}
-                                        entry["additional_media_url"] = (edit_gallery
+                                        entry["additional_media_url"] = (edit_gallery or collapse_repair
                                                                          or entry.get("additional_media_url") or "")
                                         if auth_ts_upgrade:
                                             entry["provenance"] = prov_tag
@@ -3666,6 +3742,7 @@ async def _run_game_maintenance(
                 selected_kvs = await launch_kv.select(
                     ctx, game, ver, plan, media_url, additional or gallery_additional,
                     basic_info=binfo, versions_state=versions_state, cache=verified_cache, kuro_media=kmedia,
+                    retained=_version_kv_receipts(vstate, kind),
                     kind=kind,
                     kuro_notice=((await get_kuro_notice(ver)) or {}).get("image") if is_kuro else None)
                 payload = maintenance_payload(
