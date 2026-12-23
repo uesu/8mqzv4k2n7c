@@ -9614,7 +9614,7 @@
     },
     "starrail": {
       "maint_api": {
-        "last_set_at": 1797985828,
+        "last_set_at": 1797986429,
         "seen_set_at": 1797978026,
         "version": "4.8"
       },
@@ -9625,7 +9625,7 @@
         "first_seen": 1797832831,
         "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
         "image_tracking": true,
-        "last_seen": 1797964826,
+        "last_seen": 1797986429,
         "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
         "previous_seen": 1797823830,
         "seen": [
