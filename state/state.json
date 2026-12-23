@@ -5095,7 +5095,7 @@
         ],
         "first_seen": 1797220848,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797962435,
+        "last_seen": 1798006228,
         "message_id": "1581883700868554904",
         "msg_codes": [
           "GS73XANALH"
@@ -10988,8 +10988,8 @@
     },
     "starrail": {
       "cursor": [
-        1797998406,
-        "47913650"
+        1798005904,
+        "47914862"
       ],
       "floor": 1795320004,
       "paused": false,
@@ -11023,6 +11023,11 @@
           1797998432,
           2,
           "94db2c2547712768"
+        ],
+        "47914862": [
+          1798006228,
+          0,
+          "2a0d72b7361cc1de"
         ]
       },
       "records": {
@@ -11420,6 +11425,19 @@
           ],
           "status": "posted",
           "ts": 1797998406
+        },
+        "47914862": {
+          "delivered_at": 1798006228,
+          "media_recheck": {
+            "next": 1798006828,
+            "passes": 0,
+            "until": 1798027828
+          },
+          "messages": [
+            "1585177831221235815"
+          ],
+          "status": "posted",
+          "ts": 1798005904
         }
       },
       "route": "d6cfe8654063c7ee"
