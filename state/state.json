@@ -9564,6 +9564,24 @@
         "1.5": {},
         "1.6": {
           "launch_media": {},
+          "live": {
+            "additional_media_url": "https://ntevmg.perfectworld.com/webops/nte/c8c2916b74514354bf07377240de3c75.jpg",
+            "edit_attempts": 0,
+            "edit_count": 0,
+            "end_ts": null,
+            "estimate_source": "",
+            "kv_media_tier": null,
+            "kv_media_urls": [],
+            "media_inferred": false,
+            "media_tier": 4,
+            "media_url": "https://pbs.twimg.com/media/HYhw2UJaQAAHoZ5.jpg?name=orig",
+            "message_id": "1585097370742300819",
+            "observed_source": "official completion post",
+            "posted_at": 1797987047,
+            "provenance": "observed",
+            "status": "posted",
+            "ts": 1797986578
+          },
           "maintenance": {
             "additional_media_url": "https://ntevmg.perfectworld.com/webops/nte/c8c2916b74514354bf07377240de3c75.jpg",
             "edit_attempts": 0,
@@ -9614,7 +9632,7 @@
     },
     "starrail": {
       "maint_api": {
-        "last_set_at": 1797986429,
+        "last_set_at": 1797987047,
         "seen_set_at": 1797978026,
         "version": "4.8"
       },
