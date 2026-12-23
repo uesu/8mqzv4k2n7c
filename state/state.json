@@ -9632,7 +9632,7 @@
     },
     "starrail": {
       "maint_api": {
-        "last_set_at": 1797991829,
+        "last_set_at": 1797992426,
         "seen_set_at": 1797978026,
         "version": "4.8"
       },
@@ -11359,7 +11359,7 @@
         "47912836": {
           "delivered_at": 1797991232,
           "media_recheck": {
-            "next": 1797991832,
+            "next": 1798012832,
             "passes": 0,
             "until": 1798012832
           },
