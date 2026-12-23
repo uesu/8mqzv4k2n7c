@@ -7682,6 +7682,7 @@
         "card_sources": [
           "ennead",
           "gachafeed",
+          "ogc",
           "seria"
         ],
         "first_seen": 1798022426,
@@ -7703,6 +7704,7 @@
         "sources": [
           "ennead",
           "gachafeed",
+          "ogc",
           "seria"
         ],
         "status": "posted",
