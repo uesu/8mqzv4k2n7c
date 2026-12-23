@@ -9585,15 +9585,15 @@
           "preload": {
             "additional_media_url": "https://ntevmg.perfectworld.com/webops/nte/c8c2916b74514354bf07377240de3c75.jpg",
             "edit_attempts": 0,
-            "edit_count": 1,
-            "edited_at": 1797964826,
+            "edit_count": 2,
+            "edited_at": 1797985828,
             "end_ts": null,
             "estimate_source": "",
             "kv_media_tier": null,
             "kv_media_urls": [],
             "media_inferred": false,
             "media_tier": 4,
-            "media_url": "https://ntevmg.perfectworld.com/webops/nte/c8c2916b74514354bf07377240de3c75.jpg",
+            "media_url": "https://pbs.twimg.com/media/HYhw2UJaQAAHoZ5.jpg?name=orig",
             "message_id": "1584927395712868404",
             "observed_source": "",
             "posted_at": 1797946530,
@@ -9614,7 +9614,7 @@
     },
     "starrail": {
       "maint_api": {
-        "last_set_at": 1797985226,
+        "last_set_at": 1797985828,
         "seen_set_at": 1797978026,
         "version": "4.8"
       },
@@ -9761,11 +9761,13 @@
           "maintenance": {
             "additional_media_url": "",
             "edit_attempts": 0,
-            "edit_count": 0,
+            "edit_count": 1,
+            "edited_at": 1797985828,
             "end_ts": 1797994800,
             "estimate_source": "",
             "kv_media_tier": 1,
             "kv_media_urls": [
+              "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
               "https://launcher-webstatic.mihoyo.com/launcher-public/2026/12/09/33a65cb3092c31c8d39913a4875b9ea0_7770696884248889702.webp"
             ],
             "media_inferred": false,
