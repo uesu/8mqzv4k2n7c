@@ -9776,12 +9776,34 @@
               "version": "4.8"
             }
           },
+          "live": {
+            "additional_media_url": "",
+            "edit_attempts": 0,
+            "edit_count": 0,
+            "end_ts": null,
+            "estimate_source": "",
+            "kv_media_tier": 1,
+            "kv_media_urls": [
+              "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
+              "https://launcher-webstatic.mihoyo.com/launcher-public/2026/12/09/33a65cb3092c31c8d39913a4875b9ea0_7770696884248889702.webp"
+            ],
+            "media_inferred": false,
+            "media_tier": 1,
+            "media_url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
+            "message_id": "1585122448901415106",
+            "observed_source": "maintenance status",
+            "posted_at": 1797993025,
+            "provenance": "observed",
+            "status": "posted",
+            "ts": 1797993025
+          },
           "maintenance": {
             "additional_media_url": "",
             "edit_attempts": 0,
             "edit_count": 1,
-            "edited_at": 1797985828,
-            "end_ts": 1797994800,
+            "edited_at": 1797993025,
+            "end_actual": true,
+            "end_ts": 1797993025,
             "estimate_source": "",
             "kv_media_tier": 1,
             "kv_media_urls": [
@@ -9796,6 +9818,8 @@
             "posted_at": 1797976833,
             "provenance": "official",
             "status": "posted",
+            "timing_edit_attempts": 0,
+            "timing_edit_count": 1,
             "ts": 1797976800
           },
           "observed_preinstall_ts": 1797832223,
@@ -9824,6 +9848,12 @@
             "timing_edit_count": 1,
             "ts": 1797832800
           },
+          "seen_media": [
+            "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
+            "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
+            "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/2a0d28baedafec29e4c0395080f4bc0f_3348072673228774437.webp",
+            "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/baf56a500ffa099f199712fb378a893e_4905854898949017309.webp"
+          ],
           "timing_notice": {
             "end_ts": 1797994800,
             "postponed": false,
@@ -10996,7 +11026,7 @@
         ],
         "47912836": [
           1797991232,
-          1,
+          2,
           "4eecf2863ab669c0"
         ]
       },
@@ -12697,7 +12727,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1797981633
+          "ts": 1797993025
         },
         "data": {
           "announcement_locked": true,
@@ -12728,13 +12758,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1797981633,
-          "banners_search_ts": 1797981633,
+          "banners_checked_ts": 1797993025,
+          "banners_search_ts": 1797993025,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1797981633,
+          "calendar_ts": 1797993025,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -13971,8 +14001,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1797981633,
-          "banners_search_ts": 1797981633,
+          "banners_checked_ts": 1797993025,
+          "banners_search_ts": 1797993025,
           "banners_settled": [
             "phase1",
             "phase1_4"
