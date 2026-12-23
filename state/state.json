@@ -7680,7 +7680,9 @@
       },
       "STARRAILZZZERO": {
         "card_sources": [
-          "ennead"
+          "ennead",
+          "gachafeed",
+          "seria"
         ],
         "first_seen": 1798022426,
         "gate": "active source report (redemption unverified)",
@@ -7699,7 +7701,9 @@
           "Traveler's Guide ×3"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "gachafeed",
+          "seria"
         ],
         "status": "posted",
         "webhook_fp": "6f8f20d42db3"
