@@ -11136,8 +11136,8 @@
     },
     "starrail": {
       "cursor": [
-        1798099202,
-        "47929156"
+        1798128006,
+        "47933869"
       ],
       "floor": 1795320004,
       "paused": false,
@@ -11191,6 +11191,11 @@
           1798099233,
           2,
           "7e3ac75896e940fa"
+        ],
+        "47933869": [
+          1798128051,
+          0,
+          "ee73b164c7f62503"
         ]
       },
       "records": {
@@ -11667,6 +11672,19 @@
           ],
           "status": "posted",
           "ts": 1798099202
+        },
+        "47933869": {
+          "delivered_at": 1798128051,
+          "media_recheck": {
+            "next": 1798128651,
+            "passes": 0,
+            "until": 1798149651
+          },
+          "messages": [
+            "1585688779564523757"
+          ],
+          "status": "posted",
+          "ts": 1798128006
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -17240,6 +17258,13 @@
           "first_seen_ts": 1796712665,
           "published_ts": 1790395230,
           "status": "seeded"
+        },
+        "TdbdRgS_Ics": {
+          "first_seen_ts": 1798128092,
+          "message_id": "1585688893544599674",
+          "posted_ts": 1798128093,
+          "published_ts": 1798128031,
+          "status": "posted"
         },
         "UgpJS9DKo84": {
           "published_ts": 1794283200,
