@@ -11898,8 +11898,8 @@
     },
     "zzz": {
       "cursor": [
-        1798084805,
-        "47927319"
+        1798106405,
+        "47930226"
       ],
       "floor": 1795406407,
       "paused": false,
@@ -11923,6 +11923,11 @@
           1798084836,
           2,
           "1ee7bb0805b7b82a"
+        ],
+        "47930226": [
+          1798106431,
+          0,
+          "559800de85e8204d"
         ]
       },
       "records": {
@@ -12521,6 +12526,19 @@
           ],
           "status": "posted",
           "ts": 1798084805
+        },
+        "47930226": {
+          "delivered_at": 1798106431,
+          "media_recheck": {
+            "next": 1798107031,
+            "passes": 0,
+            "until": 1798128031
+          },
+          "messages": [
+            "1585598112196726785"
+          ],
+          "status": "posted",
+          "ts": 1798106405
         }
       },
       "route": "5f931f917050e29a"
@@ -15271,6 +15289,13 @@
           "published_ts": 1793246589,
           "status": "seeded"
         },
+        "DuyLzjivnrU": {
+          "first_seen_ts": 1798106477,
+          "message_id": "1585598231461494875",
+          "posted_ts": 1798106477,
+          "published_ts": 1798106435,
+          "status": "posted"
+        },
         "Ezh6PCFo9eI": {
           "first_seen_ts": 1797250273,
           "message_id": "1582007052275027979",
@@ -16563,6 +16588,13 @@
           "first_seen_ts": 1796712661,
           "published_ts": 1794564012,
           "status": "seeded"
+        },
+        "pz4dUQ693bg": {
+          "first_seen_ts": 1798106475,
+          "message_id": "1585598225698521188",
+          "posted_ts": 1798106476,
+          "published_ts": 1798106419,
+          "status": "posted"
         },
         "sTx5OtJ8PX4": {
           "first_seen_ts": 1797753665,
