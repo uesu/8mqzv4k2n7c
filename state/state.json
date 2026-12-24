@@ -6534,6 +6534,30 @@
         "valid_until": 1797177540,
         "webhook_fp": "d650e0524658"
       },
+      "WINTERGIFTNTE": {
+        "card_sources": [
+          "gachafeed"
+        ],
+        "durable": true,
+        "first_seen": 1798107042,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1798107042,
+        "message_id": "1585600652556632096",
+        "msg_codes": [
+          "WINTERGIFTNTE"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1798107042,
+        "rewards": null,
+        "sources": [
+          "gachafeed"
+        ],
+        "status": "posted",
+        "webhook_fp": "d650e0524658"
+      },
       "WONDERLOGGIFT": {
         "durable": true,
         "first_seen": 1796127630,
@@ -10291,11 +10315,6 @@
       },
       "paused": false,
       "rechecks": {
-        "47905815": [
-          1797934229,
-          2,
-          "156d72a3bb43ceb3"
-        ],
         "47926823": [
           1798081233,
           2,
@@ -11926,7 +11945,7 @@
         ],
         "47930226": [
           1798106431,
-          0,
+          1,
           "559800de85e8204d"
         ]
       },
@@ -12530,7 +12549,7 @@
         "47930226": {
           "delivered_at": 1798106431,
           "media_recheck": {
-            "next": 1798107031,
+            "next": 1798128031,
             "passes": 0,
             "until": 1798128031
           },
@@ -15520,6 +15539,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1794650429,
           "status": "seeded"
+        },
+        "c9sQ6GLQD1o": {
+          "first_seen_ts": 1798107078,
+          "message_id": "1585600752951230528",
+          "posted_ts": 1798107078,
+          "published_ts": 1798106735,
+          "status": "posted"
         },
         "c9zVy-KK4o0": {
           "published_ts": 1796392811,
