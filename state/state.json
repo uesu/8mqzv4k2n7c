@@ -9305,7 +9305,9 @@
       "paused": false,
       "route": "b065a5413b2dc845",
       "seeded_at": 1796127630,
-      "versions": {}
+      "versions": {
+        "2.0": {}
+      }
     },
     "genshin": {
       "background_wording_repair": {
@@ -10972,11 +10974,18 @@
     },
     "silverpalace": {
       "cursor": [
-        1797638400,
-        "376"
+        1798070400,
+        "388"
       ],
       "floor": 1797649231,
       "paused": false,
+      "rechecks": {
+        "388": [
+          1798096225,
+          0,
+          "1037e5353bd6a492"
+        ]
+      },
       "records": {
         "364": {
           "delivered_at": 1797686424,
@@ -11006,6 +11015,22 @@
           ],
           "status": "posted",
           "ts": 1797638400
+        },
+        "388": {
+          "delivered_at": 1798096225,
+          "media_recheck": {
+            "next": 1798096825,
+            "passes": 0,
+            "until": 1798117825
+          },
+          "messages": [
+            "1585555397748719689",
+            "1585555402228240457",
+            "1585555407261401220",
+            "1585555412634312756"
+          ],
+          "status": "posted",
+          "ts": 1798070400
         }
       },
       "route": "f18fe2760d6ec4bc"
@@ -12472,7 +12497,50 @@
   },
   "schedule": {
     "ananta": {},
-    "endfield": {},
+    "endfield": {
+      "2.0": {
+        "data": {
+          "announcement_locked": true,
+          "announcement_source": "x",
+          "announcement_ts": 1798095602,
+          "images": [
+            "https://pbs.twimg.com/media/HaSJYdNbAAAL_m0.jpg?name=orig"
+          ],
+          "program_name": "Special Program",
+          "program_seen": true,
+          "program_ts": 1798543800,
+          "source_label": "X Post",
+          "source_links": [
+            [
+              "X Post",
+              "https://x.com/AKEndfield/status/2135993886829051943"
+            ]
+          ],
+          "source_url": "https://x.com/AKEndfield/status/2135993886829051943",
+          "title_url": "https://x.com/AKEndfield/status/2135993886829051943",
+          "version": "2.0"
+        },
+        "first_seen": 1798096225,
+        "message_id": "1585555260380938241",
+        "mirror_hash": "9cbe35e8b33ad67f",
+        "mirror_message_id": "1585555267469447212",
+        "mirror_webhook_fp": "b56238839c17",
+        "payload_hash": "f25139fe1ff6bf59",
+        "posted_at": 1798096225,
+        "prov": {
+          "program_name": [
+            40,
+            1798095602
+          ],
+          "program_ts": [
+            40,
+            1798095602
+          ]
+        },
+        "status": "posted",
+        "webhook_fp": "19991534cf6d"
+      }
+    },
     "genshin": {
       "7.1": {
         "calendar": {
