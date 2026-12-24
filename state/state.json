@@ -9677,7 +9677,7 @@
         "first_seen": 1797832831,
         "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
         "image_tracking": true,
-        "last_seen": 1798073440,
+        "last_seen": 1798095632,
         "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
         "previous_seen": 1797823830,
         "seen": [
@@ -11537,11 +11537,6 @@
       "floor": 1795406400,
       "paused": false,
       "rechecks": {
-        "6053": [
-          1797922827,
-          2,
-          "cc22bb26c1de4f45"
-        ],
         "6055": [
           1797928230,
           2,
@@ -14707,6 +14702,18 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1794045606,
           "status": "seeded"
+        },
+        "-VuvS4nX5qs": {
+          "event": {
+            "guild": "5ebd44ab88821623",
+            "id": "1585552879698186290",
+            "scheduled_end_ts": 1798558200,
+            "scheduled_start_ts": 1798543800,
+            "status": "scheduled"
+          },
+          "first_seen_ts": 1798095664,
+          "published_ts": 1798089040,
+          "status": "pending"
         },
         "-jABS5b_VOs": {
           "first_seen_ts": 1796712663,
