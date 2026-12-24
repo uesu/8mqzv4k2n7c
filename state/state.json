@@ -10901,13 +10901,6 @@
       ],
       "floor": 1797649231,
       "paused": false,
-      "rechecks": {
-        "265692": [
-          1797931229,
-          2,
-          "5e059fa32925c662"
-        ]
-      },
       "records": {
         "265692": {
           "delivered_at": 1797931229,
@@ -12830,7 +12823,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798059028
+          "ts": 1798070430
         },
         "data": {
           "announcement_locked": true,
@@ -12861,13 +12854,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798059028,
-          "banners_search_ts": 1798059028,
+          "banners_checked_ts": 1798070430,
+          "banners_search_ts": 1798070430,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798059028,
+          "calendar_ts": 1798070430,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14104,8 +14097,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798059028,
-          "banners_search_ts": 1798059028,
+          "banners_checked_ts": 1798070430,
+          "banners_search_ts": 1798070430,
           "banners_settled": [
             "phase1",
             "phase1_4"
@@ -14133,6 +14126,7 @@
           "source_url": "https://x.com/Wuthering_Waves/status/2128685973097886168",
           "title_url": "https://x.com/Wuthering_Waves/status/2128685973097886168",
           "version": "4.0",
+          "wiki_release_date": "2026-12-21",
           "youtube_video": "https://www.youtube.com/watch?v=Kb8wSnPD7FE"
         },
         "estimated_reported": [
