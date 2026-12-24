@@ -2693,6 +2693,12 @@ def test_endfield_bound_program_uses_linked_launcher_art_and_observed_video():
                 {**plan, "endfield_bound_name": "Other"},
                 {**plan, "endfield_link_evidence": {**receipt, "notice_url": "https://evil.example/news/3835"}}):
         assert not maintenance._endfield_launch_name(ver, bad)
+    # A numeric record identity unlocks the same receipt-checked association.
+    numeric = "2.0"
+    assert maintenance._endfield_launch_name(numeric, plan) == name
+    assert not maintenance._endfield_launch_name(numeric, {**plan, "endfield_link_evidence": None})
+    assert not maintenance._endfield_launch_name(numeric, {**plan, "endfield_bound_name": "Other"})
+    assert not maintenance._endfield_launch_name("nonsense", plan)
     record = {}
     assert maintenance._endfield_background_observation(record, {"video": old, "image": art}, start - 60)
     assert maintenance._endfield_background_observation(record, {"video": video, "image": art}, start + 1)

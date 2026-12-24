@@ -1287,9 +1287,10 @@ def assign_endfield_identities(game: Game, extracts: list[Extract], records: dic
                                overrides: dict | None = None, maintenance_versions: dict | None = None) -> None:
     """Associate exact names and times, or an explicitly reviewed program-to-name link.
 
-    An unnamed program retains its stable `program:<air-time>` identity. A reviewed
-    link requires the locked announcement URL, or that exact official announcement
-    in the current batch, and an independently fetched official named notice URL;
+    An unnamed program retains its stable `program:<air-time>` identity; a program
+    announcement that carried its own version number keeps that numeric identity.
+    A reviewed link requires the locked announcement URL, or that exact official
+    announcement in the current batch, and an independently fetched official named notice URL;
     it cannot merge already-existing name-keyed delivery state.
     An accepted link is carried in extract fields so each feature can persist it.
     """
@@ -1337,11 +1338,17 @@ def assign_endfield_identities(game: Game, extracts: list[Extract], records: dic
         return match.group(1).strip() if match else ""
 
     links = (overrides or {}).get("_program_links") if isinstance(overrides, dict) else None
-    proposals: list[tuple[str, str, dict]] = []
+    proposals: list[tuple[str, str, dict, int]] = []
     receipts: dict[str, dict] = {}
     if isinstance(links, dict) and len(links) <= 32:
         for ver, link in links.items():
-            if not isinstance(ver, str) or not re.fullmatch(r"program:[0-9]{10}", ver) or not isinstance(link, dict):
+            # The key must be the record's own identity: `program:<air-time>` for an
+            # unnamed program, or the plain version number when the announcement
+            # itself carried the number (find_version keyed the record "2.0").
+            if not isinstance(ver, str) or not isinstance(link, dict):
+                continue
+            program_key = bool(re.fullmatch(r"program:[0-9]{10}", ver))
+            if not program_key and version_key(ver) == (0, 0):
                 continue
             name, announcement, evidence, proof = (link.get(k) for k in
                                                     ("name", "announcement_url", "notice_url", "proof_url"))
@@ -1362,16 +1369,34 @@ def assign_endfield_identities(game: Game, extracts: list[Extract], records: dic
             # Either a previously locked announcement or the exact official
             # announcement fetched in this same batch can establish the program.
             # Do not use a fresh extract to override an existing untrusted record.
+            pts: int | None = None
             if ver not in known:
-                matching_programs = [e for e in extracts if e.item.game == "endfield" and e.item.official
-                                     and e.item.source == "x" and e.item.url == announcement
-                                     and e.kind == "program" and e.fields.get("program_ts") == int(ver[8:])
-                                     and is_program_announcement(game, e.item.text, e.item.title)]
+                if program_key:
+                    matching_programs = [e for e in extracts if e.item.game == "endfield" and e.item.official
+                                         and e.item.source == "x" and e.item.url == announcement
+                                         and e.kind == "program" and e.fields.get("program_ts") == int(ver[8:])
+                                         and is_program_announcement(game, e.item.text, e.item.title)]
+                else:
+                    # A numeric key names the version itself; the in-batch announcement
+                    # whose own text produced that exact number identifies it.
+                    matching_programs = [e for e in extracts if e.item.game == "endfield" and e.item.official
+                                         and e.item.source == "x" and e.item.url == announcement
+                                         and e.kind == "program" and e.version == ver
+                                         and type(e.fields.get("program_ts")) is int
+                                         and is_program_announcement(game, e.item.text, e.item.title)]
                 if len(matching_programs) != 1:
                     continue
-            elif (not isinstance(data, dict) or data.get("program_ts") != int(ver[8:])
-                  or not announcement_locked(data) or data.get("source_url") != announcement):
+                pts = int(matching_programs[0].fields["program_ts"])
+            elif not isinstance(data, dict) or not announcement_locked(data) or data.get("source_url") != announcement:
                 continue
+            elif program_key:
+                if data.get("program_ts") != int(ver[8:]):
+                    continue
+                pts = int(ver[8:])
+            else:
+                if type(data.get("program_ts")) is not int:
+                    continue
+                pts = data["program_ts"]
             previous = bindings.get(ver, set())
             if previous and {v.casefold() for v in previous} != {name.casefold()}:
                 continue
@@ -1379,16 +1404,16 @@ def assign_endfield_identities(game: Game, extracts: list[Extract], records: dic
                    and e.kind in ("maintenance", "banner") and read_name(e).casefold() == name.casefold()
                    for e in extracts):
                 proposals.append((ver, name, {"name": name, "announcement_url": announcement,
-                                               "notice_url": evidence, "proof_url": proof}))
-    for ver, name, receipt in proposals:
+                                               "notice_url": evidence, "proof_url": proof}, pts))
+    for ver, name, receipt, pts in proposals:
         # Reject ambiguous or already-owned names, as well as two reviewed
         # programs claiming the same name in this run. Never migrate IDs.
         if names.get(name.casefold(), set()) - {ver}:
             continue
-        if len({v for v, n, _ in proposals if n.casefold() == name.casefold()}) != 1:
+        if len({v for v, n, _, _ in proposals if n.casefold() == name.casefold()}) != 1:
             continue
         if any(e.item.game == "endfield" and e.kind == "program" and e.fields.get("program_ts")
-               and e.fields["program_ts"] != int(ver[8:]) and read_name(e).casefold() == name.casefold()
+               and e.fields["program_ts"] != pts and read_name(e).casefold() == name.casefold()
                for e in extracts):
             continue
         old_names = {n for n, ids in names.items() if ver in ids}
@@ -1442,7 +1467,23 @@ def assign_endfield_identities(game: Game, extracts: list[Extract], records: dic
         if len(candidates) == 1:
             e.version = next(iter(candidates))
         elif not candidates:
-            e.version = "name:" + name
+            # An official publisher notice whose own text carries the version
+            # number keeps the existing numeric identity instead of splitting
+            # into a second name-keyed record: the number in the notice is the
+            # evidence, not proximity. Only a record still waiting for any name
+            # qualifies — one already named, bound or key-prefixed keeps the
+            # name: fallback that refuses to migrate delivery state.
+            keep = (isinstance(e.version, str) and e.version in known
+                    and not e.version.startswith("name:")
+                    and e.item.official and e.item.source == "endfield"
+                    and not any(e.version in ids for ids in names.values()))
+            if keep:
+                e.fields["version_name"] = name
+                e.fields["endfield_bound_name"] = name
+                names.setdefault(name.casefold(), set()).add(e.version)
+                bindings.setdefault(e.version, set()).add(name)
+            else:
+                e.version = "name:" + name
         elif len(candidates) > 1:
             e.version = None
     for e in extracts:

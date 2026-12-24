@@ -405,6 +405,131 @@ def test_endfield_reviewed_link_persists_across_schedule_and_maintenance_runs():
         assert set(ctx.state.maintenance_record("endfield")["versions"]) == {ver}
 
 
+def test_endfield_numeric_record_named_notice_keeps_one_identity():
+    g = GAMES["endfield"]
+    pts = ts("2026-12-29T11:30:00")
+    program_url = "https://x.com/AKEndfield/status/2135993886829051943"
+    name = "Winter's Resonance"
+    records = {"2.0": {"data": {"program_ts": pts, "source_url": program_url,
+                                "announcement_locked": True}}}
+    # The publisher's own notice text carries the number: exact evidence that
+    # keeps the numeric record instead of splitting a second name-keyed card.
+    notice = item("endfield", f"[{name}] Version Pre-Download & Update Notice",
+                  f"Pre-download for the [{name}] version of Arknights: Endfield (Version 2.0) is now available.\n"
+                  "Version Maintenance Time\n"
+                  "Asia Server: Dec. 31, 2026 at 06:00 – Dec. 31, 2026 at 12:00 (UTC+8)\n"
+                  "Americas / Europe Server: Dec. 30, 2026 at 17:00 – Dec. 30, 2026 at 23:00 (UTC-5)",
+                  source="endfield", published="2026-12-30T00:00:00")
+    e = schedule.extract(g, notice)
+    assert e and e.kind == "maintenance" and e.version == "2.0"
+    schedule.assign_endfield_identities(g, [e], records)
+    assert e.version == "2.0"
+    assert e.fields["version_name"] == name and e.fields["endfield_bound_name"] == name
+    data = schedule.merge(g, e.version, [e], records["2.0"], {}, {}, notice.published_ts + 3600, [])
+    assert data["version_name"] == name and data["endfield_bound_name"] == name
+    assert data["maint_start_ts"] == ts("2026-12-30T22:00:00")
+    # A later named notice without the number binds through the persisted name.
+    later = item("endfield", f"[{name}] Version Pre-Download & Update Notice",
+                 f"Pre-download for the [{name}] version of Arknights: Endfield is now available.\n"
+                 "Version Maintenance Time\n"
+                 "Asia Server: Jan. 4, 2027 at 06:00 – Jan. 4, 2027 at 12:00 (UTC+8)\n"
+                 "Americas / Europe Server: Jan. 3, 2027 at 17:00 – Jan. 3, 2027 at 23:00 (UTC-5)",
+                 source="endfield", published="2027-01-02T00:00:00")
+    e2 = schedule.extract(g, later)
+    assert e2 and e2.version is None
+    schedule.assign_endfield_identities(g, [e2], {"2.0": {"data": {**records["2.0"]["data"], **data}}})
+    assert e2.version == "2.0"
+    # Guards: untrusted or already-named state never keeps the number.
+    bad = schedule.extract(g, replace(notice, official=False))
+    schedule.assign_endfield_identities(g, [bad], records)
+    assert bad.version == "name:" + name and "endfield_bound_name" not in bad.fields
+    named = {"2.0": {"data": {**records["2.0"]["data"], "version_name": "Other Update"}}}
+    e3 = schedule.extract(g, notice)
+    schedule.assign_endfield_identities(g, [e3], named)
+    assert e3.version == "name:" + name
+    bound = {"2.0": {"data": records["2.0"]["data"]}}
+    maint = {"2.0": {"endfield_bound_name": "Other Update"}}
+    e4 = schedule.extract(g, notice)
+    schedule.assign_endfield_identities(g, [e4], bound, None, maint)
+    assert e4.version == "name:" + name
+    # Without the number in the notice, only the reviewed link can bind.
+    plain = item("endfield", f"[{name}] Version Pre-Download & Update Notice",
+                 f"Pre-download for the [{name}] version of Arknights: Endfield is now available.\n"
+                 "Version Maintenance Time\n"
+                 "Asia Server: Dec. 31, 2026 at 06:00 – Dec. 31, 2026 at 12:00 (UTC+8)\n"
+                 "Americas / Europe Server: Dec. 30, 2026 at 17:00 – Dec. 30, 2026 at 23:00 (UTC-5)",
+                 source="endfield", published="2026-12-30T00:00:00")
+    e5 = schedule.extract(g, plain)
+    assert e5 and e5.version is None
+    schedule.assign_endfield_identities(g, [e5], records)
+    assert e5.version == "name:" + name
+
+
+def test_endfield_numeric_record_reviewed_link_binds_named_notice():
+    g = GAMES["endfield"]
+    pts = ts("2026-12-29T11:30:00")
+    program_url = "https://x.com/AKEndfield/status/2135993886829051943"
+    notice_url = "https://endfield.gryphline.com/en-us/news/9001"
+    name = "Winter's Resonance"
+    records = {"2.0": {"data": {"program_ts": pts, "source_url": program_url,
+                                "announcement_locked": True}}}
+    link = {"_program_links": {"2.0": {"name": name, "announcement_url": program_url,
+                                        "notice_url": notice_url, "proof_url": program_url}}}
+    notice = item("endfield", f"[{name}] Version Pre-Download & Update Notice",
+                  f"Pre-download for the [{name}] version of Arknights: Endfield is now available.\n"
+                  "Version Maintenance Time\n"
+                  "Asia Server: Dec. 31, 2026 at 06:00 – Dec. 31, 2026 at 12:00 (UTC+8)\n"
+                  "Americas / Europe Server: Dec. 30, 2026 at 17:00 – Dec. 30, 2026 at 23:00 (UTC-5)",
+                  source="endfield", published="2026-12-30T00:00:00")
+    notice.url = notice_url
+
+    def group(post=notice, rec=records, opts=link, maint=None):
+        e = schedule.extract(g, post)
+        assert e
+        schedule.assign_endfield_identities(g, [e], rec, opts, maint)
+        return e
+
+    e = group()
+    assert e.version == "2.0" and e.fields["endfield_bound_name"] == name
+    for bad in (
+        {"_program_links": {"2.0": {"name": name, "announcement_url": program_url + "0",
+                                     "notice_url": notice_url, "proof_url": program_url}}},
+        {"_program_links": {"2.0": {"name": name, "announcement_url": program_url,
+                                     "notice_url": notice_url + "0", "proof_url": program_url}}},
+        {"_program_links": {"2.0": {"name": "Another Update", "announcement_url": program_url,
+                                     "notice_url": notice_url, "proof_url": program_url}}},
+        {"_program_links": {"2.0": {"name": name, "announcement_url": program_url,
+                                     "notice_url": notice_url, "proof_url": "https://fake.example/claim"}}},
+        {"_program_links": {"program:9999999999": {"name": name, "announcement_url": program_url,
+                                                    "notice_url": notice_url, "proof_url": program_url}}},
+    ):
+        e = group(opts=bad)
+        assert e.version == "name:" + name and "endfield_bound_name" not in e.fields
+    e = group(post=replace(notice, official=False))
+    assert e.version == "name:" + name and "endfield_bound_name" not in e.fields
+    unlocked = {"2.0": {"data": {"program_ts": pts, "source_url": program_url}}}
+    assert group(rec=unlocked).version == "name:" + name
+    assert group(rec={**records, "name:" + name: {}}).version == "name:" + name
+    assert group(maint={"name:" + name: {"maintenance": {"status": "posted"}}}).version == "name:" + name
+    # Another program claiming the same name at a different air time blocks the link.
+    other_program = item("endfield", "", f"Arknights: Endfield Core Chapter [{name}] "
+                         "Version Preview Special Program goes live on Dec. 30 at 19:30 (UTC+8).",
+                         published="2026-12-24T03:00:04")
+    es = [schedule.extract(g, other_program), schedule.extract(g, notice)]
+    schedule.assign_endfield_identities(g, es, records, link)
+    assert es[1].version != "2.0" and "endfield_bound_name" not in es[1].fields
+    # Before the record exists, the in-batch announcement that produced the exact
+    # number identifies the numeric key for the same reviewed receipt.
+    program = item("endfield", "", "Arknights: Endfield Anniversary Celebration & Version 2.0 "
+                   "Preview Special Program airs on Dec. 29 at 19:30 (UTC+8).",
+                   published="2026-12-24T07:00:00")
+    program.url = program_url
+    es = [schedule.extract(g, program), schedule.extract(g, notice)]
+    schedule.assign_endfield_identities(g, es, {}, link)
+    assert es[0].version == "2.0"
+    assert es[1].version == "2.0" and es[1].fields["endfield_bound_name"] == name
+
+
 def test_runner_maintenance_only_gathers_publisher_notices():
     from test_smoke import HOOK
 

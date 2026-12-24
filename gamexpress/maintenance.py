@@ -630,7 +630,7 @@ def _endfield_background_observation(record: dict, background: dict | None, now:
 
 
 def _endfield_launch_name(version: str, plan: dict) -> str:
-    """Return a name only for a named identity or an evidence-bound program.
+    """Return a name only for a named identity or an evidence-bound program/version.
 
     Program identities are not names by themselves. The planner persists the
     reviewed binding receipt after checking the announcement and named notice.
@@ -638,7 +638,7 @@ def _endfield_launch_name(version: str, plan: dict) -> str:
     """
     if version.startswith("name:"):
         return version[5:]
-    if not re.fullmatch(r"program:[0-9]{10}", version):
+    if not re.fullmatch(r"program:[0-9]{10}", version) and version_key(version) == (0, 0):
         return ""
     name, receipt = plan.get("endfield_bound_name"), plan.get("endfield_link_evidence")
     if (not isinstance(name, str) or not name.strip() or name != name.strip()

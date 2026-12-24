@@ -34,6 +34,9 @@ HUB_URL = "https://ertezy.github.io/Kitsudock-data/hub.json"
 NTEBUILD_BANNERS_URL = "https://www.ntebuild.com/banners"
 MAX_AGE_SECONDS = 14 * 86400  # 14 days
 
+# Endfield hub rows exist but are consumed nowhere on purpose: the collector drops the
+# banner type, so a RE-Factor row would phase-split into a "Chartered" line on the card.
+# Endfield phases come only from the official notices (schedule._endfield_update_banners).
 GAME_MAP: dict[str, str] = {
     "genshin": "genshin",
     "starrail": "hsr",
