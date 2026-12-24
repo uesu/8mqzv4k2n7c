@@ -10284,8 +10284,8 @@
     },
     "genshin": {
       "cursor": [
-        1797933786,
-        "47905815"
+        1798081202,
+        "47926823"
       ],
       "floor": 1795341606,
       "heading_fit_checks": {
@@ -10305,6 +10305,11 @@
           1797934229,
           2,
           "156d72a3bb43ceb3"
+        ],
+        "47926823": [
+          1798081233,
+          0,
+          "2feaa0002854ffe0"
         ]
       },
       "records": {
@@ -10865,6 +10870,19 @@
           ],
           "status": "posted",
           "ts": 1797933786
+        },
+        "47926823": {
+          "delivered_at": 1798081233,
+          "media_recheck": {
+            "next": 1798081833,
+            "passes": 0,
+            "until": 1798102833
+          },
+          "messages": [
+            "1585492433750335611"
+          ],
+          "status": "posted",
+          "ts": 1798081202
         }
       },
       "route": "a0f2147590c35140"
@@ -11003,8 +11021,8 @@
     },
     "starrail": {
       "cursor": [
-        1798009203,
-        "47915375"
+        1798081204,
+        "47926825"
       ],
       "floor": 1795320004,
       "paused": false,
@@ -11048,6 +11066,11 @@
           1798009232,
           2,
           "b069c914f0eaef4c"
+        ],
+        "47926825": [
+          1798081233,
+          0,
+          "d0be490707753529"
         ]
       },
       "records": {
@@ -11471,6 +11494,19 @@
           ],
           "status": "posted",
           "ts": 1798009203
+        },
+        "47926825": {
+          "delivered_at": 1798081233,
+          "media_recheck": {
+            "next": 1798081833,
+            "passes": 0,
+            "until": 1798102833
+          },
+          "messages": [
+            "1585492479845605598"
+          ],
+          "status": "posted",
+          "ts": 1798081204
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -12818,7 +12854,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798070430
+          "ts": 1798081233
         },
         "data": {
           "announcement_locked": true,
@@ -12849,13 +12885,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798070430,
-          "banners_search_ts": 1798070430,
+          "banners_checked_ts": 1798081233,
+          "banners_search_ts": 1798081233,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798070430,
+          "calendar_ts": 1798081233,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14092,8 +14128,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798070430,
-          "banners_search_ts": 1798070430,
+          "banners_checked_ts": 1798081233,
+          "banners_search_ts": 1798081233,
           "banners_settled": [
             "phase1",
             "phase1_4"
@@ -17169,6 +17205,13 @@
           "first_seen_ts": 1796712667,
           "published_ts": 1794971416,
           "status": "seeded"
+        },
+        "CVh88napoPg": {
+          "first_seen_ts": 1798081292,
+          "message_id": "1585492597399363595",
+          "posted_ts": 1798081292,
+          "published_ts": 1798081232,
+          "status": "posted"
         },
         "CbCcufCA_5Y": {
           "first_seen_ts": 1796712667,
