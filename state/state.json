@@ -4272,7 +4272,7 @@
         ],
         "first_seen": 1797394832,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798048835,
+        "last_seen": 1798092049,
         "message_id": "1582613418488238232",
         "msg_codes": [
           "AMONGSNEZHNAYA"
@@ -11012,17 +11012,12 @@
     },
     "starrail": {
       "cursor": [
-        1798084809,
-        "47927320"
+        1798092007,
+        "47928233"
       ],
       "floor": 1795320004,
       "paused": false,
       "rechecks": {
-        "47904098": [
-          1797919232,
-          2,
-          "cee8f38bab5cb05b"
-        ],
         "47911800": [
           1797980434,
           2,
@@ -11062,6 +11057,11 @@
           1798084836,
           2,
           "388482e298e714f5"
+        ],
+        "47928233": [
+          1798092049,
+          0,
+          "376a4d488559fa2b"
         ]
       },
       "records": {
@@ -11512,6 +11512,19 @@
           ],
           "status": "posted",
           "ts": 1798084809
+        },
+        "47928233": {
+          "delivered_at": 1798092049,
+          "media_recheck": {
+            "next": 1798092649,
+            "passes": 0,
+            "until": 1798113649
+          },
+          "messages": [
+            "1585537797748428853"
+          ],
+          "status": "posted",
+          "ts": 1798092007
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -12877,7 +12890,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798081233
+          "ts": 1798092049
         },
         "data": {
           "announcement_locked": true,
@@ -12908,13 +12921,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798081233,
-          "banners_search_ts": 1798081233,
+          "banners_checked_ts": 1798092049,
+          "banners_search_ts": 1798092049,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798081233,
+          "calendar_ts": 1798092049,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14151,8 +14164,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798081233,
-          "banners_search_ts": 1798081233,
+          "banners_checked_ts": 1798092049,
+          "banners_search_ts": 1798092049,
           "banners_settled": [
             "phase1",
             "phase1_4"
