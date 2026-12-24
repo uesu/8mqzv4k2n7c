@@ -6942,7 +6942,8 @@
         "card_sources": [
           "ennead",
           "gachafeed",
-          "reddit"
+          "reddit",
+          "seria"
         ],
         "first_seen": 1798117233,
         "gate": "active source report (redemption unverified)",
@@ -6963,7 +6964,8 @@
         "sources": [
           "ennead",
           "gachafeed",
-          "reddit"
+          "reddit",
+          "seria"
         ],
         "status": "posted",
         "webhook_fp": "6f8f20d42db3"
@@ -13080,7 +13082,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798114824
+          "ts": 1798125626
         },
         "data": {
           "announcement_locked": true,
@@ -13111,13 +13113,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798114824,
-          "banners_search_ts": 1798114824,
+          "banners_checked_ts": 1798125626,
+          "banners_search_ts": 1798125626,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798114824,
+          "calendar_ts": 1798125626,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14354,8 +14356,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798114824,
-          "banners_search_ts": 1798114824,
+          "banners_checked_ts": 1798125626,
+          "banners_search_ts": 1798125626,
           "banners_settled": [
             "phase1",
             "phase1_4"
