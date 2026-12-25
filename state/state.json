@@ -13827,6 +13827,7 @@
           "maint_end_ts"
         ],
         "first_seen": 1793008837,
+        "frozen_noted": 1794348000,
         "message_id": "1564217196715057163",
         "mirror_hash": "ce459cb672d8254f",
         "mirror_message_id": "1564217201806942302",
