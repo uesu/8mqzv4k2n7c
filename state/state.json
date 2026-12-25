@@ -10392,7 +10392,7 @@
         1798084803,
         "47927318"
       ],
-      "floor": 1795492806,
+      "floor": 1795579204,
       "heading_fit_checks": {
         "47807626": 1
       },
@@ -10413,20 +10413,6 @@
         ]
       },
       "records": {
-        "47558481": {
-          "messages": [
-            "1574998233036361880"
-          ],
-          "status": "posted",
-          "ts": 1795579204
-        },
-        "47558483": {
-          "messages": [
-            "1574998240971984897"
-          ],
-          "status": "posted",
-          "ts": 1795579204
-        },
         "47577044": {
           "messages": [
             "1575727995551744071"
@@ -10987,12 +10973,33 @@
     },
     "hna": {
       "cursor": [
-        1795572003,
-        "47557745"
+        1798171204,
+        "47938923"
       ],
       "floor": 1795572003,
       "paused": false,
-      "records": {},
+      "rechecks": {
+        "47938923": [
+          1798171253,
+          0,
+          "54e76c4046582065"
+        ]
+      },
+      "records": {
+        "47938923": {
+          "delivered_at": 1798171253,
+          "media_recheck": {
+            "next": 1798171853,
+            "passes": 0,
+            "until": 1798192853
+          },
+          "messages": [
+            "1585870057680937023"
+          ],
+          "status": "posted",
+          "ts": 1798171204
+        }
+      },
       "route": "7a204299ff16d73e"
     },
     "nte": {
@@ -11130,14 +11137,9 @@
         1798128006,
         "47933869"
       ],
-      "floor": 1795320004,
+      "floor": 1795579204,
       "paused": false,
       "rechecks": {
-        "47913650": [
-          1797998432,
-          2,
-          "94db2c2547712768"
-        ],
         "47914862": [
           1798006228,
           2,
@@ -11175,13 +11177,6 @@
         ]
       },
       "records": {
-        "47558482": {
-          "messages": [
-            "1574998272827719734"
-          ],
-          "status": "posted",
-          "ts": 1795579204
-        },
         "47559323": {
           "messages": [
             "1575028448013844552"
@@ -11991,17 +11986,12 @@
     },
     "zzz": {
       "cursor": [
-        1798106405,
-        "47930226"
+        1798171206,
+        "47938925"
       ],
-      "floor": 1795406407,
+      "floor": 1795579203,
       "paused": false,
       "rechecks": {
-        "47913651": [
-          1797998432,
-          2,
-          "c436a737a97cc1c0"
-        ],
         "47913801": [
           1797999628,
           2,
@@ -12021,16 +12011,14 @@
           1798106431,
           2,
           "559800de85e8204d"
+        ],
+        "47938925": [
+          1798171253,
+          0,
+          "730b97d0b0c2195e"
         ]
       },
       "records": {
-        "47558480": {
-          "messages": [
-            "1574998309888729120"
-          ],
-          "status": "posted",
-          "ts": 1795579203
-        },
         "47558594": {
           "messages": [
             "1575003286375768135"
@@ -12632,6 +12620,19 @@
           ],
           "status": "posted",
           "ts": 1798106405
+        },
+        "47938925": {
+          "delivered_at": 1798171253,
+          "media_recheck": {
+            "next": 1798171853,
+            "passes": 0,
+            "until": 1798192853
+          },
+          "messages": [
+            "1585870019076554937"
+          ],
+          "status": "posted",
+          "ts": 1798171206
         }
       },
       "route": "5f931f917050e29a"
@@ -14824,6 +14825,86 @@
         },
         "status": "posted",
         "updated_at": 1797052827,
+        "webhook_fp": "19991534cf6d"
+      },
+      "3.5": {
+        "data": {
+          "announcement_locked": true,
+          "announcement_source": "x",
+          "announcement_ts": 1798171201,
+          "banners_checked_ts": 1798171253,
+          "estimate_sources": [
+            "version cadence"
+          ],
+          "estimated": [
+            "preinstall_ts",
+            "maint_start_ts",
+            "maint_end_ts"
+          ],
+          "images": [
+            "https://pbs.twimg.com/media/HaS6fhGXEAAmhMr.jpg?name=orig"
+          ],
+          "maint_end_ts": 1799809200,
+          "maint_start_ts": 1799791200,
+          "preinstall_ts": 1799640000,
+          "program_name": "Special Program",
+          "program_seen": true,
+          "program_ts": 1798630200,
+          "source_label": "X Post",
+          "source_links": [
+            [
+              "X Post",
+              "https://x.com/ZZZ_EN/status/2136310972088308096"
+            ],
+            [
+              "HoYoLAB",
+              "https://www.hoyolab.com/article/47938925"
+            ]
+          ],
+          "source_url": "https://x.com/ZZZ_EN/status/2136310972088308096",
+          "title_url": "https://x.com/ZZZ_EN/status/2136310972088308096",
+          "version": "3.5",
+          "version_name": "In Our Times"
+        },
+        "estimated_reported": [
+          "preinstall_ts",
+          "maint_start_ts",
+          "maint_end_ts"
+        ],
+        "first_seen": 1798171253,
+        "message_id": "1585869948301877249",
+        "mirror_hash": "6795b9cc8769f091",
+        "mirror_message_id": "1585869969369866264",
+        "mirror_webhook_fp": "db5f4f8a75a5",
+        "payload_hash": "e105cf128b965337",
+        "posted_at": 1798171253,
+        "prov": {
+          "maint_end_ts": [
+            9,
+            1798171253
+          ],
+          "maint_start_ts": [
+            9,
+            1798171253
+          ],
+          "preinstall_ts": [
+            9,
+            1798171253
+          ],
+          "program_name": [
+            40,
+            1798171201
+          ],
+          "program_ts": [
+            40,
+            1798171201
+          ],
+          "version_name": [
+            40,
+            1798171201
+          ]
+        },
+        "status": "posted",
         "webhook_fp": "19991534cf6d"
       }
     }
