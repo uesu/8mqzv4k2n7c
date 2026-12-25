@@ -10981,7 +10981,7 @@
       "rechecks": {
         "47938923": [
           1798171253,
-          0,
+          1,
           "54e76c4046582065"
         ]
       },
@@ -12014,7 +12014,7 @@
         ],
         "47938925": [
           1798171253,
-          0,
+          1,
           "730b97d0b0c2195e"
         ]
       },
@@ -14828,11 +14828,17 @@
         "webhook_fp": "19991534cf6d"
       },
       "3.5": {
+        "calendar": {
+          "banners": [],
+          "ts": 1798171828
+        },
         "data": {
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1798171201,
           "banners_checked_ts": 1798171253,
+          "banners_search_ts": 1798171828,
+          "calendar_ts": 1798171828,
           "estimate_sources": [
             "version cadence"
           ],
