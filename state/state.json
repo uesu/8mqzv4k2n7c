@@ -6400,7 +6400,7 @@
         "durable": true,
         "expiry_disputed": true,
         "first_seen": 1796127630,
-        "last_seen": 1798195225,
+        "last_seen": 1798239025,
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed",
@@ -6501,7 +6501,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798195225,
+        "last_seen": 1798239025,
         "message_id": "1581221764766105733",
         "msg_codes": [
           "BLACKBIRDHERE",
@@ -6575,7 +6575,7 @@
         "expiry_disputed": true,
         "first_seen": 1798107042,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798195225,
+        "last_seen": 1798239025,
         "message_id": "1585600652556632096",
         "msg_codes": [
           "WINTERGIFTNTE"
@@ -14909,7 +14909,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798227628
+          "ts": 1798239025
         },
         "data": {
           "announcement_locked": true,
@@ -14921,9 +14921,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798227628,
-          "banners_search_ts": 1798227628,
-          "calendar_ts": 1798227628,
+          "banners_checked_ts": 1798239025,
+          "banners_search_ts": 1798239025,
+          "calendar_ts": 1798239025,
           "estimate_sources": [
             "version cadence"
           ],
