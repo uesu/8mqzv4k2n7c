@@ -9793,7 +9793,7 @@
         "first_seen": 1797832831,
         "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
         "image_tracking": true,
-        "last_seen": 1798161025,
+        "last_seen": 1798182634,
         "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
         "previous_seen": 1797823830,
         "seen": [
@@ -14791,15 +14791,21 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798171828
+          "ts": 1798182634
         },
         "data": {
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1798171201,
-          "banners_checked_ts": 1798171253,
-          "banners_search_ts": 1798171828,
-          "calendar_ts": 1798171828,
+          "banners": {
+            "confirmed": [
+              "Cecilia Lorei",
+              "Hugie Hermond"
+            ]
+          },
+          "banners_checked_ts": 1798182634,
+          "banners_search_ts": 1798182634,
+          "calendar_ts": 1798182634,
           "estimate_sources": [
             "version cadence"
           ],
@@ -14831,7 +14837,8 @@
           "source_url": "https://x.com/ZZZ_EN/status/2136310972088308096",
           "title_url": "https://x.com/ZZZ_EN/status/2136310972088308096",
           "version": "3.5",
-          "version_name": "In Our Times"
+          "version_name": "In Our Times",
+          "wiki_release_date": "2027-01-13"
         },
         "estimated_reported": [
           "preinstall_ts",
@@ -14840,12 +14847,19 @@
         ],
         "first_seen": 1798171253,
         "message_id": "1585869948301877249",
-        "mirror_hash": "6795b9cc8769f091",
+        "mirror_hash": "bb8cec4315470c4b",
         "mirror_message_id": "1585869969369866264",
         "mirror_webhook_fp": "db5f4f8a75a5",
-        "payload_hash": "e105cf128b965337",
+        "payload_hash": "7fbceb6322e2f1ef",
         "posted_at": 1798171253,
         "prov": {
+          "b_confirmed": [
+            6,
+            1798182634
+          ],
+          "b_confirmed_by": [
+            "wiki"
+          ],
           "maint_end_ts": [
             9,
             1798171253
@@ -14872,6 +14886,7 @@
           ]
         },
         "status": "posted",
+        "updated_at": 1798182634,
         "webhook_fp": "19991534cf6d"
       }
     }
