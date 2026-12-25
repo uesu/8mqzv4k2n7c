@@ -6637,6 +6637,31 @@
         "status": "posted",
         "webhook_fp": "e69c99a40ff3"
       },
+      "SHIBUYA": {
+        "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
+        "card_sources": [
+          "gachafeed"
+        ],
+        "durable": true,
+        "first_seen": 1798222235,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1798222235,
+        "message_id": "1586083803779178578",
+        "msg_codes": [
+          "SHIBUYA"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1798222235,
+        "rewards": null,
+        "sources": [
+          "gachafeed"
+        ],
+        "status": "posted",
+        "webhook_fp": "e69c99a40ff3"
+      },
       "SILVERGIFT": {
         "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
         "card_sources": [
