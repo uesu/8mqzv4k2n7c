@@ -6351,7 +6351,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797866425,
+        "last_seen": 1798195225,
         "message_id": "1581221764766105733",
         "msg_codes": [
           "BLACKBIRDHERE",
@@ -6398,7 +6398,7 @@
         "durable": true,
         "expiry_disputed": true,
         "first_seen": 1796127630,
-        "last_seen": 1797866425,
+        "last_seen": 1798195225,
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed",
@@ -6499,7 +6499,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797866425,
+        "last_seen": 1798195225,
         "message_id": "1581221764766105733",
         "msg_codes": [
           "BLACKBIRDHERE",
@@ -6566,12 +6566,14 @@
       },
       "WINTERGIFTNTE": {
         "card_sources": [
-          "gachafeed"
+          "gachafeed",
+          "prydwen"
         ],
         "durable": true,
+        "expiry_disputed": true,
         "first_seen": 1798107042,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798107042,
+        "last_seen": 1798195225,
         "message_id": "1585600652556632096",
         "msg_codes": [
           "WINTERGIFTNTE"
@@ -6581,9 +6583,14 @@
           1
         ],
         "posted_at": 1798107042,
-        "rewards": null,
+        "rewards": [
+          "Fons ×50,000",
+          "Senior Hunter Guide ×3",
+          "Annulith ×30"
+        ],
         "sources": [
-          "gachafeed"
+          "gachafeed",
+          "prydwen"
         ],
         "status": "posted",
         "valid_until": 1769875140,
@@ -12017,7 +12024,7 @@
         ],
         "47942054": [
           1798193423,
-          1,
+          2,
           "98387f369b904378"
         ]
       },
