@@ -9777,7 +9777,8 @@
             "start_ts": 1797976800,
             "ts": 1797811200
           }
-        }
+        },
+        "1.7": {}
       }
     },
     "starrail": {
@@ -12627,9 +12628,20 @@
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1798095602,
+          "estimate_sources": [
+            "version cadence"
+          ],
+          "estimated": [
+            "preinstall_ts",
+            "maint_start_ts",
+            "maint_end_ts"
+          ],
           "images": [
             "https://pbs.twimg.com/media/HaSJYdNbAAAL_m0.jpg?name=orig"
           ],
+          "maint_end_ts": 1799294400,
+          "maint_start_ts": 1799272800,
+          "preinstall_ts": 1799035200,
           "program_name": "Special Program",
           "program_seen": true,
           "program_ts": 1798543800,
@@ -12644,14 +12656,31 @@
           "title_url": "https://x.com/AKEndfield/status/2135993886829051943",
           "version": "2.0"
         },
+        "estimated_reported": [
+          "preinstall_ts",
+          "maint_start_ts",
+          "maint_end_ts"
+        ],
         "first_seen": 1798096225,
         "message_id": "1585555260380938241",
-        "mirror_hash": "9cbe35e8b33ad67f",
+        "mirror_hash": "77f3c881a4756986",
         "mirror_message_id": "1585555267469447212",
         "mirror_webhook_fp": "b56238839c17",
-        "payload_hash": "f25139fe1ff6bf59",
+        "payload_hash": "34fffbeeb214790b",
         "posted_at": 1798096225,
         "prov": {
+          "maint_end_ts": [
+            9,
+            1798191624
+          ],
+          "maint_start_ts": [
+            9,
+            1798191624
+          ],
+          "preinstall_ts": [
+            9,
+            1798191624
+          ],
           "program_name": [
             40,
             1798095602
@@ -12662,6 +12691,7 @@
           ]
         },
         "status": "posted",
+        "updated_at": 1798191624,
         "webhook_fp": "19991534cf6d"
       }
     },
