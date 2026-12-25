@@ -5285,7 +5285,8 @@
       },
       "IVYY41SS212I": {
         "card_sources": [
-          "ennead"
+          "ennead",
+          "seria"
         ],
         "first_seen": 1798118428,
         "gate": "active source report (redemption unverified)",
@@ -5304,7 +5305,8 @@
           "Adventurer's Experience ×5"
         ],
         "sources": [
-          "ennead"
+          "ennead",
+          "seria"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
