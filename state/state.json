@@ -5315,7 +5315,7 @@
         ],
         "first_seen": 1797696036,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798131030,
+        "last_seen": 1798174835,
         "message_id": "1583876755029106911",
         "msg_codes": [
           "IVYY6F3FI6ZM",
@@ -5911,7 +5911,7 @@
         ],
         "first_seen": 1797696036,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798131030,
+        "last_seen": 1798174835,
         "message_id": "1583876755029106911",
         "msg_codes": [
           "IVYY6F3FI6ZM",
@@ -6606,7 +6606,7 @@
         "durable": true,
         "first_seen": 1797258031,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798131030,
+        "last_seen": 1798174835,
         "message_id": "1582039646886695004",
         "msg_codes": [
           "JPOOH"
@@ -6634,7 +6634,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798131030,
+        "last_seen": 1798174835,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -6732,7 +6732,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798131030,
+        "last_seen": 1798174835,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -6765,7 +6765,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798131030,
+        "last_seen": 1798174835,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -6798,7 +6798,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798131030,
+        "last_seen": 1798174835,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -9385,7 +9385,7 @@
         "history": [],
         "image": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/b7/c2/b7c23b1626958a976a6140fe27a3621b.webp",
         "image_hash_history": [],
-        "last_seen": 1798153232,
+        "last_seen": 1798174835,
         "locator": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
         "owner": "",
         "previous_seen": 0,
@@ -9398,7 +9398,7 @@
       "endfield_mirror_background": {
         "first_seen": 1796258432,
         "history": [],
-        "last_seen": 1798153232,
+        "last_seen": 1798174835,
         "owner": "",
         "previous_seen": 0,
         "reused": false,
@@ -9424,7 +9424,7 @@
         "first_seen": 1797483031,
         "image": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/17/643ee357f865ad9ef1b1ace76574e270_2799933792572858066.webp",
         "image_tracking": true,
-        "last_seen": 1798153232,
+        "last_seen": 1798174835,
         "locator": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/17/643ee357f865ad9ef1b1ace76574e270_2799933792572858066.webp",
         "previous_seen": 1797462630,
         "seen": [
@@ -10346,7 +10346,7 @@
       },
       "zzz_background": {
         "image_tracking": true,
-        "last_seen": 1798153232,
+        "last_seen": 1798174835,
         "seen": [
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/5ec745ea3d0e834498370b88a8ee767c_7681296575276399853.webm",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f4d339e8f6fe9f94d123abb5ebef49d1_1654432811875979207.webp",
@@ -11989,7 +11989,7 @@
         1798171206,
         "47938925"
       ],
-      "floor": 1795581004,
+      "floor": 1795582808,
       "paused": false,
       "rechecks": {
         "47918093": [
@@ -12014,13 +12014,6 @@
         ]
       },
       "records": {
-        "47558871": {
-          "messages": [
-            "1575013376793387108"
-          ],
-          "status": "posted",
-          "ts": 1795582808
-        },
         "47568017": {
           "messages": [
             "1575360644595851377"
@@ -14647,7 +14640,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1798153232
+          "ts": 1798174835
         },
         "data": {
           "announcement_locked": true,
@@ -14686,17 +14679,17 @@
             ]
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798153232,
+          "banners_checked_ts": 1798174835,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1798153232,
+          "banners_search_ts": 1798174835,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1798153232,
+          "calendar_ts": 1798174835,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
