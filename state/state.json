@@ -11141,7 +11141,7 @@
         1798128006,
         "47933869"
       ],
-      "floor": 1795579204,
+      "floor": 1795586408,
       "paused": false,
       "rechecks": {
         "47914862": [
@@ -11181,13 +11181,6 @@
         ]
       },
       "records": {
-        "47559323": {
-          "messages": [
-            "1575028448013844552"
-          ],
-          "status": "posted",
-          "ts": 1795586408
-        },
         "47576352": {
           "messages": [
             "1575692831002067037"
@@ -16774,6 +16767,13 @@
           "first_seen_ts": 1796712661,
           "published_ts": 1791882023,
           "status": "seeded"
+        },
+        "nskqRMmO39g": {
+          "first_seen_ts": 1798178463,
+          "message_id": "1585900162482708491",
+          "posted_ts": 1798178464,
+          "published_ts": 1798178406,
+          "status": "posted"
         },
         "oBN0qDR9Y9s": {
           "first_seen_ts": 1796712661,
