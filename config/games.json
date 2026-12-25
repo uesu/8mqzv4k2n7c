@@ -352,6 +352,18 @@
     },
     "endfield": {
       "news_reader": "endfield",
+      "cadence": {
+        "days": 42,
+        "maint_weekday": "Thu",
+        "maint_time": "06:00",
+        "maint_hours": 6,
+        "program_weekday": "Tue",
+        "program_time": "19:30",
+        "program_lead_days": 9,
+        "confidence": "low",
+        "anchor_version": "1.7",
+        "anchor_ts": 1795557600
+      },
       "name": "Arknights: Endfield",
       "short": "ENDFIELD",
       "enabled": true,
@@ -410,6 +422,18 @@
     },
     "nte": {
       "news_reader": "nte_candidate",
+      "cadence": {
+        "days": 42,
+        "maint_weekday": "Wed",
+        "maint_time": "06:00",
+        "maint_hours": 5,
+        "program_weekday": "Wed",
+        "program_time": "19:30",
+        "program_lead_days": 14,
+        "confidence": "low",
+        "anchor_version": "1.6",
+        "anchor_ts": 1797976800
+      },
       "steam": {
         "appid": 4508340
       },

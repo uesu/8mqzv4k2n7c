@@ -24,7 +24,7 @@ from statistics import median
 from urllib.parse import urlparse
 
 from .cards import ESTIMATE_LABELS, mark_test, schedule_payload
-from .config import CONFIG_DIR, Game, Ping
+from .config import CONFIG_DIR, Cadence, Game, Ping
 from .discord import webhook_fingerprint
 from .media import rank, youtube_thumb
 from .models import Item
@@ -366,6 +366,10 @@ PREINSTALL_LEAD_H = {
     "starrail": 40,                # Mon 14:00 -> Wed 06:00 (UTC+8);  8 of 11 (4.6 alone was 88 h)
     "zzz": 42,                     # Mon 12:00 -> Wed 06:00 (UTC+8);  9 of 10
     "wuwa": 42,                    # Tue 10:00 -> Thu 04:00 (UTC+8); 17 of 18
+    "endfield": 66,                # Mon 12:00 -> Thu 06:00 (UTC+8); T-3 d pre-download (1.3-1.6),
+                                   #   the publisher states no exact clock, so the window's late edge
+    "nte": 39,                     # Mon 15:00 -> Wed 06:00 (UTC+8); the 1.6 official pair
+                                   #   (pre-download notices exist since 1.6, none for <=1.5)
 }
 MAX_LEAD_H = 14 * 24               # reject corrupt/outlier observations (e.g. a mis-parsed 700 h)
 
@@ -2003,6 +2007,18 @@ def observed_starts(records: dict) -> list[tuple[str, int]]:
     return sorted(out, key=lambda pair: pair[1])
 
 
+def _anchor_of(starts: list[tuple[str, int]], cadence: Cadence | None) -> tuple[str, int]:
+    """(version, ts) of the cycle a prediction extends: the newest observed real start,
+    else the shipped config anchor. predict_cycle and the merge-time gates share this one
+    rule so a gate can never disagree with the model it mirrors.
+    """
+    if starts:
+        return starts[-1]
+    if cadence is None:
+        return "", 0
+    return str(cadence.anchor_version), int(cadence.anchor_ts or 0)
+
+
 def observed_cadence_days(starts: list[tuple[str, int]]) -> float | None:
     """Median gap, in days, between consecutive real maintenance starts.
 
@@ -2061,8 +2077,7 @@ def predict_cycle(game: Game, records: dict, now: int,
     if not math.isfinite(days) or not CADENCE_MIN_D <= days <= CADENCE_MAX_D:
         return None
 
-    anchor_version, anchor_ts = starts[-1] if starts else (cadence.anchor_version,
-                                                           int(cadence.anchor_ts or 0))
+    anchor_version, anchor_ts = _anchor_of(starts, cadence)
     if not TS_MIN <= anchor_ts <= TS_MAX:        # also covers a hand-edited games.json anchor
         return None
     weekday = _modal_weekday(starts, tz, cadence.maint_weekday) if len(starts) >= SPECULATE_MIN_HISTORY \
@@ -3599,9 +3614,26 @@ def merge(game: Game, version: str, extracts: list[Extract], record: dict, overr
     #
     # Order matters: derive_cycle may supply the maintenance start that derive_preinstall needs,
     # so a version nobody has dated yet still gets a complete, visibly-estimated set of times.
-    derive_cycle(game, version, data, prov, now, records if records is not None else {}, lead_h)
+    recs = records if records is not None else {}
+    derive_cycle(game, version, data, prov, now, recs, lead_h)
     derive_release_pattern(game, data, prov, now, lead_h)
-    derive_preinstall(game, data, prov, now, lead_h)
+    # Forward-only, mirroring derive_cycle: a past version keeps the history it published
+    # (NTE 1.5 shipped without a pre-download — the cadence must never invent one for it),
+    # and a name-keyed identity is not a cycle the model predicts. The anchor version itself
+    # still qualifies: its pre-download notice may arrive after its maintenance notice.
+    # Unrecognised labels ("test") keep the old behaviour — their record already carries the
+    # maintenance start the pre-install is derived from.
+    #
+    # The anchor is read from the *other* versions' real starts, never this version's own
+    # record: a maintenance date saved on a prior run would otherwise promote the version to
+    # its own anchor and flip the gate run-to-run (skip the run the notice first lands, then
+    # invent a pre-download the next run), churning the card. Excluding the current version
+    # makes the gate stable and matches derive_cycle's forward rule.
+    prior_starts = observed_starts({v: r for v, r in (recs or {}).items() if v != version})
+    anchor_version, _ = _anchor_of(prior_starts, getattr(game, "cadence", None))
+    past_cycle = version_key(version) != (0, 0) and version_key(version) < version_key(anchor_version)
+    if not past_cycle and not version.startswith("name:"):
+        derive_preinstall(game, data, prov, now, lead_h)
     reject_conflicting_timing_estimates(game, data, prov)
     record["prov"] = prov
     return data

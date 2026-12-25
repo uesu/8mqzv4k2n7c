@@ -96,7 +96,16 @@ def test_endfield_real_notice_preload_end_is_not_a_start():
     now = ts("2026-11-23T00:00:00")
     plans = maintenance.resolve_version_plans(g, {}, [post], {}, {}, now)
     key = "name:Meeting You in the World o'Shrooms"
-    assert set(plans) == {key}
+    # The cadence projection for the next cycle (label guess 1.8; the 2.0 major rollover is
+    # reported as the alternative) appears alongside the official name-keyed plan. It is
+    # estimated, never official, and the official plan is untouched by it.
+    assert set(plans) == {key, "1.8"}
+    projected = plans["1.8"]
+    assert projected["maint_estimated"] and projected["preinstall_estimated"]
+    assert projected["maint_provenance"] == projected["preinstall_provenance"] == "estimated"
+    assert projected["maint_start_ts"] == ts("2027-01-06T22:00:00")   # Thu 2027-01-07 06:00 UTC+8
+    assert projected["maint_end_ts"] == ts("2027-01-07T04:00:00")     # 12:00 UTC+8
+    assert projected["preinstall_ts"] == ts("2027-01-04T04:00:00")    # Mon 12:00 UTC+8 (66 h)
     plan = plans[key]
     assert plan["preinstall_ts"] == now and plan["preinstall_observed"]
     assert plan["preinstall_provenance"] == "observed"
@@ -366,14 +375,19 @@ def test_endfield_reviewed_link_persists_across_schedule_and_maintenance_runs():
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and len(ctx.webhook.sends) == 1
         assert name in json.dumps(ctx.webhook.sends[0])
-        assert set(ctx.state.maintenance_record("endfield")["versions"]) == {ver}
+        # The cadence projection adds an empty "1.8" placeholder (no concrete
+        # milestone); the reviewed link's real version is still the only one
+        # carrying evidence or a posted milestone.
+        versions = ctx.state.maintenance_record("endfield")["versions"]
+        assert set(versions) == {ver, "1.8"} and versions["1.8"] == {}
         ctx.state.save()
         ctx = ctx_at(ts("2026-11-23T00:10:00"), [notice])
         asyncio.run(schedule.run(ctx))
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and not ctx.webhook.sends and not ctx.webhook.edits
         assert set(ctx.state.schedule_records("endfield")) == {ver}
-        assert set(ctx.state.maintenance_record("endfield")["versions"]) == {ver}
+        versions = ctx.state.maintenance_record("endfield")["versions"]
+        assert set(versions) == {ver, "1.8"} and versions["1.8"] == {}
 
     # Maintenance-only execution can accept and persist the link without schedule
     # running. A later schedule run must reuse it even if the override was removed.
@@ -393,7 +407,8 @@ def test_endfield_reviewed_link_persists_across_schedule_and_maintenance_runs():
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and len(ctx.webhook.sends) == 1
         state = ctx.state.maintenance_record("endfield")["versions"]
-        assert set(state) == {ver} and state[ver]["endfield_link_evidence"] == receipt
+        assert set(state) == {ver, "1.8"} and state["1.8"] == {}
+        assert state[ver]["endfield_link_evidence"] == receipt
         ctx.state.save()
         ctx = make_ctx(path, items={"endfield": [notice]}, now=ts("2026-11-23T00:10:00"), **env)
         ctx.games = [g]
@@ -402,7 +417,8 @@ def test_endfield_reviewed_link_persists_across_schedule_and_maintenance_runs():
         ctx.webhook = ScriptedWebhook([])
         asyncio.run(maintenance.run(ctx))
         assert not ctx.errors and not ctx.webhook.sends
-        assert set(ctx.state.maintenance_record("endfield")["versions"]) == {ver}
+        versions = ctx.state.maintenance_record("endfield")["versions"]
+        assert set(versions) == {ver, "1.8"} and versions["1.8"] == {}
 
 
 def test_endfield_numeric_record_named_notice_keeps_one_identity():
@@ -528,6 +544,10 @@ def test_endfield_numeric_record_reviewed_link_binds_named_notice():
     schedule.assign_endfield_identities(g, es, {}, link)
     assert es[0].version == "2.0"
     assert es[1].version == "2.0" and es[1].fields["endfield_bound_name"] == name
+
+
+
+
 
 
 def test_runner_maintenance_only_gathers_publisher_notices():
@@ -1656,7 +1676,14 @@ def test_nte_unnumbered_midversion_maintenance_is_not_a_launch():
     assert e.version is None
     plans = maintenance.resolve_version_plans(g, old, [post], {"live": "1.1", "pre": "1.2"}, {}, start)
     assert plans["1.1"]["maint_start_ts"] == ts("2026-06-02T22:00:00")
-    assert not plans.get("1.2", {}).get("maint_start_ts")
+    # The unnumbered notice is not assigned to 1.2 as a launch: 1.2's date is
+    # only the cadence projection anchored on 1.1's real start, which differs
+    # from the notice's own start and is labelled estimated, never official.
+    plan12 = plans.get("1.2", {})
+    assert plan12.get("maint_start_ts") == ts("2026-07-14T22:00:00")
+    assert plan12.get("maint_start_ts") != start
+    assert plan12.get("maint_provenance") == "estimated"
+    assert plan12.get("maint_source") == "version cadence"
 
     # A separately identified launch notice at the same instant may anchor it.
     launch = item("nte", "Version 1.2 Patch Notes", body, source="nte", published="2026-06-23T00:00:00")
@@ -1857,12 +1884,24 @@ def test_nte_preload_comes_only_from_a_real_clock_never_from_text_or_legacy_stat
     assert e and e.kind == "maintenance" and "preinstall_ts" not in e.fields
     plans = maintenance.resolve_version_plans(g, {}, [post], {}, {}, ts("2026-12-21T03:00:00"))
     plan = plans.get("1.6") or {}
-    assert plan.get("preinstall_ts") is None and not plan.get("preinstall_observed")
-    # Legacy observed state cannot resurrect a pre-install time either.
+    # No clock was extracted, so nothing is *observed*; the planner may still
+    # derive an estimated pre-install from the official maintenance window
+    # (Dec 23 06:00 UTC+8 minus the 39h cadence lead = Dec 21 15:00 UTC+8),
+    # labelled estimated/version-cadence rather than observed.
+    assert not plan.get("preinstall_observed")
+    assert plan.get("preinstall_ts") == ts("2026-12-21T07:00:00")
+    assert plan.get("preinstall_provenance") == "estimated"
+    assert plan.get("preinstall_source") == "version cadence"
+    # Legacy observed state cannot resurrect an *observed* pre-install time:
+    # the same cadence estimate results, never the legacy timestamp.
     legacy = {"1.6": {"observed_preinstall_ts": ts("2026-12-21T02:00:00")}}
     later = maintenance.resolve_version_plans(g, {}, [post], {}, {}, ts("2026-12-21T03:00:00"),
                                               maintenance_versions=legacy)
-    assert later.get("1.6", {}).get("preinstall_ts") is None
+    later_plan = later.get("1.6", {})
+    assert later_plan.get("preinstall_ts") == ts("2026-12-21T07:00:00")
+    assert later_plan.get("preinstall_ts") != ts("2026-12-21T02:00:00")
+    assert later_plan.get("preinstall_provenance") == "estimated"
+    assert not later_plan.get("preinstall_observed")
     # An official notice WITH an explicit clock (the real Version 1.6 shape) extracts,
     # plans and renders — NTE pre-load is real data now, not a permanently off switch.
     clocked = item("nte", "Version 1.6 PC Pre-Download Available",
@@ -2725,7 +2764,14 @@ def test_reviewed_endfield_catalog_uses_exact_identity_and_real_observation_boun
         plan = maintenance.resolve_version_plans(game, records, [], {}, overrides, observed)[version]
         assert plan["override"]["launch_video"] == entry["launch_video"]
         assert cards._display_version(game, version) == number
-        assert set(maintenance.resolve_version_plans(game, {}, [], {}, overrides, observed)) == set()
+        # With no records, the catalog entry alone plans nothing for its own
+        # version; the only other plan the cadence may project is an estimated
+        # future cycle ("1.8" once within horizon), never an official date.
+        projected = maintenance.resolve_version_plans(game, {}, [], {}, overrides, observed)
+        assert number not in projected and set(projected) <= {"1.8"}
+        assert all(p.get("maint_provenance") == "estimated"
+                   and p.get("maint_source") == "version cadence"
+                   for p in projected.values())
         class Fetcher:
             def __init__(self, video):
                 self.video = video
@@ -2768,7 +2814,11 @@ def test_reviewed_endfield_catalog_uses_exact_identity_and_real_observation_boun
     when = 1800000001
     bound = {ver: {"data": {"version": ver, "endfield_bound_name": name}}}
     plan = maintenance.resolve_version_plans(game, bound, [], {}, overrides, when)
-    assert set(plan) == {ver} and plan[ver]["override"]["launch_video"] == catalog[name]["launch_video"]
+    # Beside the bound program identity, the cadence projection may add only
+    # an estimated future cycle; it must not displace the reviewed binding.
+    assert ver in plan and plan[ver]["override"]["launch_video"] == catalog[name]["launch_video"]
+    assert all(p.get("maint_provenance") in (None, "estimated")
+               for key, p in plan.items() if key != ver)
     unbound = {ver: {"data": {"version": ver}}}
     assert "launch_video" not in maintenance.resolve_version_plans(game, unbound, [], {}, overrides, when)[ver]["override"]
     conflicting = {ver: {"endfield_bound_name": "Meeting You in the World o'Shrooms", "observed_preinstall_ts": when}}
@@ -5784,6 +5834,180 @@ def test_silver_launch_alias_preserves_locked_mirror_and_deduplicates_kv():
         assert await launch_kv.select(ctx, game, "1.1", future_plan, None, None,
                                      basic_info={}, versions_state={}, cache={}) == []
     asyncio.run(check())
+
+
+# =========================================================================== cadence mapping (F1 estimates)
+# Endfield 2.0 and NTE 1.7 have no live source yet, so the version cadence block in
+# config/games.json speculates their maintenance + pre-install. These tests prove the
+# engine fills exactly those two games, labels the guess, never invents a pre-download for
+# a past cycle, and never overwrites an official date. The Endfield 2.0 card that shipped
+# with "Maintenance: TBA" must self-edit to these dates once this branch merges.
+def _utc8(y, mo, d, h, mi):
+    # wall-clock time in the publisher's UTC+8 locale -> UTC epoch
+    return ts(f"{y}-{mo:02d}-{d:02d}T{h:02d}:{mi:02d}:00") - 8 * 3600
+
+
+EF_2_PROGRAM = _utc8(2026, 12, 29, 19, 30)
+EF_2_MAIN_T = _utc8(2027, 1, 7, 6, 0)
+EF_2_MAIN_E = _utc8(2027, 1, 7, 12, 0)
+EF_2_PRE = _utc8(2027, 1, 4, 12, 0)
+NTE_17_MAIN_T = _utc8(2027, 2, 3, 6, 0)
+NTE_17_MAIN_E = _utc8(2027, 2, 3, 11, 0)
+NTE_17_PRE = _utc8(2027, 2, 1, 15, 0)
+
+
+def _run_merge_tail(game, version, data, prov, now, recs):
+    """Replicate merge()'s derive ordering + forward-only pre-install gate."""
+    schedule.derive_cycle(game, version, data, prov, now, recs, lead_h=None)
+    prior_starts = schedule.observed_starts({v: r for v, r in (recs or {}).items() if v != version})
+    anchor_version, _ = schedule._anchor_of(prior_starts, game.cadence)
+    past_cycle = schedule.version_key(version) < schedule.version_key(anchor_version)
+    if not past_cycle and not version.startswith("name:"):
+        schedule.derive_preinstall(game, data, prov, now, lead_h=None)
+    return past_cycle
+
+
+def test_endfield_2_0_cadence_fills_maintenance_and_preinstall():
+    from gamexpress import schedule as S
+    g = GAMES["endfield"]
+    now = ts("2026-12-18T12:00:00")
+    # A posted 2.0 record with only its programme time, exactly the prod shape.
+    data = {"program_ts": EF_2_PROGRAM}
+    prov = {}
+    recs = {}
+    written = S.derive_cycle(g, "2.0", data, prov, now, recs, lead_h=None)
+    assert written == ["maint_start_ts", "maint_end_ts"], written
+    _run_merge_tail(g, "2.0", data, prov, now, recs)
+    assert data["maint_start_ts"] == EF_2_MAIN_T
+    assert data["maint_end_ts"] == EF_2_MAIN_E
+    assert data["preinstall_ts"] == EF_2_PRE
+    # Estimate is labelled and written at the lowest provenance tier so any real
+    # notice replaces it on the next run.
+    assert data["estimated"] == ["preinstall_ts", "maint_start_ts", "maint_end_ts"]
+    assert data["estimate_sources"] == ["version cadence"]
+    assert prov["maint_start_ts"][0] == S.PRIORITY["pattern"]
+    assert prov["preinstall_ts"][0] == S.PRIORITY["pattern"]
+
+
+def test_endfield_2_0_cadence_is_idempotent():
+    from gamexpress import schedule as S
+    g = GAMES["endfield"]
+    now = ts("2026-12-18T12:00:00")
+    data = {"program_ts": EF_2_PROGRAM}
+    prov = {}
+    recs = {}
+    _run_merge_tail(g, "2.0", data, prov, now, recs)
+    filled = dict(data)
+    # A later run sees its own PATTERN-9 estimates as writable, but the value is unchanged,
+    # so nothing is re-stamped and the committed state does not churn.
+    again = S.derive_cycle(g, "2.0", dict(filled), dict(prov), now, recs, lead_h=None)
+    assert again == [], again
+    assert dict(filled) == data
+
+
+def test_endfield_2_0_official_maintenance_not_overwritten():
+    from gamexpress import schedule as S
+    g = GAMES["endfield"]
+    now = ts("2026-12-18T12:00:00")
+    # An official notice has already supplied a (different) real maintenance window.
+    data = {"program_ts": EF_2_PROGRAM,
+            "maint_start_ts": _utc8(2027, 1, 8, 6, 0), "maint_end_ts": _utc8(2027, 1, 8, 12, 0)}
+    prov = {"maint_start_ts": [S.PRIORITY["hoyolab"], now - 1000],
+            "maint_end_ts": [S.PRIORITY["hoyolab"], now - 1000]}
+    before = dict(data)
+    written = S.derive_cycle(g, "2.0", data, prov, now, {}, lead_h=None)
+    assert written == []                       # real date present -> nothing to speculate
+    assert data == before
+
+
+def test_endfield_2_0_card_self_edits_after_merge():
+    # Mirrors the production card (msg 1585555260380938241) that posted "Maintenance: TBA":
+    # once the cadence config lands, the next run fills the dates and edits the live card.
+    from test_smoke import HOOK, ScriptedWebhook, make_ctx, webhook_fingerprint
+
+    from gamexpress.discord import SendResult
+    g = GAMES["endfield"]
+    now = ts("2026-12-18T12:00:00")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        ctx = make_ctx(path, items={"endfield": []}, now=now,
+                       DISCORD_WEBHOOK_SCHEDULE_ENDFIELD=HOOK,
+                       overrides={"endfield": {"2.0": {}}})
+        ctx.games = [g]
+        ctx.reachable["endfield"] = True
+        ctx.state.schedule_records("endfield")["2.0"] = {
+            "status": "posted", "message_id": "ef-card-123",
+            "webhook_fp": webhook_fingerprint(HOOK), "payload_hash": "old-payload",
+            "first_seen": now, "data": {"program_ts": EF_2_PROGRAM}, "prov": {}}
+        ctx.state.save()
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)])
+        asyncio.run(schedule.run(ctx))
+        assert not ctx.errors, ctx.errors
+        # The existing card is edited in place with the cadence-derived dates.
+        assert len(ctx.webhook.edits) == 1
+        assert ctx.webhook.edits[0][0] == "ef-card-123"
+        rec = ctx.state.schedule_records("endfield")["2.0"]
+        assert rec["data"]["maint_start_ts"] == EF_2_MAIN_T
+        assert rec["data"]["maint_end_ts"] == EF_2_MAIN_E
+        assert rec["data"]["preinstall_ts"] == EF_2_PRE
+        assert "version cadence" in (rec["data"].get("estimate_sources") or [])
+        # A second run finds no change and must not edit again.
+        ctx.webhook = ScriptedWebhook([SendResult(True, 200)])
+        asyncio.run(schedule.run(ctx))
+        assert not ctx.webhook.edits
+
+
+def test_nte_1_7_cadence_fills_phase1_only_phase2_stays_tba():
+    from gamexpress import schedule as S
+    g = GAMES["nte"]
+    now = ts("2026-12-18T12:00:00")
+    data = {"program_ts": _utc8(2027, 1, 20, 19, 30)}
+    prov = {}
+    recs = {}
+    written = S.derive_cycle(g, "1.7", data, prov, now, recs, lead_h=None)
+    assert written == ["maint_start_ts", "maint_end_ts"], written
+    _run_merge_tail(g, "1.7", data, prov, now, recs)
+    # Phase 1 gets the cadence date; Phase 2 is a later mid-patch window the model never
+    # guesses, so the renderer keeps it TBA.
+    assert data["maint_start_ts"] == NTE_17_MAIN_T
+    assert data["maint_end_ts"] == NTE_17_MAIN_E
+    assert data["preinstall_ts"] == NTE_17_PRE
+    assert data.get("maint_phase2_start_ts") is None
+    assert data["estimated"] == ["preinstall_ts", "maint_start_ts", "maint_end_ts"]
+    assert data["estimate_sources"] == ["version cadence"]
+
+
+def test_nte_1_6_official_record_untouched_by_cadence():
+    from gamexpress import schedule as S
+    g = GAMES["nte"]
+    now = ts("2026-12-18T12:00:00")
+    data = {"program_ts": _utc8(2026, 12, 9, 19, 30),
+            "maint_start_ts": _utc8(2026, 12, 23, 6, 0),
+            "maint_end_ts": _utc8(2026, 12, 23, 11, 0),
+            "preinstall_ts": _utc8(2026, 12, 21, 15, 0)}
+    prov = {"maint_start_ts": [S.PRIORITY["kuro"], now - 1000],
+            "maint_end_ts": [S.PRIORITY["kuro"], now - 1000],
+            "preinstall_ts": [S.PRIORITY["kuro"], now - 1000]}
+    before = dict(data)
+    written = S.derive_cycle(g, "1.6", data, prov, now, {}, lead_h=None)
+    assert written == []                       # official dates present -> no speculation
+    assert data == before
+
+
+def test_nte_1_5_past_cycle_gate_never_invents_preinstall():
+    # NTE 1.5 shipped without a pre-download notice. The cadence must not invent one for a
+    # version older than the anchor, and must not guess a maintenance date for it either.
+    from gamexpress import schedule as S
+    g = GAMES["nte"]
+    now = ts("2026-12-18T12:00:00")
+    data = {"program_ts": _utc8(2026, 11, 11, 19, 30)}
+    prov = {}
+    recs = {}
+    written = S.derive_cycle(g, "1.5", data, prov, now, recs, lead_h=None)
+    assert written == []
+    past_cycle = _run_merge_tail(g, "1.5", data, prov, now, recs)
+    assert past_cycle                          # 1.5 precedes the 1.6 anchor
+    assert "preinstall_ts" not in data and "maint_start_ts" not in data
 
 
 if __name__ == "__main__":

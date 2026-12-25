@@ -7123,13 +7123,16 @@ def test_predict_cycle_backtests_the_published_history():
 
 
 def test_predict_cycle_matches_the_documented_forecast():
-    """The four headline predictions in docs/TIMESTAMP-PATTERNS.md, from a cold start."""
+    """The headline predictions in docs/TIMESTAMP-PATTERNS.md, from a cold start."""
     now = at8("2026-10-03 12:00")
     want = {
         "genshin": ("7.2", "", "2026-10-23 20:00", "2026-11-02 11:00", "2026-11-04 06:00", "2026-11-04 11:00"),
         "starrail": ("4.7", "", "2026-10-30 19:30", "2026-11-09 14:00", "2026-11-11 06:00", "2026-11-11 11:00"),
         "zzz": ("3.3", "", "2026-10-09 19:30", "2026-10-19 12:00", "2026-10-21 06:00", "2026-10-21 11:00"),
         "wuwa": ("3.8", "4.0", "2026-10-30 19:00", "2026-11-10 10:00", "2026-11-12 04:00", "2026-11-12 11:00"),
+        # Endfield's next cycle is the 2.0 major rollover: the label guess is 1.8 with 2.0
+        # reported as the alternative, and the dates do not depend on which label is right.
+        "endfield": ("1.8", "2.0", "2026-12-29 19:30", "2027-01-04 12:00", "2027-01-07 06:00", "2027-01-07 12:00"),
     }
     for game_key, (ver, alt, program, pre, start, end) in want.items():
         got = schedule.predict_cycle(GAMES[game_key], {}, now)       # no history -> shipped anchor
@@ -7140,6 +7143,17 @@ def test_predict_cycle_matches_the_documented_forecast():
         assert got["maint_start_ts"] == at8(start), (game_key, "maintenance start")
         assert got["maint_end_ts"] == at8(end), (game_key, "maintenance end")
         assert got["learned"] is False and got["observed"] == 0
+    # NTE's next cycle (2027-02-03) sits outside the 120-day horizon at the October
+    # checkpoint, so it is asserted at the December one instead.
+    later = at8("2026-12-18 12:00")
+    got = schedule.predict_cycle(GAMES["nte"], {}, later)
+    assert got, "nte"
+    assert (got["version"], got["version_alt"]) == ("1.7", "")
+    assert got["program_ts"] == at8("2027-01-20 19:30"), "nte program"
+    assert got["preinstall_ts"] == at8("2027-02-01 15:00"), "nte pre-install"
+    assert got["maint_start_ts"] == at8("2027-02-03 06:00"), "nte maintenance start"
+    assert got["maint_end_ts"] == at8("2027-02-03 11:00"), "nte maintenance end"
+    assert got["learned"] is False and got["observed"] == 0
 
 
 def test_speculation_never_outranks_or_overwrites_a_real_source():
