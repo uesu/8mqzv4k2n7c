@@ -10990,24 +10990,9 @@
         1795572003,
         "47557745"
       ],
-      "floor": 1795428005,
+      "floor": 1795572003,
       "paused": false,
-      "records": {
-        "47557744": {
-          "messages": [
-            "1574968048098607105"
-          ],
-          "status": "posted",
-          "ts": 1795572003
-        },
-        "47557745": {
-          "messages": [
-            "1574968054457172092"
-          ],
-          "status": "posted",
-          "ts": 1795572003
-        }
-      },
+      "records": {},
       "route": "7a204299ff16d73e"
     },
     "nte": {
@@ -11148,11 +11133,6 @@
       "floor": 1795320004,
       "paused": false,
       "rechecks": {
-        "47912836": [
-          1797991232,
-          2,
-          "4eecf2863ab669c0"
-        ],
         "47913275": [
           1797996023,
           2,
@@ -16466,6 +16446,13 @@
         "Em7NjfrfaXE": {
           "published_ts": 1795658423,
           "status": "seeded"
+        },
+        "EoclJ5b4oI8": {
+          "first_seen_ts": 1798164065,
+          "message_id": "1585839774898323526",
+          "posted_ts": 1798164065,
+          "published_ts": 1798164018,
+          "status": "posted"
         },
         "IfJHcZsKS5U": {
           "first_seen_ts": 1796712661,
