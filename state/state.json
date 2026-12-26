@@ -9447,6 +9447,37 @@
         "sha256": "33373894b3a243e8247b98b3939c24cb7df20ec5088ba244fbc95f80bfc15aa0",
         "video": "https://peebify.net/launcher/wallpaper/arknights-endfield/wallpaper_0.mp4?v=33373894"
       },
+      "endfield_official_vault": {
+        "image_publisher_sha256": "407b5b8d44f593cad685d12f473171ab712303d2844d3fc328dc5f20e6ecf339",
+        "slot": [
+          "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+          "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/b7/c2/b7c23b1626958a976a6140fe27a3621b.webp",
+          "b765ab5c1ea93c985fa12569e615fae5"
+        ],
+        "video_publisher_sha256": "93ac21767582f21667931a61620cc37429352f8e16cdc26e16d244729fc6ee5c"
+      },
+      "media_vault": {
+        "407b5b8d44f593cad685d12f473171ab712303d2844d3fc328dc5f20e6ecf339": {
+          "filename": "endfield-407b5b8d44f5.webp",
+          "kind": "image",
+          "publisher_sha256": "407b5b8d44f593cad685d12f473171ab712303d2844d3fc328dc5f20e6ecf339",
+          "served_sha256": "407b5b8d44f593cad685d12f473171ab712303d2844d3fc328dc5f20e6ecf339",
+          "served_size": 4240402,
+          "size": 4240402,
+          "uploaded_at": 1798305027,
+          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431084370071714/endfield-407b5b8d44f5.webp?ex=6b314694&is=6b2ff514&hm=78c987d2c1191ed9627a556a6bc24023bb92b4f8e809959b89d500ac1abfbdd6&"
+        },
+        "93ac21767582f21667931a61620cc37429352f8e16cdc26e16d244729fc6ee5c": {
+          "filename": "endfield-93ac21767582.mp4",
+          "kind": "video",
+          "publisher_sha256": "93ac21767582f21667931a61620cc37429352f8e16cdc26e16d244729fc6ee5c",
+          "served_sha256": "cd88319bd3a7d32c7d63f22f9fedd8e49cecf622a5bdadaa09a55aaeb788a48d",
+          "served_size": 20817304,
+          "size": 20817304,
+          "uploaded_at": 1798305027,
+          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431074408341696/endfield-93ac21767582.mp4?ex=6b314692&is=6b2ff512&hm=dd4a8bbdd0747108fe43e2f8ba0154f013f8944851bc57220dee33e0abda51ae&"
+        }
+      },
       "observed_background_posts": {},
       "paused": false,
       "route": "b065a5413b2dc845",
@@ -9705,22 +9736,48 @@
       }
     },
     "nte": {
+      "media_vault": {
+        "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e": {
+          "filename": "nte-595de6a8f165.png",
+          "kind": "image",
+          "publisher_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
+          "served_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
+          "served_size": 3137235,
+          "size": 3137235,
+          "uploaded_at": 1798305027,
+          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431102871015545/nte-595de6a8f165.png?ex=6b314699&is=6b2ff519&hm=f39d85131ccfae9e48170e9f45a1470863d841d5b7354a4bab4a85f7b52708f7&"
+        },
+        "bed51c836c83b9651fc26bb2f523dca9417502f8bc3e165107714aa467451425": {
+          "filename": "nte-bed51c836c83.mp4",
+          "kind": "video",
+          "publisher_sha256": "bed51c836c83b9651fc26bb2f523dca9417502f8bc3e165107714aa467451425",
+          "served_sha256": "394edcf842a3d89d812dc8b8cc72068577a241307e6f35cc7574673c0b3c4d33",
+          "served_size": 7973212,
+          "size": 7973212,
+          "uploaded_at": 1798305027,
+          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431096546136134/nte-bed51c836c83.mp4?ex=6b314697&is=6b2ff517&hm=c92807ea3363406d5e73d4f2bb875f53f493a7c7a55e540a09073e941614a103&"
+        }
+      },
       "nte_background": {
         "association": "observed-feed-change-and-official-launch-window",
-        "first_seen": 1798133430,
+        "first_seen": 1798305027,
         "history": [
-          "eb07597926ca3dc1f49da3926e4b66df337febde5690728d77fce837f9db955f"
+          "eb07597926ca3dc1f49da3926e4b66df337febde5690728d77fce837f9db955f",
+          "9d1ac53c4f9105151e2c53919f722d58c9587416a092c13b3fad109e28afeab7"
         ],
-        "image": "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=bd7dbaf2",
-        "image_changed": false,
-        "image_history": [],
-        "image_sha256": "bd7dbaf2b1452a790ff1248202adad56b792273ac3125a9d63a5372379ae947d",
-        "last_seen": 1798286449,
+        "image": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431102871015545/nte-595de6a8f165.png?ex=6b314699&is=6b2ff519&hm=f39d85131ccfae9e48170e9f45a1470863d841d5b7354a4bab4a85f7b52708f7&",
+        "image_changed": true,
+        "image_history": [
+          "bd7dbaf2b1452a790ff1248202adad56b792273ac3125a9d63a5372379ae947d"
+        ],
+        "image_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
+        "last_seen": 1798305027,
         "owner": "1.6",
-        "previous_seen": 1797889825,
+        "previous_seen": 1798286449,
         "reused": false,
-        "sha256": "9d1ac53c4f9105151e2c53919f722d58c9587416a092c13b3fad109e28afeab7",
-        "video": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=9d1ac53c"
+        "sha256": "394edcf842a3d89d812dc8b8cc72068577a241307e6f35cc7574673c0b3c4d33",
+        "source": "official-vault",
+        "video": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431096546136134/nte-bed51c836c83.mp4?ex=6b314697&is=6b2ff517&hm=c92807ea3363406d5e73d4f2bb875f53f493a7c7a55e540a09073e941614a103&"
       },
       "nte_cancel_days": [],
       "nte_events": {
@@ -9744,6 +9801,14 @@
             "https://nte.perfectworld.com/en/article/news/gamenews/20261201/265321.html"
           ]
         }
+      },
+      "nte_official": {
+        "checked_at": 1798305027,
+        "config_md5": "748e82d04eef7894c932ee90c9ea140c",
+        "image_publisher_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
+        "version": "1.0.8.1223",
+        "video_publisher_sha256": "bed51c836c83b9651fc26bb2f523dca9417502f8bc3e165107714aa467451425",
+        "video_served_sha256": "394edcf842a3d89d812dc8b8cc72068577a241307e6f35cc7574673c0b3c4d33"
       },
       "nte_version_probe_at": 1796164829,
       "paused": false,
