@@ -1304,6 +1304,10 @@ def test_workflows_cron_job_org_and_test_bench():
     env = mon["jobs"]["monitor"]["env"]
     for key in ("GENSHIN", "STARRAIL", "HNA", "ZZZ", "WUWA", "ANANTA"):
         assert env[f"DISCORD_WEBHOOK_CODES_{key}"] == f"${{{{ secrets.DISCORD_WEBHOOK_CODES_{key} }}}}"
+    # The media vault (NTE/Endfield official bytes) is read from the process env in
+    # maintenance; without this mapping the secret never reaches Python and the
+    # vault is silently inert in live runs (found in the #299 post-merge audit).
+    assert env["DISCORD_WEBHOOK_MEDIA_VAULT"] == "${{ secrets.DISCORD_WEBHOOK_MEDIA_VAULT }}"
     assert mon["concurrency"]["cancel-in-progress"] is False
     # Modes: a live run, a dry run (real data, builds the cards, posts and saves NOTHING, approved
     # 2026-11-02), or a test that uses REAL live data. No other input.
