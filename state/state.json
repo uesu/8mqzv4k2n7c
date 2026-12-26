@@ -4141,7 +4141,7 @@
       "AKEGACHAGAMING": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1798260625,
+        "last_seen": 1798303835,
         "rewards": [
           "Emergency Sanity Booster ×1",
           "Intermediate Combat Record ×10",
@@ -4155,7 +4155,7 @@
       "ENDFIELD4PC": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1798260625,
+        "last_seen": 1798303835,
         "rewards": [
           "Advanced Combat Record ×2",
           "Arms INSP Kit ×2",
@@ -4169,7 +4169,7 @@
       "ENDFIELDGIFT": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1798260625,
+        "last_seen": 1798303835,
         "rewards": [
           "Arms INSP Kit ×20",
           "Intermediate Combat Record ×20",
@@ -4200,7 +4200,7 @@
       "ZAU2SYXHWX5L4ZH": {
         "durable": true,
         "first_seen": 1796127630,
-        "last_seen": 1798260625,
+        "last_seen": 1798303835,
         "rewards": [
           "Arms INSP Kit ×10",
           "T-Creds ×5000"
@@ -4567,7 +4567,7 @@
         ],
         "first_seen": 1796387437,
         "gate": "redeem-validated",
-        "last_seen": 1798260625,
+        "last_seen": 1798303835,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -6052,7 +6052,7 @@
         ],
         "first_seen": 1796388034,
         "gate": "redeem-validated",
-        "last_seen": 1798260625,
+        "last_seen": 1798303835,
         "message_id": "1578390604528877570",
         "msg_codes": [
           "CRYOARCHONAFS",
@@ -6126,7 +6126,7 @@
         ],
         "first_seen": 1797390628,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798260625,
+        "last_seen": 1798303835,
         "message_id": "1582595792374472716",
         "msg_codes": [
           "TSARITSASCALLTOARMS"
@@ -6182,7 +6182,7 @@
         ],
         "first_seen": 1797433257,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798260625,
+        "last_seen": 1798303835,
         "message_id": "1582774638994391253",
         "msg_codes": [
           "ULBBS93Q1I7R"
@@ -9110,7 +9110,7 @@
         ],
         "first_seen": 1796556638,
         "gate": "2 independent sources",
-        "last_seen": 1798260625,
+        "last_seen": 1798303835,
         "message_id": "1579256343125164033",
         "msg_codes": [
           "SUNBRINGERCOMBAT34"
@@ -13162,7 +13162,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798292435
+          "ts": 1798303835
         },
         "data": {
           "announcement_locked": true,
@@ -13193,13 +13193,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798292435,
-          "banners_search_ts": 1798292435,
+          "banners_checked_ts": 1798303835,
+          "banners_search_ts": 1798303835,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798292435,
+          "calendar_ts": 1798303835,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14437,8 +14437,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798292435,
-          "banners_search_ts": 1798292435,
+          "banners_checked_ts": 1798303835,
+          "banners_search_ts": 1798303835,
           "banners_settled": [
             "phase1",
             "phase1_4"
