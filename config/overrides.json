@@ -88,11 +88,11 @@
       "_why": "Operator confirmed this Peebify MP4 is NTE version 1.5 and played it in the private rehearsal. Its full SHA-256 is checked before selection; the direct URL remains mutable after the check. Mid-version use is explicitly version-level, not phase-identified; the recorded review time is not the video's first availability."
     },
     "1.6": {
-      "launch_video": "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=9d1ac53c",
-      "launch_video_sha256": "9d1ac53c4f9105151e2c53919f722d58c9587416a092c13b3fad109e28afeab7",
-      "launch_image": "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=bd7dbaf2",
-      "launch_image_sha256": "bd7dbaf2b1452a790ff1248202adad56b792273ac3125a9d63a5372379ae947d",
-      "_why": "Operator-confirmed NTE 1.6 launch media from the Peebify launcher wallpaper feed (wallpapers-slogan.json), independently re-probed 2026-12-26: the feed's own SHA-256 values match the ?v= prefixes above and are re-verified against the actual bytes before selection. The feed change was first detected by the monitor on 2026-12-24T17:30Z, ~44h after the 1.6 maintenance start, outside the observed-background association tail at the time, so the posted 1.6 milestone cards carried program/notice art only; this explicit version pin binds the same assets. Version-level launch media, not phase proof. No midversion_video_reviewed_at: standalone-event use is not authorized by this pin."
+      "launch_video": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431096546136134/nte-bed51c836c83.mp4?ex=6b314697&is=6b2ff517&hm=c92807ea3363406d5e73d4f2bb875f53f493a7c7a55e540a09073e941614a103&",
+      "launch_video_sha256": "394edcf842a3d89d812dc8b8cc72068577a241307e6f35cc7574673c0b3c4d33",
+      "launch_image": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431102871015545/nte-595de6a8f165.png?ex=6b314699&is=6b2ff519&hm=f39d85131ccfae9e48170e9f45a1470863d841d5b7354a4bab4a85f7b52708f7&",
+      "launch_image_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
+      "_why": "Operator-confirmed NTE 1.6 launch media, now bound to the OFFICIAL publisher assets hosted in our Discord media vault (PR #299 chain: Version.ini -> AllFiles.xml -> bgimgs/config.json -> media ZIPs, MD5-verified; uploaded by prod on the first post-merge run and ledgered by served SHA-256). Replaces the earlier peebify-feed pin (wallpaper-custom.mp4?v=9d1ac53c / static-custom.webp?v=bd7dbaf2), which remains the documented fallback source. Hashes are the Discord-served byte identities (Discord sanitizes MP4 header bytes on upload; the ledger re-signs URLs before their 24h signature expiry and the observed-vault association owner=1.6 carries the version after any pin signature lapses). Version-level launch media, not phase proof."
     }
   },
 

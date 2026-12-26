@@ -2003,11 +2003,16 @@ def test_confirmed_nte_15_video_reaches_maintenance_card_only_for_its_version():
         assert not ctx.webhook.sends and not ctx.webhook.edits
         plans = maintenance.resolve_version_plans(GAMES["nte"], {"1.6": {"data": {"version": "1.6"}}},
                                                     [], {}, ctx.overrides["nte"], ctx.now)
-        # 1.6 carries its own reviewed pin (2026-12-26); the card above still
-        # received only the 1.5 video, never the 1.6 assets.
+        # 1.6 carries its own reviewed pin; since the #299 rollout it binds the
+        # OFFICIAL publisher assets hosted in the media vault (served hashes —
+        # Discord sanitizes MP4 header bytes, so the video hash is the served
+        # identity, not the publisher's). The card above still received only
+        # the 1.5 video, never the 1.6 assets.
         ov16 = plans["1.6"]["override"]
-        assert ov16.get("launch_video", "").endswith("wallpaper-custom.mp4?v=9d1ac53c")
-        assert ov16.get("launch_image", "").endswith("static-custom.webp?v=bd7dbaf2")
+        assert "1586431096546136134/nte-bed51c836c83.mp4" in ov16.get("launch_video", "")
+        assert "1586431102871015545/nte-595de6a8f165.png" in ov16.get("launch_image", "")
+        assert ov16.get("launch_video_sha256") == "394edcf842a3d89d812dc8b8cc72068577a241307e6f35cc7574673c0b3c4d33"
+        assert ov16.get("launch_image_sha256") == "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e"
         ctx.fetcher.confirmed = False
         selected = asyncio.run(maintenance.resolve_launch_media(
             ctx, GAMES["nte"], "1.5", {"override": {"launch_video": NTE_REVIEWED_VIDEO}}, {},
