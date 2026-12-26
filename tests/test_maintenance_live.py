@@ -2003,7 +2003,11 @@ def test_confirmed_nte_15_video_reaches_maintenance_card_only_for_its_version():
         assert not ctx.webhook.sends and not ctx.webhook.edits
         plans = maintenance.resolve_version_plans(GAMES["nte"], {"1.6": {"data": {"version": "1.6"}}},
                                                     [], {}, ctx.overrides["nte"], ctx.now)
-        assert not plans["1.6"]["override"].get("launch_video")
+        # 1.6 carries its own reviewed pin (2026-12-26); the card above still
+        # received only the 1.5 video, never the 1.6 assets.
+        ov16 = plans["1.6"]["override"]
+        assert ov16.get("launch_video", "").endswith("wallpaper-custom.mp4?v=9d1ac53c")
+        assert ov16.get("launch_image", "").endswith("static-custom.webp?v=bd7dbaf2")
         ctx.fetcher.confirmed = False
         selected = asyncio.run(maintenance.resolve_launch_media(
             ctx, GAMES["nte"], "1.5", {"override": {"launch_video": NTE_REVIEWED_VIDEO}}, {},
@@ -2035,14 +2039,67 @@ def test_nte_feed_parser_and_observed_launch_guards():
     assert not maintenance._nte_background_owner(record, {**plans, "1.7": plans["1.6"]}, start + 1)
     assert not maintenance._nte_background_owner(record, {"1.6": {**plans["1.6"], "timing_hold": 1}}, start + 1)
     assert not maintenance._nte_background_owner(record, {"1.6": {**plans["1.6"], "maint_provenance": "estimated"}}, start + 1)
-    assert not maintenance._nte_background_owner(record, plans, start + 49 * 3600)
+    assert not maintenance._nte_background_owner(record, plans, start + 8 * 86400)
     stale = copy.deepcopy(fresh)
-    stale["nte_background"]["previous_seen"] = start - 49 * 3600
+    stale["nte_background"]["previous_seen"] = start - 8 * 86400
     assert not maintenance._nte_background_owner(stale, plans, start + 1)
     assert maintenance._nte_background_owner(record, plans, start + 1)
     assert record["nte_background"]["owner"] == "1.6"
     assert maintenance._nte_background_observation(record, nte_launcher.parse_feed(feed(a)), start + 2)
     assert record["nte_background"]["reused"] and not maintenance._nte_background_owner(record, plans, start + 2)
+    # Evidence bounds from the real 1.6 change (prod memo 2026-12-24): the feed
+    # change was first detected 43h after maintenance start, with the previous
+    # good poll 67h earlier — both must still associate to the unique launch.
+    late = {}
+    assert maintenance._nte_background_observation(late, nte_launcher.parse_feed(feed(a)), start - 24 * 3600)
+    assert maintenance._nte_background_observation(late, nte_launcher.parse_feed(feed(b)), start + 43 * 3600)
+    assert maintenance._nte_background_owner(late, plans, start + 44 * 3600)
+    assert late["nte_background"]["owner"] == "1.6"
+
+
+def test_nte_peebify_feed_fixture_1_6_parses():
+    from gamexpress.sources import nte_launcher
+
+    fix = ROOT / "tests" / "fixtures" / "nte" / "peebify_wallpapers_slogan_1_6.json"
+    parsed = nte_launcher.parse_feed(json.loads(fix.read_text(encoding="utf-8")))
+    assert parsed["video"].endswith("wallpaper-custom.mp4?v=9d1ac53c")
+    assert parsed["sha256"] == "9d1ac53c4f9105151e2c53919f722d58c9587416a092c13b3fad109e28afeab7"
+    assert parsed["image"].endswith("static-custom.webp?v=bd7dbaf2")
+    assert parsed["image_sha256"] == "bd7dbaf2b1452a790ff1248202adad56b792273ac3125a9d63a5372379ae947d"
+
+
+def test_nte_hashed_override_pin_selects_tier1_video_and_kv():
+    """A reviewed override pin with launch_video_sha256 verifies by content
+    digest (the 1.6 pin), selects tier 1, and pairs its launch_image as KV."""
+    from gamexpress.launch_kv import select as launch_kv_select
+
+    video = "https://peebify.net/launcher/wallpaper/neverness-to-everness/wallpaper-custom.mp4?v=9d1ac53c"
+    vsha = "9d1ac53c" + "0" * 56
+    image = "https://peebify.net/launcher/wallpaper/neverness-to-everness/static-custom.webp?v=bd7dbaf2"
+    isha = "bd7dbaf2" + "0" * 56
+
+    class Fetcher(_Fetcher):
+        async def verify_nte_feed_video(self, url, digest):
+            return url == video and digest == vsha
+
+        async def verify_nte_feed_image(self, url, digest):
+            return url == image and digest == isha
+
+    ctx = type("Ctx", (), {"now": 1797976800, "fetcher": Fetcher(), "versions": {"nte": {}}})()
+    plan = {"version": "1.6", "maint_start_ts": 1797976800, "preinstall_ts": 1797836400,
+            "override": {"launch_video": video, "launch_video_sha256": vsha,
+                         "launch_image": image, "launch_image_sha256": isha}}
+    assert asyncio.run(maintenance.resolve_launch_media(
+        ctx, GAMES["nte"], "1.6", plan, {}, basic_info={}, program_pins={},
+        verified_cache={})) == (1, video)
+    assert asyncio.run(launch_kv_select(
+        ctx, GAMES["nte"], "1.6", plan, video, None,
+        basic_info={}, versions_state={}, cache={})) == [image]
+    # A wrong digest never verifies a mutable mirror pin.
+    bad = {**plan, "override": {**plan["override"], "launch_video_sha256": "f" * 64}}
+    tier, url = asyncio.run(maintenance.resolve_launch_media(
+        ctx, GAMES["nte"], "1.6", bad, {}, basic_info={}, program_pins={}, verified_cache={}))
+    assert url != video
 
 
 def test_nte_feed_change_silently_upgrades_card_and_rechecks_digest_after_restart():

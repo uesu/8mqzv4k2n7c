@@ -431,14 +431,23 @@ def _nte_background_observation(record: dict, background: dict | None, now: int)
 
 
 def _nte_background_owner(record: dict, plans: dict, now: int) -> bool:
-    """Associate one recent feed change with a unique official launch, as an inference."""
+    """Associate one recent feed change with a unique official launch, as an inference.
+
+    Bounds are evidence-based (NTE 1.6, prod memo 2026-12-24): the launcher feed
+    change was first detected 43.5 h after maintenance start, and the previous
+    good poll was 67 h before that detection (fetch/persistence lag). So the
+    witnessed-change recency and the association-retry window are 7 days, and
+    the post-start tail is 4 days — still far inside the next launch (the next
+    official window cannot overlap), with uniqueness, official-provenance,
+    no-hold and not-reused guards unchanged.
+    """
     memo = record.get("nte_background")
     if not isinstance(memo, dict) or memo.get("owner") or memo.get("reused"):
         return False
     first, previous = memo.get("first_seen"), memo.get("previous_seen")
     if (not nte_launcher.valid_video(memo.get("video"), memo.get("sha256"))
             or type(first) is not int or type(previous) is not int or previous <= 0 or first <= previous
-            or first - previous > 48 * 3600 or not 0 <= now - first <= 48 * 3600):
+            or first - previous > 7 * 86400 or not 0 <= now - first <= 7 * 86400):
         return False
     matches = []
     for ver, plan in plans.items():
@@ -448,7 +457,7 @@ def _nte_background_owner(record: dict, plans: dict, now: int) -> bool:
         if type(start) is not int or plan.get("maint_provenance") != "official" or plan.get("timing_hold"):
             continue
         earliest = max(start - 2 * 86400, pre - 6 * 3600) if type(pre) is int and pre <= start else start - 2 * 86400
-        if earliest <= first <= start + 86400:
+        if earliest <= first <= start + 4 * 86400:
             matches.append(ver)
     if len(matches) != 1:
         return False
@@ -1598,8 +1607,14 @@ async def resolve_launch_media(
 
     if ov.get("launch_video"):
         u = str(ov["launch_video"]).strip()
+        # A pinned SHA-256 (``launch_video_sha256``, parallel to the existing
+        # ``launch_image_sha256``) lets a reviewed mutable-mirror pin verify by
+        # content digest instead of only the one global reviewed-URL constant;
+        # without it the candidate keeps the legacy hash-less behaviour.
         fresh_videos.append(
-            (u, _build_asset_meta(u, version, explicit_version_link=True, extra={"asset_id": f"override:{version}:video"}))
+            (u, _build_asset_meta(u, version, explicit_version_link=True,
+                                  extra={"asset_id": f"override:{version}:video",
+                                         "hash": str(ov.get("launch_video_sha256") or "")}))
         )
     if ov.get("launch_image"):
         u = str(ov["launch_image"]).strip()
