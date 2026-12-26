@@ -12022,14 +12022,9 @@
         1798259408,
         "47950272"
       ],
-      "floor": 1795667407,
+      "floor": 1795687203,
       "paused": false,
       "rechecks": {
-        "47930226": [
-          1798106431,
-          2,
-          "559800de85e8204d"
-        ],
         "47938925": [
           1798171253,
           2,
@@ -12057,13 +12052,6 @@
         ]
       },
       "records": {
-        "47570417": {
-          "messages": [
-            "1575451270091636738"
-          ],
-          "status": "posted",
-          "ts": 1795687203
-        },
         "47570535": {
           "messages": [
             "1575456234990084158"
@@ -15182,6 +15170,13 @@
           "published_ts": 1797244234,
           "status": "posted"
         },
+        "7MEx8avXYWU": {
+          "first_seen_ts": 1798279272,
+          "message_id": "1586322986128900146",
+          "posted_ts": 1798279272,
+          "published_ts": 1798279226,
+          "status": "posted"
+        },
         "7YZ4VIUwn5c": {
           "first_seen_ts": 1796712663,
           "published_ts": 1795264831,
@@ -15463,6 +15458,13 @@
       "route": "ee502f83bdf4",
       "uploads_playlist_id": "UUiS882YPwZt1NfaM0gR0D9Q",
       "videos": {
+        "-0-j8PKFPgA": {
+          "first_seen_ts": 1798279273,
+          "message_id": "1586322991661457560",
+          "posted_ts": 1798279274,
+          "published_ts": 1798279215,
+          "status": "posted"
+        },
         "-mhF3UKV0UU": {
           "published_ts": 1796388873,
           "status": "seeded"
@@ -17714,6 +17716,13 @@
           "first_seen_ts": 1796712667,
           "published_ts": 1793160011,
           "status": "seeded"
+        },
+        "5Q8ZOZ8I70Q": {
+          "first_seen_ts": 1798279275,
+          "message_id": "1586322998133268490",
+          "posted_ts": 1798279275,
+          "published_ts": 1798279235,
+          "status": "posted"
         },
         "5RUjZTM4pFU": {
           "published_ts": 1794971700,
