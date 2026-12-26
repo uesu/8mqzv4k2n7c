@@ -41,6 +41,7 @@ async def select(ctx, game, version, plan, primary, secondary, *, basic_info, ve
     # Lazy import avoids a maintenance/module cycle and reuses its exact launch
     # identity, prior-use, byte-signature and hash verification rules.
     from . import maintenance as m
+    from .sources import nte_official
     from .textutil import find_version
 
     candidates = []
@@ -116,6 +117,7 @@ async def select(ctx, game, version, plan, primary, secondary, *, basic_info, ve
             # Reviewed mirror/Silver images were checked in full against their required
             # SHA-256 and image signature by the dedicated verifier above.
             if (isinstance(prefixes, dict) and not url.startswith("https://peebify.net/")
+                    and not nte_official.valid_vault_url(url, digest)
                     and not (game.key == "silverpalace" and silver_launcher.valid_reviewed_image(url, digest))):
                 observed = prefixes.get(url)
                 if not isinstance(observed, tuple) or len(observed) != 2:

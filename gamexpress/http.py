@@ -165,6 +165,57 @@ class Fetcher:
         self._mark(source, False, last)
         return None
 
+    async def get_bytes(self, url: str, *, source: str, max_bytes: int = MAX_BYTES,
+                        headers: dict | None = None, retries: int = 1,
+                        timeout: float | None = None, host_re: str | None = None) -> bytes | None:
+        """Bounded binary read for manifest/ZIP artifacts (text path cannot serve these).
+
+        Optional `host_re` pins the URL host before any request; `max_bytes` is a
+        hard streaming cap — an oversize body fails instead of buffering.
+        """
+        from urllib.parse import urlsplit
+
+        if host_re and not re.fullmatch(host_re, urlsplit(url).hostname or ""):
+            self._mark(source, False, "host not allowlisted")
+            return None
+        if not (0 < max_bytes <= 64 * 1024 * 1024):
+            self._mark(source, False, "invalid max_bytes")
+            return None
+        hdrs = {"User-Agent": BROWSER_UA, "Accept": "*/*"}
+        if headers:
+            hdrs.update(headers)
+        delay = 1.5
+        last = ""
+        for attempt in range(retries + 1):
+            try:
+                async with self._gate(), self.session.get(
+                        url, headers=hdrs, allow_redirects=True,
+                        timeout=aiohttp.ClientTimeout(total=timeout or self.timeout)) as r:
+                    if r.status == 200:
+                        raw = bytearray()
+                        oversize = False
+                        async for part in r.content.iter_chunked(CHUNK_BYTES):
+                            raw += part
+                            if len(raw) > max_bytes:
+                                oversize = True
+                                break
+                        if oversize:
+                            last = f"response larger than {max_bytes // (1024 * 1024)} MiB"
+                            break
+                        self._mark(source, True)
+                        return bytes(raw)
+                    last = f"HTTP {r.status}"
+                    if r.status in (400, 401, 403, 404, 410):
+                        break
+            except (aiohttp.ClientError, asyncio.TimeoutError, UnicodeDecodeError) as e:
+                last = re.sub(r"\?[^\s)'\"]+", "", f"{type(e).__name__}: {e}")
+            if attempt < retries:
+                await asyncio.sleep(delay)
+                delay *= 2
+        log.info("[%s] %s -> %s", source, url.split("?")[0], last)
+        self._mark(source, False, last)
+        return None
+
     async def get_json(self, url: str, *, source: str, headers: dict | None = None,
                        params: dict | None = None, retries: int = 2, timeout: float | None = None,
                        allow_redirects: bool = True):
@@ -251,6 +302,22 @@ class Fetcher:
         if not valid_image(url, expected):
             return False
         return await self._verify_wallpaper_image(url, expected, "nte-feed-image")
+
+    async def verify_vault_video(self, url: str, expected: str) -> bool:
+        """Hash a vault-hosted MP4 in full; the ledger SHA-256 is the identity."""
+        from .sources.nte_official import valid_vault_url
+
+        if not valid_vault_url(url, expected):
+            return False
+        return await self._verify_nte_video_digest(url, expected, "vault-video")
+
+    async def verify_vault_image(self, url: str, expected: str) -> bool:
+        """Hash a vault-hosted still in full against its ledger SHA-256."""
+        from .sources.nte_official import valid_vault_url
+
+        if not valid_vault_url(url, expected):
+            return False
+        return await self._verify_wallpaper_image(url, expected, "vault-image")
 
     async def verify_silver_launch_image(self, url: str, expected: str) -> bool:
         """Verify only the reviewed Silver launch still, never arbitrary mirror media."""

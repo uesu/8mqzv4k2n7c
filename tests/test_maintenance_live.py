@@ -4558,6 +4558,300 @@ def test_same_tier_swap_that_collapses_the_gallery_repairs_the_second_slot():
         assert len(ctx.webhook.edits) == 1
 
 
+# ------------------------------------------------------------------------------------ PR #299: NTE official media vault
+def _synth_official_chain(*, corrupt_zip_md5=False):
+    """Synthetic publisher chain: Version.ini -> AllFiles.xml -> config/media ZIPs."""
+    import hashlib
+    import io
+    import zipfile
+
+    from gamexpress.sources import nte_official
+
+    def zip_of(name, payload):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr(name, payload)
+        return buf.getvalue()
+
+    video_bytes = b"\x00\x00\x00\x18ftypmp42" + b"V" * 2048
+    image_bytes = b"\x89PNG\r\n\x1a\n" + b"I" * 1024
+    config_bytes = json.dumps({"video": "bg_1.mp4", "imgs": ["bg_0.png"]}).encode()
+    cfg_zip, vid_zip, img_zip = (zip_of("config.json", config_bytes), zip_of("bg_1.mp4", video_bytes),
+                                 zip_of("bg_0.png", image_bytes))
+
+    def entry(path, payload, zdata, *, bad=False):
+        return (f'<File Path="{path}" Size="{len(payload)}" Checksum="{nte_official.md5_hex(payload)}" '
+                f'ZipSize="{len(zdata)}" ZipChecksum="{"0" * 32 if bad else nte_official.md5_hex(zdata)}"/>')
+
+    base = "https://ntecdn2.perfectworld.com/hd/publish_PC/launcher"
+    manifest_url = f"{base}/1.0.8.1223/AllFiles.xml"
+    xml = ('<AllFiles><ProductVersion Version="1.0.8.1223"/>'
+           f'<Url BaseUrl="{base}"/>'
+           + entry("ResFilesM/3000001/bgimgs/config.json", config_bytes, cfg_zip)
+           + entry("ResFilesM/3000001/bgimgs/bg_1.mp4", video_bytes, vid_zip, bad=corrupt_zip_md5)
+           + entry("ResFilesM/3000001/bgimgs/bg_0.png", image_bytes, img_zip)
+           + "</AllFiles>").encode()
+    ini = f"Version=1.0.8.1223\nFileListURL={manifest_url}\n".encode()
+    served_video = video_bytes[:44] + b"\x00" * 53 + video_bytes[97:]  # Discord sanitizes MP4 headers
+    media = {"video_bytes": video_bytes, "image_bytes": image_bytes,
+             "video_sha256": hashlib.sha256(video_bytes).hexdigest(),
+             "image_sha256": hashlib.sha256(image_bytes).hexdigest(),
+             "video_served_sha256": hashlib.sha256(served_video).hexdigest(),
+             "served_video": served_video}
+    urls = {nte_official.VERSION_URLS[0]: ini, manifest_url: xml,
+            f"{base}/1.0.8.1223/ResFilesM/3000001/bgimgs/config.json.zip": cfg_zip,
+            f"{base}/1.0.8.1223/ResFilesM/3000001/bgimgs/bg_1.mp4.zip": vid_zip,
+            f"{base}/1.0.8.1223/ResFilesM/3000001/bgimgs/bg_0.png.zip": img_zip}
+    return urls, media
+
+
+class _OfficialFetcher:
+    def __init__(self, urls, media):
+        self.urls, self.media = urls, media
+        self.calls: list[str] = []
+        self.bot_calls: list[tuple[str, dict]] = []
+        self.serve: dict[str, bytes] = {}
+
+    async def get_bytes(self, url, **kwargs):
+        self.calls.append(url)
+        return self.serve.get(url, self.urls.get(url))
+
+    async def verify_vault_video(self, url, digest):
+        return digest == self.media["video_served_sha256"]
+
+    async def verify_vault_image(self, url, digest):
+        return digest == self.media["image_sha256"]
+
+    async def get_json(self, url, **kwargs):
+        """Bot-token message fetch (vault re-sign): fresh signed URL for the same attachment."""
+        self.bot_calls.append((url, dict(kwargs.get("headers") or {})))
+        for served_url in self.serve:
+            if f"/attachments/{url.rsplit('/', 3)[-3]}/{url.rsplit('/', 1)[-1]}/" in served_url:
+                return {"attachments": [{"filename": served_url.rsplit("/", 1)[-1],
+                                          "url": served_url.split("?")[0] + "?ex=6be00000&hm=deadbeef"}]}
+        return None
+
+
+class _VaultWebhook:
+    def __init__(self, fetcher=None):
+        self.uploads: list[dict] = []
+        self.fetcher = fetcher
+
+    async def upload_file(self, webhook_url, *, filename, data, content_type):
+        self.uploads.append({"filename": filename, "size": len(data), "content_type": content_type})
+        url = f"https://cdn.discordapp.com/attachments/111/{222 + len(self.uploads)}/{filename}"
+        if self.fetcher is not None:  # CDN serves the sanitized copy, like Discord does
+            self.fetcher.serve[url] = data[:44] + b"\x00" * 53 + data[97:] if filename.endswith(".mp4") else data
+        return SendResult(True, 200, message_id="9", message={"attachments": [{"url": url}]})
+
+
+def _vault_ctx(fetcher, webhook, now, *, secret=True, token=False):
+    env = {"DISCORD_WEBHOOK_MEDIA_VAULT": "https://discord.com/api/webhooks/111/token"} if secret else {}
+    if token:
+        env["DISCORD_BOT_TOKEN"] = "fake-bot-token"
+    settings_obj = type("S", (), {"env": env})()
+    return type("Ctx", (), {"now": now, "fetcher": fetcher, "webhook": webhook, "settings": settings_obj})()
+
+
+def test_nte_official_chain_extracts_vaults_once_and_reuses_ledger():
+    """Publisher chain -> MD5-verified bytes -> one vault upload per hash; the 6 h
+    throttle + ledger serve later polls without re-downloading or re-uploading."""
+    urls, media = _synth_official_chain()
+    fetcher = _OfficialFetcher(urls, media)
+    webhook = _VaultWebhook(fetcher)
+    record: dict = {}
+    now = 1800000000
+    bg = asyncio.run(maintenance._nte_official_background(_vault_ctx(fetcher, webhook, now), record,
+                                                          allow_upload=True))
+    assert bg is not None and bg["source"] == "official-vault"
+    # Identity is the SERVED hash: Discord sanitized 53 header bytes, so the
+    # publisher hash must NOT be what cards verify against (live-probe finding).
+    assert bg["sha256"] == media["video_served_sha256"] != media["video_sha256"]
+    assert bg["image_sha256"] == media["image_sha256"]
+    assert bg["video"].startswith("https://cdn.discordapp.com/attachments/")
+    assert len(webhook.uploads) == 2 and len(record["media_vault"]) == 2
+    manifest_reads = sum(1 for u in fetcher.calls if u.endswith("AllFiles.xml"))
+    assert manifest_reads == 1
+    # Second poll inside the throttle window: ledger answers, nothing re-uploaded.
+    bg2 = asyncio.run(maintenance._nte_official_background(_vault_ctx(fetcher, webhook, now + 3600), record,
+                                                           allow_upload=True))
+    assert bg2 == bg and len(webhook.uploads) == 2
+
+
+def test_nte_official_wrong_zip_md5_and_unset_secret_fail_open():
+    """A manifest whose zip checksum lies must yield nothing (peebify stays the
+    fallback), and no vault secret means no publisher reads at all."""
+    urls, media = _synth_official_chain(corrupt_zip_md5=True)
+    fetcher, webhook = _OfficialFetcher(urls, media), _VaultWebhook()
+    record: dict = {}
+    assert asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, 1800000000), record, allow_upload=True)) is None
+    assert webhook.uploads == []
+    quiet = _OfficialFetcher(urls, media)
+    assert asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(quiet, webhook, 1800000000, secret=False), {}, allow_upload=True)) is None
+    assert quiet.calls == []  # off means off: not one publisher request
+
+
+def test_nte_vault_background_observation_owner_and_resolution():
+    """Vault backgrounds ride the same observation/owner/resolution guards as the
+    peebify feed: hash-churn tracking, unique official-launch association, and
+    full-digest verification before a card may carry them."""
+    import hashlib
+
+    def vault_bg(tag):
+        vsha = hashlib.sha256(f"v-{tag}".encode()).hexdigest()
+        isha = hashlib.sha256(f"i-{tag}".encode()).hexdigest()
+        return {"video": f"https://cdn.discordapp.com/attachments/111/222/nte-{vsha[:12]}.mp4",
+                "sha256": vsha, "image": f"https://cdn.discordapp.com/attachments/111/222/nte-{isha[:12]}.webp",
+                "image_sha256": isha, "source": "official-vault"}
+    start = 1800000000
+    record: dict = {}
+    assert maintenance._nte_background_observation(record, vault_bg("a"), start - 100)
+    assert not record["nte_background"]["image_changed"]
+    assert maintenance._nte_background_observation(record, vault_bg("b"), start + 1)
+    assert record["nte_background"]["image_changed"]
+    assert record["nte_background"]["video"].startswith("https://cdn.discordapp.com/")
+    plans = {"1.7": {"maint_start_ts": start, "maint_provenance": "official"}}
+    assert maintenance._nte_background_owner(record, plans, start + 1)
+
+    class F:
+        async def verify_vault_video(self, url, digest):
+            return digest == record["nte_background"]["sha256"]
+        async def verify_vault_image(self, url, digest):
+            return digest == record["nte_background"]["image_sha256"]
+    async def check():
+        ctx = type("Ctx", (), {"now": start + 1, "versions": {}, "fetcher": F()})()
+        lock = {}
+        memo = record["nte_background"]
+        tier, url = await maintenance.resolve_launch_media(ctx, GAMES["nte"], "1.7",
+            {"nte_observed_background": memo}, lock, basic_info={}, program_pins={}, kuro_media={})
+        assert (tier, url) == (1, memo["video"])
+        assert await maintenance._verify_launch_artwork(ctx.fetcher, memo["image"], ctx.now,
+                                                        expected_sha256=memo["image_sha256"])
+        assert not await maintenance._verify_launch_video(ctx.fetcher, memo["video"], ctx.now,
+                                                          expected_sha256="0" * 64)
+    asyncio.run(check())
+
+
+def test_nte_vault_url_expiry_parsers_and_bot_resign():
+    """Signed vault URLs expire in ~24 h and bare URLs 404 (live probes), so the
+    ledger re-signs via a read-only bot message fetch when the bot token is
+    present — and provably never calls the API when it is not."""
+    from gamexpress.sources import nte_official as off
+
+    signed = ("https://cdn.discordapp.com/attachments/1586403993020534834/1586406991280996392/"
+              "nte-bed51c836c83.mp4?ex=6b313024&is=6b2fdea4&hm=6c10c652a92bcd0a4ac3db524fb6022692688a94f37ab305343e280fd046974c&")
+    assert off.vault_ids(signed) == ("1586403993020534834", "1586406991280996392")
+    assert off.vault_expiry(signed) == 0x6B313024
+    assert off.vault_expiry(signed.split("?")[0]) == 0
+    assert off.vault_ids("https://example.com/x") is None
+
+    urls, media = _synth_official_chain()
+    fetcher = _OfficialFetcher(urls, media)
+    webhook = _VaultWebhook(fetcher)
+    record: dict = {}
+    now = 1800000000
+    bg = asyncio.run(maintenance._nte_official_background(_vault_ctx(fetcher, webhook, now), record,
+                                                          allow_upload=True))
+    assert bg is not None and fetcher.bot_calls == []  # no token yet: no API call attempted
+    # Expired/unsigned ledger URL + token present: re-signed in place, no re-upload.
+    bg2 = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, now + 3600, token=True), record, allow_upload=False))
+    assert bg2 is not None and len(webhook.uploads) == 2
+    assert bg2["video"].endswith("?ex=6be00000&hm=deadbeef") and bg2["sha256"] == bg["sha256"]
+    assert len(fetcher.bot_calls) == 2  # video + image re-signed
+    assert all(h.get("Authorization") == "Bot fake-bot-token" for _, h in fetcher.bot_calls)
+    entry = record["media_vault"][media["video_sha256"]]
+    assert entry["url"] == bg2["video"] and entry["served_sha256"] == bg["sha256"]
+    # Fresh again: a further poll inside the signature window does not re-fetch.
+    bg3 = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, now + 7200, token=True), record, allow_upload=False))
+    assert bg3 is not None and len(fetcher.bot_calls) == 2
+
+
+def _endfield_slot(video_bytes, image_bytes, *, bad_md5=False):
+    import hashlib
+
+    from gamexpress.sources import nte_official
+    slot = {"video": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
+            "image": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/b7/c2/b7c23b1626958a976a6140fe27a3621b.webp",
+            "image_md5": "0" * 32 if bad_md5 else nte_official.md5_hex(image_bytes)}
+    media = {"video_bytes": video_bytes, "image_bytes": image_bytes,
+             "video_sha256": hashlib.sha256(video_bytes).hexdigest(),
+             "image_sha256": hashlib.sha256(image_bytes).hexdigest(),
+             "video_served_sha256": hashlib.sha256(video_bytes[:44] + b"\x00" * 53 + video_bytes[97:]).hexdigest()}
+    return slot, {slot["video"]: video_bytes, slot["image"]: image_bytes}, media
+
+
+def test_endfield_official_vault_uploads_once_and_injects_served_identity():
+    """Official slot -> download once -> vault upload -> served-hash identity;
+    unchanged slot reuses the ledger (no re-download), plan injection swaps
+    delivery URLs while the hg-cdn owner-proof memo stays intact."""
+    video = b"\x00\x00\x00\x18ftypmp42" + b"E" * 4096
+    image = b"RIFF" + bytes(4) + b"WEBP" + b"I" * 2048
+    slot, urls, media = _endfield_slot(video, image)
+    fetcher = _OfficialFetcher(urls, media)
+    webhook = _VaultWebhook(fetcher)
+    record: dict = {}
+    now = 1800000000
+    bg = asyncio.run(maintenance._endfield_official_background(
+        _vault_ctx(fetcher, webhook, now), record, slot, allow_upload=True))
+    assert bg is not None and bg["source"] == "official-vault"
+    assert bg["sha256"] == media["video_served_sha256"] != media["video_sha256"]
+    assert bg["image_sha256"] == media["image_sha256"]
+    assert len(webhook.uploads) == 2 and len(record["media_vault"]) == 2
+    hg_downloads = [u for u in fetcher.calls if "hg-cdn.hoyoverse" in u or "hg-cdn.com" in u]
+    assert len(hg_downloads) == 2
+    bg2 = asyncio.run(maintenance._endfield_official_background(
+        _vault_ctx(fetcher, webhook, now + 600), record, slot, allow_upload=False))
+    assert bg2 == bg and len(webhook.uploads) == 2
+    assert len([u for u in fetcher.calls if "hg-cdn.com" in u]) == 2  # ledger answered
+    # Injection: delivery URLs swap, owner identity untouched, memo not mutated.
+    memo = {"video": slot["video"], "image": slot["image"], "owner": "1.7", "first_seen": now}
+    injected = maintenance._endfield_plan_background(memo, bg, slot["video"])
+    assert injected["video"] == bg["video"] and injected["sha256"] == bg["sha256"]
+    assert injected["image"] == bg["image"] and injected["owner"] == "1.7"
+    assert memo["video"] == slot["video"]
+    stale = maintenance._endfield_plan_background(memo, bg, "https://gl-utils-public.hg-cdn.com/other.mp4")
+    assert stale["video"] == slot["video"]  # vault built for a different slot never injects
+    # Association identity still tracks the official slot, not the vault copy.
+    record2: dict = {}
+    assert maintenance._endfield_background_observation(record2, slot, now)
+    assert record2["endfield_background"]["video"] == slot["video"]
+
+
+def test_endfield_vault_oversize_bad_md5_and_unset_secret():
+    """Fail-open edges: >24 MiB video skips the vault (and is not re-downloaded),
+    a publisher-MD5 mismatch skips only the image, no secret means zero reads."""
+    image = b"RIFF" + bytes(4) + b"WEBP" + b"I" * 512
+    big_video = b"\x00\x00\x00\x18ftypmp42" + b"B" * (24 * 1024 * 1024)
+    slot, urls, media = _endfield_slot(big_video, image)
+    fetcher = _OfficialFetcher(urls, media)
+    webhook = _VaultWebhook(fetcher)
+    record: dict = {}
+    bg = asyncio.run(maintenance._endfield_official_background(
+        _vault_ctx(fetcher, webhook, 1800000000), record, slot, allow_upload=True))
+    assert bg is not None and bg["video"] == "" and bg["image_sha256"] == media["image_sha256"]
+    assert record["endfield_official_vault"]["video_oversize"] is True
+    video_reads = [u for u in fetcher.calls if u == slot["video"]]
+    bg2 = asyncio.run(maintenance._endfield_official_background(
+        _vault_ctx(fetcher, webhook, 1800000600), record, slot, allow_upload=True))
+    assert bg2 == bg and [u for u in fetcher.calls if u == slot["video"]] == video_reads
+
+    slot2, urls2, media2 = _endfield_slot(b"\x00\x00\x00\x18ftypmp42" + b"E" * 1024, image, bad_md5=True)
+    fetcher2 = _OfficialFetcher(urls2, media2)
+    record2: dict = {}
+    bg3 = asyncio.run(maintenance._endfield_official_background(
+        _vault_ctx(fetcher2, _VaultWebhook(fetcher2), 1800000000), record2, slot2, allow_upload=True))
+    assert bg3 is not None and bg3["video"] and bg3["image"] == ""  # bad-MD5 image skipped only
+
+    quiet = _OfficialFetcher(urls, media)
+    assert asyncio.run(maintenance._endfield_official_background(
+        _vault_ctx(quiet, _VaultWebhook(quiet), 1800000000, secret=False), {}, slot, allow_upload=True)) is None
+    assert quiet.calls == []
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):

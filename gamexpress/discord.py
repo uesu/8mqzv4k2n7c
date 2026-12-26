@@ -439,6 +439,49 @@ class WebhookClient:
             return SendResult(False, result.status, error="plain POST unconfirmed", ambiguous=True)
         return result
 
+    async def upload_file(self, webhook_url: str, *, filename: str, data: bytes,
+                          content_type: str) -> SendResult:
+        """Upload ONE arbitrary file to a webhook channel; returns the message JSON.
+
+        The media vault's only write path: result.message carries
+        attachments[0].url (the durable CDN link). Fails closed on any
+        irregularity; never retried blindly (an uncertain POST could upload
+        twice, which is harmless — ledger dedupe by hash covers it).
+        """
+        if not isinstance(data, (bytes, bytearray)) or not data or len(data) > 24 * 1024 * 1024:
+            return SendResult(False, 0, error="vault upload: invalid size")
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", filename or ""):
+            return SendResult(False, 0, error="vault upload: invalid filename")
+        if self.dry_run:
+            self.sent.append({"method": "UPLOAD", "payload": {"filename": filename},
+                              "fp": webhook_fingerprint(webhook_url)})
+            return SendResult(True, 200, message_id="dry-run")
+        base, keep = _split(webhook_url)
+        url = f"{base}?{urlencode({**keep, 'wait': 'true'})}"
+        payload = json.dumps({"content": "", "attachments": [{"id": 0, "filename": filename}]})
+        form = aiohttp.FormData()
+        form.add_field("payload_json", payload, content_type="application/json")
+        form.add_field("files[0]", bytes(data), filename=filename, content_type=content_type)
+        await self._pace()
+        try:
+            async with self.session.request(
+                    "POST", url, data=form, allow_redirects=False,
+                    timeout=aiohttp.ClientTimeout(total=120)) as r:
+                status = int(getattr(r, "status", 0) or 0)
+                try:
+                    body = await r.json(content_type=None)
+                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+                    return SendResult(False, status, error="vault upload: unreadable response",
+                                      ambiguous=status == 0 or 200 <= status < 400)
+                att = ((body or {}).get("attachments") or [{}])[0] if isinstance(body, dict) else {}
+                if status // 100 == 2 and isinstance(att, dict) and att.get("url"):
+                    return SendResult(True, status, message_id=str(body.get("id") or ""),
+                                      message=body if isinstance(body, dict) else None)
+                return SendResult(False, status, error=f"vault upload: rejected ({status})")
+        except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as e:
+            return SendResult(False, 0, error=f"vault upload failed: {_redact_webhook(e)}",
+                              ambiguous=True)
+
     async def edit_plain(self, webhook_url: str, message_id: str, payload: dict) -> SendResult:
         """PATCH only the existing message; no replacement POST after deletion/failure."""
         if not re.fullmatch(r"[0-9]{1,32}", message_id):

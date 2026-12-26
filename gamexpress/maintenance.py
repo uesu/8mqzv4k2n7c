@@ -73,7 +73,16 @@ from .discord import webhook_fingerprint
 from .http import NTE_REVIEWED_VIDEO, NTE_REVIEWED_VIDEO_SHA256, Probe
 from .media import twimg_orig, upgrade
 from .models import RetryableWarning
-from .sources import endfield_launcher_mirror, hoyolab, kuro, launcher, new_schedule, nte_launcher, silver_launcher
+from .sources import (
+    endfield_launcher_mirror,
+    hoyolab,
+    kuro,
+    launcher,
+    new_schedule,
+    nte_launcher,
+    nte_official,
+    silver_launcher,
+)
 from .state import stable_hash, timing_notice_key
 from .textutil import find_version, version_key
 
@@ -392,9 +401,28 @@ def _kuro_background_window_open(plans: dict, vinfo: dict, now: int) -> bool:
     return bool(_upcoming_launch_version(plans, str(vinfo.get("live") or ""), now))
 
 
+def _background_video_ok(background: object) -> bool:
+    """Feed-bound video (peebify `?v=` digest) or publisher-media bound to a vault digest."""
+    if not isinstance(background, dict):
+        return False
+    if nte_launcher.valid_video(background.get("video"), background.get("sha256")):
+        return True
+    return (background.get("source") == "official-vault"
+            and nte_official.valid_vault_url(background.get("video"), background.get("sha256")))
+
+
+def _background_image_ok(background: object) -> bool:
+    if not isinstance(background, dict):
+        return False
+    if nte_launcher.valid_image(background.get("image"), background.get("image_sha256")):
+        return True
+    return (background.get("source") == "official-vault"
+            and nte_official.valid_vault_url(background.get("image"), background.get("image_sha256")))
+
+
 def _nte_background_observation(record: dict, background: dict | None, now: int) -> bool:
     """Track feed content hashes, rather than mutable mirror pathnames."""
-    if not isinstance(background, dict) or not nte_launcher.valid_video(background.get("video"), background.get("sha256")):
+    if not _background_video_ok(background):
         return False
     digest = background["sha256"]
     memo = record.get("nte_background") if isinstance(record.get("nte_background"), dict) else {}
@@ -417,11 +445,11 @@ def _nte_background_observation(record: dict, background: dict | None, now: int)
     previous_image = memo.get("image_sha256")
     image_history = memo.get("image_history") if isinstance(memo.get("image_history"), list) else []
     image_history = [v for v in image_history if isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)][-23:]
-    image_changed = (nte_launcher.valid_image(memo.get("image"), previous_image)
-                     and nte_launcher.valid_image(background.get("image"), background.get("image_sha256"))
+    image_changed = (_background_image_ok(memo)
+                     and _background_image_ok(background)
                      and previous_image != background.get("image_sha256")
                      and background.get("image_sha256") not in image_history)
-    if nte_launcher.valid_image(memo.get("image"), previous_image) and previous_image not in image_history:
+    if _background_image_ok(memo) and previous_image not in image_history:
         image_history.append(previous_image)
     record["nte_background"] = {**background, "first_seen": now, "last_seen": now,
                                 "previous_seen": memo.get("last_seen") or 0, "image_changed": image_changed,
@@ -445,7 +473,7 @@ def _nte_background_owner(record: dict, plans: dict, now: int) -> bool:
     if not isinstance(memo, dict) or memo.get("owner") or memo.get("reused"):
         return False
     first, previous = memo.get("first_seen"), memo.get("previous_seen")
-    if (not nte_launcher.valid_video(memo.get("video"), memo.get("sha256"))
+    if (not _background_video_ok(memo)
             or type(first) is not int or type(previous) is not int or previous <= 0 or first <= previous
             or first - previous > 7 * 86400 or not 0 <= now - first <= 7 * 86400):
         return False
@@ -464,6 +492,312 @@ def _nte_background_owner(record: dict, plans: dict, now: int) -> bool:
     memo["owner"] = matches[0]
     memo["association"] = "observed-feed-change-and-official-launch-window"
     return True
+
+
+def _media_vault_webhook(ctx) -> str | None:
+    """The DISCORD_WEBHOOK_MEDIA_VAULT secret, shape-checked; unset means vault off."""
+    import os as _os
+
+    from .discord import WEBHOOK_RE
+
+    candidates = [getattr(ctx.settings, "media_vault_webhook", None)]
+    env = getattr(ctx.settings, "env", None)
+    if isinstance(env, dict):
+        candidates.append(env.get("DISCORD_WEBHOOK_MEDIA_VAULT"))
+    candidates.append(_os.environ.get("DISCORD_WEBHOOK_MEDIA_VAULT"))
+    for cand in candidates:
+        if isinstance(cand, str) and cand and WEBHOOK_RE.match(cand):
+            return cand
+    return None
+
+
+def _bot_token(ctx) -> str | None:
+    """DISCORD_BOT_TOKEN (read-only message fetch re-signs vault URLs); unset = no refresh."""
+    import os as _os
+
+    candidates = [getattr(ctx.settings, "discord_bot_token", None)]
+    env = getattr(ctx.settings, "env", None)
+    if isinstance(env, dict):
+        candidates.append(env.get("DISCORD_BOT_TOKEN"))
+    candidates.append(_os.environ.get("DISCORD_BOT_TOKEN"))
+    for cand in candidates:
+        if isinstance(cand, str) and cand.strip():
+            return cand.strip()
+    return None
+
+
+def _vault_entry_expired(entry: dict, now: int) -> bool:
+    """Signed vault URLs live ~24 h (live probe: bare URL 404s). Refresh with margin."""
+    expiry = nte_official.vault_expiry(entry.get("url"))
+    return expiry == 0 or now >= expiry - 3600
+
+
+async def _vault_refresh_entry(ctx, record: dict, publisher_sha: str) -> dict | None:
+    """Re-sign an expired ledger URL via a read-only bot message fetch; None keeps the old URL."""
+    ledger = record.get("media_vault") if isinstance(record.get("media_vault"), dict) else {}
+    entry = ledger.get(publisher_sha)
+    token = _bot_token(ctx)
+    get_json = getattr(ctx.fetcher, "get_json", None)
+    if not (isinstance(entry, dict) and token and callable(get_json)):
+        return None
+    ids = nte_official.vault_ids(entry.get("url"))
+    if ids is None:
+        return None
+    try:
+        message = await get_json(
+            f"https://discord.com/api/v10/channels/{ids[0]}/messages/{ids[1]}",
+            source="nte-vault-refresh", headers={"Authorization": f"Bot {token}"}, timeout=15)
+    except Exception:  # noqa: BLE001 — refresh is best-effort; stale URL then fails closed at verify
+        return None
+    attachments = message.get("attachments") if isinstance(message, dict) else None
+    att = attachments[0] if isinstance(attachments, list) and attachments else None
+    fresh = att.get("url") if isinstance(att, dict) else None
+    if (not isinstance(fresh, str) or att.get("filename") != entry.get("filename")
+            or not nte_official.valid_vault_url(fresh, entry.get("served_sha256"))):
+        return None
+    entry = {**entry, "url": fresh, "refreshed_at": ctx.now}
+    ledger[publisher_sha] = entry
+    return entry
+
+
+async def _vault_upload(ctx, record: dict, data: bytes, *, filename: str, content_type: str,
+                          sha256: str, kind: str) -> tuple[str, str] | None:
+    """Upload bytes once into the media vault; ledger-deduped by publisher hash.
+
+    Returns (cdn_url, served_sha256). Discord may sanitize MP4 header bytes on
+    upload (live probe 2026-12-26: 53 bytes near offset 44 zeroed, size kept),
+    so the identity cards verify against is hashed from a read-back of the CDN
+    object itself — never assumed equal to the publisher bytes. The ledger is
+    keyed by the publisher SHA-256 (dedupe), and stores the served hash beside it.
+    """
+    ledger = record.get("media_vault")
+    if not isinstance(ledger, dict):
+        ledger = {}
+        record["media_vault"] = ledger
+    entry = ledger.get(sha256)
+    if (isinstance(entry, dict) and nte_official.valid_vault_url(entry.get("url"), entry.get("served_sha256"))
+            and entry.get("publisher_sha256") == sha256):
+        if _vault_entry_expired(entry, ctx.now):
+            entry = await _vault_refresh_entry(ctx, record, sha256) or entry
+        return entry["url"], entry["served_sha256"]
+    upload = getattr(ctx.webhook, "upload_file", None)
+    webhook_url = _media_vault_webhook(ctx)
+    if not callable(upload) or not webhook_url:
+        return None
+    try:
+        result = await upload(webhook_url, filename=filename, data=data, content_type=content_type)
+    except Exception:  # noqa: BLE001 — vault is optional; peebify fallback stays
+        log.warning("NTE media vault upload raised; keeping peebify fallback")
+        return None
+    message = getattr(result, "message", None) or {}
+    attachments = message.get("attachments") if isinstance(message, dict) else None
+    url = attachments[0].get("url") if isinstance(attachments, list) and attachments else None
+    if not getattr(result, "ok", False) or not isinstance(url, str) or not url.startswith("https://cdn.discordapp.com/attachments/"):
+        log.warning("NTE media vault upload not confirmed; keeping peebify fallback")
+        return None
+    readback = getattr(ctx.fetcher, "get_bytes", None)
+    served = None
+    if callable(readback):
+        try:
+            served = await readback(url, source="nte-vault-readback", max_bytes=64 * 1024 * 1024)
+        except Exception:  # noqa: BLE001 — unconfirmed identity must not be ledgered
+            served = None
+    if not isinstance(served, (bytes, bytearray)) or not served:
+        log.warning("NTE media vault read-back failed; keeping peebify fallback")
+        return None
+    if kind == "video" and served[4:8] != b"ftyp":
+        log.warning("NTE media vault read-back is not an MP4; keeping peebify fallback")
+        return None
+    import hashlib as _hashlib
+    served_sha = _hashlib.sha256(bytes(served)).hexdigest()
+    if not nte_official.valid_vault_url(url, served_sha):
+        log.warning("NTE media vault URL/hash pairing invalid; keeping peebify fallback")
+        return None
+    ledger[sha256] = {"url": url, "filename": filename, "kind": kind,
+                      "publisher_sha256": sha256, "served_sha256": served_sha,
+                      "size": len(data), "served_size": len(served), "uploaded_at": ctx.now}
+    return url, served_sha
+
+
+async def _nte_official_background(ctx, record: dict, *, allow_upload: bool) -> dict | None:
+    """Publisher launcher background, vault-hosted; None whenever anything is off/unknown.
+
+    Fail-open by design: no vault secret, no fetch support, unchanged config, or
+    any verification failure returns None and the peebify feed stays in charge.
+    A full manifest read is throttled to once per 6 h of state time; media bytes
+    are downloaded only when the publisher config actually changed. Background
+    hashes are the *served* (CDN) identities — see `_vault_upload`.
+    """
+    if _media_vault_webhook(ctx) is None or not callable(getattr(ctx.fetcher, "get_bytes", None)):
+        return None
+    memo = record.get("nte_official") if isinstance(record.get("nte_official"), dict) else {}
+    checked_at = memo.get("checked_at")
+    fresh = type(checked_at) is int and 0 <= ctx.now - checked_at < 6 * 3600
+    discovered = await nte_official.fetch_version(ctx.fetcher)
+    if discovered is None:
+        return None
+    version, file_list_url = discovered
+
+    async def _from_ledger() -> dict | None:
+        ledger = record.get("media_vault") if isinstance(record.get("media_vault"), dict) else {}
+        v = ledger.get(memo.get("video_publisher_sha256") or "")
+        if isinstance(v, dict) and _vault_entry_expired(v, ctx.now):
+            v = await _vault_refresh_entry(ctx, record, memo.get("video_publisher_sha256") or "") or v
+        if not (isinstance(v, dict) and nte_official.valid_vault_url(v.get("url"), v.get("served_sha256"))):
+            return None
+        out = {"video": v["url"], "sha256": v["served_sha256"], "source": "official-vault",
+               "image": None, "image_sha256": None}
+        i = ledger.get(memo.get("image_publisher_sha256") or "")
+        if isinstance(i, dict) and _vault_entry_expired(i, ctx.now):
+            i = await _vault_refresh_entry(ctx, record, memo.get("image_publisher_sha256") or "") or i
+        if isinstance(i, dict) and nte_official.valid_vault_url(i.get("url"), i.get("served_sha256")):
+            out.update(image=i["url"], image_sha256=i["served_sha256"])
+        return out
+
+    if fresh and memo.get("version") == version and memo.get("video_publisher_sha256"):
+        return await _from_ledger()
+    manifest = await nte_official.resolve_manifest(ctx.fetcher, file_list_url, version)
+    if manifest is None:
+        return None
+    config_entry = manifest["files"].get(manifest["config_path"].lower()) or {}
+    config_md5 = config_entry.get("md5") or ""
+    if memo.get("config_md5") == config_md5 and config_md5 and memo.get("video_publisher_sha256"):
+        memo.update(version=version, checked_at=ctx.now)
+        record["nte_official"] = memo
+        return await _from_ledger()
+    if not allow_upload:
+        return None  # dry/ephemeral: never download media we may not upload
+    media = await nte_official.fetch_media(ctx.fetcher, manifest)
+    if media is None:
+        return None
+    uploaded = await _vault_upload(ctx, record, media["video_bytes"],
+                                   filename=f"nte-{media['video_sha256'][:12]}.mp4",
+                                   content_type="video/mp4", sha256=media["video_sha256"], kind="video")
+    if uploaded is None:
+        return None
+    video_url, video_served_sha = uploaded
+    background = {"video": video_url, "sha256": video_served_sha, "source": "official-vault",
+                  "image": None, "image_sha256": None}
+    image_publisher_sha = None
+    if media.get("image_bytes") is not None and media.get("image_sha256"):
+        suffix = "." + media["image_name"].rsplit(".", 1)[-1].lower() if "." in media["image_name"] else ""
+        ctype = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                 ".webp": "image/webp"}.get(suffix, "image/webp")
+        uploaded_image = await _vault_upload(ctx, record, media["image_bytes"],
+                                             filename=f"nte-{media['image_sha256'][:12]}{suffix or '.webp'}",
+                                             content_type=ctype, sha256=media["image_sha256"], kind="image")
+        if uploaded_image is not None:
+            image_url, image_served_sha = uploaded_image
+            background.update(image=image_url, image_sha256=image_served_sha)
+            image_publisher_sha = media["image_sha256"]
+    record["nte_official"] = {"version": version, "config_md5": media["config_md5"],
+                              "video_publisher_sha256": media["video_sha256"],
+                              "video_served_sha256": video_served_sha,
+                              "image_publisher_sha256": image_publisher_sha,
+                              "checked_at": ctx.now}
+    return background
+
+
+async def _endfield_official_background(ctx, record: dict, slot: dict | None, *, allow_upload: bool) -> dict | None:
+    """Vault-hosted copy of the official GRYPHLINE slot; None keeps direct hg-cdn URLs.
+
+    The slot is unversioned shared launcher art: downloads happen only when the
+    (video, image, image_md5) tuple changes, uploads dedupe by content hash in
+    the shared media-vault ledger, and association stays with the official memo
+    (owner proof needs the hg-cdn content-addressed URL — see the plan-injection
+    helper). A slot video over Discord's 24 MiB upload cap skips the vault for
+    that slot permanently (fail-open to the direct URL, no re-download loop).
+    """
+    if _media_vault_webhook(ctx) is None or not callable(getattr(ctx.fetcher, "get_bytes", None)):
+        return None
+    if not isinstance(slot, dict):
+        return None
+    slot_key = [str(slot.get("video") or ""), str(slot.get("image") or ""), str(slot.get("image_md5") or "")]
+    if not slot_key[0] and not slot_key[1]:
+        return None
+    memo = record.get("endfield_official_vault") if isinstance(record.get("endfield_official_vault"), dict) else {}
+    ledger = record.get("media_vault") if isinstance(record.get("media_vault"), dict) else {}
+
+    async def _entry(pub: object) -> dict | None:
+        entry = ledger.get(pub) if isinstance(pub, str) else None
+        if isinstance(entry, dict) and _vault_entry_expired(entry, ctx.now):
+            entry = await _vault_refresh_entry(ctx, record, pub) or entry
+        if isinstance(entry, dict) and nte_official.valid_vault_url(entry.get("url"), entry.get("served_sha256")):
+            return entry
+        return None
+
+    def _shape(video_entry: dict | None, image_entry: dict | None) -> dict:
+        out = {"video": "", "sha256": "", "image": "", "image_sha256": "", "source": "official-vault"}
+        if video_entry:
+            out.update(video=video_entry["url"], sha256=video_entry["served_sha256"])
+        if image_entry:
+            out.update(image=image_entry["url"], image_sha256=image_entry["served_sha256"])
+        return out
+
+    if memo.get("slot") == slot_key:
+        return _shape(await _entry(memo.get("video_publisher_sha256")),
+                      await _entry(memo.get("image_publisher_sha256")))
+    if not allow_upload:
+        return None
+    import hashlib as _hashlib
+
+    new_memo: dict = {"slot": slot_key, "video_publisher_sha256": None, "image_publisher_sha256": None}
+    entries: dict[str, dict | None] = {}
+    for kind, url in (("video", slot_key[0]), ("image", slot_key[1])):
+        if not url:
+            continue
+        try:
+            data = await ctx.fetcher.get_bytes(url, source="endfield-official-media", max_bytes=64 * 1024 * 1024)
+        except Exception:  # noqa: BLE001 — optional vault path; direct URL stays
+            data = None
+        if not isinstance(data, (bytes, bytearray)) or not data:
+            new_memo[f"{kind}_failed"] = True
+            continue
+        if len(data) > 24 * 1024 * 1024:
+            new_memo[f"{kind}_oversize"] = True
+            continue
+        if kind == "image" and slot_key[2] and _hashlib.md5(bytes(data)).hexdigest() != slot_key[2].lower():
+            log.warning("Endfield official image MD5 mismatch; vault copy skipped")
+            new_memo["image_failed"] = True
+            continue
+        pub = _hashlib.sha256(bytes(data)).hexdigest()
+        suffix = "." + url.rsplit(".", 1)[-1].lower().split("?")[0] if "." in url.rsplit("/", 1)[-1] else ""
+        if kind == "video":
+            suffix = suffix if suffix in (".mp4", ".webm") else ".mp4"
+            ctype = "video/webm" if suffix == ".webm" else "video/mp4"
+        else:
+            suffix = suffix if suffix in (".jpg", ".jpeg", ".png", ".webp") else ".webp"
+            ctype = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}.get(suffix, "image/webp")
+        uploaded = await _vault_upload(ctx, record, bytes(data), filename=f"endfield-{pub[:12]}{suffix}",
+                                       content_type=ctype, sha256=pub, kind=kind)
+        if uploaded is None:
+            new_memo[f"{kind}_failed"] = True
+        if uploaded is not None:
+            new_memo[f"{kind}_publisher_sha256"] = pub
+            entries[kind] = {"url": uploaded[0], "served_sha256": uploaded[1]}
+    has_failure = new_memo.pop("video_failed", False) or new_memo.pop("image_failed", False)
+    if entries or new_memo.get("video_oversize") or new_memo.get("image_oversize"):
+        if not has_failure:
+            record["endfield_official_vault"] = new_memo
+        return _shape(entries.get("video"), entries.get("image"))
+    return None
+
+
+def _endfield_plan_background(memo: dict, vault_bg: dict | None, slot_video: str) -> dict:
+    """Plan copy of the official memo with vault delivery URLs swapped in.
+
+    Only when the vault copy was built from the very slot the memo proves
+    (`slot_video` is the current official URL); identity/owner fields stay.
+    """
+    injected = copy.deepcopy(memo)
+    if (isinstance(vault_bg, dict) and slot_video and slot_video == memo.get("video")
+            and vault_bg.get("source") == "official-vault"):
+        if vault_bg.get("video"):
+            injected.update(video=vault_bg["video"], sha256=vault_bg.get("sha256") or "")
+        if vault_bg.get("image"):
+            injected.update(image=vault_bg["image"], image_sha256=vault_bg.get("image_sha256") or "")
+        injected["source"] = "official-vault"
+    return injected
 
 
 # Launcher background slots per HoYoPlay game. ZZZ's approved gates stay exactly
@@ -936,6 +1270,15 @@ async def _verify_launch_video(fetcher, url: str, now: int, *, cache: dict[str, 
         if cache is not None:
             cache[key] = ok
         return ok
+    if nte_official.valid_vault_url(url, expected_sha256):
+        key = f"{url}#sha256={expected_sha256}"
+        if cache is not None and key in cache:
+            return cache[key]
+        verify = getattr(fetcher, "verify_vault_video", None)
+        ok = bool(await verify(url, expected_sha256)) if callable(verify) else False
+        if cache is not None:
+            cache[key] = ok
+        return ok
     if url.startswith("https://peebify.net/"):
         return False  # mutable mirror URLs require a pinned or feed SHA-256
     if not _is_video_url(url) or not await _verify_url(fetcher, url, now, cache=cache):
@@ -964,6 +1307,15 @@ async def _verify_launch_artwork(fetcher, url: str, now: int, *, cache: dict[str
         host = urlsplit(url).hostname
     except ValueError:
         return False
+    if nte_official.valid_vault_url(url, expected_sha256):
+        key = f"{url}#sha256={expected_sha256}"
+        if cache is not None and key in cache:
+            return cache[key]
+        verify = getattr(fetcher, "verify_vault_image", None)
+        ok = bool(await verify(url, expected_sha256)) if callable(verify) else False
+        if cache is not None:
+            cache[key] = ok
+        return ok
     if url.startswith("https://peebify.net/") or host == "p7m2vn8h.elementagames.com":
         silver = silver_launcher.valid_reviewed_image(url, expected_sha256)
         if not silver and not nte_launcher.valid_image(url, expected_sha256):
@@ -1626,14 +1978,14 @@ async def resolve_launch_media(
     nte_observed = plan.get("nte_observed_background")
     if (game.key == "nte" and "launch_video" not in ov and isinstance(nte_observed, dict)
             and nte_observed.get("owner") == version
-            and nte_launcher.valid_video(nte_observed.get("video"), nte_observed.get("sha256"))):
+            and _background_video_ok(nte_observed)):
         url, digest = nte_observed["video"], nte_observed["sha256"]
         fresh_videos.append((url, _build_asset_meta(
             url, version, extra={"asset_id": f"nte-feed-observed:{version}", "hash": digest,
                                  "slot": "observed-launch-background"})))
     if (game.key == "nte" and "launch_image" not in ov and isinstance(nte_observed, dict)
             and nte_observed.get("owner") == version and nte_observed.get("image_changed") is True
-            and nte_launcher.valid_image(nte_observed.get("image"), nte_observed.get("image_sha256"))):
+            and _background_image_ok(nte_observed)):
         url, digest = nte_observed["image"], nte_observed["image_sha256"]
         fresh_artworks.append((url, _build_asset_meta(
             url, version, extra={"asset_id": f"nte-feed-observed:{version}", "hash": digest,
@@ -2425,9 +2777,15 @@ async def _milestone_additional_media(ctx, game: Game, plan: dict, media_url: st
     if game.key == "nte" and _is_video_url(media_url):
         background = plan.get("nte_observed_background")
         kv = str((background or {}).get("image") or "")
-        if (kv and nte_launcher.valid_image(kv, (background or {}).get("image_sha256")) and kv != media_url
-                and await _verify_url(ctx.fetcher, kv, ctx.now, cache=verified_cache)):
-            return kv
+        kv_digest = (background or {}).get("image_sha256") or ""
+        if kv and kv != media_url and _background_image_ok(background):
+            if nte_official.valid_vault_url(kv, kv_digest):
+                if await _verify_launch_artwork(ctx.fetcher, kv, ctx.now, cache=verified_cache,
+                                                expected_sha256=kv_digest):
+                    return kv
+            elif nte_launcher.valid_image(kv, kv_digest) and await _verify_url(
+                    ctx.fetcher, kv, ctx.now, cache=verified_cache):
+                return kv
     for img in plan.get("schedule_images") or []:
         u = str(img or "").strip()
         if (u and safe_url(u) == u and not _is_video_url(u) and u != media_url
@@ -3224,9 +3582,18 @@ async def _run_game_maintenance(
                 ctx.state.save()
 
         if game.key == "nte":
+            ledger_before = copy.deepcopy(record.get("media_vault"))
             background = await nte_launcher.background(ctx.fetcher)
+            try:
+                official = await _nte_official_background(ctx, record, allow_upload=not ephemeral)
+            except Exception:  # noqa: BLE001 — optional publisher path must not stop maintenance
+                log.warning("NTE official media read failed; retaining peebify feed")
+                official = None
+            if official is not None:
+                background = official
             changed = _nte_background_observation(record, background, ctx.now)
             changed = _nte_background_owner(record, plans, ctx.now) or changed
+            changed = changed or record.get("media_vault") != ledger_before
             memo = record.get("nte_background") or {}
             owner = memo.get("owner")
             if owner in plans:
@@ -3236,6 +3603,15 @@ async def _run_game_maintenance(
 
         if game.key == "endfield":
             background = await launcher.gryphline_main_background(ctx.fetcher)
+            vault_before = copy.deepcopy(record.get("endfield_official_vault"))
+            ledger_before = copy.deepcopy(record.get("media_vault"))
+            try:
+                vault_bg = await _endfield_official_background(ctx, record, background, allow_upload=not ephemeral)
+            except Exception:  # noqa: BLE001 — optional vault path must not stop maintenance
+                log.warning("Endfield official vault read failed; retaining direct publisher URLs")
+                vault_bg = None
+            vault_changed = (record.get("endfield_official_vault") != vault_before
+                             or record.get("media_vault") != ledger_before)
             # Observe the mirror independently, so switching sources is never
             # mistaken for a wallpaper change. A failed optional read leaves its
             # baseline unchanged and never takes down the publisher path.
@@ -3244,7 +3620,7 @@ async def _run_game_maintenance(
             except Exception:  # noqa: BLE001 — optional third-party source must not stop maintenance
                 log.warning("Endfield wallpaper mirror read failed; retaining publisher fallback")
                 mirror = None
-            changed = _endfield_background_observation(record, background, ctx.now)
+            changed = _endfield_background_observation(record, background, ctx.now) or vault_changed
             changed = _endfield_mirror_observation(record, mirror, ctx.now) or changed
             memo = record.get("endfield_background") or {}
             first = memo.get("first_seen")
@@ -3263,7 +3639,8 @@ async def _run_game_maintenance(
             owner = memo.get("owner")
             if (owner in plans and isinstance(background, dict) and background.get("video")
                     and background.get("video") == memo.get("video")):
-                plans[owner]["endfield_observed_background"] = copy.deepcopy(memo)
+                plans[owner]["endfield_observed_background"] = _endfield_plan_background(
+                    memo, vault_bg, str(background.get("video") or ""))
             mirror_memo = record.get("endfield_mirror_background") or {}
             mirror_first, mirror_previous = mirror_memo.get("first_seen"), mirror_memo.get("previous_seen")
             maybe_mirror = (type(mirror_first) is int and type(mirror_previous) is int and 0 < mirror_previous < mirror_first
