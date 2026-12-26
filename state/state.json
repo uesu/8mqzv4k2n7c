@@ -6619,7 +6619,7 @@
         "durable": true,
         "first_seen": 1797258031,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798218037,
+        "last_seen": 1798261835,
         "message_id": "1582039646886695004",
         "msg_codes": [
           "JPOOH"
@@ -6672,7 +6672,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798218037,
+        "last_seen": 1798261835,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -6770,7 +6770,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798218037,
+        "last_seen": 1798261835,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -6803,7 +6803,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798218037,
+        "last_seen": 1798261835,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -6836,7 +6836,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798218037,
+        "last_seen": 1798261835,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -12067,7 +12067,7 @@
         ],
         "47950272": [
           1798260024,
-          1,
+          2,
           "fa5e3258f9bd1455"
         ]
       },
@@ -14935,7 +14935,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798250440
+          "ts": 1798261835
         },
         "data": {
           "announcement_locked": true,
@@ -14947,9 +14947,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798250440,
-          "banners_search_ts": 1798250440,
-          "calendar_ts": 1798250440,
+          "banners_checked_ts": 1798261835,
+          "banners_search_ts": 1798261835,
+          "calendar_ts": 1798261835,
           "estimate_sources": [
             "version cadence"
           ],
