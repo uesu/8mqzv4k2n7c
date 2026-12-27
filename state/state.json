@@ -9050,6 +9050,7 @@
       },
       "SEASUNBRINGER": {
         "card_sources": [
+          "ennead",
           "gachafeed",
           "hoyolab",
           "prydwen",
@@ -9068,8 +9069,12 @@
           1
         ],
         "posted_at": 1798367430,
-        "rewards": null,
+        "rewards": [
+          "W-Engine Energy Module ×1",
+          "Denny ×20000"
+        ],
         "sources": [
+          "ennead",
           "gachafeed",
           "hoyolab",
           "prydwen",
