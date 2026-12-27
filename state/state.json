@@ -9038,6 +9038,31 @@
         ],
         "status": "seeded"
       },
+      "SEASUNBRINGER": {
+        "card_sources": [
+          "hoyolab",
+          "x"
+        ],
+        "first_seen": 1798367430,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1798367430,
+        "message_id": "1586692788743966912",
+        "msg_codes": [
+          "SEASUNBRINGER"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1798367430,
+        "rewards": null,
+        "sources": [
+          "hoyolab",
+          "x"
+        ],
+        "status": "posted",
+        "webhook_fp": "db5f4f8a75a5"
+      },
       "SUNBRINGER": {
         "card_sources": [
           "codehub",
@@ -10541,7 +10566,7 @@
         ],
         "47961980": [
           1798365650,
-          1,
+          2,
           "381fb0b3d2a99c1f"
         ]
       },
@@ -12107,8 +12132,8 @@
     },
     "zzz": {
       "cursor": [
-        1798365604,
-        "47961979"
+        1798367406,
+        "47962195"
       ],
       "floor": 1795753810,
       "paused": false,
@@ -12140,8 +12165,13 @@
         ],
         "47961979": [
           1798365650,
-          1,
+          2,
           "45c74a947c533597"
+        ],
+        "47962195": [
+          1798367430,
+          0,
+          "e782a06ad1461832"
         ]
       },
       "records": {
@@ -12787,6 +12817,19 @@
           ],
           "status": "posted",
           "ts": 1798365604
+        },
+        "47962195": {
+          "delivered_at": 1798367430,
+          "media_recheck": {
+            "next": 1798368030,
+            "passes": 0,
+            "until": 1798389030
+          },
+          "messages": [
+            "1586692829697015880"
+          ],
+          "status": "posted",
+          "ts": 1798367406
         }
       },
       "route": "5f931f917050e29a"
