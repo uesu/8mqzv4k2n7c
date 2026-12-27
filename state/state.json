@@ -9813,7 +9813,7 @@
           "bd7dbaf2b1452a790ff1248202adad56b792273ac3125a9d63a5372379ae947d"
         ],
         "image_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
-        "last_seen": 1798348825,
+        "last_seen": 1798370425,
         "owner": "1.6",
         "previous_seen": 1798286449,
         "reused": false,
@@ -9845,7 +9845,7 @@
         }
       },
       "nte_official": {
-        "checked_at": 1798348825,
+        "checked_at": 1798370425,
         "config_md5": "748e82d04eef7894c932ee90c9ea140c",
         "image_publisher_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
         "version": "1.0.8.1223",
@@ -13332,7 +13332,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798359028
+          "ts": 1798370425
         },
         "data": {
           "announcement_locked": true,
@@ -13363,13 +13363,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798359028,
-          "banners_search_ts": 1798359028,
+          "banners_checked_ts": 1798370425,
+          "banners_search_ts": 1798370425,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798359028,
+          "calendar_ts": 1798370425,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14607,8 +14607,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798359028,
-          "banners_search_ts": 1798359028,
+          "banners_checked_ts": 1798370425,
+          "banners_search_ts": 1798370425,
           "banners_settled": [
             "phase1",
             "phase1_4"
