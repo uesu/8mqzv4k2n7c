@@ -11767,11 +11767,18 @@
     },
     "wuwa": {
       "cursor": [
-        1798102800,
-        "6070"
+        1798340400,
+        "6071"
       ],
       "floor": 1795406400,
       "paused": false,
+      "rechecks": {
+        "6071": [
+          1798340431,
+          0,
+          "f0022cb67ce86fc4"
+        ]
+      },
       "records": {
         "5810": {
           "messages": [
@@ -12073,6 +12080,19 @@
           ],
           "status": "posted",
           "ts": 1798102800
+        },
+        "6071": {
+          "delivered_at": 1798340431,
+          "media_recheck": {
+            "next": 1798341031,
+            "passes": 0,
+            "until": 1798362031
+          },
+          "messages": [
+            "1586579595082334279"
+          ],
+          "status": "posted",
+          "ts": 1798340400
         }
       },
       "route": "f7e18488aac788d3"
@@ -14961,7 +14981,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798329037
+          "ts": 1798340431
         },
         "data": {
           "announcement_locked": true,
@@ -14973,9 +14993,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798329037,
-          "banners_search_ts": 1798329037,
-          "calendar_ts": 1798329037,
+          "banners_checked_ts": 1798340431,
+          "banners_search_ts": 1798340431,
+          "calendar_ts": 1798340431,
           "estimate_sources": [
             "version cadence"
           ],
@@ -16767,6 +16787,13 @@
           "message_id": "1584120916001161328",
           "posted_ts": 1797754258,
           "published_ts": 1797754229,
+          "status": "posted"
+        },
+        "MQAKI8T9BPM": {
+          "first_seen_ts": 1798340478,
+          "message_id": "1586579703752560730",
+          "posted_ts": 1798340478,
+          "published_ts": 1798340402,
           "status": "posted"
         },
         "MpL3yVu7FNk": {
