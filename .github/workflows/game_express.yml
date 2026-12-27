@@ -236,7 +236,6 @@ jobs:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       FORCE_WEBHOOK: ${{ secrets.FORCE_WEBHOOK }}
       NITTER_RSS_TOKEN: ${{ secrets.NITTER_RSS_TOKEN }}
-      REDDIT_FEED_TOKEN: ${{ secrets.REDDIT_FEED_TOKEN }}
       # Non-secret feature/routing controls remain generic repository variables.
       GE_VARS_JSON: ${{ toJSON(vars) }}
       # ── the dispatch inputs, as env (shell steps read these) ──

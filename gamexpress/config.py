@@ -1,6 +1,6 @@
 """Settings (environment) + per-game config (config/games.json).
 
-Secrets (GitHub → Settings → Secrets):   webhook URLs, NITTER_RSS_TOKEN, REDDIT_FEED_TOKEN
+Secrets (GitHub → Settings → Secrets):   webhook URLs, NITTER_RSS_TOKEN
 Variables (GitHub → Settings → Variables): everything else — ping roles, emojis,
 feature switches, instance role. Nothing in a variable is sensitive, so they are
 visible/editable in one click (the "easy, intuitive" switches).
@@ -220,49 +220,34 @@ DEFAULT_COMMUNITY_BUTTONS = [
 # was2. Current serial first-usable policy supersedes that merge/quorum behavior.
 # Owner-requested ruf.st alias fallback follows mizuki; fleet28->29, none removed.
 # Alias count is not an independent-backend or current-health count.
+# 2026-12-26 (News-Express PR #204, rounds 133-134) supersedes the outage-recheck
+# promotion: miningtcup returns to seat 10, ahead of meowing at 11 (meowing shares an
+# origin with mizuki/ruf above it, so it can only ever be a third attempt at a backend
+# already tried twice), and the gq pair takes seats 3-4 with the teapawt .org/.net
+# domains in teapaw.org -> teapawt.net -> teapawt.org order at 5-7. Seats 1-2 and
+# 12-29 keep their order; x.n0g.xyz stays last. The 21st-seat candidate
+# shitter.privacy2026.st was probed from a runner and REJECTED (403 on 10/10 feeds,
+# run 52062955223, control nitter.cf 429) — do not add it.
 DEFAULT_REDDIT = [
-    # Tier 1 — Active healthy dual-path (`200 OK` across `/r/<sub>/new`, `/user/<acct>`, AND
-    # `/r/<sub>/comments/<id>/`) + token-gated private Redlib (`NITTER_RSS_TOKEN`).
-    # `https://www.reddit.com` leaps to slot 0 automatically on `/r/<sub>/new.rss?feed=...` when
-    # `REDDIT_FEED_TOKEN` is configured; without a token, unauthenticated `reddit.com` /
-    # `old.reddit.com` 403 on Azure Actions runner IPs and sit in Tier 3 below (`0` 403 waste).
-    # Fleet 22 -> 24 (`2026-10-24`): added `redlib.reallyaweso.me` (Tier 1 full dual-path `200 OK`
-    # on `/new`, `/user/`, and `/comments/` with full multi-image gallery + comments) and
-    # `redlib.ducks.party` (Tier 2 `v0.40.0` `/new` listing with inline gallery carousels), and
-    # demoted `redlib.vanillax.me` to Tier 3 (`The backend server is having issues` error body);
-    # Fleet 24 -> 27 (`2026-10-27`): added `r.naa.gg` (`Nachtalb/redlib` GraphQL engine),
-    # `redlib.thepixora.com` (`PR #603` GraphQL comments patch), and `redlib.r4fo.com`
-    # (`redlib-instances#121` / `redlib#604` verified working instance); excluded `redlib.cow.rip`
-    # (`redlib-instances#120` Cloudflare + custom verification wall); nothing deleted.
-    "https://redlib.mint.lgbt",           # Redlib 0.36.0 (`0baefabf` Shreddit build), full listing + `/user/` + `/comments/`
-    "https://reddit.idevicehacked.com",   # Redlib 0.40.0 (`848f3013`), full listing + inline gallery + `/user/` + `/comments/`
-    "https://redlib.reallyaweso.me",      # Redlib (`redlib.blueberry.reallyaweso.me`), full `/new` + `/user/` + `/comments/` 200 OK
-    "https://r.naa.gg",                   # Nachtalb/redlib GraphQL primary instance, full `/new` + `/user/` + `/comments/` 200 OK
-    "https://redlib.thepixora.com",       # Redlib w/ PR #603 GraphQL comments patch, full `/new` + `/user/` + `/comments/` 200 OK
-    "https://redlib.r4fo.com",            # Verified working Redlib instance (`redlib-instances#121` / `redlib#604`)
-    "https://redlib.catsarch.com",        # runner-proven fast `/new` & `/user/` answerer
-    "https://snoo.habedieeh.re",          # Redlib v3.0.0 (#592), listing + `/user/` + 1080p CMAF
-    "https://redlib.miningtcup.me",       # token-gated private Redlib (`NITTER_RSS_TOKEN`)
-    "https://redlib.tiekoetter.com",      # Redlib (#592), `/new` + `/user/`
-    "https://redlib-1.privadency.com",    # direct Privadency node #1 (bypasses splash wall)
-    "https://redlib-2.privadency.com",    # direct Privadency node #2 (bypasses splash wall)
-    # Tier 2 — Verified `/new` (+ `/user/`) listing-only mirrors (`REDDIT_LISTING_ONLY`; skipped on `/comments/`)
-    "https://redlib.ducks.party",         # Redlib 0.40.0 (`848f3013`), `/r/<sub>/new` 200 OK with inline gallery carousels
-    "https://reddit.jeremyh.xyz",         # Redlib 0.31.0 (`redlib-instances#118`), US direct `/new` + `/user/` 200 OK
-    "https://redlib.jeikobu.net",         # Redlib 0.36.0 (`fca8b45c`), `/new` + `/user/` 200 OK
-    "https://red.artemislena.eu",         # `/new` + `/user/` 200 OK; pre-#592 on `/comments/`
-    "https://rl.awy.one",                 # `/new` + `/user/` 200 OK; pre-#592 on `/comments/`
-    "https://redlib.freedit.eu",          # `/new` + `/user/` 200 OK; pre-#592 on `/comments/`
-    "https://redlib.utilibre.org",        # `/new` + `/user/` 200 OK; pre-#592 on `/comments/`
-    # Tier 3 — Token-promoted official origins & demoted/degraded legacy tail (`0` hits while Tier 1 answers)
-    "https://www.reddit.com",             # promoted to head when `REDDIT_FEED_TOKEN` is set; 403 unauth on Actions IPs
-    "https://old.reddit.com",             # official RSS fallback origin (403 unauth on Actions IPs)
-    "https://redlib.vanillax.me",         # demoted (`2026-10-24`): HTTP 200 `The backend server is having issues` error body
-    "https://redlib.privacyredirect.com", # demoted (`2026-10-23`): upstream 403 error page on `/comments/` & `/user/`
-    "https://eddrit.com",                 # legacy RSS frontend (`/r/<sub>/.rss`, rate-limited)
-    "https://redlib.privadency.com",      # legacy splash redirect in front of `redlib-1` / `redlib-2`
-    "https://safereddit.com",             # legacy mirror (upstream 429 rate-limited)
-    "https://redlib.nadeko.net",          # legacy mirror (`__goaway_challenge` bot wall)
+    # 2026-12-26 — fleet rebuilt from runner evidence (News-Express PR #204 hand-off, its
+    # round 126): a GitHub-Actions runner probe of all 90 clearnet hosts in
+    # redlib-org/redlib-instances/instances.txt plus the open candidates found ZERO hosts
+    # answering both halves the legacy engine needs (85 of 87 failed outright — 403 / 429 /
+    # 5xx / Cloudflare walls; two answer one half each). Only those two survive, seated by
+    # the half they proved:
+    #   * redlib.zanity.net      — POST PAGES: 200, real post title, post + comment blocks
+    #                              (its `.rss` listing answers 404)
+    #   * redlib.dunkelheit.org  — RSS LISTING: 200 with entries (its post pages sit behind
+    #                              a Cloudflare "verify you are not a bot" wall)
+    # The 27-host tiered fleet is gone, with `REDDIT_FEED_TOKEN` (Reddit switched RSS off
+    # 2026-11-13, so the token authenticated nothing), the token-gated Redlib branch, the
+    # listing-only tiers and the eddrit branch. The legacy engine stays opt-in only
+    # (`REDDIT_LEGACY_ENABLED`); the Devvit relay is the primary listing and needs none of
+    # this. Revival rule (do not weaken it): a host joins only with a runner probe showing
+    # the half it is meant to serve, cited in this comment — a plausible hostname is not
+    # evidence. The rich-embed proxy chain and the Arctic Shift archive stay below.
+    "https://redlib.zanity.net",          # post pages — gallery/comment enrichment (`REDLIB_POST_FAST_HOSTS`)
+    "https://redlib.dunkelheit.org",      # RSS listing — discovery fallback
 ]
 
 DEFAULT_REDDIT_PROXIES = [
@@ -273,8 +258,9 @@ DEFAULT_REDDIT_PROXIES = [
 
 DEFAULT_REDDIT_ARCHIVE = "https://arctic-shift.photon-reddit.com"
 
-# Current outage-recheck order below supersedes historical rotation comments.
-# Old uptime/runner measurements describe their original observation, not current health.
+# Current order below (2026-12-26, News-Express PR #204) supersedes historical
+# rotation comments. Old uptime/runner measurements describe their original
+# observation, not current health.
 DEFAULT_NITTER = [
     # ── leading priorities: serial, stop on first usable own-account feed ──
     "https://nitter.cf",                # proven from the runners: 6/6 handles, every run
@@ -294,26 +280,29 @@ DEFAULT_NITTER = [
                                         # union + /status/<id>/rss in rotation #7). Same
                                         # seat it holds in News-Express (round 78) so both
                                         # monitors share one teapawt order.
-    "https://nitter.miningtcup.me",     # outage recheck: independent token-gated seat4,
-                                        # promoted from10; sibling production log confirms
-                                        # valid RSS. Missing token skips without a request.
+    "https://xitter.gq",                # seat 4 (2026-12-26, News-Express PR #204):
+                                        # back up from first-fallback as the outage
+                                        # promotion of miningtcup ends and the gq pair
+                                        # completes the 4-seat hot path. Official
+                                        # 4cuck/teapawt .gq sibling (rotation #7: 450 ms
+                                        # avg, 100%, 8/8 union + /status/<id>/rss).
     # ── remaining fallbacks: zero requests whenever an earlier host succeeds ──
-    "https://xitter.gq",                # former slot4; retained as first fallback after
-                                        # miningtcup's outage-driven promotion.
-    "https://teapawt.org",              # rotation #7 (2026-10-22): NEW, head of batch 2.
-                                        # Official 4cuck/teapawt .org sibling domain of
-                                        # nitter.cf/xitter.cf (493 ms avg on d420, #1
-                                        # fastest, 100% uptime, explicit scraping
+    "https://teapaw.org",               # rotation #7 (2026-10-22): NEW. Official
+                                        # 4cuck/teapawt .org sibling (548 ms avg on d420,
+                                        # 100% uptime, 8/8 union + /status/<id>/rss).
+                                        # Seats 5-7 order per PR #204: teapaw.org ->
+                                        # teapawt.net -> teapawt.org.
+    "https://teapawt.net",              # rotation #7 (2026-10-22): NEW. Official
+                                        # 4cuck/teapawt .net sibling (578 ms avg on d420,
+                                        # 100% uptime, 8/8 union + /status/<id>/rss).
+    "https://teapawt.org",              # rotation #7 (2026-10-22): NEW, formerly head
+                                        # of batch 2. Official 4cuck/teapawt .org sibling
+                                        # domain of nitter.cf/xitter.cf (493 ms avg on
+                                        # d420, #1 fastest, 100% uptime, explicit scraping
                                         # permission, 8/8 union + /status/<id>/rss).
                                         # Same runner-proven teapawt origin on an
                                         # independent .org TLD: zero load while .cf
                                         # answers, instant failover if .cf DNS degrades.
-    "https://teapaw.org",               # rotation #7 (2026-10-22): NEW. Official
-                                        # 4cuck/teapawt .org sibling (548 ms avg on d420,
-                                        # 100% uptime, 8/8 union + /status/<id>/rss).
-    "https://teapawt.net",              # rotation #7 (2026-10-22): NEW. Official
-                                        # 4cuck/teapawt .net sibling (578 ms avg on d420,
-                                        # 100% uptime, 8/8 union + /status/<id>/rss).
     "https://nitter.mizuki.st",         # rotation #8 (2026-11-06): NEW, TRIAL, tail of
                                         # batch 2 — the first non-teapawt seat. Operator
                                         # screenshots 2026-11-06 06:10 UTC+8: serves
@@ -329,27 +318,37 @@ DEFAULT_NITTER = [
                                         # can survive loss of the mizuki hostname/redirect.
                                         # Same-service/edge evidence, not independent backend
                                         # proof. No token; reached only if prior feeds fail.
+    "https://nitter.miningtcup.me",     # seat 10 (2026-12-26, News-Express PR #204):
+                                        # independent armed answerer (6/6 in run
+                                        # #2323), back down from the outage-recheck seat 4
+                                        # promotion, ahead of meowing at 11. Token mapping
+                                        # unchanged (`NITTER_RSS_TOKEN`); missing token
+                                        # skips without a request. It no longer unlocks
+                                        # any Redlib host — the token-gated Redlib branch
+                                        # is deleted with `REDDIT_FEED_TOKEN`.
     "https://nitter.meowing.monster",   # rotation #8 (2026-11-06): DEMOTED slot 3 -> 9
-                                        # (head of batch 3) by operator direction, not
-                                        # deleted. Run #4399 (2026-11-05 21:50 UTC): HTTP
+                                        # by operator direction, not deleted; seat 11
+                                        # since PR #204 (behind miningtcup: it shares an
+                                        # origin with mizuki/ruf above, so it can only be
+                                        # a third attempt at a backend already tried
+                                        # twice). Run #4399 (2026-11-05 21:50 UTC): HTTP
                                         # 502 on honkaistarrail, HTTP 429 on HonkaiNA and
                                         # Ananta_EN while the teapawt hosts carried the
                                         # quorum. History: rotation #6 operator-directed
                                         # slot 3, runner-proven 6/6 in run #2323 and 5/6
                                         # in #2621; d420 lists the host IPv6 while the
-                                        # runners are IPv4-only. Still the first
-                                        # independent answerer below the teapawt family;
-                                        # moves back up the day the runners see it
-                                        # deliver again.
+                                        # runners are IPv4-only. Moves back up the day
+                                        # the runners see it deliver again.
     "https://nitter.mie.foundation",    # rotation #7 (2026-10-22): NEW, independent
                                         # shitter/shitter working-list host (rev
                                         # a75ff9fa14). 8/8 union handles verified with
                                         # 100% top-id parity, zero refusals, native t.co
                                         # expansion; rewrites YouTube links to
                                         # piped.video (handled by youtube_id). TRIAL.
-                                        # Rotation #8: batch 3 (slots 9-12) = meowing,
+                                        # Rotation #8 bench (slots 9-12 then) = meowing,
                                         # miningtcup, mie.foundation, freedit.eu — the
-                                        # independent bench behind two teapawt batches.
+                                        # independent bench behind the teapawt family;
+                                        # seats 12+ unchanged by PR #204.
     "https://nitter.freedit.eu",        # rotation #6 (2026-10-15): NEW, head of the
                                         # fallbacks. The only host in existence with
                                         # full union coverage: 5/5 News-Express accounts
@@ -564,7 +563,6 @@ class Settings:
     reddit_legacy_enabled: bool = False  # explicit opt-in only; Devvit stays independent
     reddit_instances: list[str] = field(default_factory=lambda: list(DEFAULT_REDDIT))
     reddit_proxies: list[str] = field(default_factory=lambda: list(DEFAULT_REDDIT_PROXIES))
-    reddit_token: str = ""
     # Devvit relay intake reader (2026-11-02): the primary Reddit listing; the redlib /
     # reddit.com chain is disabled unless REDDIT_LEGACY_ENABLED=on.
     intake_reader: str = "primary"      # primary | shadow | off
@@ -854,7 +852,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         reddit_legacy_enabled=_bool(env, "REDDIT_LEGACY_ENABLED"),
         reddit_instances=reddit or list(DEFAULT_REDDIT),
         reddit_proxies=reddit_proxies or list(DEFAULT_REDDIT_PROXIES),
-        reddit_token=_env(env, "REDDIT_FEED_TOKEN"),
         intake_reader=(_env(env, "INTAKE_READER").lower() if _env(env, "INTAKE_READER").lower()
                        in ("primary", "shadow", "off") else "primary"),
         discord_bot_token=_env(env, "DISCORD_BOT_TOKEN"),

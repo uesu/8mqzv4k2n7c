@@ -1251,8 +1251,7 @@ def test_gather_uses_real_relay_records_and_legacy_fallback_for_both_games():
                 "created_utc": rec["created"], "distinguished": "moderator"}}]}}
             entries = parse_reddit_json(data)
             down = _Fetcher(fail="HTTP 503")
-            rc = RedditClient(down, _settings(REDDIT_INSTANCES="https://www.reddit.com",
-                                              REDDIT_FEED_TOKEN="0123456789abcdef0123456789abcdef01234567&user=example_user"))
+            rc = RedditClient(down, _settings(REDDIT_INSTANCES="https://www.reddit.com"))
             rc.intake.now = NOW
             with patch.object(rc, "_fetch_listing_on", new=AsyncMock(return_value=entries)) as legacy:
                 found = await rc.items(GAMES["nte"], schedule.wants(GAMES["nte"]), int(NOW) - 3600)

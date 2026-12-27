@@ -27,7 +27,9 @@ from ..textutil import find_urls, find_versions, html_to_text
 
 log = logging.getLogger("gamexpress.x")
 
-TOKEN_GATED = {"https://nitter.miningtcup.me"}
+# Armed by `NITTER_RSS_TOKEN` (seat 10): the secret is configured in production,
+# so the seat answers; without it the request is skipped before any traffic.
+TOKEN_ARMED = {"https://nitter.miningtcup.me"}
 
 # --------------------------------------------------------------------------- announcement seed
 SEED_PATH = CONFIG_DIR / "program_announcements.json"
@@ -182,13 +184,13 @@ class XClient:
         """One nitter instance -> parsed feed entries, or None (unavailable / empty / bot-check)."""
         url = f"{inst}/{account}/rss"
         headers = {"User-Agent": "Mozilla/5.0"}
-        if inst in TOKEN_GATED:
+        if inst in TOKEN_ARMED:
             token = self.settings.nitter_token
             if not token:
                 return None
             headers = {"User-Agent": f"Mozilla/5.0 {token}", "Authorization": f"Bearer {token}"}
             url += f"?token={quote(token, safe='')}"
-        request_options = {"allow_redirects": False} if inst in TOKEN_GATED else {}
+        request_options = {"allow_redirects": False} if inst in TOKEN_ARMED else {}
         sem = self._host_sem.setdefault(inst, asyncio.Semaphore(NITTER_HOST_PARALLEL))
         async with sem:
             body = await self.fetcher.get_text(url, source="nitter", headers=headers, retries=0,

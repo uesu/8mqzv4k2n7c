@@ -983,13 +983,11 @@ def test_every_official_feed_a_game_declares_is_actually_requested():
     asyncio.run(pull_reddit())
     r_urls = {u for u, _p in rec3.calls}
     for a in reddit_officials:
-        assert f"https://redlib.catsarch.com/user/{a}" in r_urls, a
-        assert f"https://snoo.habedieeh.re/user/{a}" in r_urls, a
-        assert f"https://www.reddit.com/user/{a}/submitted.rss" in r_urls, a
+        assert f"https://redlib.zanity.net/user/{a}" in r_urls, a
+        assert f"https://redlib.dunkelheit.org/user/{a}.rss" in r_urls, a
     for s in reddit_subs:
-        assert f"https://redlib.catsarch.com/r/{s}/new" in r_urls, s
-        assert f"https://snoo.habedieeh.re/r/{s}/new" in r_urls, s
-        assert f"https://www.reddit.com/r/{s}/new.rss" in r_urls, s
+        assert f"https://redlib.zanity.net/r/{s}/new" in r_urls, s
+        assert f"https://redlib.dunkelheit.org/r/{s}/new/.rss" in r_urls, s
 
 
 def test_prepared_games_switch_on():
@@ -6677,13 +6675,13 @@ def test_a_walled_mirror_never_sits_in_the_hot_path():
     that answers /rss with an interstitial instead of a feed is behind the hot path, and every
     hot-path slot is a host whose feed body was read by hand."""
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import TOKEN_GATED
+    from gamexpress.sources.twitter import TOKEN_ARMED
     hot = DEFAULT_NITTER[:4]
     for inst, why in NITTER_WALLED.items():
         assert inst in DEFAULT_NITTER, f"{inst} is demoted, not deleted"
         assert inst not in hot, f"{inst} is probed every run but {why}"
     for inst in hot:
-        assert inst in NITTER_SERVES_REAL_RSS or inst in TOKEN_GATED, inst
+        assert inst in NITTER_SERVES_REAL_RSS or inst in TOKEN_ARMED, inst
 
 
 def test_a_hot_path_slot_needs_both_a_verified_body_and_a_clean_live_run():
@@ -6709,7 +6707,7 @@ def test_a_hot_path_slot_needs_both_a_verified_body_and_a_clean_live_run():
     for inst in proven:
         assert inst in hot, f"{inst} answered every live run and must stay in the hot path"
     assert len(hot) - len(proven) == 2, "exactly two non-proven slots, no more"
-    assert hot[2:] == ["https://nitter.gq", "https://nitter.miningtcup.me"] and "https://tw.eir-nya.gay" not in hot
+    assert hot[2:] == ["https://nitter.gq", "https://xitter.gq"] and "https://tw.eir-nya.gay" not in hot
     assert "https://nitter.miningtcup.me" in DEFAULT_NITTER, "demoted, not deleted"
 
 
@@ -6787,10 +6785,10 @@ def test_rotation_6_runner_proven_hot_path_xcopy_verdict_demotes_it():
         assert kept in DEFAULT_NITTER, "nothing is ever deleted"
 
 
-def test_the_token_gated_instance_is_in_the_fleet():
+def test_the_armed_instance_is_in_the_fleet():
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import TOKEN_GATED
-    for inst in TOKEN_GATED:
+    from gamexpress.sources.twitter import TOKEN_ARMED
+    for inst in TOKEN_ARMED:
         assert inst in DEFAULT_NITTER, inst
 
 
@@ -15079,7 +15077,7 @@ def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
     .net -> .gq without external API calls."""
     from gamexpress.config import DEFAULT_NITTER
     from gamexpress.sources import twitter as tw
-    from gamexpress.sources.twitter import TOKEN_GATED
+    from gamexpress.sources.twitter import TOKEN_ARMED
 
     # Rotation #8 (2026-11-06) re-seated batches 1-3 (pinned in test_rotation_8_…); rotation #7's
     # lasting facts are checked here: every host it added is still present, the teapawt .org/.net
@@ -15088,7 +15086,7 @@ def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
     for host in ("https://teapawt.org", "https://teapaw.org", "https://teapawt.net",
                  "https://nitter.mie.foundation", "https://xitter.gq", "https://nitter.gq"):
         assert host in DEFAULT_NITTER, host
-    assert DEFAULT_NITTER[5:8] == ["https://teapawt.org", "https://teapaw.org", "https://teapawt.net"]
+    assert DEFAULT_NITTER[4:7] == ["https://teapaw.org", "https://teapawt.net", "https://teapawt.org"]
     assert DEFAULT_NITTER[11:14] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
                                      "https://nitter.gravitywell.xyz"]
     assert tw.STATUS_MIRRORS == (
@@ -15101,7 +15099,7 @@ def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
         "https://nitter.gq",
     )
     for host in DEFAULT_NITTER[4:14]:
-        assert host in NITTER_SERVES_REAL_RSS or host in TOKEN_GATED, host
+        assert host in NITTER_SERVES_REAL_RSS or host in TOKEN_ARMED, host
 
     status_xml = """<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>GenshinImpact</title>
@@ -15134,6 +15132,8 @@ def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
     assert hit["id"] == "2112755760107081755"
     assert hit["photos"] == ["https://pbs.twimg.com/media/HVFT48EXYAA351X.jpg"]
     assert client.source_used == {"nitter": 1}
+    # `tweet()` walks `STATUS_MIRRORS` (cf -> xitter.cf -> teapawt.org ...), not the
+    # timeline fleet order, so the .cf outage still lands on teapawt.org third.
     assert calls == [
         "https://nitter.cf/GenshinImpact/status/2112755760107081755/rss",
         "https://xitter.cf/GenshinImpact/status/2112755760107081755/rss",
@@ -15174,17 +15174,22 @@ def test_rotation_8_teapawt_family_leads_mizuki_joins_meowing_and_miningtcup_dem
     Ananta_EN; generated by / linking to nitter.meowing.monster — same backend, new edge);
     nitter.meowing.monster (run #4399: 502 on honkaistarrail, 429 on HonkaiNA and Ananta_EN while
     teapawt answered) and the token-gated nitter.miningtcup.me DEMOTED to 9-10, not deleted;
-    nothing from slot 11 down moved relative to rotation #7. Fleet 27 -> 28."""
+    nothing from slot 11 down moved relative to rotation #7. Fleet 27 -> 28.
+    Superseded in part by News-Express PR #204 (2026-12-26): miningtcup/meowing at
+    seats 10-11, teapaw.org/teapawt.net/teapawt.org at 5-7; the outage-recheck
+    seat-4 promotion of miningtcup is ended (assertions below pin the #204 order)."""
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import TOKEN_GATED
+    from gamexpress.sources.twitter import TOKEN_ARMED
 
     teapawt_family = ["https://nitter.cf", "https://xitter.cf", "https://nitter.gq", "https://xitter.gq",
-                      "https://teapawt.org", "https://teapaw.org", "https://teapawt.net"]
-    # Outage follow-up supersedes the old slot10: one independent token-gated
-    # reserve now joins batch1; the relative teapawt/mizuki/meowing order is retained.
+                      "https://teapaw.org", "https://teapawt.net", "https://teapawt.org"]
+    # PR #204 (2026-12-26) supersedes the outage follow-up: the gq pair completes
+    # the hot path at seats 3-4, teapaw.org/teapawt.net/teapawt.org sit at 5-7, and
+    # the token-gated miningtcup returns to seat 10 ahead of meowing at 11.
     assert [u for u in DEFAULT_NITTER if u in teapawt_family] == teapawt_family
-    assert DEFAULT_NITTER[:4] == teapawt_family[:3] + ["https://nitter.miningtcup.me"]
-    assert DEFAULT_NITTER[8:11] == ["https://nitter.mizuki.st", "https://ruf.st", "https://nitter.meowing.monster"]
+    assert DEFAULT_NITTER[:4] == teapawt_family[:4]
+    assert DEFAULT_NITTER[7:11] == ["https://nitter.mizuki.st", "https://ruf.st",
+                                    "https://nitter.miningtcup.me", "https://nitter.meowing.monster"]
     assert DEFAULT_NITTER[11:14] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
                                      "https://nitter.gravitywell.xyz"]
     assert DEFAULT_NITTER[14:] == [
@@ -15200,7 +15205,7 @@ def test_rotation_8_teapawt_family_leads_mizuki_joins_meowing_and_miningtcup_dem
                   "https://teapawt.net", "https://nitter.mie.foundation", "https://xitter.gq",
                   "https://nitter.gq", "https://nitter.freedit.eu", "https://nitter.gravitywell.xyz"]
     assert set(rotation_7).issubset(DEFAULT_NITTER) and len(DEFAULT_NITTER) > len(rotation_7), "demoted, not deleted"
-    assert {"https://nitter.miningtcup.me"} == TOKEN_GATED, "the token mapping is untouched"
+    assert {"https://nitter.miningtcup.me"} == TOKEN_ARMED, "the token mapping is untouched"
     assert "https://nitter.mizuki.st" in NITTER_SERVES_REAL_RSS
     assert all(h not in NITTER_CANNOT_ANSWER and h not in NITTER_LOSES_THE_RACE for h in DEFAULT_NITTER[:8])
 
@@ -15326,64 +15331,24 @@ def test_live_oct_2026_banner_notices_and_self_healing():
 
 
 def test_reddit_fleet_ordering_tiering_and_exclusions():
-    """Pins the 2026-10-24 verified Reddit/Redlib fleet order, proxy chain, and excluded hosts."""
+    """Pins the 2026-12-26 Reddit/Redlib fleet (News-Express PR #204 hand-off): the
+    27-host tiered fleet is replaced by the two runner-proven hosts (zanity post
+    pages, dunkelheit RSS listings), the token-gated / listing-only / eddrit special
+    cases are deleted with `REDDIT_FEED_TOKEN`, the fast post-page wave leads
+    `resolve_post()`, and the proxy + archive chain is unchanged."""
     from gamexpress.config import DEFAULT_REDDIT, DEFAULT_REDDIT_ARCHIVE, DEFAULT_REDDIT_PROXIES
-    from gamexpress.sources.reddit import (
-        REDDIT_LISTING_ONLY,
-        REDDIT_SUB_LISTING_ONLY,
-        TOKEN_GATED_REDDIT,
-        RedditClient,
-    )
+    from gamexpress.sources.reddit import REDLIB_POST_FAST_HOSTS, RedditClient
 
-    assert len(DEFAULT_REDDIT) == 27
-    assert set(TOKEN_GATED_REDDIT) == {"https://redlib.miningtcup.me"}
+    assert DEFAULT_REDDIT == ["https://redlib.zanity.net", "https://redlib.dunkelheit.org"]
+    assert len(DEFAULT_REDDIT) == 2
+    assert set(REDLIB_POST_FAST_HOSTS) == {"https://redlib.zanity.net"}
 
-    active_healthy_tier = [
-        "https://redlib.mint.lgbt",
-        "https://reddit.idevicehacked.com",
-        "https://redlib.reallyaweso.me",
-        "https://r.naa.gg",
-        "https://redlib.thepixora.com",
-        "https://redlib.r4fo.com",
-        "https://redlib.catsarch.com",
-        "https://snoo.habedieeh.re",
-        "https://redlib.miningtcup.me",
-        "https://redlib.tiekoetter.com",
-        "https://redlib-1.privadency.com",
-        "https://redlib-2.privadency.com",
-    ]
-    partial_and_legacy_tail = [
-        "https://redlib.ducks.party",
-        "https://reddit.jeremyh.xyz",
-        "https://redlib.jeikobu.net",
-        "https://red.artemislena.eu",
-        "https://rl.awy.one",
-        "https://redlib.freedit.eu",
-        "https://redlib.utilibre.org",
-        "https://www.reddit.com",
-        "https://old.reddit.com",
-        "https://redlib.vanillax.me",
-        "https://redlib.privacyredirect.com",
-        "https://eddrit.com",
-        "https://redlib.privadency.com",
-        "https://safereddit.com",
-        "https://redlib.nadeko.net",
-    ]
-    assert DEFAULT_REDDIT[:12] == active_healthy_tier
-    assert DEFAULT_REDDIT[12:] == partial_and_legacy_tail
-    assert frozenset(partial_and_legacy_tail[:7]) | {"https://redlib.vanillax.me"} == REDDIT_LISTING_ONLY
-    expected_sub_only = frozenset({"https://redlib.ducks.party"})
-    assert expected_sub_only == REDDIT_SUB_LISTING_ONLY
-    assert max(DEFAULT_REDDIT.index(h) for h in active_healthy_tier) < min(
-        DEFAULT_REDDIT.index(h) for h in partial_and_legacy_tail
-    )
-
-    # Without `REDDIT_FEED_TOKEN`, Batch 1 hits only live public dual-path mirrors (zero unauth `reddit.com` 403s);
-    # with `REDDIT_FEED_TOKEN`, `https://www.reddit.com` leaps automatically to slot 0 for subreddit RSS!
-    rc_unauth = RedditClient(None, settings())
-    assert "https://www.reddit.com" not in rc_unauth._eligible_instances(kind="sub")[:4]
-    rc_authed = RedditClient(None, settings(REDDIT_FEED_TOKEN="feedtok123"))
-    assert rc_authed._eligible_instances(kind="sub")[0] == "https://www.reddit.com"
+    # No token anywhere: a stray `REDDIT_FEED_TOKEN` in the environment is simply
+    # never read, and every configured host is eligible for every lookup shape
+    # (no token-gated skip, no listing-only skip, no official-origin hoisting).
+    rc = RedditClient(None, settings(REDDIT_FEED_TOKEN="feedtok123"))
+    assert not hasattr(rc.settings, "reddit_token")
+    assert rc._eligible_instances() == DEFAULT_REDDIT
 
     # Verified publisher trust audit: `u/WutheringWaves` on live Reddit is an unrelated 2022 squatter account!
     assert GAMES["wuwa"].reddit_official == []
@@ -15409,6 +15374,13 @@ def test_reddit_fleet_ordering_tiering_and_exclusions():
         "https://rxyddit.com",
         "https://troddit.com",
         "https://redlib.cow.rip",
+        # Retired 2026-12-26 with the tiered fleet (runner probe: 403/429/walled):
+        "https://redlib.mint.lgbt",
+        "https://redlib.miningtcup.me",
+        "https://redlib.ducks.party",
+        "https://www.reddit.com",
+        "https://old.reddit.com",
+        "https://eddrit.com",
     }
     fleet_all = set(DEFAULT_REDDIT) | set(DEFAULT_REDDIT_PROXIES) | {DEFAULT_REDDIT_ARCHIVE}
     assert excluded_candidates.isdisjoint(fleet_all)
@@ -15417,6 +15389,83 @@ def test_reddit_fleet_ordering_tiering_and_exclusions():
         "https://embedez.com",
         "https://embeddit.deltandy.me",
     ]
+
+
+def test_news_express_204_handoff_fleets_and_token_teardown_guard():
+    """News-Express PR #204 hand-off guard (`2026-12-26`): exact 29-seat X order with the
+    runner-rejected candidate absent, the 2-host Reddit fleet + single-entry fast wave,
+    and no feed-token symbol configured in code, workflow or current docs (historical
+    changelog prose is exempt — it records the deletion, it does not configure it)."""
+    import re
+
+    from gamexpress.config import DEFAULT_NITTER, DEFAULT_REDDIT, load_settings
+    from gamexpress.sources.reddit import REDLIB_POST_FAST_HOSTS
+
+    assert [u.removeprefix("https://") for u in DEFAULT_NITTER] == [
+        "nitter.cf", "xitter.cf", "nitter.gq", "xitter.gq", "teapaw.org", "teapawt.net",
+        "teapawt.org", "nitter.mizuki.st", "ruf.st", "nitter.miningtcup.me",
+        "nitter.meowing.monster", "nitter.mie.foundation", "nitter.freedit.eu",
+        "nitter.gravitywell.xyz", "tw.eir-nya.gay", "shitter.thepixora.com",
+        "nitter.jaydenha.uk", "nitter.click", "nitter.tiekoetter.com", "nitter.xitter.cc",
+        "nitter.perennialte.ch", "nitter.privacydev.net", "nitter.net", "nitter.kareem.one",
+        "nitter.netbub.com", "xcopy.uk", "xcancel.com", "x.yuuki.sh", "x.n0g.xyz",
+    ]
+    assert "https://shitter.privacy2026.st" not in DEFAULT_NITTER, "runner-rejected (403 10/10, run 52062955223)"
+    assert DEFAULT_REDDIT == ["https://redlib.zanity.net", "https://redlib.dunkelheit.org"]
+    assert set(REDLIB_POST_FAST_HOSTS) == {"https://redlib.zanity.net"}
+    assert set(DEFAULT_REDDIT) >= set(REDLIB_POST_FAST_HOSTS)
+
+    stray = load_settings({"REDDIT_FEED_TOKEN": "stray-never-read"})
+    assert not hasattr(stray, "reddit_token")
+
+    reddit_src = (ROOT / "gamexpress/sources/reddit.py").read_text(encoding="utf-8")
+    for sym in ("def format_reddit_feed_query", "TOKEN_GATED_REDDIT", "EDDRIT_HOSTS",
+                "REDDIT_LISTING_ONLY", "REDDIT_SUB_LISTING_ONLY", "_json_feed_blocked",
+                "settings.reddit_token"):
+        assert sym not in reddit_src, sym
+    config_src = (ROOT / "gamexpress/config.py").read_text(encoding="utf-8")
+    assert "reddit_token" not in config_src and '"REDDIT_FEED_TOKEN"' not in config_src
+    main_src = (ROOT / "gamexpress/__main__.py").read_text(encoding="utf-8")
+    assert "reddit_token" not in main_src and "format_reddit_feed_query" not in main_src
+
+    workflow_path = ROOT / ".github/workflows/game_express.yml"
+    if workflow_path.is_file():  # absent in the docs-free production tree
+        workflow = workflow_path.read_text(encoding="utf-8")
+        assert "REDDIT_FEED_TOKEN" not in workflow and "REDDIT_JSON_PROBE" not in workflow
+        assert "FEEDTOKEN_JSON_STAGGER" not in workflow and "REDDIT_MIRROR" not in workflow
+
+    for rel in ("README.md", ".env.example", "docs/SECURITY.md", "docs/CONFIGURATION.md",
+                "docs/PROD-REPO-SETUP.md", "docs/SOURCES.md", "docs/TROUBLESHOOTING.md",
+                "AGENTS.md", "PRIVACY_POLICY.md"):
+        path = ROOT / rel
+        if not path.is_file():
+            continue  # docs-free production tree
+        for line in path.read_text(encoding="utf-8").splitlines():
+            assert not re.search(r"`REDDIT_FEED_TOKEN`\s*\||REDDIT_FEED_TOKEN\s*=|secrets\.REDDIT_FEED_TOKEN", line), (rel, line)
+
+    # Current-state docs must describe the miningtcup seat as armed by its token,
+    # never gated, and must not resurrect the retired Redlib host it once unlocked
+    # (dated rotation narratives in SOURCES.md are exempt: they record that era).
+    for rel in ("README.md", "AGENTS.md", "PRIVACY_POLICY.md", ".env.example",
+                "docs/CONFIGURATION.md", "docs/PROD-REPO-SETUP.md"):
+        path = ROOT / rel
+        if not path.is_file():
+            continue  # docs-free production tree
+        for line in path.read_text(encoding="utf-8").splitlines():
+            assert not re.search(r"token-gated[^\n]*miningtcup|miningtcup[^\n]*token-gated", line, re.I), (rel, line)
+            assert "redlib.miningtcup" not in line, (rel, line)
+    assert "do not add 29" not in config_src
+    twitter_src = (ROOT / "gamexpress/sources/twitter.py").read_text(encoding="utf-8")
+    assert "TOKEN_GATED" not in twitter_src and "TOKEN_ARMED" in twitter_src
+    agents_path = ROOT / "AGENTS.md"
+    if agents_path.is_file():
+        assert "`reddit.com` feed token" not in agents_path.read_text(encoding="utf-8")
+    configuration_path = ROOT / "docs/CONFIGURATION.md"
+    if configuration_path.is_file():
+        assert "miningtcup is promoted from10 to4" not in configuration_path.read_text(encoding="utf-8")
+    privacy_path = ROOT / "PRIVACY_POLICY.md"
+    if privacy_path.is_file():
+        assert "token-gated" not in privacy_path.read_text(encoding="utf-8").lower()
 
 
 def test_reddit_inline_video_and_crosspost_media_parity():
@@ -15656,22 +15705,22 @@ def test_redlib_html_parser_merges_author_comment_and_rewrites_redd_it_media():
     assert "10/23/2026 at 08:00 AM (UTC-4)" in post["text"]
     assert schedule.is_program_announcement(GAMES["genshin"], post["text"], title=post["title"])
 
-    # Healthy batch-1 answers stop before partial/degraded tail hosts are ever probed,
-    # and public Redlib hosts never waste a `.rss` probe.
+    # The 2-host fleet (2026-12-26): zanity's HTML listing answers, so it never
+    # wastes an `.rss` probe; dunkelheit falls through HTML to its RSS listing.
     probed: list[str] = []
 
     class _TierFetcher:
         async def get_text(self, url, **kw):
             probed.append(url)
-            if url.startswith(("https://redlib.mint.lgbt/", "https://reddit.idevicehacked.com/", "https://redlib.catsarch.com/")):
+            if url.startswith("https://redlib.zanity.net/"):
                 return user_page
             return None
 
     rc = RedditClient(_TierFetcher(), settings())
     items = asyncio.run(rc.items(GAMES["genshin"], schedule.wants(GAMES["genshin"]), 0))
     assert len(items) == 1 and items[0].source == "reddit" and items[0].id == "1xbd2nm"
-    assert not any("red.artemislena.eu" in u or "safereddit.com" in u or "nadeko.net" in u for u in probed)
-    assert not any("catsarch.com" in u and u.endswith(".rss") for u in probed)
+    assert not any("redlib.zanity.net" in u and ".rss" in u for u in probed)
+    assert any("redlib.dunkelheit.org" in u and ".rss" in u for u in probed)
 
 
 def test_reddit_single_report_source_enrichment_and_program_backup():
@@ -15767,8 +15816,9 @@ def test_reddit_single_report_source_enrichment_and_program_backup():
 
 def test_reddit_proxy_chain_v1_mastodon_v2_component_embed_and_muxed_video_priority():
     """Tests both Embeddit v1 Mastodon JSON and v2 `<script id="discord:component-embed">` HTML,
-    `Discordbot/2.0` UA, skipping pre-#592 listing-only Redlib mirrors on `/comments/`, and
-    preferring muxed video+audio (`vxreddit`/`embedez`) over silent un-muxed `v.redd.it` streams."""
+    `Discordbot/2.0` UA, the `REDLIB_POST_FAST_HOSTS` wave ordering `resolve_post()` (fast host
+    first even from slot 2), and preferring muxed video+audio (`vxreddit`/`embedez`) over silent
+    un-muxed `v.redd.it` streams."""
     from gamexpress.sources.reddit import (
         PROXY_BOT_UA,
         RedditClient,
@@ -15817,7 +15867,7 @@ def test_reddit_proxy_chain_v1_mastodon_v2_component_embed_and_muxed_video_prior
     # Put `embeddit.deltandy.me` AHEAD of `vxreddit.com` deliberately to prove un-muxed
     # `v.redd.it/DASH_*.mp4` yields to muxed `vxreddit` video while still sending `Discordbot/2.0`!
     st = settings(
-        REDDIT_INSTANCES="https://red.artemislena.eu,https://rl.awy.one",
+        REDDIT_INSTANCES="https://redlib.dunkelheit.org,https://redlib.zanity.net",
         REDDIT_PROXIES="https://embeddit.deltandy.me,https://www.vxreddit.com",
     )
     rc = RedditClient(_ProxyFetcher(), st)
@@ -15825,7 +15875,9 @@ def test_reddit_proxy_chain_v1_mastodon_v2_component_embed_and_muxed_video_prior
     assert resolved is not None
     assert resolved["videos"] == ["https://www.vxreddit.com/r/ZZZ_Official/comments/1vid/redditvideo.mp4"]
     called_urls = [u for u, _h in seen_calls]
-    assert not any("red.artemislena.eu" in u or "rl.awy.one" in u for u in called_urls)
+    redlib_calls = [u for u in called_urls if "redlib.dunkelheit" in u or "redlib.zanity" in u]
+    assert redlib_calls[0].startswith("https://redlib.zanity.net/r/ZZZ_Official/comments/1vid") \
+        and redlib_calls[1].startswith("https://redlib.dunkelheit.org/r/ZZZ_Official/comments/1vid"), redlib_calls
     assert all(h.get("User-Agent") == PROXY_BOT_UA for u, h in seen_calls if "embeddit" in u or "vxreddit" in u)
 
 
@@ -16021,38 +16073,33 @@ def test_extra_audit_reddit_parser_op_comment_program_and_empty_official_reachab
     assert item.images == ["https://i.redd.it/w2qz30mdokth1.png"]
 
 
-def test_reddit_zero_waste_schedule_failover_single_request_feed_token_and_shared_miningtcup_secret():
+def test_reddit_zero_waste_schedule_failover_and_nitter_only_secret():
     """Proves:
-    1. When X + primary HoYoLAB/Kuro API succeed on a game, `_gather_game` makes `0` Reddit user calls;
-       the instant X fails on that game, `_gather_game` automatically fails over to `ctx.reddit.items()`.
-    2. `GE_SECRETS_JSON` passes both `REDDIT_FEED_TOKEN` and `NITTER_RSS_TOKEN` automatically with zero
-       workflow edits: `NITTER_RSS_TOKEN` unlocks both `nitter.miningtcup.me` and `redlib.miningtcup.me`,
-       while `REDDIT_FEED_TOKEN` runs a single 1-request `www.reddit.com/r/<sub>/new.rss?feed=...` fast path."""
+    1. `GE_SECRETS_JSON` carries only `NITTER_RSS_TOKEN` for Reddit-adjacent auth: it
+       unlocks `nitter.miningtcup.me` (X) — there is no `REDDIT_FEED_TOKEN` anymore
+       (Reddit RSS ended 2026-11-13), the setting is never read, and no `?feed=` query
+       is ever issued. The tokenless first-party `.rss` listing attempt (explicit
+       `REDDIT_INSTANCES` override only) still costs exactly 1 request.
+    2. When X + primary HoYoLAB/Kuro API succeed on a game, `_gather_game` makes `0` Reddit
+       user calls; the instant X fails on that game, `_gather_game` automatically fails
+       over to `ctx.reddit.items()`."""
     from unittest.mock import AsyncMock, patch
 
     from gamexpress import runner
     from gamexpress.config import load_settings
     from gamexpress.sources import hoyolab
-    from gamexpress.sources.reddit import RedditClient, format_reddit_feed_query
+    from gamexpress.sources.reddit import RedditClient
 
-    # All 4 copy-paste formats from `old.reddit.com/prefs/feeds/` normalize identically
-    dummy_key = "0123456789abcdef0123456789abcdef01234567"
-    expected_q = f"feed={dummy_key}&user=example_user"
-    assert format_reddit_feed_query(f"{dummy_key}&user=example_user") == expected_q
-    assert format_reddit_feed_query(f"?feed={dummy_key}&user=example_user") == expected_q
-    assert format_reddit_feed_query(f"feed={dummy_key}&user=example_user") == expected_q
-    assert format_reddit_feed_query(f"https://old.reddit.com/.rss?feed={dummy_key}&user=example_user") == expected_q
-    assert format_reddit_feed_query(dummy_key) == f"feed={dummy_key}"
-
-    # 1. `GE_SECRETS_JSON` auto-wiring + 1-request `REDDIT_FEED_TOKEN` fast path
+    # 1. Secrets wiring: NITTER_RSS_TOKEN alone; a stray REDDIT_FEED_TOKEN is ignored.
     st_tokens = load_settings({"REDDIT_LEGACY_ENABLED": "on",
         "GE_SECRETS_JSON": json.dumps({
             "NITTER_RSS_TOKEN": "shared_miningtcup_tok",
-            "REDDIT_FEED_TOKEN": "priv_reddit_feed_tok",
-        })
+            "REDDIT_FEED_TOKEN": "stray_value_never_read",
+        }),
+        "REDDIT_INSTANCES": "https://www.reddit.com",
     })
     assert st_tokens.nitter_token == "shared_miningtcup_tok"
-    assert st_tokens.reddit_token == "priv_reddit_feed_tok"
+    assert not hasattr(st_tokens, "reddit_token")
 
     feed_calls: list[str] = []
     rss_xml = """<?xml version="1.0" encoding="UTF-8"?>
@@ -16063,22 +16110,21 @@ def test_reddit_zero_waste_schedule_failover_single_request_feed_token_and_share
       <content type="html">&lt;p&gt;Redemption Code: GENSHINFAST72&lt;/p&gt;</content>
     </entry></feed>"""
 
-    class _TokenFastFetcher:
+    class _TokenlessFeedFetcher:
         async def get_text(self, url, **kw):
             feed_calls.append(url)
-            if url == "https://www.reddit.com/r/Genshin_Impact/new.rss?feed=priv_reddit_feed_tok":
+            if url == "https://www.reddit.com/r/Genshin_Impact/new.rss":
                 return rss_xml
             return None
 
         async def get_json(self, url, **kw):
             return None
 
-    rc_tok = RedditClient(_TokenFastFetcher(), st_tokens)
-    assert "https://redlib.miningtcup.me" in rc_tok._eligible_instances(kind="user")
+    rc_tok = RedditClient(_TokenlessFeedFetcher(), st_tokens)
     hits = asyncio.run(rc_tok.community_codes("Genshin_Impact"))
     assert [h.code for h in (hits or [])] == ["GENSHINFAST72"]
-    # Strictly 1 single HTTP call to official `www.reddit.com` — 0 Redlib mirrors touched!
-    assert feed_calls == ["https://www.reddit.com/r/Genshin_Impact/new.rss?feed=priv_reddit_feed_tok"]
+    # Strictly 1 single tokenless HTTP call — no `feed=` query, 0 Redlib mirrors touched!
+    assert feed_calls == ["https://www.reddit.com/r/Genshin_Impact/new.rss"]
 
     # 2. `_gather_game`: 0 Reddit `/user/` calls when healthy, automatic same-run failover when X drops
     with tempfile.TemporaryDirectory() as directory:
@@ -16107,13 +16153,12 @@ def test_reddit_zero_waste_schedule_failover_single_request_feed_token_and_share
 
 
 def test_final_edge_case_audit_reddit_token_variants_wuwa_rss_op_comment_and_redeem_links():
-    """Pins five real edge-case bugs caught during final pre-merge audit (`2026-10-22`):
-    1. `format_reddit_feed_query` + `cmd_validate`: unescapes `&amp;user=...`, strips wrapping `.env`
-       quotes (`"https://old.reddit.com/.rss?..."`), refuses to promote unauthenticated `www.reddit.com`
-       on malformed non-feed URLs (`https://old.reddit.com/prefs/feeds/`), and flags invalid tokens in
-       `gamexpress validate`.
-    2. Official RSS token coverage: attaches `?{feed_q}` on BOTH `www.reddit.com` AND `old.reddit.com`
-       (both `/r/<sub>/new.rss` and `/user/<account>/submitted.rss`) when `REDDIT_FEED_TOKEN` is valid.
+    """Pins five real edge-case behaviors (final pre-merge audit `2026-10-22`, tokenless
+    re-pin `2026-12-26`):
+    1. `REDDIT_FEED_TOKEN` is gone: the env value is never read and `gamexpress validate`
+       emits no feed-token line or warning (`2026-12-26`, News-Express PR #204).
+    2. Official tokenless RSS coverage: `www.reddit.com` / `old.reddit.com` `.rss` listings
+       ride the same batched fleet probe with no `?feed=` query anywhere.
     3. `wuwa` (`official: []`, `r/WutheringWaves`): both `RedditClient.items()` and `program_post()`
        recognize `u/WutheringWavesMod` even on `www.reddit.com` Atom RSS where post `flair` is `""`.
     4. `RedditClient.items()`: resolves up to 2 empty-body official image announcements via
@@ -16127,31 +16172,21 @@ def test_final_edge_case_audit_reddit_token_variants_wuwa_rss_op_comment_and_red
     from gamexpress import __main__ as cli_main
     from gamexpress import schedule
     from gamexpress.config import load_settings
-    from gamexpress.sources.reddit import RedditClient, format_reddit_feed_query
+    from gamexpress.sources.reddit import RedditClient
 
-    dummy_key = "0123456789abcdef0123456789abcdef01234567"
-    expected_q = f"feed={dummy_key}&user=example_user"
+    # 1. No feed token exists anymore: a stray `REDDIT_FEED_TOKEN` env value is never
+    #    read (no `reddit_token` setting, no `feed=` query, no validate warning).
+    stray_st = load_settings({"REDDIT_LEGACY_ENABLED": "on",
+        "REDDIT_FEED_TOKEN": "https://old.reddit.com/prefs/feeds/"})
+    assert not hasattr(stray_st, "reddit_token")
 
-    # 1. HTML `&amp;` entity + `.env` single/double quotes + malformed prefs URL guard
-    assert format_reddit_feed_query(f"https://old.reddit.com/.rss?feed={dummy_key}&amp;user=example_user") == expected_q
-    assert format_reddit_feed_query(f'"{dummy_key}&amp;user=example_user"') == expected_q
-    assert format_reddit_feed_query(f"'https://old.reddit.com/.rss?feed={dummy_key}&user=example_user'") == expected_q
-    assert format_reddit_feed_query("https://old.reddit.com/prefs/feeds/") == ""
+    buf_stray = io.StringIO()
+    with patch.object(cli_main, "load_settings", return_value=stray_st), redirect_stdout(buf_stray):
+        assert cli_main.cmd_validate(None) == 0
+    validate_out = buf_stray.getvalue()
+    assert "feed_token" not in validate_out and "REDDIT_FEED_TOKEN" not in validate_out
 
-    bad_st = load_settings({"REDDIT_LEGACY_ENABLED": "on", "REDDIT_FEED_TOKEN": "https://old.reddit.com/prefs/feeds/"})
-    bad_rc = RedditClient(None, bad_st)
-    assert bad_rc._eligible_instances(kind="sub")[0] != "https://www.reddit.com"
-
-    buf_bad = io.StringIO()
-    with patch.object(cli_main, "load_settings", return_value=bad_st), redirect_stdout(buf_bad):
-        rc_exit_bad = cli_main.cmd_validate(None)
-    assert rc_exit_bad == 1 and "REDDIT_FEED_TOKEN" in buf_bad.getvalue()
-
-    good_st = load_settings({"REDDIT_LEGACY_ENABLED": "on", "REDDIT_FEED_TOKEN": f"https://old.reddit.com/.rss?feed={dummy_key}&user=example_user"})
-    buf_good = io.StringIO()
-    with patch.object(cli_main, "load_settings", return_value=good_st), redirect_stdout(buf_good):
-        rc_exit_good = cli_main.cmd_validate(None)
-    assert rc_exit_good == 0 and "feed_token=set" in buf_good.getvalue()
+    good_st = load_settings({"REDDIT_LEGACY_ENABLED": "on"})
 
     # 2 + 3 + 4: `wuwa` image announcement on `www.reddit.com/r/WutheringWaves/new.rss?feed=...`
     # (where Atom RSS has `flair=""` and `text=""`) falls back cleanly when `www.reddit.com` 503s to
@@ -16190,7 +16225,7 @@ def test_final_edge_case_audit_reddit_token_variants_wuwa_rss_op_comment_and_red
     class _WuwaAuditFetcher:
         async def get_text(self, url, **kw):
             seen_urls.append(url)
-            if url == f"https://old.reddit.com/r/WutheringWaves/new.rss?{expected_q}":
+            if url == "https://old.reddit.com/r/WutheringWaves/new.rss":
                 return wuwa_rss
             if "/r/WutheringWaves/comments/1xc7b4o/" in url:
                 return wuwa_thread_html
@@ -16200,7 +16235,6 @@ def test_final_edge_case_audit_reddit_token_variants_wuwa_rss_op_comment_and_red
             return None
 
     wuwa_st = load_settings({"REDDIT_LEGACY_ENABLED": "on",
-        "REDDIT_FEED_TOKEN": f"https://old.reddit.com/.rss?feed={dummy_key}&amp;user=example_user",
         "REDDIT_INSTANCES": "https://www.reddit.com,https://old.reddit.com,https://snoo.habedieeh.re",
     })
     rc_wuwa = RedditClient(_WuwaAuditFetcher(), wuwa_st)
@@ -16211,7 +16245,8 @@ def test_final_edge_case_audit_reddit_token_variants_wuwa_rss_op_comment_and_red
     assert extracted is not None and extracted.version == "3.8" and extracted.fields["program_ts"] == 1794567600
     prog = asyncio.run(rc_wuwa.program_post(GAMES["wuwa"], "3.8"))
     assert prog is not None and prog.id == "1xc7b4o" and "2026-11-13" in prog.text
-    assert f"https://old.reddit.com/r/WutheringWaves/new.rss?{expected_q}" in seen_urls
+    assert "https://old.reddit.com/r/WutheringWaves/new.rss" in seen_urls
+    assert not any("feed=" in u or "token=" in u for u in seen_urls), seen_urls
 
     # 5: Hyperlinked official `hoyoverse.com` gift links yield codes with `0` false positives on noise URLs
     hyperlink_rss = """<?xml version="1.0" encoding="UTF-8"?>
@@ -16241,20 +16276,15 @@ def test_final_edge_case_audit_reddit_token_variants_wuwa_rss_op_comment_and_red
 
 
 def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_and_maint_zero_waste():
-    """Proves full parity & edge-case coverage across `old.reddit.com`, `www.reddit.com`, and `reddit.com`:
-    1. `format_reddit_feed_query()` normalizes all first-party URL/wrapper forms identically:
-       `https://old.reddit.com/.rss?feed=...&user=...`, `https://www.reddit.com/.rss?feed=...&user=...`,
-       `https://reddit.com/.rss?feed=...&user=...`, `https://old.reddit.com/?feed=...&user=...`,
-       `https://www.reddit.com/?feed=...&user=...`, Markdown `[url](url)` pastes, `(url)` / `<url>`,
-       and scheme-less `old.reddit.com/...` / `www.reddit.com/...` / `reddit.com/...`, while rejecting
-       empty `feed=` links (`[https://www.reddit.com/.rss?feed=](https://www.reddit.com/.rss?feed=)`)
-       and unreplaced `<token>` placeholders as `""`.
-    2. With `REDDIT_FEED_TOKEN` set, `[0] https://www.reddit.com` and `[1] https://old.reddit.com`
-       form a 2-origin authenticated RSS fast path before touching any third-party Redlib host, and
-       bare `https://reddit.com` is recognized in `OFFICIAL_RSS_HOSTS`.
-    3. `parse_reddit_rss()` + `resolve_post()` merge OP's own `t1_` comment from per-post
-       `/r/<sub>/comments/<id>/.rss?feed=...&user=...` on `www.reddit.com` / `old.reddit.com` when
-       Redlib mirrors are down, and strip `[removed]` / `[deleted]` tombstones on Arctic Shift.
+    """Proves full parity & edge-case coverage across `old.reddit.com`, `www.reddit.com`, and
+    `reddit.com` in the tokenless engine (`2026-12-26`, News-Express PR #204):
+    1. No `format_reddit_feed_query` / `REDDIT_FEED_TOKEN` remains: eligible instances keep
+       configured order (no token-driven hoisting), and no URL ever carries `feed=`/`token=`.
+    2. `[www.reddit.com, old.reddit.com]` tokenless `.rss` failover inside the batched fleet
+       probe, and bare `https://reddit.com` still recognized in `OFFICIAL_RSS_HOSTS`.
+    3. `parse_reddit_rss()` merges OP's own `t1_` comment (parser unit), and `resolve_post()`
+       merges OP's comment from the Redlib HTML post page via the fast wave, while Arctic
+       Shift `[removed]` / `[deleted]` tombstones still resolve to `None`.
     4. `maintenance._ensure_inputs_for_games()` makes `0` Reddit calls when primary APIs + X succeed,
        and fails over to `ctx.reddit.items()` automatically when X drops."""
     from unittest.mock import AsyncMock, patch
@@ -16262,42 +16292,14 @@ def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_a
     from gamexpress import maintenance, schedule
     from gamexpress.config import load_settings
     from gamexpress.sources import hoyolab
-    from gamexpress.sources.reddit import RedditClient, format_reddit_feed_query, parse_reddit_rss
+    from gamexpress.sources.reddit import OFFICIAL_RSS_HOSTS, RedditClient, parse_reddit_rss
 
-    dummy_key = "0123456789abcdef0123456789abcdef01234567"
-    expected_q = f"feed={dummy_key}&user=example_user"
+    assert "https://reddit.com" in OFFICIAL_RSS_HOSTS
+    assert not hasattr(load_settings({"REDDIT_LEGACY_ENABLED": "on", "REDDIT_FEED_TOKEN": "x"}), "reddit_token")
 
-    # 1. All `old.reddit.com` / `www.reddit.com` / `reddit.com` / wrapper forms -> identical query
-    for valid_input in (
-        f"https://old.reddit.com/.rss?feed={dummy_key}&user=example_user",
-        f"https://www.reddit.com/.rss?feed={dummy_key}&user=example_user",
-        f"https://reddit.com/.rss?feed={dummy_key}&user=example_user",
-        f"https://old.reddit.com/?feed={dummy_key}&user=example_user",
-        f"https://www.reddit.com/?feed={dummy_key}&user=example_user",
-        f"https://reddit.com/?feed={dummy_key}&user=example_user",
-        f"[https://www.reddit.com/.rss?feed={dummy_key}&user=example_user]"
-        f"(https://www.reddit.com/.rss?feed={dummy_key}&user=example_user)",
-        f"(https://old.reddit.com/.rss?feed={dummy_key}&user=example_user)",
-        f"<https://www.reddit.com/.rss?feed={dummy_key}&user=example_user>",
-        f"old.reddit.com/.rss?feed={dummy_key}&user=example_user",
-        f"www.reddit.com/.rss?feed={dummy_key}&user=example_user",
-        f"reddit.com/.rss?feed={dummy_key}&user=example_user",
-    ):
-        assert format_reddit_feed_query(valid_input) == expected_q, f"failed on {valid_input!r}"
-
-    # Truncated empty `feed=` links & literal `<token>` placeholders must reject cleanly as `""`
-    for invalid_input in (
-        "https://www.reddit.com/.rss?feed=",
-        "https://old.reddit.com/?feed=",
-        "[https://www.reddit.com/.rss?feed=](https://www.reddit.com/.rss?feed=)",
-        "https://old.reddit.com/.rss?feed=<token>&user=example_user",
-        "<40-char-key>&user=<username>",
-    ):
-        assert format_reddit_feed_query(invalid_input) == "", f"should reject {invalid_input!r}"
-
-    # 2. `[0] www.reddit.com -> [1] old.reddit.com` sequential fast path before Redlib mirrors
+    # 2. Tokenless `[0] www.reddit.com -> [1] old.reddit.com` failover in the batched probe
     st_dual = load_settings({"REDDIT_LEGACY_ENABLED": "on",
-        "REDDIT_FEED_TOKEN": f"https://www.reddit.com/.rss?feed={dummy_key}&user=example_user",
+        "REDDIT_INSTANCES": "https://www.reddit.com,https://old.reddit.com",
     })
     fast_calls: list[str] = []
     sample_sub_rss = """<?xml version="1.0" encoding="UTF-8"?>
@@ -16311,9 +16313,9 @@ def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_a
     class _DualOriginFailoverFetcher:
         async def get_text(self, url, **kw):
             fast_calls.append(url)
-            # Simulate `www.reddit.com` transient 503 -> immediate 1-request failover to `old.reddit.com`
+            # Simulate `www.reddit.com` transient 503 -> failover to `old.reddit.com`
             # with zero third-party Redlib mirrors touched!
-            if url == f"https://old.reddit.com/r/Genshin_Impact/new.rss?{expected_q}":
+            if url == "https://old.reddit.com/r/Genshin_Impact/new.rss":
                 return sample_sub_rss
             return None
 
@@ -16321,21 +16323,22 @@ def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_a
             return None
 
     rc_dual = RedditClient(_DualOriginFailoverFetcher(), st_dual)
-    assert rc_dual._eligible_instances(kind="sub")[:2] == ["https://www.reddit.com", "https://old.reddit.com"]
+    assert rc_dual._eligible_instances() == ["https://www.reddit.com", "https://old.reddit.com"]
     dual_hits = asyncio.run(rc_dual.community_codes("Genshin_Impact"))
     assert [h.code for h in (dual_hits or [])] == ["DUALREDDIT99"]
-    assert fast_calls == [
-        f"https://www.reddit.com/r/Genshin_Impact/new.rss?{expected_q}",
-        f"https://old.reddit.com/r/Genshin_Impact/new.rss?{expected_q}",
-    ]
+    assert set(fast_calls) == {
+        "https://www.reddit.com/r/Genshin_Impact/new.rss",
+        "https://old.reddit.com/r/Genshin_Impact/new.rss",
+    }
+    assert not any("feed=" in u or "token=" in u for u in fast_calls), fast_calls
 
-    # Bare `https://reddit.com` custom instance also works natively on the 1-request RSS fast path
+    # Bare `https://reddit.com` custom instance also works natively on the tokenless RSS path
     bare_calls: list[str] = []
 
     class _BareRedditFetcher:
         async def get_text(self, url, **kw):
             bare_calls.append(url)
-            if url == f"https://reddit.com/r/Genshin_Impact/new.rss?{expected_q}":
+            if url == "https://reddit.com/r/Genshin_Impact/new.rss":
                 return sample_sub_rss
             return None
 
@@ -16345,14 +16348,14 @@ def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_a
     rc_bare = RedditClient(
         _BareRedditFetcher(),
         load_settings({"REDDIT_LEGACY_ENABLED": "on",
-            "REDDIT_FEED_TOKEN": f"https://reddit.com/.rss?feed={dummy_key}&user=example_user",
             "REDDIT_INSTANCES": "https://reddit.com,https://redlib.catsarch.com",
         }),
     )
     assert [h.code for h in (asyncio.run(rc_bare.community_codes("Genshin_Impact")) or [])] == ["DUALREDDIT99"]
-    assert bare_calls == [f"https://reddit.com/r/Genshin_Impact/new.rss?{expected_q}"]
+    assert bare_calls[0] == "https://reddit.com/r/Genshin_Impact/new.rss"
+    assert not any("feed=" in u or "token=" in u for u in bare_calls), bare_calls
 
-    # 3. Per-post `.rss?feed=...` OP comment merging on `www.reddit.com` / `old.reddit.com` when Redlib is down
+    # 3. OP-comment merging: parser unit on per-post Atom; engine path on the fast-wave HTML page
     post_rss_xml = """<?xml version="1.0" encoding="UTF-8"?>
     <feed xmlns="http://www.w3.org/2005/Atom">
       <entry>
@@ -16387,10 +16390,33 @@ def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_a
     assert "Random comment" not in parsed_thread[0]["text"]
     assert "https://www.twitch.tv/genshinimpactofficial" in parsed_thread[0]["links"]
 
-    class _AllRedlibDownPostRssFetcher:
+    thread_html = """<!DOCTYPE html><html><head><title>GI 7.3 - Redlib</title></head><body>
+      <div class="post" id="1postrss">
+        <a class="post_subreddit" href="/r/Genshin_Impact">r/Genshin_Impact</a>
+        <a class="post_author" href="/user/genshinimpact">u/genshinimpact</a>
+        <span class="created" title="Oct 22 2026, 05:30:00 UTC">1h ago</span>
+        <h1 class="post_title"><a href="/r/Genshin_Impact/comments/1postrss/v73_program/">
+          Version 7.3 Special Program Preview</a></h1>
+        <div class="post_media_content">
+          <a class="post_media_image" href="/img/gi73keyart.jpg"><img src="/preview/pre/gi73keyart.jpg"/></a>
+        </div>
+      </div>
+      <div class="comment" id="c_op">
+        <a class="comment_author op" href="/user/genshinimpact">u/genshinimpact</a>
+        <div class="comment_body"><p>The special program for Genshin Impact's new version will premiere on 2026-11-20 at 08:00 (UTC-4) on our official <a href="https://www.twitch.tv/genshinimpactofficial">Twitch</a> channel!</p></div>
+      </div>
+      <div class="comment" id="c_random">
+        <a class="comment_author" href="/user/random_traveler">u/random_traveler</a>
+        <div class="comment_body"><p>Random comment must NOT merge into OP post text.</p></div>
+      </div>
+    </body></html>"""
+
+    class _AllRedlibDownPostHtmlFetcher:
         async def get_text(self, url, **kw):
-            if url == f"https://old.reddit.com/r/Genshin_Impact/comments/1postrss/.rss?{expected_q}":
-                return post_rss_xml
+            if "redlib.zanity.net/r/Genshin_Impact/comments/1postrss" in url:
+                return thread_html
+            if "vxreddit.com/r/Genshin_Impact/comments/1postrss" in url:
+                return '<meta property="og:title" content="Version 7.3 Special Program Preview">'
             return None
 
         async def get_json(self, url, **kw):
@@ -16399,15 +16425,15 @@ def test_old_and_www_reddit_feed_urls_dual_origin_failover_post_rss_op_comment_a
             return None
 
     rc_post_rss = RedditClient(
-        _AllRedlibDownPostRssFetcher(),
+        _AllRedlibDownPostHtmlFetcher(),
         load_settings({"REDDIT_LEGACY_ENABLED": "on",
-            "REDDIT_FEED_TOKEN": f"https://www.reddit.com/.rss?feed={dummy_key}&user=example_user",
-            "REDDIT_INSTANCES": "https://snoo.habedieeh.re,https://www.reddit.com,https://old.reddit.com",
+            "REDDIT_INSTANCES": "https://www.reddit.com,https://redlib.zanity.net",
             "REDDIT_PROXIES": "https://www.vxreddit.com",
         }),
     )
     resolved_post = asyncio.run(rc_post_rss.resolve_post("Genshin_Impact", "1postrss"))
     assert resolved_post is not None and "2026-11-20 at 08:00 (UTC-4)" in resolved_post["text"]
+    assert "Random comment" not in resolved_post["text"]
     sched_ext = schedule.extract(
         GAMES["genshin"],
         Item(
@@ -16460,15 +16486,13 @@ def test_adversarial_real_reddit_atom_footer_summary_redaction_gallery_and_token
     3. Multi-image gallery posts resolved via `.rss` (`reddit.com/gallery/<id>`, `images == []`) now
        enrich full-res gallery images via `reddit_proxies`, and `http._news_media_prefix` allowlists
        `deltandy.me` alongside `vxreddit.com` and `embedez.com`.
-    4. `format_reddit_feed_query()` handles zero-width mobile copy-paste characters (`\\ufeff`,
-       `\\u200b`), Markdown backticks, pasted `.env` `REDDIT_FEED_TOKEN=...` lines, and reversed
-       `?user=...&feed=...` query order cleanly."""
+    4. Tokenless successor (`2026-12-26`): the `REDDIT_FEED_TOKEN` normalizer and every
+       `?feed=` injection are gone; messy stray env values are simply never read."""
     from gamexpress import runner, schedule
     from gamexpress.config import load_settings
-    from gamexpress.sources.reddit import RedditClient, format_reddit_feed_query, parse_reddit_rss
+    from gamexpress.sources.reddit import RedditClient, parse_reddit_rss
 
     dummy = "0123456789abcdef0123456789abcdef01234567"
-    expected = f"feed={dummy}&user=example_user"
 
     # 1. Public `GITHUB_STEP_SUMMARY` redacts BOTH `feed=` AND `user=`
     raw_err = f"Failed https://www.reddit.com/r/Genshin_Impact/new.rss?feed={dummy}&user=private_acct_name"
@@ -16477,16 +16501,8 @@ def test_adversarial_real_reddit_atom_footer_summary_redaction_gallery_and_token
     assert "private_acct_name" not in sanitized
     assert "user=[REDACTED]" in sanitized
 
-    # 2. Invisible BOM/ZWSP, backticks, `REDDIT_FEED_TOKEN=...` prefix, and reversed `?user=...&feed=...`
-    for messy in (
-        f"https://www.reddit.com/.rss?user=example_user&feed={dummy}",
-        f"https://old.reddit.com/.rss?user=example_user&feed={dummy}",
-        f"\ufeffhttps://old.reddit.com/.rss?feed={dummy}&user=example_user\u200b",
-        f"`https://old.reddit.com/.rss?feed={dummy}&user=example_user`",
-        f"REDDIT_FEED_TOKEN=https://old.reddit.com/.rss?feed={dummy}&user=example_user",
-        f"REDDIT_FEED_TOKEN={dummy}&user=example_user",
-    ):
-        assert format_reddit_feed_query(messy) == expected, f"failed on {messy!r}"
+    # 2. No feed-token normalizer remains: stray messy env values are never read.
+    assert not hasattr(load_settings({"REDDIT_FEED_TOKEN": f"\\ufeff`{dummy}`\\u200b"}), "reddit_token")
 
     # 3. Verbatim live `old.reddit.com/.rss` & `www.reddit.com/r/<sub>/new.rss` Atom table footer
     real_atom = """<?xml version="1.0" encoding="UTF-8" ?>
@@ -16507,39 +16523,33 @@ def test_adversarial_real_reddit_atom_footer_summary_redaction_gallery_and_token
     assert parsed[0]["links"] == ["https://www.reddit.com/gallery/1liveatom"]
 
     # End-to-end: real `to r/Genshin_Impact` image/gallery entry triggers `resolve_post()`, merges
-    # OP's pinned comment via `.rss?feed=...`, AND puts full-res gallery art ahead of 140px thumbnail!
-    thread_rss = """<?xml version="1.0" encoding="UTF-8"?>
-    <feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
-      <entry>
-        <id>t3_1liveatom</id>
-        <title>Version 7.3 Special Program Preview</title>
-        <link href="https://www.reddit.com/r/Genshin_Impact/comments/1liveatom/version_73_special_program_preview/"/>
-        <author><name>/u/genshinimpact</name></author>
-        <updated>2026-10-22T06:00:00+00:00</updated>
-        <media:thumbnail url="https://b.thumbs.redditmedia.com/xyz123.jpg"/>
-        <content type="html">&lt;td&gt; submitted by &lt;a href="https://www.reddit.com/u/genshinimpact"&gt;/u/genshinimpact&lt;/a&gt; to &lt;a href="https://www.reddit.com/r/Genshin_Impact/"&gt;r/Genshin_Impact&lt;/a&gt; &lt;br/&gt; &lt;a href="https://www.reddit.com/gallery/1liveatom"&gt;[link]&lt;/a&gt; &lt;a href="https://www.reddit.com/r/Genshin_Impact/comments/1liveatom/version_73_special_program_preview/"&gt;[comments]&lt;/a&gt; &lt;/td&gt;</content>
-      </entry>
-      <entry>
-        <id>t1_m9realop</id>
-        <title>/u/genshinimpact on Version 7.3 Special Program Preview</title>
-        <link href="https://www.reddit.com/r/Genshin_Impact/comments/1liveatom/version_73_special_program_preview/m9realop/"/>
-        <author><name>/u/genshinimpact</name></author>
-        <updated>2026-10-22T06:01:00+00:00</updated>
-        <content type="html">&lt;div class="md"&gt;&lt;p&gt;The special program for Genshin Impact's new version will premiere on 2026-11-20 at 08:00 (UTC-4)!&lt;/p&gt;&lt;/div&gt;</content>
-      </entry>
-    </feed>"""
-
+    # OP's pinned comment from the post page, AND puts full-res gallery art ahead of 140px thumbnail!
     proxy_gallery_html = """<html><head>
       <meta property="og:title" content="Version 7.3 Special Program Preview"/>
       <meta property="og:image" content="https://i.redd.it/gallery_full_1.jpg"/>
     </head></html>"""
 
+    thread_html = """<!DOCTYPE html><html><head><title>GI 7.3 - Redlib</title></head><body>
+      <div class="post" id="1liveatom">
+        <a class="post_subreddit" href="/r/Genshin_Impact">r/Genshin_Impact</a>
+        <a class="post_author" href="/user/genshinimpact">u/genshinimpact</a>
+        <span class="created" title="Oct 22 2026, 06:00:00 UTC">1h ago</span>
+        <h1 class="post_title"><a href="/r/Genshin_Impact/comments/1liveatom/version_73_special_program_preview/">
+          Version 7.3 Special Program Preview</a></h1>
+        <div class="post_body"><p><a href="https://www.reddit.com/gallery/1liveatom">[link]</a></p></div>
+      </div>
+      <div class="comment" id="c_op">
+        <a class="comment_author op" href="/user/genshinimpact">u/genshinimpact</a>
+        <div class="comment_body"><p>The special program for Genshin Impact's new version will premiere on 2026-11-20 at 08:00 (UTC-4)! <a href="https://www.youtube.com/@GenshinImpact">YouTube</a></p></div>
+      </div>
+    </body></html>"""
+
     class _RealAtomEndToEndFetcher:
         async def get_text(self, url, **kw):
-            if url == f"https://www.reddit.com/user/genshinimpact/submitted.rss?{expected}":
+            if url == "https://www.reddit.com/user/genshinimpact/submitted.rss":
                 return real_atom
-            if url == f"https://www.reddit.com/r/Genshin_Impact/comments/1liveatom/.rss?{expected}":
-                return thread_rss
+            if "/r/Genshin_Impact/comments/1liveatom/" in url and url.startswith("https://www.reddit.com"):
+                return thread_html
             if "vxreddit.com/r/Genshin_Impact/comments/1liveatom/" in url:
                 return proxy_gallery_html
             return None
@@ -16550,7 +16560,6 @@ def test_adversarial_real_reddit_atom_footer_summary_redaction_gallery_and_token
     rc_real = RedditClient(
         _RealAtomEndToEndFetcher(),
         load_settings({"REDDIT_LEGACY_ENABLED": "on",
-            "REDDIT_FEED_TOKEN": f"`https://www.reddit.com/.rss?user=example_user&feed={dummy}`",
             "REDDIT_INSTANCES": "https://www.reddit.com,https://old.reddit.com",
             "REDDIT_PROXIES": "https://www.vxreddit.com",
         }),
@@ -16563,82 +16572,28 @@ def test_adversarial_real_reddit_atom_footer_summary_redaction_gallery_and_token
     assert '"deltandy.me"' in (ROOT / "gamexpress/http.py").read_text(encoding="utf-8")
 
 
-def test_reddit_json_feed_compatibility_user_fastpath_and_live_webhook_redaction():
-    """Pins `.json?feed=` compatibility (both `REDDIT_FEED_TOKEN` input & `.json` wire payload
-    parsing + circuit-broken fallback), `kind='user'` 1-request fast path on default `DEFAULT_REDDIT`,
-    and live `WebhookClient._request()` webhook path-token redaction:
-    1. `format_reddit_feed_query()` + `gamexpress validate` accept `https://old.reddit.com/.json?feed=...`,
-       `https://www.reddit.com/.json?feed=...`, `https://reddit.com/.json?feed=...`, `/r/<sub>/.json?feed=...`,
-       and `/user/<account>/submitted.json?feed=...` identically to `.rss?feed=...`.
-    2. `parse_reddit_json()` parses both Reddit `Listing` JSON (`/.json?feed=...`, `/r/<sub>/new.json`,
-       `/user/<acc>/submitted.json`) and `[post_listing, comment_listing]` single-post thread JSON
-       (`/r/<sub>/comments/<id>.json?limit=25&raw_json=1&feed=...`), extracting multi-image galleries
-       (`gallery_data` + `media_metadata`) in page order and merging OP `t1_` comments; `RedditClient`
-       keeps `.rss?feed=...` primary (`0` extra requests when `.rss` works) and falls back cleanly to
-       `.json?limit=25&raw_json=1&feed=...` with a 1-strike per-run circuit breaker when `.rss` fails.
-    3. Bug #26: On default `DEFAULT_REDDIT` (`REDDIT_INSTANCES` unset) with `REDDIT_FEED_TOKEN` set,
-       `rc.user('genshinimpact')` (`kind='user'`) hoists `[0] https://www.reddit.com` ->
-       `[1] https://old.reddit.com` and completes in a single 1-request fast path instead of fanning
-       out to 3 public Redlib HTML mirrors first.
-    4. Bug #27: `WebhookClient._request()` strips `/webhooks/<id>/<token>` across live exception logs
-       and `SendResult.error` so secret webhook path tokens inside `GE_SECRETS_JSON` can never leak into
-       logs or `state/state.json`."""
+def test_reddit_json_parser_official_tokenless_and_live_webhook_redaction():
+    """Pins `parse_reddit_json()` wire parsing (still live via the tokenless official
+    `.rss`/`.json` body sniff in `_parse_official_feed_body`) and live
+    `WebhookClient._request()` webhook path-token redaction:
+    1. `parse_reddit_json()` parses both Reddit `Listing` JSON (`/.json`, `/r/<sub>/new.json`,
+       `/user/<acc>/submitted.json`) and `[post_listing, comment_listing]` single-post thread
+       JSON, extracting multi-image galleries (`gallery_data` + `media_metadata`) in page
+       order and merging OP `t1_` comments.
+    2. Tokenless successor (`2026-12-26`, News-Express PR #204): with no `REDDIT_FEED_TOKEN`
+       anywhere, `rc.user(...)` on an explicit first-party instance completes in a single
+       tokenless `.rss` request, and no `.json?feed=` fallback/probe is ever issued.
+    3. Bug #27: `WebhookClient._request()` strips `/webhooks/<id>/<token>` across live
+       exception logs and `SendResult.error` so secret webhook path tokens inside
+       `GE_SECRETS_JSON` can never leak into logs or `state/state.json`."""
     import aiohttp
 
     from gamexpress import schedule
     from gamexpress.config import load_settings
     from gamexpress.discord import WebhookClient
-    from gamexpress.sources.reddit import RedditClient, format_reddit_feed_query, parse_reddit_json
+    from gamexpress.sources.reddit import RedditClient, parse_reddit_json
 
-    dummy = "0123456789abcdef0123456789abcdef01234567"
-    expected = f"feed={dummy}&user=example_user"
-
-    # 1. `.json?feed=` URL variants normalize identically to `feed=<key>&user=<user>`
-    for json_link in (
-        f"https://old.reddit.com/.json?feed={dummy}&user=example_user",
-        f"https://www.reddit.com/.json?feed={dummy}&user=example_user",
-        f"https://reddit.com/.json?feed={dummy}&user=example_user",
-        f"https://old.reddit.com/.json?user=example_user&feed={dummy}",
-        f"https://www.reddit.com/.json?user=example_user&feed={dummy}",
-        f"https://www.reddit.com/r/Genshin_Impact/new.json?feed={dummy}&user=example_user",
-        f"https://old.reddit.com/user/genshinimpact/submitted.json?feed={dummy}&user=example_user",
-        f"old.reddit.com/.json?feed={dummy}&user=example_user",
-        f"www.reddit.com/.json?feed={dummy}&user=example_user",
-    ):
-        assert format_reddit_feed_query(json_link) == expected, f"failed on {json_link!r}"
-
-    # 2. Bug #26: `rc.user(...)` on DEFAULT `DEFAULT_REDDIT` hoists `www.reddit.com` to slot 0 (`1` call!)
-    user_calls: list[str] = []
-    min_atom = """<?xml version="1.0" encoding="UTF-8"?>
-    <feed xmlns="http://www.w3.org/2005/Atom"><entry>
-      <id>t3_1fastuser</id>
-      <title>Version 7.3 Special Program Preview</title>
-      <link href="https://www.reddit.com/r/Genshin_Impact/comments/1fastuser/version_73/"/>
-      <author><name>/u/genshinimpact</name></author>
-      <updated>2026-10-22T07:00:00+00:00</updated>
-      <content type="html">&lt;div class="md"&gt;&lt;p&gt;Premieres on 2026-11-20 at 08:00 (UTC-4)!&lt;/p&gt;&lt;/div&gt;</content>
-    </entry></feed>"""
-
-    class _DefaultFleetUserFetcher:
-        async def get_text(self, url, **kw):
-            user_calls.append(url)
-            if url == f"https://www.reddit.com/user/genshinimpact/submitted.rss?{expected}":
-                return min_atom
-            return None
-
-        async def get_json(self, url, **kw):
-            return None
-
-    rc_user = RedditClient(
-        _DefaultFleetUserFetcher(),
-        load_settings({"REDDIT_LEGACY_ENABLED": "on", "REDDIT_FEED_TOKEN": f"https://www.reddit.com/.json?feed={dummy}&user=example_user"}),
-    )
-    assert rc_user._eligible_instances(kind="user")[:2] == ["https://www.reddit.com", "https://old.reddit.com"]
-    u_entries = asyncio.run(rc_user.user("genshinimpact"))
-    assert u_entries and u_entries[0]["id"] == "1fastuser"
-    assert user_calls == [f"https://www.reddit.com/user/genshinimpact/submitted.rss?{expected}"]
-
-    # 3. `parse_reddit_json()` + zero-waste `.json?limit=25&raw_json=1&{feed_q}` fallback + circuit breaker
+    # 1. `parse_reddit_json()` gallery + OP-comment merge (thread shape)
     listing_json = {
         "kind": "Listing",
         "data": {
@@ -16699,58 +16654,56 @@ def test_reddit_json_feed_compatibility_user_fastpath_and_live_webhook_redaction
     assert "2026-11-20 at 08:00 (UTC-4)" in parsed_thread[0]["text"]
     assert "2026-12-25" not in parsed_thread[0]["text"]
 
-    json_calls: list[str] = []
+    # 2. Tokenless `kind='user'` on an explicit first-party instance: exactly 1 request,
+    #    no `feed=` query, and no `.json` probe/fallback is ever issued.
+    user_calls: list[str] = []
+    min_atom = """<?xml version="1.0" encoding="UTF-8"?>
+    <feed xmlns="http://www.w3.org/2005/Atom"><entry>
+      <id>t3_1fastuser</id>
+      <title>Version 7.3 Special Program Preview</title>
+      <link href="https://www.reddit.com/r/Genshin_Impact/comments/1fastuser/version_73/"/>
+      <author><name>/u/genshinimpact</name></author>
+      <updated>2026-10-22T07:00:00+00:00</updated>
+      <content type="html">&lt;div class="md"&gt;&lt;p&gt;Premieres on 2026-11-20 at 08:00 (UTC-4)!&lt;/p&gt;&lt;/div&gt;</content>
+    </entry></feed>"""
 
-    class _JsonFallbackFetcher:
+    class _TokenlessUserFetcher:
         async def get_text(self, url, **kw):
+            user_calls.append(url)
+            if url == "https://www.reddit.com/user/genshinimpact/submitted.rss":
+                return min_atom
             return None
 
         async def get_json(self, url, **kw):
-            json_calls.append(url)
-            if "/user/genshinimpact/submitted.json?" in url:
-                return listing_json
-            if "/r/Genshin_Impact/comments/1jsongal.json?" in url:
-                return thread_json
-            return None
+            raise AssertionError(f"tokenless engine must not probe .json feeds: {url}")
 
-    rc_json_fb = RedditClient(
-        _JsonFallbackFetcher(),
+    rc_user = RedditClient(
+        _TokenlessUserFetcher(),
         load_settings({"REDDIT_LEGACY_ENABLED": "on",
-            "REDDIT_FEED_TOKEN": f"https://old.reddit.com/.json?feed={dummy}&user=example_user",
-            "REDDIT_INSTANCES": "https://old.reddit.com,https://www.reddit.com",
-            "REDDIT_PROXIES": "",
+            "REDDIT_FEED_TOKEN": "stray-never-read",
+            "REDDIT_INSTANCES": "https://www.reddit.com",
         }),
     )
-    fb_items = asyncio.run(rc_json_fb.items(GAMES["genshin"], schedule.wants(GAMES["genshin"]), 0))
+    assert rc_user._eligible_instances() == ["https://www.reddit.com"]
+    u_entries = asyncio.run(rc_user.user("genshinimpact"))
+    assert u_entries and u_entries[0]["id"] == "1fastuser"
+    assert user_calls == ["https://www.reddit.com/user/genshinimpact/submitted.rss"]
+    assert not hasattr(rc_user.settings, "reddit_token")
+
+    # And through `items()`: the tokenless official listing feeds schedule extraction.
+    rc_items = RedditClient(
+        _TokenlessUserFetcher(),
+        load_settings({"REDDIT_LEGACY_ENABLED": "on",
+            "REDDIT_INSTANCES": "https://www.reddit.com",
+        }),
+    )
+    user_calls.clear()
+    fb_items = asyncio.run(rc_items.items(GAMES["genshin"], schedule.wants(GAMES["genshin"]), 0))
     assert len(fb_items) == 1
-    assert len(fb_items[0].images) == 2
     ext_fb = schedule.extract(GAMES["genshin"], fb_items[0])
     assert ext_fb is not None and ext_fb.version == "7.3" and ext_fb.fields["program_ts"] == 1795176000
 
-    # Circuit breaker: if `.json` ALSO fails (403 on cloud runner IP), `_json_feed_blocked` trips on the
-    # very first failure so subsequent calls in the same run make `0` `.json` requests!
-    blocked_json_calls: list[str] = []
-
-    class _BlockedJsonFetcher:
-        async def get_text(self, url, **kw):
-            return None
-
-        async def get_json(self, url, **kw):
-            blocked_json_calls.append(url)
-            return None
-
-    rc_blocked = RedditClient(
-        _BlockedJsonFetcher(),
-        load_settings({"REDDIT_LEGACY_ENABLED": "on",
-            "REDDIT_FEED_TOKEN": f"https://www.reddit.com/.json?feed={dummy}&user=example_user",
-            "REDDIT_INSTANCES": "https://www.reddit.com,https://old.reddit.com",
-        }),
-    )
-    assert asyncio.run(rc_blocked.subreddit("Genshin_Impact")) is None
-    assert asyncio.run(rc_blocked.subreddit("HonkaiStarRail")) is None
-    assert len(blocked_json_calls) == 1
-
-    # 4. Bug #27: Live `WebhookClient._request()` never leaks `/webhooks/<id>/<token>` in `SendResult.error`
+    # 3. Bug #27: Live `WebhookClient._request()` never leaks `/webhooks/<id>/<token>` in `SendResult.error`
     secret_tok = "SuperSecretWebhookTokenValue_XYZ987654321"
     hook_url = f"https://discord.com/api/webhooks/123456789012345678/{secret_tok}"
 
@@ -16778,7 +16731,7 @@ def test_reddit_json_feed_compatibility_user_fastpath_and_live_webhook_redaction
 
 
 def test_final_pre_merge_edge_cases_and_repo_doc_consistency():
-    """Verify final pre-merge edge cases (#28-#34), full 21-secret/5-var routing, and repo docs."""
+    """Verify final pre-merge edge cases (#28-#34), full 20-secret/5-var routing, and repo docs."""
     from types import SimpleNamespace
     from unittest.mock import patch
 
@@ -16867,21 +16820,23 @@ def test_final_pre_merge_edge_cases_and_repo_doc_consistency():
                     "</entry>"
                     "</feed>"
                 )
-            if "/r/u_genshinimpact/comments/prof99" in url and "/.rss" in url:
-                return (
-                    '<?xml version="1.0" encoding="UTF-8"?>'
-                    '<feed xmlns="http://www.w3.org/2005/Atom">'
-                    "<entry><id>t3_prof99</id><author><name>/u/genshinimpact</name></author>"
-                    "<title>Version 7.2 Key Art</title>"
-                    '<link href="https://www.reddit.com/r/u_genshinimpact/comments/prof99/version_72_key_art/"/>'
-                    "<updated>2026-10-21T12:00:00+00:00</updated><content type=\"html\"></content></entry>"
-                    "<entry><id>t1_c99</id><author><name>/u/genshinimpact</name></author>"
-                    "<title>Comment</title>"
-                    '<link href="https://www.reddit.com/r/u_genshinimpact/comments/prof99/version_72_key_art/c99/"/>'
-                    "<updated>2026-10-21T12:01:00+00:00</updated>"
-                    "<content type=\"html\">&lt;div class=\"md\"&gt;&lt;p&gt;Redemption Code: PROFILECODE72&lt;/p&gt;&lt;/div&gt;</content></entry>"
-                    "</feed>"
-                )
+            if "/r/u_genshinimpact/comments/prof99" in url:
+                return """<!DOCTYPE html><html><head><title>u/genshinimpact - Redlib</title></head><body>
+                  <div class="post" id="prof99">
+                    <a class="post_subreddit" href="/r/u_genshinimpact">r/u_genshinimpact</a>
+                    <a class="post_author" href="/user/genshinimpact">u/genshinimpact</a>
+                    <span class="created" title="Oct 21 2026, 12:00:00 UTC">2d ago</span>
+                    <h2 class="post_title"><a href="/r/u_genshinimpact/comments/prof99/version_72_key_art/">
+                      Version 7.2 Key Art</a></h2>
+                    <div class="post_media_content">
+                      <a class="post_media_image" href="/img/prof99keyart.jpg"><img src="/preview/pre/prof99keyart.jpg"/></a>
+                    </div>
+                  </div>
+                  <div class="comment" id="c99">
+                    <a class="comment_author op" href="/user/genshinimpact">u/genshinimpact</a>
+                    <div class="comment_body"><p>Redemption Code: PROFILECODE72</p></div>
+                  </div>
+                </body></html>"""
             if "vxreddit.com/r/Genshin_Impact/comments/prog88" in url:
                 return (
                     '<html><head>'
@@ -16898,7 +16853,6 @@ def test_final_pre_merge_edge_cases_and_repo_doc_consistency():
     rc_full = reddit.RedditClient(
         _MockRedditFetcher(),
         config.load_settings({"REDDIT_LEGACY_ENABLED": "on",
-            "REDDIT_FEED_TOKEN": "0123456789abcdef0123456789abcdef01234567&user=example_user",
             "REDDIT_INSTANCES": "https://www.reddit.com",
             "REDDIT_PROXIES": "https://www.vxreddit.com",
         }),
@@ -16908,11 +16862,10 @@ def test_final_pre_merge_edge_cases_and_repo_doc_consistency():
     prog_item = asyncio.run(rc_full.program_post(gi, "7.2"))
     assert prog_item is not None and prog_item.published_ts > 0 and prog_item.author == "genshinimpact"
 
-    # 4. Full 21-secret + 5-variable configuration validation (`validate` exit 0)
+    # 4. Full 20-secret + 5-variable configuration validation (`validate` exit 0; no Reddit feed token)
     full_env = {
         "BUMP_PAT": "ghp_placeholder",
         "NITTER_RSS_TOKEN": "tok_placeholder",
-        "REDDIT_FEED_TOKEN": "0123456789abcdef0123456789abcdef01234567&user=example_user",
         "DISCORD_WEBHOOK_SCHEDULE": "https://discord.com/api/webhooks/100000000000000000/sched_tok",
         "AUTO_MERGE_DEPENDABOT": "yes",
         "NEWS_ENABLED": "1",
@@ -16926,7 +16879,7 @@ def test_final_pre_merge_edge_cases_and_repo_doc_consistency():
         full_env[f"DISCORD_WEBHOOK_NEWS_{gname}"] = f"https://discord.com/api/webhooks/1000000000000000{idx_n:02d}/n_tok"
     for idx_m, gname in enumerate(("ANANTA", "GI", "HNA", "HSR", "WUWA", "ZZZ"), 21):
         full_env[f"DISCORD_WEBHOOK_SCHEDULE_MIRROR_{gname}"] = f"https://discord.com/api/webhooks/1000000000000000{idx_m:02d}/m_tok"
-    assert len(full_env) == 26
+    assert len(full_env) == 25
     with patch.dict(os.environ, full_env, clear=True):
         assert cmd_validate(SimpleNamespace()) == 0
 
@@ -18006,11 +17959,12 @@ def test_redlib_2026_10_23_fleet_mitchross_html_error_pages_onion_filter_and_fla
        `<a class="post_title">`, header `<a class="post_flair">`, and `<div class="post_media_preview">`.
     2. Disguised HTTP `200` error pages (`<div id="error">` `403 Forbidden`, split-heading `502 Bad Gateway`,
        clearnet shutdown page, and arbitrary non-listing WAF HTML) return `None` instead of `[]` so they
-       never eat `REDDIT_WORKING` quorum slots or short-circuit `REDDIT_FEED_TOKEN` failover.
+       never eat `REDDIT_WORKING` quorum slots; on the 2-host fleet (2026-12-26) the listing falls
+       through the walled HTML half to the same host's RSS listing.
     3. Redlib `v0.40.0` (`reddit.idevicehacked.com`) `.onion` rewrites are stripped from `links`, and
        `/user/<account>` overview self-comments keep text past inline cross-linked Reddit threads.
-    4. `REDDIT_LISTING_ONLY` skips Tier-2 listing-only hosts on `resolve_post()` while `redlib.mint.lgbt`
-       and `reddit.idevicehacked.com` lead Tier 1 ahead of demoted `redlib.privacyredirect.com`.
+    4. (Superseded 2026-12-26) The listing-only tiers and their `resolve_post()` skip are deleted
+       with the 27-host fleet; `resolve_post()` now leads with the `REDLIB_POST_FAST_HOSTS` wave.
     5. Public user-selectable subreddit flairs (`Official News` on `r/WutheringWaves`) cannot spoof
        `Item.official = True` / single-source `reddit_official` code bypass in `codeposter`, while
        `u/WutheringWavesMod` and moderator-distinguished posts retain full `official=True` trust."""
@@ -18072,21 +18026,30 @@ def test_redlib_2026_10_23_fleet_mitchross_html_error_pages_onion_filter_and_fla
     # Prove disguised HTTP 200 error & WAF pages return `None` in `_gather_listing` instead of eating `REDDIT_WORKING`!
     hit_hosts: list[str] = []
 
+    dunkelheit_rss = """<?xml version="1.0" encoding="UTF-8"?>
+    <feed xmlns="http://www.w3.org/2005/Atom"><entry>
+      <id>t3_1xbd2nm</id><title>Genshin Impact Version 7.2 Special Program Preview</title>
+      <link href="https://www.reddit.com/r/Genshin_Impact/comments/1xbd2nm/genshin_impact_version_72_special_program_preview/"/>
+      <author><name>/u/genshinimpact</name></author><updated>2026-10-21T04:00:05+00:00</updated>
+      <content type="html">&lt;p&gt;hi&lt;/p&gt;</content>
+    </entry></feed>"""
+
     class _ErrorResilientFetcher:
         async def get_text(self, url, **kw):
             hit_hosts.append(url)
-            if "redlib.mint.lgbt" in url:
+            if "redlib.zanity.net" in url:
                 return privacyredirect_err
-            if "reddit.idevicehacked.com" in url:
+            if "redlib.dunkelheit.org" in url and url.endswith("/new/.rss"):
+                return dunkelheit_rss
+            if "redlib.dunkelheit.org" in url:
                 return unknown_waf_html
-            if "redlib.vanillax.me" in url:
-                return vanillax_html
             return None
 
     rc_err = RedditClient(_ErrorResilientFetcher(), settings())
     recovered = asyncio.run(rc_err.subreddit("Genshin_Impact"))
     assert recovered is not None and len(recovered) == 1 and recovered[0]["title"].startswith("Genshin Impact Version 7.2")
-    assert any("redlib.vanillax.me/r/Genshin_Impact/new" in u for u in hit_hosts)
+    assert any("redlib.zanity.net/r/Genshin_Impact/new" in u for u in hit_hosts)
+    assert any("redlib.dunkelheit.org/r/Genshin_Impact/new/.rss" in u for u in hit_hosts)
 
     # 3. `.onion` link stripping + multi-link `/user/` overview self-comment preservation
     overview_with_onion_and_crosslink = """<!DOCTYPE html><html><head><title>genshinimpact (u/genshinimpact) - Redlib</title></head><body>
@@ -18436,11 +18399,10 @@ def test_news_markdown_all_games_multi_op_headers_lists_links_stars_and_overlaps
 
 
 def test_reddit_2026_10_24_fleet_video_rewrite_and_nitter_reserve_pacing():
-    """Verifies 2026-10-24 fixes: Redlib v0.40.0 /vid/<id>/<CMAF|DASH|HLS>/<res>.mp4 rewrite,
-    REDDIT_SUB_LISTING_ONLY filtering on /user/ and /comments/, and NITTER_RESERVE_PARALLEL=2
-    pacing on batch reserve seats across 6 parallel game timelines (nitter.meowing.monster held
-    the reserve seat when this was written; since rotation #8 the batch-1 reserve seats are
-    nitter.gq / miningtcup after the outage recheck, so the probe watches miningtcup)."""
+    """Verifies 2026-10-24 fixes: Redlib v0.40.0 /vid/<id>/<CMAF|DASH|HLS>/<res>.mp4 rewrite;
+    the 2026-12-26 tokenless fleet (every host eligible for sub/user/detail — the
+    listing-only filtering is deleted); and NITTER_RESERVE_PARALLEL=2 pacing on miningtcup
+    across 6 parallel game timelines (seat 10 since PR #204)."""
     from gamexpress.sources.reddit import (
         UNMUXED_REDDIT_VIDEO_RE,
         RedditClient,
@@ -18457,17 +18419,12 @@ def test_reddit_2026_10_24_fleet_video_rewrite_and_nitter_reserve_pacing():
         assert rewritten == f"https://v.redd.it/8x7762s9twqg1/{kind_dir}_{res_part}", rewritten
         assert UNMUXED_REDDIT_VIDEO_RE.match(rewritten), rewritten
 
-    # 2. ducks.party is included in sub listings (kind="sub") and skipped on user/detail lookups
-    rc = RedditClient(None, settings())
-    sub_elig = rc._eligible_instances(for_post_detail=False, kind="sub")
-    user_elig = rc._eligible_instances(for_post_detail=False, kind="user")
-    detail_elig = rc._eligible_instances(for_post_detail=True, kind="sub")
-    assert "https://redlib.reallyaweso.me" in sub_elig[:3]
-    assert "https://redlib.reallyaweso.me" in user_elig[:3]
-    assert "https://redlib.reallyaweso.me" in detail_elig[:3]
-    assert "https://redlib.ducks.party" in sub_elig
-    assert "https://redlib.ducks.party" not in user_elig
-    assert "https://redlib.ducks.party" not in detail_elig
+    # 2. Tokenless 2-host fleet: both hosts are eligible for every lookup shape
+    #    (no listing-only filtering, no token gate, no hoisting).
+    rc = RedditClient(None, settings(REDDIT_FEED_TOKEN="stray-never-read"))
+    elig = rc._eligible_instances()
+    assert elig == ["https://redlib.zanity.net", "https://redlib.dunkelheit.org"]
+    assert not hasattr(rc.settings, "reddit_token")
 
     # 3. Nitter reserve seat pacing across 6 concurrent timelines (uesu/8mqzv4k2n7c 00:45Z 429 fix)
     in_flight_meowing = 0
@@ -25152,7 +25109,7 @@ def test_miningtcup_hot_path_auth_is_exact_host_only_and_missing_token_is_skippe
     assert options["allow_redirects"] is False and options["retries"] == 0 and options["timeout"] == 12
     assert calls[1][1]["headers"] == {"User-Agent": "Mozilla/5.0"}
     assert "token=" not in calls[1][0]
-    assert DEFAULT_NITTER[:4] == ["https://nitter.cf", "https://xitter.cf", "https://nitter.gq", "https://nitter.miningtcup.me"]
+    assert DEFAULT_NITTER[:4] == ["https://nitter.cf", "https://xitter.cf", "https://nitter.gq", "https://xitter.gq"]
 
 
 def test_miningtcup_only_survivor_keeps_timeline_without_inventing_second_witness():
@@ -25178,8 +25135,8 @@ def test_miningtcup_only_survivor_keeps_timeline_without_inventing_second_witnes
     rows = asyncio.run(exercise())
     assert [row["id"] for row in rows] == ["3333333333"]
     assert "wuthering_waves" in client.reachable
-    assert calls[:4] == ["nitter.cf", "xitter.cf", "nitter.gq", "nitter.miningtcup.me"]
-    assert len(calls) == 4  # stop immediately at the sole usable host
+    assert calls[:4] == ["nitter.cf", "xitter.cf", "nitter.gq", "xitter.gq"]
+    assert calls[-1] == "nitter.miningtcup.me" and len(calls) == 10  # stop at the sole usable host (seat 10)
 
 
 def test_concurrent_dead_status_mirrors_obey_shared_failure_budget_and_fx_fallback():
@@ -25326,11 +25283,11 @@ def test_ruf_alias_default_fallback_and_entire_fleet_exhaustion():
     from urllib.parse import urlsplit
 
     from gamexpress.config import DEFAULT_NITTER
-    from gamexpress.sources.twitter import TOKEN_GATED, XClient
+    from gamexpress.sources.twitter import TOKEN_ARMED, XClient
 
     alias = "https://ruf.st"
     assert DEFAULT_NITTER.index(alias) == DEFAULT_NITTER.index("https://nitter.mizuki.st") + 1
-    assert alias not in TOKEN_GATED
+    assert alias not in TOKEN_ARMED
     # First-host success never asks the alias. Mizuki failure can reach the direct
     # alias without a redirect. Alias failure continues right through the retained
     # tail; total failure attempts the whole fleet once and caches exhaustion.

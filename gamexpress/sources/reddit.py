@@ -49,14 +49,14 @@ from calendar import timegm
 from collections.abc import Callable
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit
+from urllib.parse import urlsplit
 
 import feedparser
 
 from ..config import DEFAULT_REDDIT_ARCHIVE, Game, Settings
 from ..http import BROWSER_UA, Fetcher
 from ..models import CodeHit, Item
-from ..textutil import clean_text, dedupe, find_urls, find_versions, html_to_text, strip_invisible
+from ..textutil import clean_text, dedupe, find_urls, find_versions, html_to_text
 from .codes import (
     extract_codes_from_text,
     extract_reddit_code_candidates,
@@ -79,25 +79,17 @@ REDDIT_GRACE = 1.5
 REDDIT_TIMEOUT = 10
 PROXY_BOT_UA = "Discordbot/2.0 (+https://discordapp.com)"
 
-TOKEN_GATED_REDDIT = frozenset({"https://redlib.miningtcup.me"})
+# First-party origins tried tokenless on their `.rss` listings only when an operator
+# explicitly configures them via `REDDIT_INSTANCES` (they are not in `DEFAULT_REDDIT`).
+# Reddit switched RSS off on 2026-11-13, so the attempt is expected to 404/429 and simply
+# degrades to the fleet; it revives by itself if RSS ever returns (News-Express PR #204).
 OFFICIAL_RSS_HOSTS = frozenset({"https://www.reddit.com", "https://old.reddit.com", "https://reddit.com"})
-EDDRIT_HOSTS = frozenset({"https://eddrit.com"})
-# Listing-only Redlib instances (`2026-10-24`): `/r/<sub>/new` (and `/user/<name>` except
-# `REDDIT_SUB_LISTING_ONLY`) render `200 OK`, while single-post `/comments/<id>/` fails JSON
-# deserialization, `502`, or `oauth.reddit.com` `403` (`redlib#592` / `redlib#599`). Keep them in
-# Tier 2 for listings and skip them in `resolve_post()`.
-REDDIT_LISTING_ONLY = frozenset({
-    "https://redlib.ducks.party",
-    "https://reddit.jeremyh.xyz",
-    "https://redlib.jeikobu.net",
-    "https://redlib.vanillax.me",
-    "https://red.artemislena.eu",
-    "https://rl.awy.one",
-    "https://redlib.freedit.eu",
-    "https://redlib.utilibre.org",
-})
-REDDIT_SUB_LISTING_ONLY = frozenset({
-    "https://redlib.ducks.party",
+# Fast post-page wave for `resolve_post()`: the host that demonstrably answers post pages
+# (runner probe, News-Express round 126). `resolve_post()` tries these instances first,
+# then walks the remaining eligible instances in order, so a single-entry fast wave never
+# loses coverage.
+REDLIB_POST_FAST_HOSTS = frozenset({
+    "https://redlib.zanity.net",
 })
 
 POST_LINK_RE = re.compile(
@@ -219,10 +211,6 @@ def canonical_post_url(subreddit: str, post_id: str, slug_part: str = "") -> str
     return f"https://www.reddit.com/r/{subreddit}/comments/{post_id}/{tail}"
 
 
-_MD_LINK_TARGET_RE = re.compile(r"^\[[^\]]*\]\(([^)\s]+)\)$")
-_ENV_ASSIGN_PREFIX_RE = re.compile(r"^(?:export\s+)?REDDIT_FEED_TOKEN\s*=\s*", re.I)
-_SAFE_FEED_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{4,128}$")
-_SAFE_FEED_USER_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 _REDDIT_NAV_LINK_RE = re.compile(
     r"^https?://(?:[a-z0-9-]+\.)?reddit\.com/(?:(?:user|u)/[^/?#]+/?|r/[A-Za-z0-9_]+/?)(?:[?#].*)?$",
     re.I,
@@ -233,62 +221,6 @@ _REMOVED_BODY_MARKERS = frozenset({
     "[ removed by reddit ]",
     "[ removed by moderator ]",
 })
-
-
-def format_reddit_feed_query(raw_token: str) -> str:
-    """Normalize `REDDIT_FEED_TOKEN` into an encoded `feed=...` (+ optional `&user=...`) query.
-
-    Accepts any private `.rss` or `.json` feed link/token copied from `old.reddit.com/prefs/feeds/`
-    or `www.reddit.com/prefs/feeds/` (including invisible copy-paste chars, wrapping quotes/backticks/
-    parentheses, Markdown `[url](url)` links, `.env` `REDDIT_FEED_TOKEN=...` lines, scheme-less host
-    URLs, either query parameter order, or HTML `&amp;` entities):
-      * `https://old.reddit.com/.rss?feed=<40-hex>&user=<username>`
-      * `https://www.reddit.com/.rss?feed=<40-hex>&user=<username>`
-      * `https://old.reddit.com/.json?feed=<40-hex>&user=<username>`
-      * `https://www.reddit.com/.json?feed=<40-hex>&user=<username>`
-      * `https://reddit.com/.rss?feed=<40-hex>&user=<username>` / `/.json?feed=<40-hex>&user=<username>`
-      * `https://old.reddit.com/?feed=<40-hex>&user=<username>`
-      * `<40-hex>&user=<username>` (the exact value used by `News-Express`)
-      * `?feed=<40-hex>&user=<username>` or `feed=<40-hex>&user=<username>`
-      * `<40-hex>`
-    """
-    tok = html.unescape(strip_invisible(raw_token or "")).strip()
-    tok = _ENV_ASSIGN_PREFIX_RE.sub("", tok).strip()
-    m_md = _MD_LINK_TARGET_RE.match(tok)
-    if m_md:
-        tok = m_md.group(1).strip()
-    tok = tok.strip("\"'`()<>[]").strip()
-    if not tok:
-        return ""
-    if "://" in tok:
-        q = urlsplit(tok).query
-    elif tok.startswith("?"):
-        q = tok[1:]
-    elif "?" in tok and not tok.lower().startswith(("feed=", "user=")):
-        q = tok.split("?", 1)[1]
-    elif tok.lower().startswith(("feed=", "user=")):
-        q = tok
-    else:
-        q = f"feed={tok}"
-    feed_val = ""
-    user_val = ""
-    for k, v in parse_qsl(q, keep_blank_values=False):
-        kl = k.lower()
-        val = v.strip()
-        if kl == "feed":
-            if not _SAFE_FEED_TOKEN_RE.match(val):
-                return ""
-            feed_val = val
-        elif kl == "user":
-            if not _SAFE_FEED_USER_RE.match(val):
-                return ""
-            user_val = val
-    if not feed_val:
-        return ""
-    pairs = [("feed", feed_val)]
-    if user_val:
-        pairs.append(("user", user_val))
-    return urlencode(pairs)
 
 
 def is_verified_reddit_author(game: Game, author: str, distinguished: str = "") -> bool:
@@ -572,7 +504,7 @@ def parse_redlib_html(body: str, base_origin: str = "https://snoo.habedieeh.re")
 
 
 def parse_reddit_rss(xml_text: str) -> list[dict]:
-    """Parse Atom/RSS from `www.reddit.com`, `old.reddit.com`, `reddit.com`, `redlib.miningtcup.me`, or `eddrit.com`.
+    """Parse Atom/RSS listing bodies (Redlib `.rss` listings and first-party `.rss` feeds).
 
     On per-post `/r/<sub>/comments/<id>/.rss` feeds, subsequent `t1_<comment_id>` entries are
     attached under `comments` and any same-author OP comment is merged into the post's `text`,
@@ -1023,7 +955,6 @@ class RedditClient:
         self._subreddit_cache: dict[str, list[dict] | None] = {}
         self._user_cache: dict[str, list[dict] | None] = {}
         self._post_cache: dict[str, dict | None] = {}
-        self._json_feed_blocked: bool = False
         self.reachable: set[str] = set()
         from .reddit_intake import IntakeReader  # local import: the reader imports this module's regexes
 
@@ -1043,32 +974,28 @@ class RedditClient:
         fn = getattr(self.fetcher, "get_json", None)
         return await fn(url, **kwargs) if callable(fn) else None
 
-    def _eligible_instances(self, *, for_post_detail: bool = False, kind: str = "sub") -> list[str]:
+    def _eligible_instances(self) -> list[str]:
+        """Configured Redlib fleet in order (whitespace/blank entries dropped).
+
+        No host needs a token or a listing-shaped exception any more: the
+        token-gated, listing-only and token-promoted special cases were deleted
+        with `REDDIT_FEED_TOKEN` (News-Express PR #204); every configured host is
+        attempted for both listings and post detail, and simply fails cleanly
+        (challenge/empty body) on the half it cannot serve.
+        """
         out: list[str] = []
         for raw in self.settings.reddit_instances:
             inst = raw.strip().rstrip("/")
-            if not inst:
-                continue
-            if inst in TOKEN_GATED_REDDIT and not self.settings.nitter_token:
-                continue
-            if for_post_detail and inst in REDDIT_LISTING_ONLY:
-                continue
-            if kind == "user" and inst in REDDIT_SUB_LISTING_ONLY:
-                continue
-            out.append(inst)
-        if format_reddit_feed_query(self.settings.reddit_token):
-            official = [inst for inst in out if inst in OFFICIAL_RSS_HOSTS]
-            if official:
-                out = official + [inst for inst in out if inst not in OFFICIAL_RSS_HOSTS]
+            if inst:
+                out.append(inst)
         return out
 
     async def _fetch_listing_on(self, inst: str, kind: str, target: str) -> list[dict] | None:
         """Fetch one subreddit (`kind='sub'`) or user (`kind='user'`) listing from `inst`."""
         if inst in OFFICIAL_RSS_HOSTS:
-            feed_q = format_reddit_feed_query(self.settings.reddit_token)
+            # Tokenless attempt (only reachable via an explicit `REDDIT_INSTANCES`
+            # override): kept so the path revives by itself if Reddit reopens RSS.
             url = f"{inst}/r/{target}/new.rss" if kind == "sub" else f"{inst}/user/{target}/submitted.rss"
-            if feed_q:
-                url = f"{url}?{feed_q}"
             body = await self._get_text(
                 url, source="reddit", headers={"User-Agent": BROWSER_UA}, retries=0, timeout=REDDIT_TIMEOUT
             )
@@ -1079,44 +1006,27 @@ class RedditClient:
                 return None
             return parsed
 
-        if inst in EDDRIT_HOSTS:
-            if kind != "sub":
-                return None
-            body = await self._get_text(
-                f"{inst}/r/{target}/.rss",
-                source="reddit",
-                headers={"User-Agent": BROWSER_UA},
-                retries=0,
-                timeout=REDDIT_TIMEOUT,
-            )
-            if not body or is_challenge_or_error_page(body):
-                return None
-            parsed = await asyncio.to_thread(parse_reddit_rss, body)
-            if not parsed and not re.search(r"<(?:feed|rss)\b", body[:4096], re.I):
-                return None
-            return parsed
-
-        token_q = f"?token={quote(self.settings.nitter_token)}" if inst in TOKEN_GATED_REDDIT else ""
-        if inst in TOKEN_GATED_REDDIT:
-            rss_path = f"{inst}/r/{target}.rss{token_q}" if kind == "sub" else f"{inst}/user/{target}.rss{token_q}"
-            rss_body = await self._get_text(
-                rss_path, source="reddit", headers={"User-Agent": BROWSER_UA}, retries=0, timeout=REDDIT_TIMEOUT
-            )
-            if rss_body and not is_challenge_or_error_page(rss_body):
-                parsed = await asyncio.to_thread(parse_reddit_rss, rss_body)
-                if parsed:
-                    return parsed
-
-        html_path = f"{inst}/r/{target}/new{token_q}" if kind == "sub" else f"{inst}/user/{target}{token_q}"
+        html_path = f"{inst}/r/{target}/new" if kind == "sub" else f"{inst}/user/{target}"
         body = await self._get_text(
             html_path, source="reddit", headers={"User-Agent": BROWSER_UA}, retries=0, timeout=REDDIT_TIMEOUT
         )
-        if not body or is_challenge_or_error_page(body):
+        if body and not is_challenge_or_error_page(body):
+            parsed = await asyncio.to_thread(parse_redlib_html, body, inst)
+            if parsed or 'id="posts"' in body[:8192].lower():
+                return parsed
+        # RSS listing fallback: `redlib.dunkelheit.org` serves listings only as RSS
+        # (its HTML sits behind a bot wall) while `redlib.zanity.net` serves post
+        # pages but 404s `.rss` — one extra request, only when the HTML half failed.
+        rss_path = f"{inst}/r/{target}/new/.rss" if kind == "sub" else f"{inst}/user/{target}.rss"
+        rss_body = await self._get_text(
+            rss_path, source="reddit", headers={"User-Agent": BROWSER_UA}, retries=0, timeout=REDDIT_TIMEOUT
+        )
+        if not rss_body or is_challenge_or_error_page(rss_body):
             return None
-        parsed = await asyncio.to_thread(parse_redlib_html, body, inst)
-        if not parsed and 'id="posts"' not in body[:8192].lower():
+        parsed_rss = await asyncio.to_thread(parse_reddit_rss, rss_body)
+        if not parsed_rss and not re.search(r"<(?:feed|rss)\b", rss_body[:4096], re.I):
             return None
-        return parsed
+        return parsed_rss
 
     async def _probe_batch(self, batch: list[str], kind: str, target: str, need: int) -> list[list[dict]]:
         tasks = [asyncio.create_task(self._fetch_listing_on(inst, kind, target)) for inst in batch]
@@ -1159,34 +1069,7 @@ class RedditClient:
             return None  # Not a successful empty listing; preserve source/coverage uncertainty.
         merged: dict[str, dict] = {}
         working = 0
-        fleet = self._eligible_instances(for_post_detail=False, kind=kind)
-        feed_q = format_reddit_feed_query(self.settings.reddit_token)
-        # Sequential single-request fast path when `REDDIT_FEED_TOKEN` is configured: try each
-        # configured first-party Reddit origin (`www.reddit.com` -> `old.reddit.com` -> `reddit.com`)
-        # before fanning out to any public Redlib mirror (`1` request on healthy runs).
-        if feed_q:
-            tried_official: list[str] = []
-            while fleet and fleet[0] in OFFICIAL_RSS_HOSTS:
-                inst = fleet.pop(0)
-                tried_official.append(inst)
-                direct = await self._fetch_listing_on(inst, kind, target)
-                if direct is not None:
-                    return sorted(direct, key=lambda x: x.get("ts") or 0, reverse=True)
-            if tried_official and not self._json_feed_blocked:
-                j_base = tried_official[0]
-                j_url = (
-                    f"{j_base}/r/{target}/new.json?limit=25&raw_json=1&{feed_q}"
-                    if kind == "sub"
-                    else f"{j_base}/user/{target}/submitted.json?limit=25&raw_json=1&{feed_q}"
-                )
-                j_data = await self._get_json(
-                    j_url, source="reddit", headers={"User-Agent": BROWSER_UA}, retries=0, timeout=REDDIT_TIMEOUT
-                )
-                parsed_json = parse_reddit_json(j_data) if j_data is not None else []
-                if parsed_json:
-                    return sorted(parsed_json, key=lambda x: x.get("ts") or 0, reverse=True)
-                if j_data is None:
-                    self._json_feed_blocked = True
+        fleet = self._eligible_instances()
         for i in range(0, len(fleet), REDDIT_BATCH):
             if working >= REDDIT_WORKING:
                 break
@@ -1311,52 +1194,20 @@ class RedditClient:
         if cache_key in self._post_cache:
             return self._post_cache[cache_key]
 
-        feed_q = format_reddit_feed_query(self.settings.reddit_token)
         best: dict | None = None
-        elig = self._eligible_instances(for_post_detail=True)
-        tried_official_post: list[str] = []
-        json_post_checked = False
+        elig = self._eligible_instances()
+        # Single-entry fast wave first (`REDLIB_POST_FAST_HOSTS`: the host proven to
+        # answer post pages), then every remaining instance in configured order —
+        # wave order only, coverage is unchanged. No token query is ever issued:
+        # the token-gated/official-`.rss`/`.json` post branches were deleted with
+        # `REDDIT_FEED_TOKEN` (Reddit RSS ended 2026-11-13; anonymous `.json` 403s
+        # from datacenters), so post detail is Redlib HTML, then proxies, then archive.
+        elig = ([inst for inst in elig if inst in REDLIB_POST_FAST_HOSTS]
+                + [inst for inst in elig if inst not in REDLIB_POST_FAST_HOSTS])
+        tail = f"/{slug_part.strip('/')}" if slug_part.strip("/") else ""
         for inst in elig:
-            if inst in EDDRIT_HOSTS:
-                continue
-            if inst in OFFICIAL_RSS_HOSTS:
-                if not feed_q:
-                    continue
-                tried_official_post.append(inst)
-                tail = f"/{slug_part.strip('/')}" if slug_part.strip("/") else ""
-                rss_body = await self._get_text(
-                    f"{inst}/r/{subreddit}/comments/{post_id}{tail}/.rss?{feed_q}",
-                    source="reddit",
-                    headers={"User-Agent": BROWSER_UA},
-                    retries=0,
-                    timeout=REDDIT_TIMEOUT,
-                )
-                if not rss_body or is_challenge_or_error_page(rss_body):
-                    continue
-                parsed_rss = await asyncio.to_thread(_parse_official_feed_body, rss_body)
-                if parsed_rss:
-                    best = parsed_rss[0]
-                    break
-                continue
-            if tried_official_post and not json_post_checked and not self._json_feed_blocked:
-                json_post_checked = True
-                j_thread = await self._get_json(
-                    f"{tried_official_post[0]}/r/{subreddit}/comments/{post_id}.json?limit=25&raw_json=1&{feed_q}",
-                    source="reddit",
-                    headers={"User-Agent": BROWSER_UA},
-                    retries=0,
-                    timeout=REDDIT_TIMEOUT,
-                )
-                parsed_thread = parse_reddit_json(j_thread) if j_thread is not None else []
-                if parsed_thread:
-                    best = parsed_thread[0]
-                    break
-                if j_thread is None:
-                    self._json_feed_blocked = True
-            token_q = f"?token={quote(self.settings.nitter_token)}" if inst in TOKEN_GATED_REDDIT else ""
-            tail = f"/{slug_part.strip('/')}" if slug_part.strip("/") else ""
             body = await self._get_text(
-                f"{inst}/r/{subreddit}/comments/{post_id}{tail}/{token_q}",
+                f"{inst}/r/{subreddit}/comments/{post_id}{tail}/",
                 source="reddit",
                 headers={"User-Agent": BROWSER_UA},
                 retries=0,
@@ -1368,20 +1219,6 @@ class RedditClient:
             if parsed_list:
                 best = parsed_list[0]
                 break
-
-        if best is None and tried_official_post and not json_post_checked and not self._json_feed_blocked:
-            j_thread = await self._get_json(
-                f"{tried_official_post[0]}/r/{subreddit}/comments/{post_id}.json?limit=25&raw_json=1&{feed_q}",
-                source="reddit",
-                headers={"User-Agent": BROWSER_UA},
-                retries=0,
-                timeout=REDDIT_TIMEOUT,
-            )
-            parsed_thread = parse_reddit_json(j_thread) if j_thread is not None else []
-            if parsed_thread:
-                best = parsed_thread[0]
-            elif j_thread is None:
-                self._json_feed_blocked = True
 
         unmuxed_fallback: dict | None = None
         need_proxy = (

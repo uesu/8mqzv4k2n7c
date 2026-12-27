@@ -1201,7 +1201,9 @@ def test_wiring_is_in_place():
     from gamexpress import runner
     from gamexpress.sources import reddit as rmod
     src = inspect.getsource(rmod.RedditClient._gather_listing)
-    assert src.index("await self.intake.listing(kind, target, allow_quiet=not unproven)") < src.index("feed_q = format_reddit_feed_query")
+    # Relay first, legacy fleet second — and no feed-token path exists anymore.
+    assert src.index("await self.intake.listing(kind, target, allow_quiet=not unproven)") < src.index("self._eligible_instances()")
+    assert "format_reddit_feed_query" not in inspect.getsource(rmod) and "reddit_token" not in inspect.getsource(rmod)
     assert "reddit.intake.summary_line()" in inspect.getsource(runner.run_once)
     src_once = inspect.getsource(runner.run_once)
     assert "targets=reddit_targets(code_games)" in src_once
