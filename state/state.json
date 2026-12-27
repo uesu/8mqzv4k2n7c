@@ -9051,8 +9051,10 @@
       "SEASUNBRINGER": {
         "card_sources": [
           "ennead",
+          "fandom",
           "gachafeed",
           "hoyolab",
+          "ogc",
           "prydwen",
           "seria",
           "x"
@@ -9075,8 +9077,10 @@
         ],
         "sources": [
           "ennead",
+          "fandom",
           "gachafeed",
           "hoyolab",
+          "ogc",
           "prydwen",
           "seria",
           "x"
