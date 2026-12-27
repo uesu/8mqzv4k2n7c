@@ -13347,7 +13347,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798404024
+          "ts": 1798414824
         },
         "data": {
           "announcement_locked": true,
@@ -13378,13 +13378,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798404024,
-          "banners_search_ts": 1798404024,
+          "banners_checked_ts": 1798414824,
+          "banners_search_ts": 1798414824,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798404024,
+          "calendar_ts": 1798414824,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14622,8 +14622,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798404024,
-          "banners_search_ts": 1798404024,
+          "banners_checked_ts": 1798414824,
+          "banners_search_ts": 1798414824,
           "banners_settled": [
             "phase1",
             "phase1_4"
