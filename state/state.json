@@ -6642,7 +6642,8 @@
       "SHIBUYA": {
         "card_redeem_hint": "6d951321a87e65b499742ad7d1976674b3915c2b7d4f85d6fc0b269d2674bf88",
         "card_sources": [
-          "gachafeed"
+          "gachafeed",
+          "prydwen"
         ],
         "durable": true,
         "first_seen": 1798222235,
@@ -6659,7 +6660,8 @@
         "posted_at": 1798222235,
         "rewards": "Ounce ×20,000, The Science of All Things: Volume III ×2, Gold Bookmark of Simulation ×2",
         "sources": [
-          "gachafeed"
+          "gachafeed",
+          "prydwen"
         ],
         "status": "posted",
         "webhook_fp": "e69c99a40ff3"
@@ -6739,7 +6741,7 @@
         "expiry_disputed": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1797779423,
+        "last_seen": 1798376429,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
