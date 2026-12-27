@@ -4988,7 +4988,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1798320025,
+        "last_seen": 1798363228,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -14988,7 +14988,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798351834
+          "ts": 1798363228
         },
         "data": {
           "announcement_locked": true,
@@ -15000,9 +15000,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798351834,
-          "banners_search_ts": 1798351834,
-          "calendar_ts": 1798351834,
+          "banners_checked_ts": 1798363228,
+          "banners_search_ts": 1798363228,
+          "calendar_ts": 1798363228,
           "estimate_sources": [
             "version cadence"
           ],
