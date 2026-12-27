@@ -8764,6 +8764,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
           "prydwen",
@@ -8792,6 +8793,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
           "prydwen",
@@ -8845,6 +8847,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "ogc",
           "prydwen",
           "reddit",
@@ -8872,6 +8875,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "ogc",
           "prydwen",
           "reddit",
@@ -8959,6 +8963,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "ogc",
           "prydwen",
           "reddit",
@@ -8986,6 +8991,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "ogc",
           "prydwen",
           "reddit",
@@ -8999,6 +9005,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "ogc",
           "prydwen",
           "seria"
@@ -9020,6 +9027,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "ogc",
           "prydwen",
           "seria"
@@ -9040,6 +9048,7 @@
       },
       "SEASUNBRINGER": {
         "card_sources": [
+          "gachafeed",
           "hoyolab",
           "x"
         ],
@@ -9057,6 +9066,7 @@
         "posted_at": 1798367430,
         "rewards": null,
         "sources": [
+          "gachafeed",
           "hoyolab",
           "x"
         ],
@@ -9210,6 +9220,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
           "prydwen",
@@ -9259,6 +9270,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
           "prydwen",
@@ -9285,6 +9297,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "humbao",
           "ogc",
           "prydwen",
@@ -9325,6 +9338,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "hoyolab",
           "humbao",
           "ogc",
@@ -9352,6 +9366,7 @@
           "codehub",
           "ennead",
           "fandom",
+          "gachafeed",
           "hoyolab",
           "humbao",
           "ogc",
@@ -12170,7 +12185,7 @@
         ],
         "47962195": [
           1798367430,
-          0,
+          1,
           "e782a06ad1461832"
         ]
       },
