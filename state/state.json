@@ -7857,7 +7857,7 @@
         ],
         "first_seen": 1798022426,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798415424,
+        "last_seen": 1798459233,
         "message_id": "1585245745999511603",
         "msg_codes": [
           "STARRAILZZZERO"
@@ -11390,11 +11390,18 @@
     },
     "starrail": {
       "cursor": [
-        1798257606,
-        "47950055"
+        1798459204,
+        "47972807"
       ],
       "floor": 1795777206,
       "paused": false,
+      "rechecks": {
+        "47972807": [
+          1798459233,
+          0,
+          "103045bf079b3138"
+        ]
+      },
       "records": {
         "47597060": {
           "messages": [
@@ -11867,6 +11874,19 @@
           ],
           "status": "posted",
           "ts": 1798257606
+        },
+        "47972807": {
+          "delivered_at": 1798459233,
+          "media_recheck": {
+            "next": 1798459833,
+            "passes": 0,
+            "until": 1798480833
+          },
+          "messages": [
+            "1587077871883649055"
+          ],
+          "status": "posted",
+          "ts": 1798459204
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -13426,7 +13446,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798447827
+          "ts": 1798459233
         },
         "data": {
           "announcement_locked": true,
@@ -13457,13 +13477,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798447827,
-          "banners_search_ts": 1798447827,
+          "banners_checked_ts": 1798459233,
+          "banners_search_ts": 1798459233,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798447827,
+          "calendar_ts": 1798459233,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14701,8 +14721,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798447827,
-          "banners_search_ts": 1798447827,
+          "banners_checked_ts": 1798459233,
+          "banners_search_ts": 1798459233,
           "banners_settled": [
             "phase1",
             "phase1_4"
