@@ -15185,7 +15185,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798473636
+          "ts": 1798484437
         },
         "data": {
           "announcement_locked": true,
@@ -15197,9 +15197,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798473636,
-          "banners_search_ts": 1798473636,
-          "calendar_ts": 1798473636,
+          "banners_checked_ts": 1798484437,
+          "banners_search_ts": 1798484437,
+          "calendar_ts": 1798484437,
           "estimate_sources": [
             "version cadence"
           ],
