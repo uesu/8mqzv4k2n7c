@@ -6687,7 +6687,7 @@
         "durable": true,
         "first_seen": 1798222235,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798397424,
+        "last_seen": 1798440627,
         "message_id": "1586083803779178578",
         "msg_codes": [
           "SHIBUYA"
@@ -11252,7 +11252,7 @@
       "rechecks": {
         "265858": [
           1798440036,
-          0,
+          1,
           "5c61b3ffaa0ecd84"
         ]
       },
@@ -15107,7 +15107,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798429824
+          "ts": 1798440627
         },
         "data": {
           "announcement_locked": true,
@@ -15119,9 +15119,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798429824,
-          "banners_search_ts": 1798429824,
-          "calendar_ts": 1798429824,
+          "banners_checked_ts": 1798440627,
+          "banners_search_ts": 1798440627,
+          "calendar_ts": 1798440627,
           "estimate_sources": [
             "version cadence"
           ],
