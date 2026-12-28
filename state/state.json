@@ -5250,7 +5250,8 @@
       },
       "HAPPYNEWYEAR": {
         "card_sources": [
-          "gachafeed"
+          "gachafeed",
+          "seria"
         ],
         "first_seen": 1798428025,
         "gate": "active source report (redemption unverified)",
@@ -5266,7 +5267,8 @@
         "posted_at": 1798428025,
         "rewards": null,
         "sources": [
-          "gachafeed"
+          "gachafeed",
+          "seria"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
