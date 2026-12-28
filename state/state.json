@@ -12205,10 +12205,10 @@
     },
     "zzz": {
       "cursor": [
-        1798432208,
-        "47969531"
+        1798452004,
+        "47971839"
       ],
-      "floor": 1795839308,
+      "floor": 1795860000,
       "paused": false,
       "rechecks": {
         "47959591": [
@@ -12240,16 +12240,14 @@
           1798432231,
           2,
           "1083ce2cebd51e1d"
+        ],
+        "47971839": [
+          1798452032,
+          0,
+          "ae9780b5287f4934"
         ]
       },
       "records": {
-        "47589520": {
-          "messages": [
-            "1576176045852328089"
-          ],
-          "status": "posted",
-          "ts": 1795860000
-        },
         "47597058": {
           "messages": [
             "1576451154936725589"
@@ -12882,6 +12880,19 @@
           ],
           "status": "posted",
           "ts": 1798432208
+        },
+        "47971839": {
+          "delivered_at": 1798452032,
+          "media_recheck": {
+            "next": 1798452632,
+            "passes": 0,
+            "until": 1798473632
+          },
+          "messages": [
+            "1587047677072375942"
+          ],
+          "status": "posted",
+          "ts": 1798452004
         }
       },
       "route": "5f931f917050e29a"
@@ -15114,7 +15125,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798440627
+          "ts": 1798452032
         },
         "data": {
           "announcement_locked": true,
@@ -15126,9 +15137,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798440627,
-          "banners_search_ts": 1798440627,
-          "calendar_ts": 1798440627,
+          "banners_checked_ts": 1798452032,
+          "banners_search_ts": 1798452032,
+          "calendar_ts": 1798452032,
           "estimate_sources": [
             "version cadence"
           ],
@@ -15349,6 +15360,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1795147233,
           "status": "seeded"
+        },
+        "4CzB5gMAsXU": {
+          "first_seen_ts": 1798452084,
+          "message_id": "1587047812649066516",
+          "posted_ts": 1798452084,
+          "published_ts": 1798452009,
+          "status": "posted"
         },
         "4RxxVsSi9TQ": {
           "first_seen_ts": 1796712663,
@@ -17583,6 +17601,13 @@
           "published_ts": 1791777623,
           "status": "seeded"
         },
+        "62CkHj9SUi0": {
+          "first_seen_ts": 1798452085,
+          "message_id": "1587047817539752017",
+          "posted_ts": 1798452085,
+          "published_ts": 1798452028,
+          "status": "posted"
+        },
         "6PRnFVdk2_Q": {
           "first_seen_ts": 1796712665,
           "published_ts": 1792641631,
@@ -18424,6 +18449,13 @@
           "first_seen_ts": 1796712665,
           "published_ts": 1795175429,
           "status": "seeded"
+        },
+        "-jABjUVODPI": {
+          "first_seen_ts": 1798452086,
+          "message_id": "1587047822958788628",
+          "posted_ts": 1798452087,
+          "published_ts": 1798452001,
+          "status": "posted"
         },
         "-uMR4soAsSk": {
           "first_seen_ts": 1798344103,
