@@ -5250,6 +5250,8 @@
       },
       "HAPPYNEWYEAR": {
         "card_sources": [
+          "ennead",
+          "fandom",
           "gachafeed",
           "seria"
         ],
@@ -5265,8 +5267,18 @@
           1
         ],
         "posted_at": 1798428025,
-        "rewards": null,
+        "rewards": [
+          "Mora ×20000",
+          "Grace of Everwinter ×1",
+          "Hero's Wit ×3",
+          "Order of the Morning ×1",
+          "Hoarfrost Soup ×1",
+          "Iridescent Aria ×1",
+          "\"Energy-Replenishing Meal\" ×1"
+        ],
         "sources": [
+          "ennead",
+          "fandom",
           "gachafeed",
           "seria"
         ],
@@ -9159,7 +9171,7 @@
         ],
         "first_seen": 1797795624,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798387826,
+        "last_seen": 1798431626,
         "message_id": "1585681132819841066",
         "msg_codes": [
           "SUNBRINGERBANGBOO34"
@@ -12173,7 +12185,7 @@
         1798430405,
         "47969320"
       ],
-      "floor": 1795838403,
+      "floor": 1795839308,
       "paused": false,
       "rechecks": {
         "47950272": [
@@ -12208,13 +12220,6 @@
         ]
       },
       "records": {
-        "47586987": {
-          "messages": [
-            "1576090396688392193"
-          ],
-          "status": "posted",
-          "ts": 1795839308
-        },
         "47589520": {
           "messages": [
             "1576176045852328089"
@@ -12832,7 +12837,7 @@
         "47969320": {
           "delivered_at": 1798430434,
           "media_recheck": {
-            "next": 1798431034,
+            "next": 1798452034,
             "passes": 0,
             "until": 1798452034
           },
