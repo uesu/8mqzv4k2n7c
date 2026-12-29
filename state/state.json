@@ -9911,7 +9911,7 @@
           "bd7dbaf2b1452a790ff1248202adad56b792273ac3125a9d63a5372379ae947d"
         ],
         "image_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
-        "last_seen": 1798522841,
+        "last_seen": 1798545040,
         "owner": "1.6",
         "previous_seen": 1798286449,
         "reused": false,
@@ -9943,7 +9943,7 @@
         }
       },
       "nte_official": {
-        "checked_at": 1798522841,
+        "checked_at": 1798545040,
         "config_md5": "748e82d04eef7894c932ee90c9ea140c",
         "image_publisher_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
         "version": "1.0.8.1223",
@@ -11433,11 +11433,18 @@
     },
     "silverpalace": {
       "cursor": [
-        1798070400,
-        "388"
+        1798502400,
+        "400"
       ],
       "floor": 1797649231,
       "paused": false,
+      "rechecks": {
+        "400": [
+          1798545040,
+          0,
+          "46f9303cd083c041"
+        ]
+      },
       "records": {
         "364": {
           "delivered_at": 1797686424,
@@ -11483,6 +11490,19 @@
           ],
           "status": "posted",
           "ts": 1798070400
+        },
+        "400": {
+          "delivered_at": 1798545040,
+          "media_recheck": {
+            "next": 1798545640,
+            "passes": 0,
+            "until": 1798566640
+          },
+          "messages": [
+            "1587437831939170346"
+          ],
+          "status": "posted",
+          "ts": 1798502400
         }
       },
       "route": "f18fe2760d6ec4bc"
@@ -15671,6 +15691,13 @@
           "published_ts": 1795752028,
           "status": "seeded"
         },
+        "NC2nKEKIUHE": {
+          "first_seen_ts": 1798545079,
+          "message_id": "1587437865179287704",
+          "posted_ts": 1798545080,
+          "published_ts": 1798544700,
+          "status": "posted"
+        },
         "P6sYdXGCAmg": {
           "first_seen_ts": 1796712663,
           "published_ts": 1795514432,
@@ -15683,6 +15710,13 @@
         "P_BrLefXo8I": {
           "published_ts": 1795748415,
           "status": "seeded"
+        },
+        "PwktpxFMWGI": {
+          "first_seen_ts": 1798545079,
+          "message_id": "1587437869654610071",
+          "posted_ts": 1798545081,
+          "published_ts": 1798545004,
+          "status": "posted"
         },
         "Q-j7XSUFOsw": {
           "first_seen_ts": 1797501686,
