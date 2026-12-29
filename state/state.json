@@ -5280,7 +5280,7 @@
         ],
         "first_seen": 1798428025,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798515045,
+        "last_seen": 1798558829,
         "message_id": "1586946949519638621",
         "msg_codes": [
           "HAPPYNEWYEAR"
@@ -13593,7 +13593,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798547436
+          "ts": 1798558829
         },
         "data": {
           "announcement_locked": true,
@@ -13624,13 +13624,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798547436,
-          "banners_search_ts": 1798547436,
+          "banners_checked_ts": 1798558829,
+          "banners_search_ts": 1798558829,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798547436,
+          "calendar_ts": 1798558829,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14868,8 +14868,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798547436,
-          "banners_search_ts": 1798547436,
+          "banners_checked_ts": 1798558829,
+          "banners_search_ts": 1798558829,
           "banners_settled": [
             "phase1",
             "phase1_4"
