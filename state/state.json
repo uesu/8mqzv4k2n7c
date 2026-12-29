@@ -5963,7 +5963,7 @@
         ],
         "first_seen": 1797696036,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798492227,
+        "last_seen": 1798536037,
         "message_id": "1583876755029106911",
         "msg_codes": [
           "IVYY6F3FI6ZM",
@@ -6387,7 +6387,7 @@
         ],
         "first_seen": 1796422638,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798492227,
+        "last_seen": 1798536037,
         "message_id": "1581221758474780764",
         "msg_codes": [
           "GS73XANLRT",
@@ -13523,7 +13523,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798525222
+          "ts": 1798536037
         },
         "data": {
           "announcement_locked": true,
@@ -13554,13 +13554,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798525222,
-          "banners_search_ts": 1798525222,
+          "banners_checked_ts": 1798536037,
+          "banners_search_ts": 1798536037,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798525222,
+          "calendar_ts": 1798536037,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -14798,8 +14798,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798525222,
-          "banners_search_ts": 1798525222,
+          "banners_checked_ts": 1798536037,
+          "banners_search_ts": 1798536037,
           "banners_settled": [
             "phase1",
             "phase1_4"
