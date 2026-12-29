@@ -15537,6 +15537,13 @@
           "published_ts": 1797244234,
           "status": "posted"
         },
+        "6shUJ7vk104": {
+          "first_seen_ts": 1798544461,
+          "message_id": "1587435277113360434",
+          "posted_ts": 1798544463,
+          "published_ts": 1798544135,
+          "status": "posted"
+        },
         "7MEx8avXYWU": {
           "first_seen_ts": 1798279272,
           "message_id": "1586322986128900146",
@@ -15689,6 +15696,13 @@
           "message_id": "1582233556476891177",
           "posted_ts": 1797304276,
           "published_ts": 1797303924,
+          "status": "posted"
+        },
+        "S7p0Rgg1X6U": {
+          "first_seen_ts": 1798544461,
+          "message_id": "1587435274047066294",
+          "posted_ts": 1798544463,
+          "published_ts": 1798544100,
           "status": "posted"
         },
         "UIJFdhaka04": {
