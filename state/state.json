@@ -15468,13 +15468,16 @@
           "event": {
             "guild": "5ebd44ab88821623",
             "id": "1585552879698186290",
+            "saw_live": true,
             "scheduled_end_ts": 1798558200,
             "scheduled_start_ts": 1798543800,
-            "status": "scheduled"
+            "status": "active"
           },
           "first_seen_ts": 1798095664,
+          "message_id": "1587430225351024680",
+          "posted_ts": 1798543259,
           "published_ts": 1798089040,
-          "status": "pending"
+          "status": "posted"
         },
         "-jABS5b_VOs": {
           "first_seen_ts": 1796712663,
