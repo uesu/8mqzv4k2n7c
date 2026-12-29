@@ -4211,6 +4211,7 @@
           "T-Credits ×107,000"
         ],
         "sources": [
+          "gachafeed",
           "prydwen"
         ],
         "status": "seeded"
@@ -10647,7 +10648,7 @@
       "rechecks": {
         "8984": [
           1798549237,
-          1,
+          2,
           "a5bf520118d682db"
         ]
       },
@@ -15530,7 +15531,7 @@
             "saw_live": true,
             "scheduled_end_ts": 1798558200,
             "scheduled_start_ts": 1798543800,
-            "status": "active"
+            "status": "completed"
           },
           "first_seen_ts": 1798095664,
           "message_id": "1587430225351024680",
@@ -15683,6 +15684,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1795264531,
           "status": "seeded"
+        },
+        "EkNmfIwRTwg": {
+          "first_seen_ts": 1798551071,
+          "message_id": "1587462994613243946",
+          "posted_ts": 1798551071,
+          "published_ts": 1798551014,
+          "status": "posted"
         },
         "F-imyrGX1wY": {
           "published_ts": 1795658410,
