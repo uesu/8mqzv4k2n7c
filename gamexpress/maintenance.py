@@ -532,30 +532,75 @@ def _vault_entry_expired(entry: dict, now: int) -> bool:
     return expiry == 0 or now >= expiry - 3600
 
 
+_VAULT_REFRESH_BACKOFF_SECONDS = 6 * 3600
+
+
 async def _vault_refresh_entry(ctx, record: dict, publisher_sha: str) -> dict | None:
-    """Re-sign an expired ledger URL via a read-only bot message fetch; None keeps the old URL."""
+    """Re-sign an expired ledger URL by re-reading its vault message; None keeps the old URL.
+
+    Primary path: the media-vault webhook re-reads its own message
+    (``DiscordClient.fetch``) — the webhook that uploaded the file can fetch it
+    back with a freshly signed attachment URL, no bot guild membership or
+    channel permission involved. Fallback: the bot-token channel fetch, for
+    the case where the webhook has been rotated since the upload. A failed
+    attempt on every available path (e.g. HTTP 403 when the bot cannot read
+    the vault channel) stamps ``refresh_failed_at`` on the ledger entry and
+    backs off for ``_VAULT_REFRESH_BACKOFF_SECONDS`` instead of re-trying —
+    and re-logging — on every monitor run. The stamp lives in the ledger entry
+    itself, so both callers' ledger-change detection persists it.
+    """
     ledger = record.get("media_vault") if isinstance(record.get("media_vault"), dict) else {}
     entry = ledger.get(publisher_sha)
-    token = _bot_token(ctx)
-    get_json = getattr(ctx.fetcher, "get_json", None)
-    if not (isinstance(entry, dict) and token and callable(get_json)):
+    if not isinstance(entry, dict):
         return None
     ids = nte_official.vault_ids(entry.get("url"))
     if ids is None:
         return None
-    try:
-        message = await get_json(
-            f"https://discord.com/api/v10/channels/{ids[0]}/messages/{ids[1]}",
-            source="nte-vault-refresh", headers={"Authorization": f"Bot {token}"}, timeout=15)
-    except Exception:  # noqa: BLE001 — refresh is best-effort; stale URL then fails closed at verify
+    failed_at = entry.get("refresh_failed_at")
+    if type(failed_at) is int and 0 <= ctx.now - failed_at < _VAULT_REFRESH_BACKOFF_SECONDS:
+        return None  # recent failed attempt: keep the stale URL, skip the API call
+
+    def _fresh_attachment(message: object) -> dict | None:
+        attachments = message.get("attachments") if isinstance(message, dict) else None
+        att = attachments[0] if isinstance(attachments, list) and attachments else None
+        if not isinstance(att, dict):
+            return None
+        fresh = att.get("url")
+        if (not isinstance(fresh, str) or att.get("filename") != entry.get("filename")
+                or not nte_official.valid_vault_url(fresh, entry.get("served_sha256"))):
+            return None
+        return att
+
+    attempted = False
+    fresh_att = None
+    webhook_fetch = getattr(getattr(ctx, "webhook", None), "fetch", None)
+    webhook_url = _media_vault_webhook(ctx)
+    if callable(webhook_fetch) and webhook_url:
+        attempted = True
+        try:
+            message = await webhook_fetch(webhook_url, ids[1])
+        except Exception:  # noqa: BLE001 — best-effort; bot fetch below may still work
+            message = None
+        if isinstance(message, dict) and str(message.get("id") or "") == ids[1]:
+            fresh_att = _fresh_attachment(message)
+    if fresh_att is None:
+        token = _bot_token(ctx)
+        get_json = getattr(ctx.fetcher, "get_json", None)
+        if token and callable(get_json):
+            attempted = True
+            try:
+                message = await get_json(
+                    f"https://discord.com/api/v10/channels/{ids[0]}/messages/{ids[1]}",
+                    source="nte-vault-refresh", headers={"Authorization": f"Bot {token}"}, timeout=15)
+            except Exception:  # noqa: BLE001 — refresh is best-effort; stale URL then fails closed at verify
+                message = None
+            fresh_att = _fresh_attachment(message)
+    if fresh_att is None:
+        if attempted:
+            entry["refresh_failed_at"] = ctx.now
         return None
-    attachments = message.get("attachments") if isinstance(message, dict) else None
-    att = attachments[0] if isinstance(attachments, list) and attachments else None
-    fresh = att.get("url") if isinstance(att, dict) else None
-    if (not isinstance(fresh, str) or att.get("filename") != entry.get("filename")
-            or not nte_official.valid_vault_url(fresh, entry.get("served_sha256"))):
-        return None
-    entry = {**entry, "url": fresh, "refreshed_at": ctx.now}
+    entry = {**entry, "url": fresh_att["url"], "refreshed_at": ctx.now}
+    entry.pop("refresh_failed_at", None)
     ledger[publisher_sha] = entry
     return entry
 
@@ -577,9 +622,16 @@ async def _vault_upload(ctx, record: dict, data: bytes, *, filename: str, conten
     entry = ledger.get(sha256)
     if (isinstance(entry, dict) and nte_official.valid_vault_url(entry.get("url"), entry.get("served_sha256"))
             and entry.get("publisher_sha256") == sha256):
-        if _vault_entry_expired(entry, ctx.now):
-            entry = await _vault_refresh_entry(ctx, record, sha256) or entry
-        return entry["url"], entry["served_sha256"]
+        if not _vault_entry_expired(entry, ctx.now):
+            return entry["url"], entry["served_sha256"]
+        refreshed = await _vault_refresh_entry(ctx, record, sha256)
+        chosen = refreshed or entry
+        # Ledger hit, expired, refresh unavailable: return the stale tuple as
+        # before — downstream verification fails closed to the peebify/direct
+        # fallbacks. Deliberately no re-upload here: the bytes are the same
+        # publisher media for the same version, so re-uploading would only
+        # duplicate the vault message on every refresh outage.
+        return chosen["url"], chosen["served_sha256"]
     upload = getattr(ctx.webhook, "upload_file", None)
     webhook_url = _media_vault_webhook(ctx)
     if not callable(upload) or not webhook_url:

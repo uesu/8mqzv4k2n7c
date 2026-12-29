@@ -4775,6 +4775,86 @@ def test_nte_vault_url_expiry_parsers_and_bot_resign():
     assert bg3 is not None and len(fetcher.bot_calls) == 2
 
 
+def test_nte_vault_refresh_failure_backs_off_without_reupload():
+    """A bot fetch that fails (live shape: HTTP 403 on every vault message when
+    the bot cannot read #media-vault) stamps the ledger entry and backs off
+    instead of re-calling the API — and re-logging — on every monitor run.
+    `_vault_upload` on a ledger hit never re-uploads the same media: it
+    returns the stale tuple and downstream verification falls back.
+    Failures stay fail-open (stale URL / peebify)."""
+    urls, media = _synth_official_chain()
+    fetcher = _OfficialFetcher(urls, media)
+    webhook = _VaultWebhook(fetcher)
+    record: dict = {}
+    now = 1800000000
+    bg = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, now), record, allow_upload=True))
+    assert bg is not None and len(webhook.uploads) == 2
+    fetcher.serve.clear()  # the bot message fetch now fails for every entry (403 shape: None)
+    expired_now = now + 48 * 3600  # stub URLs are unsigned (expiry 0 => expired)
+    bg2 = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, expired_now, token=True), record, allow_upload=False))
+    assert bg2 is not None and bg2["video"] == bg["video"]  # stale URL kept, fail-open
+    assert len(fetcher.bot_calls) == 2  # one attempt per entry (video + image)
+    for entry in record["media_vault"].values():
+        assert entry.get("refresh_failed_at") == expired_now
+    # Backoff: immediate re-polls (the every-ten-minutes shape) make no API call.
+    bg3 = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, expired_now + 600, token=True), record, allow_upload=False))
+    assert bg3 is not None and len(fetcher.bot_calls) == 2
+    # After the backoff window the refresh is attempted again.
+    asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, expired_now + 6 * 3600 + 600, token=True), record, allow_upload=False))
+    assert len(fetcher.bot_calls) == 4
+    # `_vault_upload` on a ledger hit while backing off: same media for the
+    # same version is NOT uploaded a second time — the stale tuple comes back
+    # (verification then fails closed to peebify/direct, exactly as before).
+    uploads_before = len(webhook.uploads)
+    stale_entry = record["media_vault"][media["video_sha256"]]
+    result = asyncio.run(maintenance._vault_upload(
+        _vault_ctx(fetcher, webhook, expired_now + 6 * 3600 + 900, token=True), record,
+        media["video_bytes"], filename=f"nte-{media['video_sha256'][:12]}.mp4",
+        content_type="video/mp4", sha256=media["video_sha256"], kind="video"))
+    assert result == (stale_entry["url"], stale_entry["served_sha256"]) == (bg["video"], bg["sha256"])
+    assert len(webhook.uploads) == uploads_before  # no duplicate vault message
+    assert len(fetcher.bot_calls) == 4  # still backing off: no new fetch either
+
+
+def test_nte_vault_refresh_recovers_via_webhook_reread_without_bot():
+    """The vault webhook re-reads its own uploaded message
+    (`DiscordClient.fetch`): refresh succeeds with no bot token configured at
+    all, the ledger URL is re-signed in place, and nothing is re-uploaded —
+    the live 403 shape (bot fetch failing on every entry) never arises."""
+    urls, media = _synth_official_chain()
+    fetcher = _OfficialFetcher(urls, media)
+    webhook = _VaultWebhook(fetcher)
+    record: dict = {}
+    now = 1800000000
+    bg = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, now), record, allow_upload=True))
+    assert bg is not None and len(webhook.uploads) == 2
+    uploaded_urls = {u.split("/attachments/111/")[1].split("/")[0]: u for u in fetcher.serve}
+
+    async def _fetch(webhook_url, message_id):
+        base = uploaded_urls.get(str(message_id))
+        if base is None:
+            return None
+        return {"id": str(message_id),
+                "attachments": [{"filename": base.rsplit("/", 1)[-1],
+                                 "url": base + "?ex=6be00000&hm=deadbeef"}]}
+
+    webhook.fetch = _fetch  # instance fake: the shared _VaultWebhook stays fetch-less
+    fetcher.serve.clear()  # the bot-token fetch would now fail (403 shape: None) everywhere
+    expired_now = now + 48 * 3600  # stub URLs are unsigned (expiry 0 => expired)
+    bg2 = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, expired_now, token=False), record, allow_upload=False))
+    assert bg2 is not None and bg2["video"] != bg["video"] and "?ex=6be00000" in bg2["video"]
+    assert fetcher.bot_calls == []  # webhook re-read only; no bot token was configured
+    assert len(webhook.uploads) == 2  # re-signed in place: no duplicate vault message
+    for entry in record["media_vault"].values():
+        assert entry["refreshed_at"] == expired_now and "refresh_failed_at" not in entry
+
+
 def _endfield_slot(video_bytes, image_bytes, *, bad_md5=False):
     import hashlib
 
