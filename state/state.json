@@ -4090,6 +4090,7 @@
   "bootstrapped": {
     "codes-source:endfield:2ae4ad4db9938040b245fdfd01d92c30f3d0ebb43bc8c8d1242b3eb804bca3ef": 1796127630,
     "codes-source:endfield:c0b51466c0698bc59a2686a92dcd129f0fa4ee6ab243855feaaef6561391d187": 1796127630,
+    "codes-source:endfield:d7f5cd95e81979ce01ad59f8b44b19e80f7f752853ae9b48ead65c13ef21a1cd": 1798550424,
     "codes-source:genshin:9922a20a34281cb75aa90345044731b4878381ae9e03045afb588bbf2a109226": 1797466230,
     "codes-source:genshin:abe09ed2abbdf9624c078d59cda705d3fd2b9d55eeea7485af9302c2afdbd8b7": 1797466230,
     "codes-source:genshin:d6f002f8b985efde3d5c7d3e47d0fffec1db2264e02773a9a8bd032caa23bed6": 1797466230,
@@ -4148,9 +4149,11 @@
           "T-Creds ×5000"
         ],
         "sources": [
-          "ogc"
+          "ogc",
+          "prydwen"
         ],
-        "status": "seeded"
+        "status": "seeded",
+        "valid_until": 1830268740
       },
       "ENDFIELD4PC": {
         "durable": true,
@@ -4162,7 +4165,8 @@
           "T-Creds ×13000"
         ],
         "sources": [
-          "ogc"
+          "ogc",
+          "prydwen"
         ],
         "status": "seeded"
       },
@@ -4177,7 +4181,8 @@
           "T-Creds ×10000"
         ],
         "sources": [
-          "ogc"
+          "ogc",
+          "prydwen"
         ],
         "status": "seeded"
       },
@@ -4197,6 +4202,19 @@
         ],
         "status": "seeded"
       },
+      "ENDFIELDV2": {
+        "durable": true,
+        "first_seen": 1798550424,
+        "last_seen": 1798550424,
+        "rewards": [
+          "Sticker: 1st Anniversary Transparent Card ×1",
+          "T-Credits ×107,000"
+        ],
+        "sources": [
+          "prydwen"
+        ],
+        "status": "seeded"
+      },
       "ZAU2SYXHWX5L4ZH": {
         "durable": true,
         "first_seen": 1796127630,
@@ -4206,7 +4224,8 @@
           "T-Creds ×5000"
         ],
         "sources": [
-          "ogc"
+          "ogc",
+          "prydwen"
         ],
         "status": "seeded"
       }
@@ -10662,7 +10681,7 @@
         "8984": {
           "delivered_at": 1798549237,
           "media_recheck": {
-            "next": 1798549837,
+            "next": 1798570837,
             "passes": 0,
             "until": 1798570837
           },
@@ -15569,6 +15588,13 @@
         "5ELeCyXLyrk": {
           "published_ts": 1795928414,
           "status": "seeded"
+        },
+        "5ZlITb83mEA": {
+          "first_seen_ts": 1798550460,
+          "message_id": "1587460433378549900",
+          "posted_ts": 1798550461,
+          "published_ts": 1798550124,
+          "status": "posted"
         },
         "5kIpKTaStz8": {
           "first_seen_ts": 1797244279,
