@@ -11907,13 +11907,6 @@
       ],
       "floor": 1795406400,
       "paused": false,
-      "rechecks": {
-        "6071": [
-          1798340431,
-          2,
-          "f0022cb67ce86fc4"
-        ]
-      },
       "records": {
         "5810": {
           "messages": [
