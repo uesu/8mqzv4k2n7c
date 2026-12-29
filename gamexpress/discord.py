@@ -508,7 +508,10 @@ class WebhookClient:
         try:
             async with self.session.get(f"{base}/messages/{message_id}?{q}",
                                         timeout=aiohttp.ClientTimeout(total=15)) as r:
-                if int(getattr(r, "status", 0) or 0) != 200:
+                status = int(getattr(r, "status", 0) or 0)
+                if status != 200:
+                    # Status only — never the URL, which carries the webhook token.
+                    log.info("Discord message re-read failed: HTTP %s", status)
                     return None
                 body = await r.text()
         except (aiohttp.ClientError, asyncio.TimeoutError, UnicodeDecodeError) as e:

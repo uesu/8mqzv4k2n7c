@@ -4855,6 +4855,43 @@ def test_nte_vault_refresh_recovers_via_webhook_reread_without_bot():
         assert entry["refreshed_at"] == expired_now and "refresh_failed_at" not in entry
 
 
+def test_nte_vault_refresh_webhook_reject_falls_back_to_bot():
+    """A webhook reply that cannot be used — wrong message id, or a filename
+    mismatch — is rejected (each shape diagnosed by its own log label) and
+    the bot-token fetch answers instead; nothing is re-uploaded either way."""
+    for mode in ("id-mismatch", "filename-mismatch"):
+        urls, media = _synth_official_chain()
+        fetcher = _OfficialFetcher(urls, media)
+        webhook = _VaultWebhook(fetcher)
+        record: dict = {}
+        now = 1800000000
+        bg = asyncio.run(maintenance._nte_official_background(
+            _vault_ctx(fetcher, webhook, now), record, allow_upload=True))
+        assert bg is not None and len(webhook.uploads) == 2
+        uploaded_urls = {u.split("/attachments/111/")[1].split("/")[0]: u for u in fetcher.serve}
+
+        async def _fetch(webhook_url, message_id, _mode=mode, _urls=uploaded_urls):
+            base = _urls.get(str(message_id))
+            if base is None:
+                return None
+            filename = base.rsplit("/", 1)[-1]
+            if _mode == "filename-mismatch":
+                filename = "wrong-name.bin"
+            return {"id": "999999999999999999" if _mode == "id-mismatch" else str(message_id),
+                    "attachments": [{"filename": filename,
+                                     "url": base + "?ex=6be00000&hm=deadbeef"}]}
+
+        webhook.fetch = _fetch  # fetcher.serve kept: the bot-token fetch can answer
+        expired_now = now + 48 * 3600  # stub URLs are unsigned (expiry 0 => expired)
+        bg2 = asyncio.run(maintenance._nte_official_background(
+            _vault_ctx(fetcher, webhook, expired_now, token=True), record, allow_upload=False))
+        assert bg2 is not None and bg2["video"] != bg["video"] and "?ex=6be00000" in bg2["video"]
+        assert len(fetcher.bot_calls) == 2  # bot fallback served both entries (video + image)
+        assert len(webhook.uploads) == 2  # still no duplicate vault message
+        for entry in record["media_vault"].values():
+            assert entry["refreshed_at"] == expired_now and "refresh_failed_at" not in entry
+
+
 def _endfield_slot(video_bytes, image_bytes, *, bad_md5=False):
     import hashlib
 

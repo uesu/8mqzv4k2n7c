@@ -560,16 +560,22 @@ async def _vault_refresh_entry(ctx, record: dict, publisher_sha: str) -> dict | 
     if type(failed_at) is int and 0 <= ctx.now - failed_at < _VAULT_REFRESH_BACKOFF_SECONDS:
         return None  # recent failed attempt: keep the stale URL, skip the API call
 
-    def _fresh_attachment(message: object) -> dict | None:
+    def _fresh_attachment(message: object) -> tuple[dict | None, str]:
+        """(attachment, "") when the reply carries a usable fresh URL, else (None, reason).
+
+        Reasons are fixed labels only — replies and signed URLs never reach the log,
+        so a rejection can be diagnosed from run logs without leaking either.
+        """
         attachments = message.get("attachments") if isinstance(message, dict) else None
         att = attachments[0] if isinstance(attachments, list) and attachments else None
         if not isinstance(att, dict):
-            return None
+            return None, "no-attachment"
+        if att.get("filename") != entry.get("filename"):
+            return None, "filename-mismatch"
         fresh = att.get("url")
-        if (not isinstance(fresh, str) or att.get("filename") != entry.get("filename")
-                or not nte_official.valid_vault_url(fresh, entry.get("served_sha256"))):
-            return None
-        return att
+        if not isinstance(fresh, str) or not nte_official.valid_vault_url(fresh, entry.get("served_sha256")):
+            return None, "url-invalid"
+        return att, ""
 
     attempted = False
     fresh_att = None
@@ -579,10 +585,18 @@ async def _vault_refresh_entry(ctx, record: dict, publisher_sha: str) -> dict | 
         attempted = True
         try:
             message = await webhook_fetch(webhook_url, ids[1])
-        except Exception:  # noqa: BLE001 — best-effort; bot fetch below may still work
+        except Exception as exc:  # noqa: BLE001 — best-effort; bot fetch below may still work
+            log.info("vault refresh: webhook re-read raised %s", type(exc).__name__)
             message = None
-        if isinstance(message, dict) and str(message.get("id") or "") == ids[1]:
-            fresh_att = _fresh_attachment(message)
+        if isinstance(message, dict):
+            if str(message.get("id") or "") == ids[1]:
+                fresh_att, reason = _fresh_attachment(message)
+                if fresh_att is None:
+                    log.info("vault refresh: webhook re-read rejected (%s)", reason)
+            else:
+                log.info("vault refresh: webhook re-read id mismatch")
+        # A None/non-dict reply already logged its HTTP status (or exception) inside
+        # DiscordClient.fetch; logging it again here would only duplicate that line.
     if fresh_att is None:
         token = _bot_token(ctx)
         get_json = getattr(ctx.fetcher, "get_json", None)
@@ -592,9 +606,14 @@ async def _vault_refresh_entry(ctx, record: dict, publisher_sha: str) -> dict | 
                 message = await get_json(
                     f"https://discord.com/api/v10/channels/{ids[0]}/messages/{ids[1]}",
                     source="nte-vault-refresh", headers={"Authorization": f"Bot {token}"}, timeout=15)
-            except Exception:  # noqa: BLE001 — refresh is best-effort; stale URL then fails closed at verify
+            except Exception as exc:  # noqa: BLE001 — refresh is best-effort; stale URL then fails closed at verify
+                log.info("vault refresh: bot fetch raised %s", type(exc).__name__)
                 message = None
-            fresh_att = _fresh_attachment(message)
+            fresh_att, reason = _fresh_attachment(message)
+            if fresh_att is None and isinstance(message, dict):
+                # HTTP-level failures already logged their status via the fetcher;
+                # this covers a 200 reply whose attachment is unusable.
+                log.info("vault refresh: bot fetch rejected (%s)", reason)
     if fresh_att is None:
         if attempted:
             entry["refresh_failed_at"] = ctx.now
