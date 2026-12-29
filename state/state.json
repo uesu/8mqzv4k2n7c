@@ -9597,7 +9597,7 @@
           "filename": "endfield-407b5b8d44f5.webp",
           "kind": "image",
           "publisher_sha256": "407b5b8d44f593cad685d12f473171ab712303d2844d3fc328dc5f20e6ecf339",
-          "refresh_failed_at": 1798518631,
+          "refresh_failed_at": 1798540826,
           "served_sha256": "407b5b8d44f593cad685d12f473171ab712303d2844d3fc328dc5f20e6ecf339",
           "served_size": 4240402,
           "size": 4240402,
@@ -9608,7 +9608,7 @@
           "filename": "endfield-93ac21767582.mp4",
           "kind": "video",
           "publisher_sha256": "93ac21767582f21667931a61620cc37429352f8e16cdc26e16d244729fc6ee5c",
-          "refresh_failed_at": 1798518631,
+          "refresh_failed_at": 1798540826,
           "served_sha256": "cd88319bd3a7d32c7d63f22f9fedd8e49cecf622a5bdadaa09a55aaeb788a48d",
           "served_size": 20817304,
           "size": 20817304,
@@ -9879,7 +9879,7 @@
           "filename": "nte-595de6a8f165.png",
           "kind": "image",
           "publisher_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
-          "refresh_failed_at": 1798518631,
+          "refresh_failed_at": 1798540826,
           "served_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
           "served_size": 3137235,
           "size": 3137235,
@@ -9890,7 +9890,7 @@
           "filename": "nte-bed51c836c83.mp4",
           "kind": "video",
           "publisher_sha256": "bed51c836c83b9651fc26bb2f523dca9417502f8bc3e165107714aa467451425",
-          "refresh_failed_at": 1798518631,
+          "refresh_failed_at": 1798540826,
           "served_sha256": "394edcf842a3d89d812dc8b8cc72068577a241307e6f35cc7574673c0b3c4d33",
           "served_size": 7973212,
           "size": 7973212,
@@ -12366,7 +12366,7 @@
         ],
         "47982496": [
           1798540230,
-          0,
+          1,
           "8b5db0cfcd274df9"
         ]
       },
@@ -15272,7 +15272,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798529431
+          "ts": 1798540826
         },
         "data": {
           "announcement_locked": true,
@@ -15284,9 +15284,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798529431,
-          "banners_search_ts": 1798529431,
-          "calendar_ts": 1798529431,
+          "banners_checked_ts": 1798540826,
+          "banners_search_ts": 1798540826,
+          "calendar_ts": 1798540826,
           "estimate_sources": [
             "version cadence"
           ],
