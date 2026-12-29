@@ -11,7 +11,9 @@ name: CI — compile + offline tests
 #                              informational only, can NEVER fail this workflow (see the job)
 #   automerge                 OPT-IN Dependabot auto-merge: only Dependabot PRs, only after
 #                              `test` passed, only when the repository VARIABLE
-#                              AUTO_MERGE_DEPENDABOT=yes exists. See docs/DEPENDABOT.md.
+#                              AUTO_MERGE_DEPENDABOT=yes exists. A PR that cannot be read
+#                              warns and is skipped — never merged unverified, never a
+#                              spurious CI failure. See docs/DEPENDABOT.md.
 #
 # Python update PRs are validated by python_version_bump.yml and CI, but always
 # wait for attended review/merge. Package-only Dependabot PRs remain opt-in automatic.
@@ -158,15 +160,31 @@ jobs:
             const { owner, repo } = context.repo;
             const number = context.payload.pull_request.number;
             const tested = context.payload.pull_request.head.sha;
-            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            // This job is an opt-in convenience, never a gate: if the PR cannot be read
+            // (e.g. a transient API 404, or GitHub downsizing the token on a Dependabot-
+            // triggered run), warn and skip instead of failing CI. Skipping is always
+            // safe — nothing merges without the checks below.
+            let pr;
+            try {
+              ({ data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number }));
+            } catch (e) {
+              core.warning(`Could not read #${number} (${e.status}): ${e.message} — skipping auto-merge; merge manually once CI is green.`);
+              return;
+            }
             if (pr.state !== 'open' || pr.draft) { core.info(`#${number} is not open / is a draft — nothing to do.`); return; }
             if (pr.head.sha !== tested) { core.info('New commits arrived after this test run — the next CI run decides.'); return; }
             const requiresWorkflowReview = files => files.some(file =>
               [file.filename, file.previous_filename].some(path =>
                 typeof path === 'string' && path.startsWith('.github/workflows/')));
-            const files = await github.paginate(github.rest.pulls.listFiles, {
-              owner, repo, pull_number: number, per_page: 100,
-            });
+            let files;
+            try {
+              files = await github.paginate(github.rest.pulls.listFiles, {
+                owner, repo, pull_number: number, per_page: 100,
+              });
+            } catch (e) {
+              core.warning(`Could not list files for #${number} (${e.status}): ${e.message} — skipping auto-merge; merge manually once CI is green.`);
+              return;
+            }
             if (requiresWorkflowReview(files)) {
               core.info('Workflow files changed: review and merge this update while available, then check the next live run.');
               return;

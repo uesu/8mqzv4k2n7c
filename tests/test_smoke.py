@@ -4522,6 +4522,8 @@ def test_workflow_updates_are_attended_and_package_guard_is_rename_aware():
     import shutil
     import subprocess
 
+    import yaml
+
     if shutil.which("node"):
         start = source.index("const requiresWorkflowReview =")
         helper = source[start:source.index(";", start) + 1]
@@ -4536,8 +4538,66 @@ def test_workflow_updates_are_attended_and_package_guard_is_rename_aware():
         code = helper + "\nconst cases = " + json.dumps(fixtures) + ";\n"
         code += "for (const [files, want] of cases) { if (requiresWorkflowReview(files) !== want) process.exit(1); }"
         subprocess.run(["node", "-e", code], check=True, capture_output=True, text=True)
+        # Execute the real auto-merge script against stubbed API failures: an
+        # unreadable PR (the transient 404 that failed run 52387134863's opt-in
+        # job on 2026-12-28) must warn-and-skip — never throw, never merge —
+        # while a clean package-only PR still merges and a workflow-changing
+        # PR still waits for a human.
+        script = yaml.safe_load(source)["jobs"]["automerge"]["steps"][0]["with"]["script"]
+        harness = r'''
+async function main(github, context, core) {
+''' + script + r'''
+}
+async function runCase(setup) {
+  let merged = null;
+  let warned = false;
+  const github = {
+    rest: { pulls: {
+      get: async () => {
+        if (setup.getThrows) { const e = new Error("Not Found"); e.status = 404; throw e; }
+        return { data: setup.pr };
+      },
+      merge: async (args) => { merged = args; },
+    } },
+    paginate: async () => {
+      if (setup.listThrows) { const e = new Error("Not Found"); e.status = 404; throw e; }
+      return setup.files;
+    },
+  };
+  const context = { repo: { owner: "o", repo: "r" },
+    payload: { pull_request: { number: 7, head: { sha: "abc123" } } } };
+  const core = { info: () => {}, warning: () => { warned = true; } };
+  await main(github, context, core);
+  return { merged, warned };
+}
+(async () => {
+  const openPr = { state: "open", draft: false, head: { sha: "abc123" } };
+  const cases = [
+    ["get-404", { getThrows: true }, false, true],
+    ["list-404", { pr: openPr, listThrows: true }, false, true],
+    ["workflow", { pr: openPr, files: [{ filename: ".github/workflows/ci.yml" }] }, false, false],
+    ["draft", { pr: { state: "open", draft: true, head: { sha: "abc123" } }, files: [] }, false, false],
+    ["head-moved", { pr: { state: "open", draft: false, head: { sha: "zzz999" } }, files: [] }, false, false],
+    ["package", { pr: openPr, files: [{ filename: "requirements.txt" }] }, true, false],
+  ];
+  for (const [name, setup, wantMerge, wantWarn] of cases) {
+    const { merged, warned } = await runCase(setup);
+    if ((merged !== null) !== wantMerge || warned !== wantWarn) {
+      console.error(name, { merged, warned });
+      process.exit(1);
+    }
+  }
+})();
+'''
+        subprocess.run(["node", "-e", harness], check=True, capture_output=True, text=True)
     assert "github.paginate(github.rest.pulls.listFiles" in source
     assert "file.previous_filename" in source
+    # Opt-in job fails safe: an unreadable PR warns + skips (never throws, never
+    # merges), and both guards sit before the only merge call.
+    assert "Could not read #" in source and "Could not list files for #" in source
+    assert "skipping auto-merge; merge manually once CI is green." in source
+    assert (source.index("github.rest.pulls.get") < source.index("Could not read #")
+            < source.index("Could not list files for #") < source.index("github.rest.pulls.merge"))
     bump = (workflow / "python_version_bump.yml").read_text(encoding="utf-8")
     assert "gh pr merge" not in bump
     assert "vars.AUTO_MERGE_PYTHON_BUMP" not in bump
