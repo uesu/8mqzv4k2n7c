@@ -6161,6 +6161,8 @@
       },
       "TSARITSA": {
         "card_sources": [
+          "ennead",
+          "fandom",
           "gachafeed",
           "seria"
         ],
@@ -6176,8 +6178,10 @@
           1
         ],
         "posted_at": 1798530624,
-        "rewards": null,
+        "rewards": "Primogem*30;Mora*20000;Hero's Wit*2",
         "sources": [
+          "ennead",
+          "fandom",
           "gachafeed",
           "seria"
         ],
