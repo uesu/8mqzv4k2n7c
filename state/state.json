@@ -15325,7 +15325,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798540826
+          "ts": 1798552227
         },
         "data": {
           "announcement_locked": true,
@@ -15337,9 +15337,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798540826,
-          "banners_search_ts": 1798540826,
-          "calendar_ts": 1798540826,
+          "banners_checked_ts": 1798552227,
+          "banners_search_ts": 1798552227,
+          "calendar_ts": 1798552227,
           "estimate_sources": [
             "version cadence"
           ],
@@ -15653,6 +15653,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1795491013,
           "status": "seeded"
+        },
+        "CZSwEGWlAkQ": {
+          "first_seen_ts": 1798552270,
+          "message_id": "1587468025404203179",
+          "posted_ts": 1798552271,
+          "published_ts": 1798552201,
+          "status": "posted"
         },
         "CdVeE8xh1A8": {
           "published_ts": 1796184033,
