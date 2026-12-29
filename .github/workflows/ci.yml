@@ -115,7 +115,7 @@ jobs:
 
       - name: Static check of the workflow YAML itself (rhysd/actionlint via reviewdog)
         continue-on-error: true   # informational only, see above
-        uses: reviewdog/action-actionlint@baca625080939c679f32b67cc19d618524b0adc2  # v1.85.2
+        uses: reviewdog/action-actionlint@d45c560fb3782db3d1dfa463ee1922f9ece3efa5  # v1.85.3
         with:
           reporter: local
           fail_level: none
