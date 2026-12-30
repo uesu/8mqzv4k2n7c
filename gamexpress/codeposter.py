@@ -207,6 +207,29 @@ def guarded_tracker_marker(game_key: str, spec: str) -> str:
     return f"codes-source:{game_key}:{hashlib.sha256(spec.encode()).hexdigest()}"
 
 
+def seed_corroborated(code: str, record: dict, results: dict) -> bool:
+    """True when a guarded tracker that did not seed this code now reports it active.
+
+    A late-enrolling snapshot tracker quarantines its first snapshot as silent
+    history; the seeding specs are recorded as ``seed_specs`` on the record. If a
+    tracker that was already enrolled independently reports the same code active
+    in a later run, the code carries fresh corroborated evidence rather than one
+    tracker's possibly stale history — the caller still applies gate() and every
+    expiry rule before posting. Records seeded before ``seed_specs`` existed (or
+    carrying a malformed value) never corroborate this way.
+    """
+    seed_specs = record.get("seed_specs")
+    if not isinstance(seed_specs, list) or not seed_specs or len(seed_specs) > 64:
+        return False
+    if not all(isinstance(spec, str) and 0 < len(spec) <= 200 for spec in seed_specs):
+        return False
+    seeded = set(seed_specs)
+    return any(
+        spec not in seeded and guarded_tracker_spec(spec)
+        and any(hit.code == code and not hit.expired for hit in results.get(spec) or [])
+        for spec in results)
+
+
 def usable_guarded_seed(hit: CodeHit, grouped: dict, records: dict, now: int) -> bool:
     rec = records.get(hit.code) or {}
     until = rec.get("valid_until")
@@ -462,10 +485,22 @@ async def run(ctx) -> None:
                 continue
             if (bootstrapped and code in quiet_history
                     and (not rec or (not strict and rec.get("status") == "pending"))):
-                records[code] = {**(rec or {}), "status": "seeded",
+                # Remember which newly-enrolled tracker(s) seeded this code so a
+                # later independent report from an already-enrolled tracker can
+                # corroborate it (see seed_corroborated); the seeding tracker's
+                # own first snapshot alone never promotes it.
+                seed_specs = sorted(
+                    spec for spec in new_tracker_specs
+                    if any(hit.code == code for hit in results.get(spec) or []))
+                seeded_record = {**(rec or {}), "status": "seeded",
                                  "first_seen": (rec or {}).get("first_seen", now), "last_seen": now,
                                  "sources": sorted(info["sources"]), "rewards": info["best_rewards"],
                                  "durable": True}
+                if seed_specs:
+                    seeded_record["seed_specs"] = seed_specs
+                else:
+                    seeded_record.pop("seed_specs", None)
+                records[code] = seeded_record
                 remember_guarded_deadline(records[code], info)
                 continue
             if not info["sources"]:
@@ -481,7 +516,9 @@ async def run(ctx) -> None:
                 if rec.get("status") not in ("pending", "posting"):   # posted / seeded / rejected
                     # A post-bootstrap code tentatively seeded by a delayed-tracker snapshot
                     # (first_seen > boot_ts) can still be promoted if an official source verifies
-                    # it or if it carries a fresh, non-disputed future deadline and passes gate().
+                    # it, if a tracker that was already enrolled independently corroborates it
+                    # active (seed_corroborated), or if it carries a fresh, non-disputed future
+                    # deadline — and then only when it passes gate().
                     eff_until = rec.get("valid_until") or info.get("valid_until")
                     # Explicit reviewed seeds may enter the same current-report/expiry/send
                     # path, but cannot resurrect a receipt or uncertain/terminal delivery.
@@ -489,6 +526,7 @@ async def run(ctx) -> None:
                             or (strict and rec.get("status") == "seeded"
                                 and int(rec.get("first_seen") or 0) > boot_ts > 0
                                 and (info["verified"]
+                                     or seed_corroborated(code, rec, results)
                                      or (not rec.get("expiry_disputed") and not info.get("expiry_disputed")
                                          and type(eff_until) is int and eff_until > now)))):
                         continue

@@ -193,6 +193,33 @@ def _redact_webhook(value: object) -> str:
     return re.sub(r"/webhooks/[^/\s?#]+/[^\s/?#)'\"]+", "/webhooks/…", str(value))
 
 
+def _discord_error_detail(body: object) -> str:
+    """Redacted `` (code 10015: Unknown Webhook)`` suffix for a Discord error body.
+
+    Discord error JSON is ``{"code": int, "message": str, ...}``; anything else
+    (HTML error pages, truncated or non-JSON bodies) yields "". The message is
+    webhook-redacted, control-character-collapsed and length-capped, so an
+    unexpected body can never leak a credential or flood the log. The code is
+    what separates "Unknown Webhook" (10015: wrong/rotated webhook credential)
+    from "Unknown Message" (10008: the message itself is gone).
+    """
+    try:
+        parsed = json.loads(body) if isinstance(body, (str, bytes)) else None
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError):
+        return ""
+    if not isinstance(parsed, dict):
+        return ""
+    code = parsed.get("code")
+    message = parsed.get("message")
+    if type(code) is not int or not isinstance(message, str) or not message:
+        return ""
+    cleaned = _redact_webhook(message)
+    cleaned = " ".join("".join(ch if ch >= " " else " " for ch in cleaned).split())
+    if not cleaned:
+        return ""
+    return f" (code {code}: {cleaned[:80]})"
+
+
 def _is_non_retryable_pre_send_error(exc: BaseException) -> bool:
     """True when URL validation fails locally before opening any network connection."""
     return isinstance(exc, (aiohttp.InvalidURL, aiohttp.NonHttpUrlClientError)) and not isinstance(
@@ -500,18 +527,30 @@ class WebhookClient:
         return await self._request("PATCH", f"{base}/messages/{message_id}?{q}", body)
 
     async def fetch(self, webhook_url: str, message_id: str) -> dict | None:
-        """Re-read one webhook message (components included); None on any failure."""
+        """Re-read one webhook message; None on any failure.
+
+        No ``with_components`` here: that parameter belongs to POST/PATCH, and
+        upstream discord.py's GET sends none (live probe 2026-12-29 exonerated
+        it as harmless, but the upstream-exact form removes a needless suspect)."""
         if self.dry_run or not message_id:
             return None
         base, keep = _split(webhook_url)
-        q = urlencode({"with_components": "true", **keep})
+        q = urlencode(keep)
         try:
-            async with self.session.get(f"{base}/messages/{message_id}?{q}",
+            async with self.session.get(f"{base}/messages/{message_id}" + (f"?{q}" if q else ""),
                                         timeout=aiohttp.ClientTimeout(total=15)) as r:
                 status = int(getattr(r, "status", 0) or 0)
                 if status != 200:
-                    # Status only — never the URL, which carries the webhook token.
-                    log.info("Discord message re-read failed: HTTP %s", status)
+                    # Status plus Discord's redacted error code/message — never the
+                    # URL, which carries the webhook token. The code separates an
+                    # unknown webhook (wrong/rotated credential) from an unknown
+                    # message in run logs, without leaking anything secret.
+                    detail = ""
+                    try:
+                        detail = _discord_error_detail(await r.text())
+                    except (aiohttp.ClientError, asyncio.TimeoutError, UnicodeDecodeError):
+                        detail = ""
+                    log.info("Discord message re-read failed: HTTP %s%s", status, detail)
                     return None
                 body = await r.text()
         except (aiohttp.ClientError, asyncio.TimeoutError, UnicodeDecodeError) as e:

@@ -4616,6 +4616,8 @@ class _OfficialFetcher:
         self.calls: list[str] = []
         self.bot_calls: list[tuple[str, dict]] = []
         self.serve: dict[str, bytes] = {}
+        # message_id -> {"id": id, "attachments": [{"filename":..., "url": <attachment-id CDN URL>}]}
+        self.messages: dict[str, dict] = {}
 
     async def get_bytes(self, url, **kwargs):
         self.calls.append(url)
@@ -4628,13 +4630,22 @@ class _OfficialFetcher:
         return digest == self.media["image_sha256"]
 
     async def get_json(self, url, **kwargs):
-        """Bot-token message fetch (vault re-sign): fresh signed URL for the same attachment."""
+        """Bot-token vault calls: channel list (legacy id discovery) + message fetch (re-sign).
+
+        Keyed by the REAL message id, like Discord: fetching by the CDN
+        attachment-id segment returns None here, mirroring live 404/10008.
+        """
         self.bot_calls.append((url, dict(kwargs.get("headers") or {})))
-        for served_url in self.serve:
-            if f"/attachments/{url.rsplit('/', 3)[-3]}/{url.rsplit('/', 1)[-1]}/" in served_url:
-                return {"attachments": [{"filename": served_url.rsplit("/", 1)[-1],
-                                          "url": served_url.split("?")[0] + "?ex=6be00000&hm=deadbeef"}]}
-        return None
+        clean = url.split("?", 1)[0].rstrip("/")
+        if clean.endswith("/messages"):  # channel list for legacy message-id discovery
+            return [dict(m) for m in self.messages.values()]
+        message = self.messages.get(url.rsplit("/", 1)[-1])
+        if message is None:
+            return None
+        att = message["attachments"][0]
+        return {"id": message["id"], "attachments": [{
+            "filename": att["filename"],
+            "url": att["url"].split("?")[0] + "?ex=6be00000&hm=deadbeef"}]}
 
 
 class _VaultWebhook:
@@ -4645,9 +4656,17 @@ class _VaultWebhook:
     async def upload_file(self, webhook_url, *, filename, data, content_type):
         self.uploads.append({"filename": filename, "size": len(data), "content_type": content_type})
         url = f"https://cdn.discordapp.com/attachments/111/{222 + len(self.uploads)}/{filename}"
+        # Distinct real message id per upload; the CDN path segment above is
+        # the attachment id — deliberately different, exactly like live Discord.
+        message_id = str(9100 + len(self.uploads))
         if self.fetcher is not None:  # CDN serves the sanitized copy, like Discord does
             self.fetcher.serve[url] = data[:44] + b"\x00" * 53 + data[97:] if filename.endswith(".mp4") else data
-        return SendResult(True, 200, message_id="9", message={"attachments": [{"url": url}]})
+            messages = getattr(self.fetcher, "messages", None)
+            if isinstance(messages, dict):
+                messages[message_id] = {"id": message_id,
+                                        "attachments": [{"filename": filename, "url": url}]}
+        return SendResult(True, 200, message_id=message_id,
+                          message={"id": message_id, "attachments": [{"url": url}]})
 
 
 def _vault_ctx(fetcher, webhook, now, *, secret=True, token=False):
@@ -4747,6 +4766,8 @@ def test_nte_vault_url_expiry_parsers_and_bot_resign():
 
     signed = ("https://cdn.discordapp.com/attachments/1586403993020534834/1586406991280996392/"
               "nte-bed51c836c83.mp4?ex=6b313024&is=6b2fdea4&hm=6c10c652a92bcd0a4ac3db524fb6022692688a94f37ab305343e280fd046974c&")
+    # The URL's second segment is the attachment id, not the message id (live
+    # probe 2026-12-29) — vault_ids returns it as-is; refresh must not fetch by it.
     assert off.vault_ids(signed) == ("1586403993020534834", "1586406991280996392")
     assert off.vault_expiry(signed) == 0x6B313024
     assert off.vault_expiry(signed.split("?")[0]) == 0
@@ -4790,11 +4811,18 @@ def test_nte_vault_refresh_failure_backs_off_without_reupload():
     bg = asyncio.run(maintenance._nte_official_background(
         _vault_ctx(fetcher, webhook, now), record, allow_upload=True))
     assert bg is not None and len(webhook.uploads) == 2
-    fetcher.serve.clear()  # the bot message fetch now fails for every entry (403 shape: None)
+    fetcher.serve.clear()
+    fetcher.messages.clear()  # the bot message fetch now fails for every entry (403 shape: None)
+
+    async def _failing_fetch(webhook_url, message_id):
+        return None  # webhook re-read fails too (live 404 shape)
+
+    webhook.fetch = _failing_fetch
     expired_now = now + 48 * 3600  # stub URLs are unsigned (expiry 0 => expired)
     bg2 = asyncio.run(maintenance._nte_official_background(
         _vault_ctx(fetcher, webhook, expired_now, token=True), record, allow_upload=False))
     assert bg2 is not None and bg2["video"] == bg["video"]  # stale URL kept, fail-open
+    assert len(webhook.uploads) == 2  # no re-upload
     assert len(fetcher.bot_calls) == 2  # one attempt per entry (video + image)
     for entry in record["media_vault"].values():
         assert entry.get("refresh_failed_at") == expired_now
@@ -4833,7 +4861,7 @@ def test_nte_vault_refresh_recovers_via_webhook_reread_without_bot():
     bg = asyncio.run(maintenance._nte_official_background(
         _vault_ctx(fetcher, webhook, now), record, allow_upload=True))
     assert bg is not None and len(webhook.uploads) == 2
-    uploaded_urls = {u.split("/attachments/111/")[1].split("/")[0]: u for u in fetcher.serve}
+    uploaded_urls = {mid: m["attachments"][0]["url"] for mid, m in fetcher.messages.items()}
 
     async def _fetch(webhook_url, message_id):
         base = uploaded_urls.get(str(message_id))
@@ -4868,7 +4896,7 @@ def test_nte_vault_refresh_webhook_reject_falls_back_to_bot():
         bg = asyncio.run(maintenance._nte_official_background(
             _vault_ctx(fetcher, webhook, now), record, allow_upload=True))
         assert bg is not None and len(webhook.uploads) == 2
-        uploaded_urls = {u.split("/attachments/111/")[1].split("/")[0]: u for u in fetcher.serve}
+        uploaded_urls = {mid: m["attachments"][0]["url"] for mid, m in fetcher.messages.items()}
 
         async def _fetch(webhook_url, message_id, _mode=mode, _urls=uploaded_urls):
             base = _urls.get(str(message_id))
@@ -4890,6 +4918,127 @@ def test_nte_vault_refresh_webhook_reject_falls_back_to_bot():
         assert len(webhook.uploads) == 2  # still no duplicate vault message
         for entry in record["media_vault"].values():
             assert entry["refreshed_at"] == expired_now and "refresh_failed_at" not in entry
+
+
+def test_nte_vault_refresh_detects_webhook_drift_and_stamps_fingerprint():
+    """Vault uploads fingerprint the uploading webhook id into the ledger
+    entry. If the configured DISCORD_WEBHOOK_MEDIA_VAULT later points at a
+    different webhook, refresh skips the doomed webhook re-read (the messages
+    belong to another webhook) and goes straight to the bot fallback — the
+    rotation-recovery path — instead of failing every attempt with an
+    unexplained HTTP 404. Entries without a stored fingerprint (uploaded
+    before fingerprinting) refresh exactly as before."""
+    urls, media = _synth_official_chain()
+    fetcher = _OfficialFetcher(urls, media)
+    webhook = _VaultWebhook(fetcher)
+    record: dict = {}
+    now = 1800000000
+    bg = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, now), record, allow_upload=True))
+    assert bg is not None and len(webhook.uploads) == 2
+    from gamexpress.discord import webhook_fingerprint
+    expected_fp = webhook_fingerprint("https://discord.com/api/webhooks/111/token")
+    for entry in record["media_vault"].values():
+        assert entry["webhook_fp"] == expected_fp
+    # Real message ids stamped at upload (fake ids 9101/9102 — NOT the CDN
+    # attachment-id segments 223/224 in the URLs).
+    assert {entry.get("message_id") for entry in record["media_vault"].values()} == {"9101", "9102"}
+    # Drift: the secret now points at a different webhook id (222). The
+    # webhook re-read would 404 (wrong owner) and must be skipped — but the
+    # bot fallback is the rotation-recovery path, so it still runs and
+    # re-signs. No re-upload either way.
+    drift_ctx = _vault_ctx(fetcher, webhook, now + 48 * 3600, token=True)
+    drift_ctx.settings.env["DISCORD_WEBHOOK_MEDIA_VAULT"] = \
+        "https://discord.com/api/webhooks/222/token"
+    fetcher.bot_calls.clear()
+
+    async def _fetch_must_not_run(webhook_url, message_id):
+        raise AssertionError("webhook re-read must be skipped on fingerprint drift")
+
+    webhook.fetch = _fetch_must_not_run
+    bg2 = asyncio.run(maintenance._nte_official_background(drift_ctx, record, allow_upload=False))
+    assert bg2 is not None and bg2["video"] != bg["video"] and "?ex=6be00000" in bg2["video"]  # bot re-signed
+    assert len(fetcher.bot_calls) == 2  # one bot fetch per entry (video + image)
+    assert len(webhook.uploads) == 2  # and certainly no re-upload
+    for entry in record["media_vault"].values():
+        assert "refresh_failed_at" not in entry and entry["refreshed_at"] == now + 48 * 3600
+    # Legacy entries (no fingerprint): refresh proceeds as before — the bot
+    # fetch answers and re-signs, because the bot path does not depend on the
+    # webhook credential at all. Strip the fresh signature so the entries are
+    # expired again, then drop the fingerprint.
+    for entry in record["media_vault"].values():
+        entry.pop("webhook_fp", None)
+        entry.pop("refresh_failed_at", None)
+        entry["url"] = entry["url"].split("?", 1)[0]
+    del webhook.fetch
+    bg3 = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, now + 48 * 3600 + 600, token=True), record, allow_upload=False))
+    assert bg3 is not None and len(fetcher.bot_calls) == 4  # bot re-sign attempted again
+
+
+def test_nte_vault_refresh_discovers_legacy_message_id_via_bot_list():
+    """Pre-message_id ledger entries carry only the CDN attachment id in the
+    URL path (live probes 2026-12-29: that segment 404s 10008 under both the
+    webhook and bot credentials; the channel-listed message id fetches 200).
+    Refresh discovers the real id with one bot channel list matched on
+    filename + attachment path, persists it on the entry, and re-signs via
+    the webhook re-read by the REAL id — still no re-upload."""
+    urls, media = _synth_official_chain()
+    fetcher = _OfficialFetcher(urls, media)
+    webhook = _VaultWebhook(fetcher)
+    record: dict = {}
+    now = 1800000000
+    bg = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, now), record, allow_upload=True))
+    assert bg is not None and len(webhook.uploads) == 2
+    real_ids = {e["message_id"] for e in record["media_vault"].values()}
+    assert len(real_ids) == 2
+    for entry in record["media_vault"].values():
+        del entry["message_id"]  # legacy shape: only the CDN URL (attachment-id segment)
+    by_mid = {mid: m["attachments"][0]["url"] for mid, m in fetcher.messages.items()}
+    seen: list[str] = []
+
+    async def _fetch(webhook_url, message_id):
+        seen.append(str(message_id))
+        base = by_mid.get(str(message_id))
+        if base is None:
+            return None
+        return {"id": str(message_id),
+                "attachments": [{"filename": base.rsplit("/", 1)[-1],
+                                 "url": base + "?ex=6be00000&hm=deadbeef"}]}
+
+    webhook.fetch = _fetch
+    fetcher.bot_calls.clear()
+    expired_now = now + 48 * 3600
+    bg2 = asyncio.run(maintenance._nte_official_background(
+        _vault_ctx(fetcher, webhook, expired_now, token=True), record, allow_upload=False))
+    assert bg2 is not None and bg2["video"] != bg["video"] and "?ex=6be00000" in bg2["video"]
+    assert seen and set(seen) == real_ids  # webhook re-read used REAL ids, never attachment ids
+    for entry in record["media_vault"].values():
+        assert entry["message_id"] in real_ids and entry["refreshed_at"] == expired_now
+    assert len(webhook.uploads) == 2  # discovered + re-signed in place; no re-upload
+
+
+def test_discord_error_detail_redacts_and_bounds():
+    """The webhook re-read failure log carries Discord's redacted error code
+    so a wrong/rotated webhook credential (10015 Unknown Webhook) is
+    distinguishable from a deleted message (10008 Unknown Message) — without
+    ever logging a webhook URL or token."""
+    from gamexpress.discord import _discord_error_detail
+    assert _discord_error_detail('{"code": 10015, "message": "Unknown Webhook"}') == \
+        " (code 10015: Unknown Webhook)"
+    assert _discord_error_detail('{"code": 10008, "message": "Unknown Message"}') == \
+        " (code 10008: Unknown Message)"
+    assert _discord_error_detail("<html>502 Bad Gateway</html>") == ""
+    assert _discord_error_detail("") == ""
+    assert _discord_error_detail('{"message": "Unknown Webhook"}') == ""
+    assert _discord_error_detail('{"code": true, "message": "Unknown Webhook"}') == ""
+    assert _discord_error_detail('{"code": "10015", "message": "Unknown Webhook"}') == ""
+    leaked = _discord_error_detail(
+        '{"code": 10015, "message": "see https://discord.com/api/webhooks/111/SECRETTOKEN"}')
+    assert "SECRETTOKEN" not in leaked and "/webhooks/…" in leaked
+    detail = _discord_error_detail('{"code": 50001, "message": "' + "x" * 300 + '"}')
+    assert detail.startswith(" (code 50001: ") and detail.endswith(")") and len(detail) <= 100
 
 
 def _endfield_slot(video_bytes, image_bytes, *, bad_md5=False):

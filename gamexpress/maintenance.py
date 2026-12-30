@@ -535,6 +535,47 @@ def _vault_entry_expired(entry: dict, now: int) -> bool:
 _VAULT_REFRESH_BACKOFF_SECONDS = 6 * 3600
 
 
+async def _vault_discover_message_id(ctx, channel_id: str, attachment_id: str,
+                                     filename: object) -> str | None:
+    """Real message id for a legacy ledger entry (no stamped ``message_id``).
+
+    The CDN URL's second path segment is the attachment id, not the message
+    id (live probe 2026-12-29: channel-listed messages carry different ids
+    and only the listed id fetches HTTP 200; the attachment id 404s
+    ``10008 Unknown Message`` under both webhook and bot credentials). One
+    bounded bot-token channel list (newest 100) matched on attachment
+    filename + attachment-id path recovers it. Best-effort: any failure
+    returns None and the caller falls back to the attachment id — the
+    pre-fix behavior, never worse than today.
+    """
+    token = _bot_token(ctx)
+    get_json = getattr(ctx.fetcher, "get_json", None)
+    if not token or not callable(get_json):
+        return None
+    try:
+        listing = await get_json(
+            f"https://discord.com/api/v10/channels/{channel_id}/messages?limit=100",
+            source="nte-vault-refresh", headers={"Authorization": f"Bot {token}"}, timeout=15)
+    except Exception:  # noqa: BLE001 — discovery is best-effort legacy recovery
+        return None
+    if not isinstance(listing, list):
+        return None
+    for message in listing:
+        if not isinstance(message, dict):
+            continue
+        atts = message.get("attachments")
+        att = atts[0] if isinstance(atts, list) and atts else None
+        if not isinstance(att, dict):
+            continue
+        att_ids = nte_official.vault_ids(att.get("url"))
+        if att_ids is not None and att_ids[0] == channel_id and att_ids[1] == attachment_id \
+                and att.get("filename") == filename:
+            mid = message.get("id")
+            if isinstance(mid, str) and re.fullmatch(r"[0-9]{1,32}", mid):
+                return mid
+    return None
+
+
 async def _vault_refresh_entry(ctx, record: dict, publisher_sha: str) -> dict | None:
     """Re-sign an expired ledger URL by re-reading its vault message; None keeps the old URL.
 
@@ -547,7 +588,16 @@ async def _vault_refresh_entry(ctx, record: dict, publisher_sha: str) -> dict | 
     the vault channel) stamps ``refresh_failed_at`` on the ledger entry and
     backs off for ``_VAULT_REFRESH_BACKOFF_SECONDS`` instead of re-trying —
     and re-logging — on every monitor run. The stamp lives in the ledger entry
-    itself, so both callers' ledger-change detection persists it.
+    itself, so both callers' ledger-change detection persists it. An entry
+    whose uploading webhook no longer matches the configured secret's webhook
+    id (fingerprint drift) skips the doomed webhook re-read and goes straight
+    to the bot fallback — that fallback is exactly the rotation-recovery path,
+    so drift must never short-circuit past it. Token rotation under the same
+    webhook id is not covered here and surfaces via the redacted Discord
+    error code in the re-read failure log instead.
+    Re-reads target the entry's stamped ``message_id`` (see ``_vault_upload``);
+    legacy entries without one recover it via ``_vault_discover_message_id``
+    because the CDN URL path segment is the attachment id, not the message id.
     """
     ledger = record.get("media_vault") if isinstance(record.get("media_vault"), dict) else {}
     entry = ledger.get(publisher_sha)
@@ -581,15 +631,38 @@ async def _vault_refresh_entry(ctx, record: dict, publisher_sha: str) -> dict | 
     fresh_att = None
     webhook_fetch = getattr(getattr(ctx, "webhook", None), "fetch", None)
     webhook_url = _media_vault_webhook(ctx)
-    if callable(webhook_fetch) and webhook_url:
+    stored_fp = entry.get("webhook_fp")
+    webhook_drifted = bool(isinstance(stored_fp, str) and stored_fp and webhook_url
+                           and webhook_fingerprint(webhook_url) != stored_fp)
+    if webhook_drifted:
+        # The configured media-vault webhook is not the webhook that uploaded
+        # this file: its re-read can only fail (the messages belong to another
+        # webhook), so skip that path — but still run the bot fallback below,
+        # which is exactly the rotation-recovery path. Entries uploaded before
+        # fingerprinting carry no stored fp and simply refresh as before.
+        log.info("vault refresh: media-vault webhook changed since upload "
+                 "(fingerprint mismatch); skipping webhook re-read, bot fallback only — "
+                 "re-copy DISCORD_WEBHOOK_MEDIA_VAULT from Discord if the bot path also fails")
+    # Resolve the REAL message id: ids[1] from the CDN URL is the attachment
+    # id, which fetches 404 (10008) under both credentials (live probe
+    # 2026-12-29). Stamped at upload for new entries; legacy entries discover
+    # it once via a bot channel list and persist it back onto the entry (the
+    # mutation rides the same ledger-change persistence as the backoff stamp).
+    message_id = entry.get("message_id")
+    if not (isinstance(message_id, str) and re.fullmatch(r"[0-9]{1,32}", message_id)):
+        message_id = await _vault_discover_message_id(ctx, ids[0], ids[1], entry.get("filename"))
+        if message_id is not None:
+            entry["message_id"] = message_id
+    target_id = message_id or ids[1]
+    if callable(webhook_fetch) and webhook_url and not webhook_drifted:
         attempted = True
         try:
-            message = await webhook_fetch(webhook_url, ids[1])
+            message = await webhook_fetch(webhook_url, target_id)
         except Exception as exc:  # noqa: BLE001 — best-effort; bot fetch below may still work
             log.info("vault refresh: webhook re-read raised %s", type(exc).__name__)
             message = None
         if isinstance(message, dict):
-            if str(message.get("id") or "") == ids[1]:
+            if str(message.get("id") or "") == target_id:
                 fresh_att, reason = _fresh_attachment(message)
                 if fresh_att is None:
                     log.info("vault refresh: webhook re-read rejected (%s)", reason)
@@ -604,7 +677,7 @@ async def _vault_refresh_entry(ctx, record: dict, publisher_sha: str) -> dict | 
             attempted = True
             try:
                 message = await get_json(
-                    f"https://discord.com/api/v10/channels/{ids[0]}/messages/{ids[1]}",
+                    f"https://discord.com/api/v10/channels/{ids[0]}/messages/{target_id}",
                     source="nte-vault-refresh", headers={"Authorization": f"Bot {token}"}, timeout=15)
             except Exception as exc:  # noqa: BLE001 — refresh is best-effort; stale URL then fails closed at verify
                 log.info("vault refresh: bot fetch raised %s", type(exc).__name__)
@@ -684,9 +757,20 @@ async def _vault_upload(ctx, record: dict, data: bytes, *, filename: str, conten
     if not nte_official.valid_vault_url(url, served_sha):
         log.warning("NTE media vault URL/hash pairing invalid; keeping peebify fallback")
         return None
-    ledger[sha256] = {"url": url, "filename": filename, "kind": kind,
-                      "publisher_sha256": sha256, "served_sha256": served_sha,
-                      "size": len(data), "served_size": len(served), "uploaded_at": ctx.now}
+    new_entry = {"url": url, "filename": filename, "kind": kind,
+                 "publisher_sha256": sha256, "served_sha256": served_sha,
+                 "size": len(data), "served_size": len(served), "uploaded_at": ctx.now,
+                 # Fingerprint of the uploading webhook id (never the secret
+                 # URL): refresh compares it against the configured secret so
+                 # a replaced/rotated vault webhook is caught immediately
+                 # instead of failing every re-read with an unexplained 404.
+                 "webhook_fp": webhook_fingerprint(webhook_url)}
+    # The real message id from the upload response: refresh re-reads by THIS
+    # id. The CDN URL's second segment is the attachment id, not the message
+    # id (live probe 2026-12-29) — deriving the message id from the URL 404s.
+    if isinstance(result.message_id, str) and re.fullmatch(r"[0-9]{1,32}", result.message_id):
+        new_entry["message_id"] = result.message_id
+    ledger[sha256] = new_entry
     return url, served_sha
 
 

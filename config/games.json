@@ -416,6 +416,9 @@
         ],
         "seed_source": "ogc-case:endfield",
         "always_seed_silently": true,
+        "post_seeded_codes": [
+          "ENDFIELDV2"
+        ],
         "redeem_hint": "Redeem in-game: Settings → Platform & Account → Exchange Code. Unlock Mail to claim rewards. Availability may vary by region or platform; supplies may be limited."
       },
       "note": "Schedule, maintenance and guarded codes enabled; first observations seed silently."

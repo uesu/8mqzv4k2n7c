@@ -60,7 +60,13 @@ def valid_vault_url(url: object, digest: object) -> bool:
 
 
 def vault_ids(url: object) -> tuple[str, str] | None:
-    """(channel_id, message_id) of a vault attachment URL, for bot-token re-signing."""
+    """(channel_id, attachment_id) from a vault attachment URL path.
+
+    The second segment is the ATTACHMENT id, not the message id (live probe
+    2026-12-29: channel-listed messages carry different ids, and only the
+    listed id fetches HTTP 200; the attachment id 404s ``10008``). Never use
+    it as a message id — legacy ledger entries recover the real message id
+    via a bot channel list (see maintenance._vault_discover_message_id)."""
     if not isinstance(url, str):
         return None
     m = re.match(r"https://cdn\.discordapp\.com/attachments/(\d+)/(\d+)/", url)

@@ -25451,7 +25451,7 @@ def test_reviewed_seed_permission_is_exact_bounded_guarded_and_receipt_free():
     for durable in (None, False, 1, "true"):
         assert not codeposter.reviewed_seed_post(base, "SILVERPALACE1214", {**record, "durable": durable})
     assert {k: g.codes["post_seeded_codes"] for k, g in GAMES.items() if g.codes.get("post_seeded_codes")} == {
-        "silverpalace": ["SILVERPALACE1214"]}
+        "silverpalace": ["SILVERPALACE1214"], "endfield": ["ENDFIELDV2"]}
 
 
 def test_reviewed_seed_no_other_history_or_terminal_records_are_replayed():
@@ -25556,6 +25556,106 @@ def test_reviewed_seed_keeps_first_snapshot_silent_even_with_bootstrap_post():
         ctx.now += 300
         asyncio.run(codeposter.run(ctx))
         assert len(ctx.webhook.sent) == 1 and ctx.state.code_records("silverpalace")["SILVERPALACE1214"]["status"] == "posted"
+
+
+def _endfield_corroboration_ctx(path, table, *, seeded_record=None, strip_reviewed=True,
+                                enrolled_specs=("ogc-case:endfield", "gachafeed:endfield")):
+    """Endfield codes ctx: baseline 7200 s ago (make_ctx now=1789300000), the
+    enrolled_specs trackers enrolled at baseline; prydwen enrolls late unless
+    listed. A seeded record with first_seen now-3600 is post-bootstrap."""
+    ctx = make_ctx(path, codes_table=table, DISCORD_WEBHOOK_CODES_ENDFIELD=HOOK)
+    game = GAMES["endfield"]
+    if strip_reviewed:
+        # Prove the corroboration path itself, not the reviewed-seed opt-in that
+        # production config carries for ENDFIELDV2.
+        game = replace(game, codes={k: v for k, v in game.codes.items()
+                                    if k != "post_seeded_codes"})
+    ctx.games = [game]
+    ctx.state.mark_bootstrapped("codes", "endfield")
+    ctx.state.data["bootstrapped"]["codes:endfield"] = ctx.now - 7200
+    for spec in enrolled_specs:
+        ctx.state.data["bootstrapped"][codeposter.guarded_tracker_marker("endfield", spec)] = ctx.now - 7200
+    if seeded_record is not None:
+        ctx.state.code_records("endfield")["ENDFIELDV2"] = seeded_record
+    return ctx
+
+
+def test_late_tracker_seed_corroborated_by_enrolled_tracker_posts_once():
+    """Replay of the live ENDFIELDV2 shape: prydwen enrolls late and its first
+    snapshot carries a brand-new livestream code -> silent seed (seed_specs
+    stamped, no post). When the already-enrolled ogc-case tracker independently
+    reports the same code active, the seed is corroborated and posts exactly
+    once; the seeding tracker's own snapshot alone never promotes it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = _endfield_corroboration_ctx(
+            Path(tmp) / "s.json",
+            {"ogc-case:endfield": [], "gachafeed:endfield": [],
+             "prydwen:endfield": [CodeHit("ENDFIELDV2", "prydwen", ["T-Creds ×107,000"])]})
+        asyncio.run(codeposter.run(ctx))
+        rec = ctx.state.code_records("endfield")["ENDFIELDV2"]
+        assert rec["status"] == "seeded" and rec["seed_specs"] == ["prydwen:endfield"]
+        assert not ctx.webhook.sent
+        ctx.code_sources.table["ogc-case:endfield"] = [CodeHit("ENDFIELDV2", "ogc", ["T-Creds ×107,000"])]
+        ctx.now += 300
+        asyncio.run(codeposter.run(ctx))
+        rec = ctx.state.code_records("endfield")["ENDFIELDV2"]
+        assert rec["status"] == "posted" and len(ctx.webhook.sent) == 1
+        ctx.now += 300
+        asyncio.run(codeposter.run(ctx))
+        assert len(ctx.webhook.sent) == 1 and not ctx.errors
+
+
+def test_late_tracker_seed_without_corroboration_never_posts():
+    seeded = {"status": "seeded", "durable": True, "first_seen": 1789300000 - 3600,
+              "last_seen": 1789300000 - 300, "sources": ["prydwen"],
+              "rewards": ["T-Creds ×107,000"], "seed_specs": ["prydwen:endfield"]}
+    scenarios = [
+        # only the seeding tracker still reports it
+        {"prydwen:endfield": [CodeHit("ENDFIELDV2", "prydwen")]},
+        # an enrolled tracker reports it expired: no corroboration, no post
+        {"ogc-case:endfield": [CodeHit("ENDFIELDV2", "ogc", expired=True)],
+         "prydwen:endfield": [CodeHit("ENDFIELDV2", "prydwen")]},
+        # every tracker down this run
+        {"ogc-case:endfield": None, "gachafeed:endfield": None, "prydwen:endfield": None},
+    ]
+    for table in scenarios:
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _endfield_corroboration_ctx(Path(tmp) / "s.json", table,
+                                              seeded_record=dict(seeded))
+            asyncio.run(codeposter.run(ctx))
+            assert not ctx.webhook.sent
+            assert ctx.state.code_records("endfield")["ENDFIELDV2"]["status"] == "seeded"
+    # A legacy seeded record without seed_specs never corroborates, even when an
+    # enrolled tracker reports the code active (reviewed opt-in stripped here).
+    with tempfile.TemporaryDirectory() as tmp:
+        legacy = {k: v for k, v in seeded.items() if k != "seed_specs"}
+        ctx = _endfield_corroboration_ctx(
+            Path(tmp) / "s.json",
+            {"ogc-case:endfield": [CodeHit("ENDFIELDV2", "ogc")]},
+            seeded_record=legacy)
+        asyncio.run(codeposter.run(ctx))
+        assert not ctx.webhook.sent
+        assert ctx.state.code_records("endfield")["ENDFIELDV2"]["status"] == "seeded"
+
+
+def test_endfield_v2_reviewed_seed_posts_from_production_config():
+    """The production shape of ENDFIELDV2 (seeded 2026-12-29, no seed_specs, no
+    deadline): the config opt-in alone must carry it through ordinary admission
+    on the next run, still requiring a current active report."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx = _endfield_corroboration_ctx(
+            Path(tmp) / "s.json",
+            {"ogc-case:endfield": [CodeHit("ENDFIELDV2", "ogc", ["T-Creds ×107,000"])]},
+            seeded_record={"status": "seeded", "durable": True,
+                           "first_seen": 1789300000 - 3600, "last_seen": 1789300000 - 3600,
+                           "sources": ["gachafeed", "ogc", "prydwen"],
+                           "rewards": ["T-Creds ×107,000"]},
+            strip_reviewed=False,
+            enrolled_specs=("ogc-case:endfield", "gachafeed:endfield", "prydwen:endfield"))
+        assert GAMES["endfield"].codes["post_seeded_codes"] == ["ENDFIELDV2"]
+        asyncio.run(codeposter.run(ctx))
+        rec = ctx.state.code_records("endfield")["ENDFIELDV2"]
+        assert rec["status"] == "posted" and len(ctx.webhook.sent) == 1
 
 
 def _silver_gift_redeem_buttons(payload):
