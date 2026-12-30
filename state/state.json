@@ -5025,7 +5025,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1798581030,
+        "last_seen": 1798624836,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -10748,8 +10748,8 @@
     },
     "genshin": {
       "cursor": [
-        1798606805,
-        "47989464"
+        1798624807,
+        "47991534"
       ],
       "floor": 1795924802,
       "heading_fit_checks": {
@@ -10789,6 +10789,11 @@
           1798606834,
           2,
           "4cbad3fc8589b768"
+        ],
+        "47991534": [
+          1798624836,
+          0,
+          "403fa875c5894320"
         ]
       },
       "records": {
@@ -11442,6 +11447,19 @@
           ],
           "status": "posted",
           "ts": 1798606805
+        },
+        "47991534": {
+          "delivered_at": 1798624836,
+          "media_recheck": {
+            "next": 1798625436,
+            "passes": 0,
+            "until": 1798646436
+          },
+          "messages": [
+            "1587772462819708970"
+          ],
+          "status": "posted",
+          "ts": 1798624807
         }
       },
       "route": "a0f2147590c35140"
@@ -12146,16 +12164,9 @@
         1798340400,
         "6071"
       ],
-      "floor": 1795406400,
+      "floor": 1796032800,
       "paused": false,
       "records": {
-        "5810": {
-          "messages": [
-            "1576900899543191613"
-          ],
-          "status": "posted",
-          "ts": 1796032800
-        },
         "5811": {
           "messages": [
             "1577267201860309005"
@@ -12471,14 +12482,9 @@
         1798607039,
         "47989475"
       ],
-      "floor": 1796018405,
+      "floor": 1796032801,
       "paused": false,
       "rechecks": {
-        "47971839": [
-          1798452032,
-          2,
-          "ae9780b5287f4934"
-        ],
         "47971953": [
           1798453225,
           2,
@@ -12521,13 +12527,6 @@
         ]
       },
       "records": {
-        "47609690": {
-          "messages": [
-            "1576900862280732713"
-          ],
-          "status": "posted",
-          "ts": 1796032801
-        },
         "47610158": {
           "messages": [
             "1576915928552050749",
@@ -13773,7 +13772,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798614034
+          "ts": 1798624836
         },
         "data": {
           "announcement_locked": true,
@@ -13804,13 +13803,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798614034,
-          "banners_search_ts": 1798614034,
+          "banners_checked_ts": 1798624836,
+          "banners_search_ts": 1798624836,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798614034,
+          "calendar_ts": 1798624836,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -15048,8 +15047,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798614034,
-          "banners_search_ts": 1798614034,
+          "banners_checked_ts": 1798624836,
+          "banners_search_ts": 1798624836,
           "banners_settled": [
             "phase1",
             "phase1_4"
@@ -16222,6 +16221,13 @@
           "message_id": "1583061562611073024",
           "posted_ts": 1797501688,
           "published_ts": 1797501636,
+          "status": "posted"
+        },
+        "2uFVucF3gGI": {
+          "first_seen_ts": 1798624882,
+          "message_id": "1587772581287821435",
+          "posted_ts": 1798624883,
+          "published_ts": 1798624820,
           "status": "posted"
         },
         "3VQ2cYJihYA": {
@@ -18275,6 +18281,13 @@
           "message_id": "1585688893544599674",
           "posted_ts": 1798128093,
           "published_ts": 1798128031,
+          "status": "posted"
+        },
+        "TqfEYIQ5YA8": {
+          "first_seen_ts": 1798624883,
+          "message_id": "1587772586241163264",
+          "posted_ts": 1798624884,
+          "published_ts": 1798624807,
           "status": "posted"
         },
         "UgpJS9DKo84": {
