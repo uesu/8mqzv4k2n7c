@@ -19062,6 +19062,18 @@
           "published_ts": 1796551218,
           "status": "posted"
         },
+        "9PElQn6_M6U": {
+          "event": {
+            "guild": "5ebd44ab88821623",
+            "id": "1587785126815731833",
+            "scheduled_end_ts": 1798644540,
+            "scheduled_start_ts": 1798630140,
+            "status": "scheduled"
+          },
+          "first_seen_ts": 1798627873,
+          "published_ts": 1798623104,
+          "status": "pending"
+        },
         "9UzTrfTsx50": {
           "published_ts": 1796357717,
           "status": "seeded"
