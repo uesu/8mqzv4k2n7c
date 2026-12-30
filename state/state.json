@@ -6203,7 +6203,9 @@
           "fandom",
           "gachafeed",
           "ogc",
-          "seria"
+          "reddit",
+          "seria",
+          "x"
         ],
         "first_seen": 1798530624,
         "gate": "active source report (redemption unverified)",
@@ -6224,7 +6226,9 @@
           "fandom",
           "gachafeed",
           "ogc",
-          "seria"
+          "reddit",
+          "seria",
+          "x"
         ],
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
@@ -9660,7 +9664,8 @@
       "route": "b065a5413b2dc845",
       "seeded_at": 1796127630,
       "versions": {
-        "2.0": {}
+        "2.0": {},
+        "program:1799492400": {}
       }
     },
     "genshin": {
@@ -10773,7 +10778,7 @@
         ],
         "47989075": [
           1798603232,
-          0,
+          1,
           "64e20baf6aef8481"
         ]
       },
@@ -11406,7 +11411,7 @@
         "47989075": {
           "delivered_at": 1798603232,
           "media_recheck": {
-            "next": 1798603832,
+            "next": 1798624832,
             "passes": 0,
             "until": 1798624832
           },
@@ -12444,7 +12449,7 @@
         1798603204,
         "47989076"
       ],
-      "floor": 1796011205,
+      "floor": 1796011806,
       "paused": false,
       "rechecks": {
         "47969531": [
@@ -12479,25 +12484,11 @@
         ],
         "47989076": [
           1798603232,
-          0,
+          1,
           "2adfc1a86cc82d97"
         ]
       },
       "records": {
-        "47606997": {
-          "messages": [
-            "1576812677538390047"
-          ],
-          "status": "posted",
-          "ts": 1796011505
-        },
-        "47607045": {
-          "messages": [
-            "1576812692327637228"
-          ],
-          "status": "posted",
-          "ts": 1796011806
-        },
         "47607228": {
           "messages": [
             "1576817781163302923"
@@ -13143,7 +13134,7 @@
         "47989076": {
           "delivered_at": 1798603232,
           "media_recheck": {
-            "next": 1798603832,
+            "next": 1798624832,
             "passes": 0,
             "until": 1798624832
           },
@@ -13234,6 +13225,48 @@
         },
         "status": "posted",
         "updated_at": 1798223430,
+        "webhook_fp": "19991534cf6d"
+      },
+      "program:1799492400": {
+        "data": {
+          "announcement_locked": true,
+          "announcement_source": "x",
+          "announcement_ts": 1798603608,
+          "images": [
+            "https://pbs.twimg.com/media/HatdFZ8aYAAXqMX.jpg?name=orig"
+          ],
+          "program_name": "Special Program",
+          "program_seen": true,
+          "program_ts": 1799492400,
+          "source_label": "X Post",
+          "source_links": [
+            [
+              "X Post",
+              "https://x.com/AKEndfield/status/2138124619026722924"
+            ]
+          ],
+          "source_url": "https://x.com/AKEndfield/status/2138124619026722924",
+          "title_url": "https://x.com/AKEndfield/status/2138124619026722924",
+          "version": "program:1799492400"
+        },
+        "first_seen": 1798603834,
+        "message_id": "1587684323471917110",
+        "mirror_hash": "2785d196dd5c8093",
+        "mirror_message_id": "1587684344749756480",
+        "mirror_webhook_fp": "b56238839c17",
+        "payload_hash": "661f02ce08720ee3",
+        "posted_at": 1798603834,
+        "prov": {
+          "program_name": [
+            40,
+            1798603608
+          ],
+          "program_ts": [
+            40,
+            1798603608
+          ]
+        },
+        "status": "posted",
         "webhook_fp": "19991534cf6d"
       }
     },
