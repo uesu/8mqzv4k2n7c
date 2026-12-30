@@ -13216,6 +13216,14 @@
             ],
             "phase2": [
               "Namtch"
+            ],
+            "special": {
+              "RE-Factor — Spring Calls and Thunder Perches": [
+                "Zhuang Fangyi"
+              ]
+            },
+            "special_order": [
+              "RE-Factor — Spring Calls and Thunder Perches"
             ]
           },
           "estimate_sources": [
@@ -13254,10 +13262,10 @@
         ],
         "first_seen": 1798096225,
         "message_id": "1585555260380938241",
-        "mirror_hash": "19ca6364cbdbba22",
+        "mirror_hash": "9b04ed4ffe93ebd1",
         "mirror_message_id": "1585555267469447212",
         "mirror_webhook_fp": "b56238839c17",
-        "payload_hash": "0bb762fb79bb7672",
+        "payload_hash": "ea94fe2284e4e7f3",
         "posted_at": 1798096225,
         "prov": {
           "b_phase1": [
@@ -13272,6 +13280,13 @@
             1798617025
           ],
           "b_phase2_by": [
+            "feed"
+          ],
+          "b_special": [
+            5,
+            1798618228
+          ],
+          "b_special_by": [
             "feed"
           ],
           "maint_end_ts": [
@@ -13300,7 +13315,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1798617025,
+        "updated_at": 1798618228,
         "webhook_fp": "19991534cf6d"
       },
       "program:1799492400": {
