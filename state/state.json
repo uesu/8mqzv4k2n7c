@@ -9357,6 +9357,42 @@
         ],
         "status": "seeded"
       },
+      "WITHCECILIA": {
+        "card_sources": [
+          "ennead",
+          "fandom",
+          "gachafeed",
+          "reddit",
+          "seria"
+        ],
+        "first_seen": 1798631428,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1798631428,
+        "message_id": "1587800102423101552",
+        "msg_codes": [
+          "WITHCECILIA"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1798631428,
+        "rewards": [
+          "Polychrome ×300",
+          "Senior Investigator Log ×2",
+          "W-Engine Energy Module ×3",
+          "Denny ×30,000"
+        ],
+        "sources": [
+          "ennead",
+          "fandom",
+          "gachafeed",
+          "reddit",
+          "seria"
+        ],
+        "status": "posted",
+        "webhook_fp": "db5f4f8a75a5"
+      },
       "ZENLESSGIFT": {
         "first_seen": 1790323430,
         "last_seen": 1798608026,
@@ -15517,7 +15553,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798620028
+          "ts": 1798631428
         },
         "data": {
           "announcement_locked": true,
@@ -15529,9 +15565,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798620028,
-          "banners_search_ts": 1798620028,
-          "calendar_ts": 1798620028,
+          "banners_checked_ts": 1798631428,
+          "banners_search_ts": 1798631428,
+          "calendar_ts": 1798631428,
           "estimate_sources": [
             "version cadence"
           ],
