@@ -12598,7 +12598,7 @@
         ],
         "47993426": [
           1798636827,
-          0,
+          1,
           "5caba53d0349b168"
         ]
       },
@@ -13308,7 +13308,7 @@
         "47993426": {
           "delivered_at": 1798636827,
           "media_recheck": {
-            "next": 1798637427,
+            "next": 1798658427,
             "passes": 0,
             "until": 1798658427
           },
@@ -19303,6 +19303,13 @@
           "published_ts": 1796032812,
           "status": "seeded"
         },
+        "R6bvG2oz7cw": {
+          "first_seen_ts": 1798637470,
+          "message_id": "1587825379148832799",
+          "posted_ts": 1798637471,
+          "published_ts": 1798637139,
+          "status": "posted"
+        },
         "RhkG_c_RW8s": {
           "first_seen_ts": 1796712665,
           "published_ts": 1792728018,
@@ -19428,6 +19435,13 @@
           "first_seen_ts": 1796712665,
           "published_ts": 1795170547,
           "status": "seeded"
+        },
+        "sD7jE7j_qaY": {
+          "first_seen_ts": 1798637470,
+          "message_id": "1587825384060354671",
+          "posted_ts": 1798637472,
+          "published_ts": 1798637434,
+          "status": "posted"
         },
         "sRKu-sh3nWI": {
           "published_ts": 1795860008,
