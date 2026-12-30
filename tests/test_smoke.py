@@ -2757,6 +2757,171 @@ def test_the_ntebuild_banner_board_refuses_stale_and_broken_payloads():
     assert bannerfeed.parse_ntebuild_banners(broken, 1797900000) == []
 
 
+def test_the_endfieldtools_board_fills_endfield_chartered_phases_only():
+    """endfieldtools.dev/banners — Endfield's community toolbox board (credited in SOURCES.md).
+
+    Fixture = trimmed capture of the live page structure (2026-12-30, probe on
+    PR #310): version sections of `bn-card char` rows whose <small> labels carry
+    the banner type and dates. ONLY Chartered character rows may fill: RE-Factor
+    rows (Zhuang Fangyi, Gilberta), the dateless M3 row, every weapon row and the
+    timeline mini-list decoys must never reach the card — the hub's Endfield rows
+    stay unconsumed for exactly that type-blindness. The fill sits at
+    PRIORITY['bannerfeed'] = 5; the official notice parser outranks it when it posts.
+    """
+    from gamexpress.sources import bannerfeed
+    page = (FIX / "bannerfeed" / "endfieldtools_banners_2026-12-30.html").read_text(encoding="utf-8")
+    entries = bannerfeed.parse_endfieldtools_banners(page, now=1798614000)
+    by_name = {e["featured"][0]: e for e in entries}
+    assert set(by_name) == {"Warfarin", "Namtch", "Kay"}
+    # 06:00 UTC+8 phase starts; explicit years win, bare labels infer the nearest year.
+    assert by_name["Warfarin"]["startsAt"] == 1799272800    # Jan 7 2027
+    assert by_name["Warfarin"]["endsAt"] == 1801087200      # Jan 28 2027
+    assert by_name["Namtch"]["startsAt"] == 1801087200      # "Starts Jan 28" (inferred 2027)
+    assert by_name["Namtch"]["endsAt"] == 0                 # open-ended label
+    assert by_name["Kay"]["version"] == "1.7" and by_name["Kay"]["startsAt"] == 1795471200
+    assert by_name["Warfarin"]["version"] == "2.0" and by_name["Warfarin"]["rarity"] == 5
+
+    lineup = bannerfeed.banner_feed_for(entries, 1799272800)
+    assert lineup["phase1"] == ["Warfarin"]
+    assert lineup["phase2"] == ["Namtch"]
+
+    # merge() at tier 5 fills the posted 2.0 card's empty Chartered phases (the TBA
+    # lines in the screenshot card); the RE-Factor line is NOT the feed's to write
+    # and stays absent until the official notice parser supplies it.
+    record: dict = {"data": {"version": "2.0", "maint_end_ts": 1799294400}, "prov": {}}
+    merged = schedule.merge(GAMES["endfield"], "2.0", [], record, {}, {}, 1798614000,
+                            banner_feed=entries)
+    banners = merged.get("banners") or {}
+    assert banners.get("phase1") == ["Warfarin"]
+    assert banners.get("phase2") == ["Namtch"]
+    assert all("Zhuang" not in str(v) for v in banners.values())
+    assert record["prov"]["b_phase1"][0] == 5 and record["prov"]["b_phase2"][0] == 5
+
+
+def test_the_endfieldtools_board_refuses_stale_ambiguous_and_broken_payloads():
+    from gamexpress.sources import bannerfeed
+    page = (FIX / "bannerfeed" / "endfieldtools_banners_2026-12-30.html").read_text(encoding="utf-8")
+    # Frozen board: newest emitted banner date (Jan 28 2027) >14 days past -> refused whole.
+    assert bannerfeed.parse_endfieldtools_banners(page, now=1798614000 + 60 * 86400) == []
+    assert bannerfeed.parse_endfieldtools_banners("<html><body>no cards</body></html>", 1798614000) == []
+    assert bannerfeed.parse_endfieldtools_banners("", 1798614000) == []
+    # Ambiguity fails closed per version: giving M3 a date makes THREE dated unlabeled
+    # (Chartered) rows in 2.0 — the version is refused whole, 1.7 survives untouched.
+    ambiguous = page.replace("<small>Date to be announced</small>", "<small>Starts Feb 18</small>")
+    entries = bannerfeed.parse_endfieldtools_banners(ambiguous, now=1798614000)
+    assert {e["featured"][0] for e in entries} == {"Kay"}
+    # Dec → Jan ranges roll the end into the following year.
+    tiny = ("<h2>Version 9.9</h2><div class=\"bn-group\"><h3>Characters</h3><ul class=\"bn-list\">"
+            "<li class=\"bn-card char\"><a class=\"bn-unit\" href=\"/characters/roller/\">"
+            "<span><strong>Roller</strong><small>Dec 30 – Jan 20</small></span></a></li>"
+            "</ul></div>")
+    got = bannerfeed.parse_endfieldtools_banners(tiny, now=1798614000)
+    assert got[0]["startsAt"] == 1798581600 and got[0]["endsAt"] == 1800396000
+
+
+def test_the_irminsul_board_fills_endfield_chartered_phases_as_backup_only():
+    """irminsul.gg/endfield/banners — Endfield's second board, wired as BACKUP fill.
+
+    Fixture = capture-shaped flight payload (2026-12-30, probe v8 on PR #310): the
+    character array inside "banners" carries untitled Chartered rows (Warfarin, Namtch,
+    Kay) plus titled RE-Factor rows (Zhuang Fangyi, Gilberta); the weapon array (incl.
+    the live duplicate-id 1.7.1 weapon row) and operator-metadata / menu decoys sit
+    alongside and must never surface. Backup-tier: endfieldtools rows win name+version
+    collisions in merge_endfield_backup; alone, this board still fills both phases at
+    PRIORITY['bannerfeed'] = 5 and official notices still outrank it.
+    """
+    from gamexpress.sources import bannerfeed
+    page = (FIX / "bannerfeed" / "irminsul_banners_2026-12-30.html").read_text(encoding="utf-8")
+    entries = bannerfeed.parse_irminsul_banners(page, now=1798614000)
+    by_name = {e["featured"][0]: e for e in entries}
+    assert set(by_name) == {"Warfarin", "Namtch", "Kay"}
+    # Stamped server times (UTC+8): phase-1 11:00 start / 11:59:59 end, phase-2 12:00.
+    assert by_name["Warfarin"]["startsAt"] == 1799290800 and by_name["Warfarin"]["endsAt"] == 1801108799
+    assert by_name["Namtch"]["startsAt"] == 1801108800 and by_name["Namtch"]["endsAt"] == 1802854799
+    assert by_name["Kay"]["version"] == "1.7" and by_name["Warfarin"]["version"] == "2.0"
+    assert all(e["source"] == "irminsul" and e["rarity"] == 5 for e in entries)
+
+    lineup = bannerfeed.banner_feed_for(entries, 1799294400)
+    assert lineup["phase1"] == ["Warfarin"] and lineup["phase2"] == ["Namtch"]
+
+    record: dict = {"data": {"version": "2.0", "maint_end_ts": 1799294400}, "prov": {}}
+    merged = schedule.merge(GAMES["endfield"], "2.0", [], record, {}, {}, 1798614000,
+                            banner_feed=entries)
+    banners = merged.get("banners") or {}
+    assert banners.get("phase1") == ["Warfarin"] and banners.get("phase2") == ["Namtch"]
+    assert all("Zhuang" not in str(v) for v in banners.values())
+    assert record["prov"]["b_phase1"][0] == 5 and record["prov"]["b_phase2"][0] == 5
+
+    # Backup precedence: endfieldtools rows keep their slots (and epochs) on collision —
+    # the boards legitimately stamp the same banner differently (date-only labels parsed
+    # at 06:00+8 vs stamped 11:00+8) — while irminsul-only rows append. Either board
+    # alone yields the full fill.
+    ef_page = (FIX / "bannerfeed" / "endfieldtools_banners_2026-12-30.html").read_text(encoding="utf-8")
+    ef_entries = bannerfeed.parse_endfieldtools_banners(ef_page, now=1798614000)
+    both = bannerfeed.merge_endfield_backup(ef_entries, entries)
+    both_by_name = {e["featured"][0]: e for e in both}
+    assert set(both_by_name) == {"Warfarin", "Namtch", "Kay"}
+    assert both_by_name["Warfarin"]["startsAt"] == 1799272800  # primary board's epoch wins
+    assert both_by_name["Warfarin"]["source"] == "endfieldtools"
+    assert bannerfeed.merge_endfield_backup([], entries) == entries
+    assert bannerfeed.merge_endfield_backup(ef_entries, []) == ef_entries
+
+
+def test_the_irminsul_board_refuses_stale_ambiguous_and_broken_payloads():
+    from gamexpress.sources import bannerfeed
+    page = (FIX / "bannerfeed" / "irminsul_banners_2026-12-30.html").read_text(encoding="utf-8")
+    # Frozen board: newest banner end (Feb 17 2027) >14 days past -> refused whole.
+    assert bannerfeed.parse_irminsul_banners(page, now=1802854799 + 15 * 86400) == []
+    assert bannerfeed.parse_irminsul_banners("<html><body>no flight payload</body></html>", 1798614000) == []
+    assert bannerfeed.parse_irminsul_banners("", 1798614000) == []
+    assert bannerfeed.parse_irminsul_banners('self.__next_f.push([1,"unterminated', 1798614000) == []
+
+    def synthetic(character_rows: str, weapon_rows: str = "") -> str:
+        text = '{"banners":{"character":[' + character_rows + '],"weapon":[' + weapon_rows + "]}}"
+        return "<script>self.__next_f.push([1," + json.dumps(text) + "])</script>"
+
+    # RE-Factor-only board: nothing may surface (official notices own that line).
+    rf_only = synthetic('{"id":10020,"version":"2.0.11","title":"RE-Factor Headhunting",'
+                        '"start":"2027-01-22 11:00:00 UTC+8","end":"2027-02-12 11:59:59",'
+                        '"rateUps":["Zhuang Fangyi"]}')
+    assert bannerfeed.parse_irminsul_banners(rf_only, 1798614000) == []
+    # Two DIFFERENT Chartered rows under one exact version code: that group is refused,
+    # the clean phase-2 row survives.
+    dup = synthetic('{"id":10019,"version":"2.0.1","start":"2027-01-07 11:00:00 UTC+8",'
+                    '"end":"2027-01-28 11:59:59","rateUps":["Warfarin"]},'
+                    '{"id":10022,"version":"2.0.1","start":"2027-01-09 11:00:00 UTC+8",'
+                    '"end":"2027-01-30 11:59:59","rateUps":["Impostor"]},'
+                    '{"id":10021,"version":"2.0.2","start":"2027-01-28 12:00:00",'
+                    '"end":"2027-02-17 16:59:59","rateUps":["Namtch"]}')
+    got = bannerfeed.parse_irminsul_banners(dup, 1798614000)
+    assert [e["featured"][0] for e in got] == ["Namtch"]
+    # A foreign tz suffix refuses the row (never guessed); suffixless stamps are UTC+8.
+    foreign = synthetic('{"id":10019,"version":"2.0.1","start":"2027-01-07 11:00:00 UTC+5",'
+                        '"end":"2027-01-28 11:59:59","rateUps":["Warfarin"]},'
+                        '{"id":10021,"version":"2.0.2","start":"2027-01-28 12:00:00",'
+                        '"end":"2027-02-17 16:59:59","rateUps":["Namtch"]}')
+    got = bannerfeed.parse_irminsul_banners(foreign, 1798614000)
+    assert [e["featured"][0] for e in got] == ["Namtch"] and got[0]["startsAt"] == 1801108800
+    # Weapon-series rows never surface, even untitled and even inside the character array.
+    weapons = synthetic('{"id":20019,"version":"2.0.1","start":"2027-01-07 11:00:00 UTC+8",'
+                        '"end":"2027-03-11 11:59:59","rateUps":["Some Weapon"]}')
+    assert bannerfeed.parse_irminsul_banners(weapons, 1798614000) == []
+    # Unknown titled banner: refused rather than guessed (type fidelity both ways).
+    odd = synthetic('{"id":10019,"version":"2.0.1","title":"Mystery Headhunting",'
+                    '"start":"2027-01-07 11:00:00 UTC+8","end":"2027-01-28 11:59:59",'
+                    '"rateUps":["Warfarin"]}')
+    assert bannerfeed.parse_irminsul_banners(odd, 1798614000) == []
+    # No "banners" context key: the regex fallback still applies every guard (the
+    # weapon-series row stays out, the Chartered row surfaces).
+    flat_text = ('{"results":[{"id":10019,"version":"2.0.1","start":"2027-01-07 11:00:00 UTC+8",'
+                 '"end":"2027-01-28 11:59:59","rateUps":["Warfarin"]},'
+                 '{"id":20019,"version":"2.0.1","start":"2027-01-07 11:00:00 UTC+8",'
+                 '"end":"2027-03-11 11:59:59","rateUps":["Forgeborn Scathe"]}]}')
+    flat = "<script>self.__next_f.push([1," + json.dumps(flat_text) + "])</script>"
+    got = bannerfeed.parse_irminsul_banners(flat, 1798614000)
+    assert [e["featured"][0] for e in got] == ["Warfarin"]
+
+
 def test_the_steam_news_channel_feeds_the_official_update_notice():
     """ISteamNews/GetNewsForApp (appid 4508340) — the publisher's own Steam channel.
 
