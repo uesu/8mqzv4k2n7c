@@ -6527,7 +6527,7 @@
         "durable": true,
         "expiry_disputed": true,
         "first_seen": 1796127630,
-        "last_seen": 1798587029,
+        "last_seen": 1798630239,
         "rewards": "Fabricated Dice ×1",
         "sources": [
           "gachafeed",
@@ -6628,7 +6628,7 @@
         "expiry_disputed": true,
         "first_seen": 1796853033,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798587029,
+        "last_seen": 1798630239,
         "message_id": "1581221764766105733",
         "msg_codes": [
           "BLACKBIRDHERE",
@@ -6702,7 +6702,7 @@
         "expiry_disputed": true,
         "first_seen": 1798107042,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798587029,
+        "last_seen": 1798630239,
         "message_id": "1585600652556632096",
         "msg_codes": [
           "WINTERGIFTNTE"
@@ -12506,7 +12506,7 @@
         1798626603,
         "47991755"
       ],
-      "floor": 1796037005,
+      "floor": 1796038207,
       "paused": false,
       "rechecks": {
         "47979509": [
@@ -12546,13 +12546,6 @@
         ]
       },
       "records": {
-        "47610417": {
-          "messages": [
-            "1576923469948518431"
-          ],
-          "status": "posted",
-          "ts": 1796038207
-        },
         "47617763": {
           "messages": [
             "1577165050995679346"
@@ -19064,13 +19057,16 @@
           "event": {
             "guild": "5ebd44ab88821623",
             "id": "1587785126815731833",
+            "saw_live": true,
             "scheduled_end_ts": 1798644540,
             "scheduled_start_ts": 1798630140,
-            "status": "scheduled"
+            "status": "active"
           },
           "first_seen_ts": 1798627873,
+          "message_id": "1587795213626253322",
+          "posted_ts": 1798630279,
           "published_ts": 1798623104,
-          "status": "pending"
+          "status": "posted"
         },
         "9UzTrfTsx50": {
           "published_ts": 1796357717,
