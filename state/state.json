@@ -9363,6 +9363,7 @@
           "fandom",
           "gachafeed",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -9389,6 +9390,7 @@
           "fandom",
           "gachafeed",
           "ogc",
+          "prydwen",
           "reddit",
           "seria"
         ],
@@ -12536,8 +12538,8 @@
     },
     "zzz": {
       "cursor": [
-        1798633504,
-        "47992805"
+        1798634104,
+        "47992943"
       ],
       "floor": 1796038207,
       "paused": false,
@@ -12579,8 +12581,13 @@
         ],
         "47992805": [
           1798633830,
-          0,
+          1,
           "58770e4f1b2fa993"
+        ],
+        "47992943": [
+          1798634425,
+          0,
+          "e1503e183afafe72"
         ]
       },
       "records": {
@@ -13259,6 +13266,19 @@
           ],
           "status": "posted",
           "ts": 1798633504
+        },
+        "47992943": {
+          "delivered_at": 1798634425,
+          "media_recheck": {
+            "next": 1798635025,
+            "passes": 0,
+            "until": 1798656025
+          },
+          "messages": [
+            "1587812685116866561"
+          ],
+          "status": "posted",
+          "ts": 1798634104
         }
       },
       "route": "5f931f917050e29a"
@@ -19393,6 +19413,13 @@
           "first_seen_ts": 1796712665,
           "published_ts": 1795175716,
           "status": "seeded"
+        },
+        "xshQmHAMGWI": {
+          "first_seen_ts": 1798634469,
+          "message_id": "1587812793392959507",
+          "posted_ts": 1798634470,
+          "published_ts": 1798634098,
+          "status": "posted"
         },
         "z4x_5Y0J_u8": {
           "first_seen_ts": 1796712665,
