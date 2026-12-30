@@ -4806,7 +4806,7 @@
         "sources": [
           "reddit"
         ],
-        "status": "pending"
+        "status": "rejected"
       },
       "GA3A1I56DN": {
         "first_seen": 1797403840,
@@ -4816,7 +4816,7 @@
         "sources": [
           "reddit"
         ],
-        "status": "pending"
+        "status": "rejected"
       },
       "GA4DIE5HDN": {
         "first_seen": 1797397838,
@@ -6769,7 +6769,7 @@
         "durable": true,
         "first_seen": 1798222235,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798570833,
+        "last_seen": 1798614034,
         "message_id": "1586083803779178578",
         "msg_codes": [
           "SHIBUYA"
@@ -13734,7 +13734,7 @@
               "version": "7.3"
             }
           ],
-          "ts": 1798603232
+          "ts": 1798614034
         },
         "data": {
           "announcement_locked": true,
@@ -13765,13 +13765,13 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798603232,
-          "banners_search_ts": 1798603232,
+          "banners_checked_ts": 1798614034,
+          "banners_search_ts": 1798614034,
           "banners_settled": [
             "phase1",
             "phase1_4"
           ],
-          "calendar_ts": 1798603232,
+          "calendar_ts": 1798614034,
           "compensation": "Primogems ×300",
           "images": [
             "https://pbs.twimg.com/media/HYgCWYgXIAAspWA.jpg?name=orig"
@@ -15009,8 +15009,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798603232,
-          "banners_search_ts": 1798603232,
+          "banners_checked_ts": 1798614034,
+          "banners_search_ts": 1798614034,
           "banners_settled": [
             "phase1",
             "phase1_4"
