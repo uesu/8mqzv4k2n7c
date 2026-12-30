@@ -15625,34 +15625,60 @@
       },
       "3.5": {
         "calendar": {
-          "banners": [],
-          "ts": 1798631428
+          "banners": [
+            {
+              "endsAt": 1801627199,
+              "featured": [
+                "Cecilia",
+                "Vivian"
+              ],
+              "featured4": [
+                "Anton",
+                "Corin"
+              ],
+              "startsAt": 1799802000,
+              "title": "",
+              "version": "3.5"
+            }
+          ],
+          "ts": 1798642837
         },
         "data": {
           "announcement_locked": true,
           "announcement_source": "x",
           "announcement_ts": 1798171201,
           "banners": {
-            "confirmed": [
-              "Cecilia Lorei",
-              "Hugie Hermond"
-            ],
             "phase1": [
               "Cecilia",
               "Vivian"
             ],
+            "phase1_4": [
+              "Anton",
+              "Corin"
+            ],
             "phase2": [
               "Hugie",
               "Remielle"
+            ],
+            "reruns": [
+              "Vivian Banshee",
+              "Remielle Dan"
             ]
           },
-          "banners_checked_ts": 1798631428,
-          "banners_search_ts": 1798631428,
+          "banners_checked_ts": 1798642837,
+          "banners_display": {
+            "Cecilia": "Cecilia Lorei",
+            "Hugie": "Hugie Hermond",
+            "Remielle": "Remielle Dan",
+            "Vivian": "Vivian Banshee"
+          },
+          "banners_search_ts": 1798642837,
           "banners_settled": [
             "phase1",
-            "phase2"
+            "phase2",
+            "reruns"
           ],
-          "calendar_ts": 1798631428,
+          "calendar_ts": 1798642837,
           "estimate_sources": [
             "version cadence"
           ],
@@ -15694,22 +15720,22 @@
         ],
         "first_seen": 1798171253,
         "message_id": "1585869948301877249",
-        "mirror_hash": "398b122995ddb3a2",
+        "mirror_hash": "97381ec14c31ef70",
         "mirror_message_id": "1585869969369866264",
         "mirror_webhook_fp": "db5f4f8a75a5",
-        "payload_hash": "fe173df48d9d07d3",
+        "payload_hash": "d0f977dda98957b6",
         "posted_at": 1798171253,
         "prov": {
-          "b_confirmed": [
-            6,
-            1798182634
-          ],
-          "b_confirmed_by": [
-            "wiki"
-          ],
           "b_phase1": [
             40,
             1798631883
+          ],
+          "b_phase1_4": [
+            5,
+            1798642837
+          ],
+          "b_phase1_4_by": [
+            "calendar"
           ],
           "b_phase1_by": [
             "official"
@@ -15723,6 +15749,13 @@
             "official"
           ],
           "b_phase2_id": "2138243742289273223",
+          "b_reruns": [
+            6,
+            1798642837
+          ],
+          "b_reruns_by": [
+            "wiki"
+          ],
           "maint_end_ts": [
             9,
             1798171253
@@ -15749,7 +15782,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1798632626,
+        "updated_at": 1798642837,
         "webhook_fp": "19991534cf6d"
       }
     }
