@@ -4203,9 +4203,24 @@
         "status": "seeded"
       },
       "ENDFIELDV2": {
+        "card_sources": [
+          "gachafeed",
+          "ogc",
+          "prydwen"
+        ],
         "durable": true,
         "first_seen": 1798550424,
-        "last_seen": 1798550424,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1798589446,
+        "message_id": "1587624000719294585",
+        "msg_codes": [
+          "ENDFIELDV2"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1798589446,
         "rewards": [
           "Sticker: 1st Anniversary Transparent Card ×1",
           "T-Credits ×107,000"
@@ -4215,7 +4230,8 @@
           "ogc",
           "prydwen"
         ],
-        "status": "seeded"
+        "status": "posted",
+        "webhook_fp": "b56238839c17"
       },
       "ZAU2SYXHWX5L4ZH": {
         "durable": true,
@@ -7918,7 +7934,7 @@
         ],
         "first_seen": 1798022426,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798546230,
+        "last_seen": 1798589446,
         "message_id": "1585245745999511603",
         "msg_codes": [
           "STARRAILZZZERO"
