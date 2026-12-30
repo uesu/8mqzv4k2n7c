@@ -10035,7 +10035,7 @@
         }
       },
       "nte_official": {
-        "checked_at": 1798611025,
+        "checked_at": 1798632626,
         "config_md5": "748e82d04eef7894c932ee90c9ea140c",
         "image_publisher_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
         "version": "1.0.8.1223",
@@ -15560,10 +15560,22 @@
             "confirmed": [
               "Cecilia Lorei",
               "Hugie Hermond"
+            ],
+            "phase1": [
+              "Cecilia",
+              "Vivian"
+            ],
+            "phase2": [
+              "Hugie",
+              "Remielle"
             ]
           },
           "banners_checked_ts": 1798631428,
           "banners_search_ts": 1798631428,
+          "banners_settled": [
+            "phase1",
+            "phase2"
+          ],
           "calendar_ts": 1798631428,
           "estimate_sources": [
             "version cadence"
@@ -15606,10 +15618,10 @@
         ],
         "first_seen": 1798171253,
         "message_id": "1585869948301877249",
-        "mirror_hash": "bb8cec4315470c4b",
+        "mirror_hash": "398b122995ddb3a2",
         "mirror_message_id": "1585869969369866264",
         "mirror_webhook_fp": "db5f4f8a75a5",
-        "payload_hash": "7fbceb6322e2f1ef",
+        "payload_hash": "fe173df48d9d07d3",
         "posted_at": 1798171253,
         "prov": {
           "b_confirmed": [
@@ -15619,6 +15631,22 @@
           "b_confirmed_by": [
             "wiki"
           ],
+          "b_phase1": [
+            40,
+            1798631883
+          ],
+          "b_phase1_by": [
+            "official"
+          ],
+          "b_phase1_id": "2138243213513400584",
+          "b_phase2": [
+            40,
+            1798632009
+          ],
+          "b_phase2_by": [
+            "official"
+          ],
+          "b_phase2_id": "2138243742289273223",
           "maint_end_ts": [
             9,
             1798171253
@@ -15645,7 +15673,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1798182634,
+        "updated_at": 1798632626,
         "webhook_fp": "19991534cf6d"
       }
     }
@@ -16132,6 +16160,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1795402832,
           "status": "seeded"
+        },
+        "id0oo3u2RY0": {
+          "first_seen_ts": 1798632665,
+          "message_id": "1587805226801299608",
+          "posted_ts": 1798632666,
+          "published_ts": 1798632473,
+          "status": "posted"
         },
         "jxWmD1x8QPU": {
           "published_ts": 1796124635,
