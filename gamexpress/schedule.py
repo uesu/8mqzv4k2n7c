@@ -2604,6 +2604,41 @@ def wiki_recheck_due(game: Game, data: dict, now: int) -> bool:
     return now - int(data.get("banners_checked_ts") or 0) >= interval * 3600
 
 
+def banner_feed_recheck_due(game: Game, ver: str, rec: dict, feed_list: list[dict],
+                            now: int, live: str | None = None) -> bool:
+    """Whether an existing editable card should re-enter merge for a banner-feed fill.
+
+    A posted card is merged on quiet ticks only when a wiki recheck seeds it (WIKIS
+    games) or a fresh extract touches its version. Games outside WIKIS (endfield, nte)
+    therefore never received feed fills that became available AFTER the card posted:
+    the Endfield 2.0 card stayed TBA although both boards listed its phases (prod
+    2026-12-30 — fetches and parsers proven healthy by probe v9, merge proven on the
+    live record shape; the version simply never re-entered merge). Seed when the
+    lineup from the record's own release anchor names a phase the card still lacks;
+    self-limiting, because a filled card stops qualifying.
+    """
+    if not feed_list or not isinstance(rec, dict):
+        return False
+    if rec.get("status") not in ("posted", "live") or rec.get("card_retired"):
+        return False
+    if not valid_version_identity(game, ver):
+        return False
+    if live and version_key(ver) < version_key(live):
+        return False
+    data = rec.get("data") or {}
+    start = data.get("maint_start_ts")
+    if start and now > int(start) + CARD_FREEZE_D * 86400:
+        return False
+    have = data.get("banners") or {}
+    if have.get("phase1") and have.get("phase2"):
+        return False
+    rel_ts = data_release_ts(data)
+    if not rel_ts:
+        return False
+    lineup = banner_feed_for(feed_list, rel_ts)
+    return any(lineup.get(k) and not have.get(k) for k in ("phase1", "phase2"))
+
+
 def banner_block_settled(game: Game, data: dict) -> bool:
     """True when the banner block is complete AND every name in it is confirmed and locked. Only
     then is the wiki never asked. A complete block that still has an unconfirmed name keeps being
@@ -3783,6 +3818,17 @@ async def run(ctx) -> None:
             est = (ctx.estimates.get(game.key) or {}) if s.countdown_estimates else {}
             media = (ctx.media.get(game.key) or {}) if s.program_media else {}
             feed_list = (ctx.banners.get(game.key) or []) if s.banner_feed else []
+            # Banner-feed recheck, the wiki clock's sibling: an already-posted card
+            # whose phases are still empty re-enters merge when the feed can fill them
+            # now. Without this a feed landing after the post (or a later phase
+            # announced after it) waits for an unrelated extract on games the wiki
+            # clock does not seed.
+            if feed_list and s.edit_on_update and not s.test_mode and not s.repost:
+                live = live_info.get("live")
+                for ver, rec in records.items():
+                    if ver not in by_version and banner_feed_recheck_due(
+                            game, ver, rec, feed_list, ctx.now, live):
+                        by_version.setdefault(ver, [])
             for ver in sorted(by_version, key=version_key):
                 version_est = est if (est.get("version") in (None, ver)) else {}
                 await _handle_version(ctx, game, ver, by_version[ver], records, overrides.get(ver, {}),

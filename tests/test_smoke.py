@@ -2922,6 +2922,57 @@ def test_the_irminsul_board_refuses_stale_ambiguous_and_broken_payloads():
     assert [e["featured"][0] for e in got] == ["Warfarin"]
 
 
+def test_posted_cards_reenter_merge_when_the_banner_feed_can_fill_them():
+    """Quiet-tick seeding (schedule.banner_feed_recheck_due) — the 2026-12-30 2.0 miss.
+
+    Prod evidence: the #310 boards fetched and parsed in production (probe v9 replayed
+    the exact Fetcher path from Actions) and merge() filled a copy of the live record
+    offline, yet the posted Endfield 2.0 card stayed TBA with zero state change —
+    posted versions re-enter merge only via a fresh extract or the wiki recheck, and
+    the wiki clock seeds only WIKIS games (endfield/nte absent). The predicate seeds
+    exactly the editable records with a still-missing phase the current lineup names,
+    and stops qualifying once filled.
+    """
+    from gamexpress.sources import bannerfeed
+    now = 1798614000
+    ir_page = (FIX / "bannerfeed" / "irminsul_banners_2026-12-30.html").read_text(encoding="utf-8")
+    feed = bannerfeed.parse_irminsul_banners(ir_page, now)
+    game = GAMES["endfield"]
+
+    def rec(banners=None, **kw):
+        data = {"version": "2.0", "maint_start_ts": 1799272800, "maint_end_ts": 1799294400}
+        if banners is not None:
+            data["banners"] = banners
+        record = {"status": "posted", "data": data, "prov": {}}
+        record.update(kw)
+        return record
+
+    due = schedule.banner_feed_recheck_due
+    assert due(game, "2.0", rec(), feed, now, live="1.7")
+    # Filled cards stop qualifying; a half-filled card still does (phase2 fillable).
+    full = rec({"phase1": ["Warfarin"], "phase2": ["Namtch"]})
+    assert not due(game, "2.0", full, feed, now, live="1.7")
+    assert due(game, "2.0", rec({"phase1": ["Warfarin"]}), feed, now, live="1.7")
+    # Ineligible records never seed: not posted, retired, pre-live, frozen, no feed.
+    assert not due(game, "2.0", rec(status="new"), feed, now, live="1.7")
+    assert not due(game, "2.0", rec(card_retired=now), feed, now, live="1.7")
+    assert not due(game, "1.6", rec(), feed, now, live="1.7")
+    frozen = rec()
+    frozen["data"]["maint_start_ts"] = now - 46 * 86400
+    assert not due(game, "2.0", frozen, feed, now, live="1.7")
+    assert not due(game, "2.0", rec(), [], now, live="1.7")
+    # End-to-end on the live record shape: seeded merge fills at tier 5, then the
+    # predicate goes quiet (no per-tick re-merge churn).
+    record = rec()
+    merged = schedule.merge(game, "2.0", [], record, {}, {}, now, banner_feed=feed)
+    assert merged.get("banners") == {"phase1": ["Warfarin"], "phase2": ["Namtch"]}
+    assert record["prov"]["b_phase1"][0] == 5 and record["prov"]["b_phase2"][0] == 5
+    filled = {"status": "posted",
+              "data": dict(record["data"] or {}, banners=merged.get("banners")),
+              "prov": record["prov"]}
+    assert not due(game, "2.0", filled, feed, now, live="1.7")
+
+
 def test_the_steam_news_channel_feeds_the_official_update_notice():
     """ISteamNews/GetNewsForApp (appid 4508340) — the publisher's own Steam channel.
 
