@@ -9362,6 +9362,7 @@
           "ennead",
           "fandom",
           "gachafeed",
+          "ogc",
           "reddit",
           "seria"
         ],
@@ -9387,6 +9388,7 @@
           "ennead",
           "fandom",
           "gachafeed",
+          "ogc",
           "reddit",
           "seria"
         ],
@@ -11713,11 +11715,6 @@
       "floor": 1795924805,
       "paused": false,
       "rechecks": {
-        "47972807": [
-          1798459233,
-          2,
-          "103045bf079b3138"
-        ],
         "47979386": [
           1798516832,
           2,
