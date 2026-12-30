@@ -2762,17 +2762,19 @@ def test_the_endfieldtools_board_fills_endfield_chartered_phases_only():
 
     Fixture = trimmed capture of the live page structure (2026-12-30, probe on
     PR #310): version sections of `bn-card char` rows whose <small> labels carry
-    the banner type and dates. ONLY Chartered character rows may fill: RE-Factor
-    rows (Zhuang Fangyi, Gilberta), the dateless M3 row, every weapon row and the
-    timeline mini-list decoys must never reach the card — the hub's Endfield rows
-    stay unconsumed for exactly that type-blindness. The fill sits at
-    PRIORITY['bannerfeed'] = 5; the official notice parser outranks it when it posts.
+    the banner type and dates. Chartered rows fill the phases; RE-Factor rows
+    (Zhuang Fangyi, Gilberta) fill ONLY the card's special (RE-Factor) line under
+    their marked label, never a phase — routing by type, not by date window (the
+    hub's Endfield rows stay unconsumed for exactly that type-blindness). The
+    dateless M3 row, every weapon row and the timeline mini-list decoys must never
+    reach the card. The fill sits at PRIORITY['bannerfeed'] = 5; the official
+    notice parser outranks it when it posts.
     """
     from gamexpress.sources import bannerfeed
     page = (FIX / "bannerfeed" / "endfieldtools_banners_2026-12-30.html").read_text(encoding="utf-8")
     entries = bannerfeed.parse_endfieldtools_banners(page, now=1798614000)
     by_name = {e["featured"][0]: e for e in entries}
-    assert set(by_name) == {"Warfarin", "Namtch", "Kay"}
+    assert set(by_name) == {"Warfarin", "Namtch", "Kay", "Zhuang Fangyi", "Gilberta"}
     # 06:00 UTC+8 phase starts; explicit years win, bare labels infer the nearest year.
     assert by_name["Warfarin"]["startsAt"] == 1799272800    # Jan 7 2027
     assert by_name["Warfarin"]["endsAt"] == 1801087200      # Jan 28 2027
@@ -2780,22 +2782,30 @@ def test_the_endfieldtools_board_fills_endfield_chartered_phases_only():
     assert by_name["Namtch"]["endsAt"] == 0                 # open-ended label
     assert by_name["Kay"]["version"] == "1.7" and by_name["Kay"]["startsAt"] == 1795471200
     assert by_name["Warfarin"]["version"] == "2.0" and by_name["Warfarin"]["rarity"] == 5
+    # RE-Factor rows ride marked with their issue name (the official label format).
+    assert by_name["Zhuang Fangyi"]["title"] == "RE-Factor — Spring Calls and Thunder Perches"
+    assert by_name["Zhuang Fangyi"]["startsAt"] == 1800568800 and by_name["Zhuang Fangyi"]["endsAt"] == 1802383200
+    assert by_name["Gilberta"]["title"] == "RE-Factor Headhunting" and by_name["Gilberta"]["version"] == "1.7"
 
     lineup = bannerfeed.banner_feed_for(entries, 1799272800)
     assert lineup["phase1"] == ["Warfarin"]
     assert lineup["phase2"] == ["Namtch"]
+    # Zhuang starts inside the phase-2 window (Jan 22) yet must NOT land in phase2:
+    # type routing sends him to the special line; 1.7's Gilberta is out of window.
+    assert lineup["special"] == {"RE-Factor — Spring Calls and Thunder Perches": ["Zhuang Fangyi"]}
 
     # merge() at tier 5 fills the posted 2.0 card's empty Chartered phases (the TBA
-    # lines in the screenshot card); the RE-Factor line is NOT the feed's to write
-    # and stays absent until the official notice parser supplies it.
+    # lines in the screenshot card) and its empty RE-Factor special line; the official
+    # RE-Factor notice overwrites the special line at tier 50 when it posts.
     record: dict = {"data": {"version": "2.0", "maint_end_ts": 1799294400}, "prov": {}}
     merged = schedule.merge(GAMES["endfield"], "2.0", [], record, {}, {}, 1798614000,
                             banner_feed=entries)
     banners = merged.get("banners") or {}
     assert banners.get("phase1") == ["Warfarin"]
     assert banners.get("phase2") == ["Namtch"]
-    assert all("Zhuang" not in str(v) for v in banners.values())
+    assert banners.get("special") == {"RE-Factor — Spring Calls and Thunder Perches": ["Zhuang Fangyi"]}
     assert record["prov"]["b_phase1"][0] == 5 and record["prov"]["b_phase2"][0] == 5
+    assert record["prov"]["b_special"] == [5, 1798614000] and record["prov"]["b_special_by"] == ["feed"]
 
 
 def test_the_endfieldtools_board_refuses_stale_ambiguous_and_broken_payloads():
@@ -2806,10 +2816,11 @@ def test_the_endfieldtools_board_refuses_stale_ambiguous_and_broken_payloads():
     assert bannerfeed.parse_endfieldtools_banners("<html><body>no cards</body></html>", 1798614000) == []
     assert bannerfeed.parse_endfieldtools_banners("", 1798614000) == []
     # Ambiguity fails closed per version: giving M3 a date makes THREE dated unlabeled
-    # (Chartered) rows in 2.0 — the version is refused whole, 1.7 survives untouched.
+    # (Chartered) rows in 2.0 — the version is refused whole (its RE-Factor row with it),
+    # while 1.7 survives untouched, RE-Factor row included.
     ambiguous = page.replace("<small>Date to be announced</small>", "<small>Starts Feb 18</small>")
     entries = bannerfeed.parse_endfieldtools_banners(ambiguous, now=1798614000)
-    assert {e["featured"][0] for e in entries} == {"Kay"}
+    assert {e["featured"][0] for e in entries} == {"Kay", "Gilberta"}
     # Dec → Jan ranges roll the end into the following year.
     tiny = ("<h2>Version 9.9</h2><div class=\"bn-group\"><h3>Characters</h3><ul class=\"bn-list\">"
             "<li class=\"bn-card char\"><a class=\"bn-unit\" href=\"/characters/roller/\">"
@@ -2824,33 +2835,40 @@ def test_the_irminsul_board_fills_endfield_chartered_phases_as_backup_only():
 
     Fixture = capture-shaped flight payload (2026-12-30, probe v8 on PR #310): the
     character array inside "banners" carries untitled Chartered rows (Warfarin, Namtch,
-    Kay) plus titled RE-Factor rows (Zhuang Fangyi, Gilberta); the weapon array (incl.
-    the live duplicate-id 1.7.1 weapon row) and operator-metadata / menu decoys sit
-    alongside and must never surface. Backup-tier: endfieldtools rows win name+version
-    collisions in merge_endfield_backup; alone, this board still fills both phases at
+    Kay) plus titled RE-Factor rows (Zhuang Fangyi, Gilberta) that fill the special line
+    marked, never a phase; the weapon array (incl. the live duplicate-id 1.7.1 weapon
+    row) and operator-metadata / menu decoys sit alongside and must never surface.
+    Backup-tier: endfieldtools rows win name+version+kind collisions in
+    merge_endfield_backup; alone, this board still fills both phases at
     PRIORITY['bannerfeed'] = 5 and official notices still outrank it.
     """
     from gamexpress.sources import bannerfeed
     page = (FIX / "bannerfeed" / "irminsul_banners_2026-12-30.html").read_text(encoding="utf-8")
     entries = bannerfeed.parse_irminsul_banners(page, now=1798614000)
     by_name = {e["featured"][0]: e for e in entries}
-    assert set(by_name) == {"Warfarin", "Namtch", "Kay"}
+    assert set(by_name) == {"Warfarin", "Namtch", "Kay", "Zhuang Fangyi", "Gilberta"}
     # Stamped server times (UTC+8): phase-1 11:00 start / 11:59:59 end, phase-2 12:00.
     assert by_name["Warfarin"]["startsAt"] == 1799290800 and by_name["Warfarin"]["endsAt"] == 1801108799
     assert by_name["Namtch"]["startsAt"] == 1801108800 and by_name["Namtch"]["endsAt"] == 1802854799
     assert by_name["Kay"]["version"] == "1.7" and by_name["Warfarin"]["version"] == "2.0"
     assert all(e["source"] == "irminsul" and e["rarity"] == 5 for e in entries)
+    # RE-Factor rows surface marked (the payload carries no issue name for the label).
+    assert by_name["Zhuang Fangyi"]["title"] == "RE-Factor Headhunting"
+    assert by_name["Zhuang Fangyi"]["startsAt"] == 1800586800 and by_name["Zhuang Fangyi"]["endsAt"] == 1802404799
+    assert by_name["Gilberta"]["title"] == "RE-Factor Headhunting" and by_name["Gilberta"]["version"] == "1.7"
 
     lineup = bannerfeed.banner_feed_for(entries, 1799294400)
     assert lineup["phase1"] == ["Warfarin"] and lineup["phase2"] == ["Namtch"]
+    assert lineup["special"] == {"RE-Factor Headhunting": ["Zhuang Fangyi"]}
 
     record: dict = {"data": {"version": "2.0", "maint_end_ts": 1799294400}, "prov": {}}
     merged = schedule.merge(GAMES["endfield"], "2.0", [], record, {}, {}, 1798614000,
                             banner_feed=entries)
     banners = merged.get("banners") or {}
     assert banners.get("phase1") == ["Warfarin"] and banners.get("phase2") == ["Namtch"]
-    assert all("Zhuang" not in str(v) for v in banners.values())
+    assert banners.get("special") == {"RE-Factor Headhunting": ["Zhuang Fangyi"]}
     assert record["prov"]["b_phase1"][0] == 5 and record["prov"]["b_phase2"][0] == 5
+    assert record["prov"]["b_special"] == [5, 1798614000]
 
     # Backup precedence: endfieldtools rows keep their slots (and epochs) on collision —
     # the boards legitimately stamp the same banner differently (date-only labels parsed
@@ -2860,9 +2878,14 @@ def test_the_irminsul_board_fills_endfield_chartered_phases_as_backup_only():
     ef_entries = bannerfeed.parse_endfieldtools_banners(ef_page, now=1798614000)
     both = bannerfeed.merge_endfield_backup(ef_entries, entries)
     both_by_name = {e["featured"][0]: e for e in both}
-    assert set(both_by_name) == {"Warfarin", "Namtch", "Kay"}
+    assert set(both_by_name) == {"Warfarin", "Namtch", "Kay", "Zhuang Fangyi", "Gilberta"}
     assert both_by_name["Warfarin"]["startsAt"] == 1799272800  # primary board's epoch wins
     assert both_by_name["Warfarin"]["source"] == "endfieldtools"
+    # Kind-aware dedup: the backup RE-Factor row (generic label) yields to the primary's
+    # issue-named one; a Chartered row would never dedup against an RE-Factor namesake.
+    assert both_by_name["Zhuang Fangyi"]["source"] == "endfieldtools"
+    assert both_by_name["Zhuang Fangyi"]["startsAt"] == 1800568800
+    assert both_by_name["Zhuang Fangyi"]["title"].startswith("RE-Factor —")
     assert bannerfeed.merge_endfield_backup([], entries) == entries
     assert bannerfeed.merge_endfield_backup(ef_entries, []) == ef_entries
 
@@ -2880,11 +2903,17 @@ def test_the_irminsul_board_refuses_stale_ambiguous_and_broken_payloads():
         text = '{"banners":{"character":[' + character_rows + '],"weapon":[' + weapon_rows + "]}}"
         return "<script>self.__next_f.push([1," + json.dumps(text) + "])</script>"
 
-    # RE-Factor-only board: nothing may surface (official notices own that line).
+    # RE-Factor-only board: the row surfaces MARKED for the special line (never a phase);
+    # banner_feed_for routes it there and keeps it out of both Chartered phases.
     rf_only = synthetic('{"id":10020,"version":"2.0.11","title":"RE-Factor Headhunting",'
                         '"start":"2027-01-22 11:00:00 UTC+8","end":"2027-02-12 11:59:59",'
                         '"rateUps":["Zhuang Fangyi"]}')
-    assert bannerfeed.parse_irminsul_banners(rf_only, 1798614000) == []
+    got = bannerfeed.parse_irminsul_banners(rf_only, 1798614000)
+    assert [e["featured"][0] for e in got] == ["Zhuang Fangyi"]
+    assert got[0]["title"] == "RE-Factor Headhunting"
+    rf_lineup = bannerfeed.banner_feed_for(got, 1799294400)
+    assert "phase1" not in rf_lineup and "phase2" not in rf_lineup
+    assert rf_lineup["special"] == {"RE-Factor Headhunting": ["Zhuang Fangyi"]}
     # Two DIFFERENT Chartered rows under one exact version code: that group is refused,
     # the clean phase-2 row survives.
     dup = synthetic('{"id":10019,"version":"2.0.1","start":"2027-01-07 11:00:00 UTC+8",'
@@ -2902,9 +2931,13 @@ def test_the_irminsul_board_refuses_stale_ambiguous_and_broken_payloads():
                         '"end":"2027-02-17 16:59:59","rateUps":["Namtch"]}')
     got = bannerfeed.parse_irminsul_banners(foreign, 1798614000)
     assert [e["featured"][0] for e in got] == ["Namtch"] and got[0]["startsAt"] == 1801108800
-    # Weapon-series rows never surface, even untitled and even inside the character array.
+    # Weapon-series rows never surface, even untitled or RE-Factor-titled, and even
+    # inside the character array — the id guard runs before the RE-Factor classification.
     weapons = synthetic('{"id":20019,"version":"2.0.1","start":"2027-01-07 11:00:00 UTC+8",'
-                        '"end":"2027-03-11 11:59:59","rateUps":["Some Weapon"]}')
+                        '"end":"2027-03-11 11:59:59","rateUps":["Some Weapon"]},'
+                        '{"id":20020,"version":"2.0.11","title":"RE-Factor Issue",'
+                        '"start":"2027-01-22 11:00:00 UTC+8","end":"2027-02-12 11:59:59",'
+                        '"rateUps":["Lone Barge"]}')
     assert bannerfeed.parse_irminsul_banners(weapons, 1798614000) == []
     # Unknown titled banner: refused rather than guessed (type fidelity both ways).
     odd = synthetic('{"id":10019,"version":"2.0.1","title":"Mystery Headhunting",'
@@ -2949,10 +2982,14 @@ def test_posted_cards_reenter_merge_when_the_banner_feed_can_fill_them():
 
     due = schedule.banner_feed_recheck_due
     assert due(game, "2.0", rec(), feed, now, live="1.7")
-    # Filled cards stop qualifying; a half-filled card still does (phase2 fillable).
-    full = rec({"phase1": ["Warfarin"], "phase2": ["Namtch"]})
+    # Filled cards stop qualifying; a half-filled card still does (phase2 fillable),
+    # and a phases-full card missing only the RE-Factor special line still does.
+    full = rec({"phase1": ["Warfarin"], "phase2": ["Namtch"],
+                "special": {"RE-Factor Headhunting": ["Zhuang Fangyi"]}})
     assert not due(game, "2.0", full, feed, now, live="1.7")
     assert due(game, "2.0", rec({"phase1": ["Warfarin"]}), feed, now, live="1.7")
+    phases_only = rec({"phase1": ["Warfarin"], "phase2": ["Namtch"]})
+    assert due(game, "2.0", phases_only, feed, now, live="1.7")
     # Ineligible records never seed: not posted, retired, pre-live, frozen, no feed.
     assert not due(game, "2.0", rec(status="new"), feed, now, live="1.7")
     assert not due(game, "2.0", rec(card_retired=now), feed, now, live="1.7")
@@ -2965,12 +3002,22 @@ def test_posted_cards_reenter_merge_when_the_banner_feed_can_fill_them():
     # predicate goes quiet (no per-tick re-merge churn).
     record = rec()
     merged = schedule.merge(game, "2.0", [], record, {}, {}, now, banner_feed=feed)
-    assert merged.get("banners") == {"phase1": ["Warfarin"], "phase2": ["Namtch"]}
-    assert record["prov"]["b_phase1"][0] == 5 and record["prov"]["b_phase2"][0] == 5
+    merged_banners = merged.get("banners") or {}
+    assert merged_banners.get("phase1") == ["Warfarin"] and merged_banners.get("phase2") == ["Namtch"]
+    assert merged_banners.get("special") == {"RE-Factor Headhunting": ["Zhuang Fangyi"]}
+    assert record["prov"]["b_phase1"][0] == 5 and record["prov"]["b_special"][0] == 5 and record["prov"]["b_phase2"][0] == 5
     filled = {"status": "posted",
               "data": dict(record["data"] or {}, banners=merged.get("banners")),
               "prov": record["prov"]}
     assert not due(game, "2.0", filled, feed, now, live="1.7")
+    # An official-owned special line is never overwritten by the feed fill (tier 50 > 5);
+    # the phases still fill around it.
+    owned = rec({"special": {"RE-Factor — Spring Calls and Thunder Perches": ["Zhuang Fangyi"]}})
+    owned["prov"] = {"b_special": [50, now], "b_special_by": ["official"]}
+    merged_owned = schedule.merge(game, "2.0", [], owned, {}, {}, now, banner_feed=feed)
+    assert (merged_owned.get("banners") or {}).get("special") == {
+        "RE-Factor — Spring Calls and Thunder Perches": ["Zhuang Fangyi"]}
+    assert (merged_owned.get("banners") or {}).get("phase1") == ["Warfarin"]
 
 
 def test_the_steam_news_channel_feeds_the_official_update_notice():

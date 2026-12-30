@@ -7,21 +7,23 @@ Four independent sources, merged into one {game_key: [banner, ...]} map:
   * ntebuild.com/banners — NTE's community banner board (JSON-LD ItemList in the page).
     The hub does not carry NTE; this board's "upcoming, from <date>" rows do, dated from
     the official version overview, so NTE gets the same fill the other games get.
-  * endfieldtools.dev/banners — Endfield's community toolbox board. ONLY its Chartered
-    Headhunting character rows are emitted (RE-Factor rows are skipped whole); the hub's
-    Endfield rows stay unconsumed because they carry no banner type. Official notices
-    remain authoritative for Endfield — this is a lowest-priority pre-fill that yields
-    the moment they land.
+  * endfieldtools.dev/banners — Endfield's community toolbox board. Its Chartered
+    Headhunting character rows fill the phases; its RE-Factor rows are emitted marked
+    and fill the card's RE-Factor (special) line, never a phase. The hub's Endfield rows
+    stay unconsumed because they carry no banner type. Official notices remain
+    authoritative for Endfield — this is a lowest-priority pre-fill that yields the
+    moment they land.
   * irminsul.gg/endfield/banners — Endfield's second board: a structured banner archive
     embedded in the page's flight payload. Backup-tier twin of the endfieldtools fill
-    (same Chartered-only rule, same hub shape), merged BEHIND it — a name+version the
-    primary board already serves is never duplicated from here — so Endfield's phases
-    still fill when either board is down.
+    (same Chartered + marked-RE-Factor rules, same hub shape), merged BEHIND it — a
+    name+version+kind the primary board already serves is never duplicated from here —
+    so Endfield's phases still fill when either board is down.
 
 Rules:
   * banner lineups sit at PRIORITY['bannerfeed'] = 5, the lowest priority in the monitor.
-  * fills ONLY empty banner phases (phase1, phase2). It never overwrites official data or overrides.
-  * 4★ rate-ups and re-runs are not present in the feed and remain TBA.
+  * fills ONLY empty banner phases (phase1, phase2) and empty special labels (the
+    Endfield RE-Factor line). It never overwrites official data or overrides.
+  * 4★ rate-ups are not present in the feed and remain TBA.
   * Stale payloads are refused: hub.json by updatedAt, ntebuild by the page's own
     JSON-LD dateModified (both >14 days); both Endfield boards by a content-window
     gate (newest banner date more than 14 days past means the board is frozen).
@@ -218,13 +220,17 @@ def parse_ntebuild_banners(page: str, now: int) -> list[dict]:
 # `bn-card weapon` rows and never reach this parser; the timeline mini-list uses plain <li>
 # rows (no bn-card class) and is likewise ignored.
 #
-# Only Chartered character banners are emitted, hub-shaped like parse_hub's output:
-#   * an explicit "RE-Factor Headhunting" label skips the row whole (its line on the card
-#     belongs to the official-notice parser alone);
+# Chartered character banners are emitted unmarked, hub-shaped like parse_hub's output;
+# RE-Factor rows are emitted MARKED (title "RE-Factor — {issue}", or the bare label when
+# the card carries no issue name) so banner_feed_for can route them to the card's
+# RE-Factor (special) line instead of a Chartered phase — never phase-split by date:
 #   * unlabeled dated rows are the site's Chartered rows (corroborated live by its
 #     "Next Chartered Headhunting banner: Warfarin" note) — but a version yielding MORE
-#     THAN TWO is refused whole: ambiguity fails closed, the card simply stays TBA;
-#   * dateless rows ("Date to be announced") cannot phase-fill and are skipped.
+#     THAN TWO dated Chartered rows is refused whole (its RE-Factor rows with it):
+#     ambiguity fails closed, the card simply stays TBA;
+#   * dated RE-Factor rows are capped the same way per version (>2 refused);
+#   * dateless rows ("Date to be announced") fill nothing and are skipped.
+# Official RE-Factor notices outrank this marked fill (tier 50 vs 5) the moment they post.
 # Dates carry no year ("Jan 7 – Jan 28"); the year is inferred as the candidate closest to
 # `now` (Dec→Jan ranges roll forward). Phase starts use 06:00 UTC+8 (the game's server
 # maintenance hour); banner_feed_for's ±3d / +7..35d windows absorb the convention either
@@ -282,11 +288,13 @@ def _ef_range(label: str, now: int) -> tuple[int, int] | None:
 
 
 def parse_endfieldtools_banners(page: str, now: int) -> list[dict]:
-    """endfieldtools.dev/banners version sections → hub-shaped Chartered entries for `endfield`.
+    """endfieldtools.dev/banners version sections → hub-shaped entries for `endfield`.
 
-    Entry shape matches parse_hub's output (plus `version`/`source` for logging) so
-    banner_feed_for treats every source alike. Official notices outrank this fill at
-    PRIORITY['bannerfeed']; an official-only line (RE-Factor) is never emitted here.
+    Chartered rows are emitted unmarked; RE-Factor rows carry their
+    `RE-Factor — {issue}` title so banner_feed_for routes them to the card's special
+    line, never a Chartered phase. Entry shape matches parse_hub's output (plus
+    `version`/`source` for logging). Official notices outrank this fill at
+    PRIORITY['bannerfeed'] on every line it writes.
     """
     if not isinstance(page, str) or "bn-card char" not in page:
         return []
@@ -309,31 +317,53 @@ def parse_endfieldtools_banners(page: str, now: int) -> list[dict]:
         if next_h3:
             body = body[:next_h3.start()]
         rows: list[dict] = []
+        rf_rows: list[dict] = []
         seen_names: set[str] = set()
+        seen_rf: set[str] = set()
         for card in _EF_CARD_RE.findall(body):
             name_m = _EF_NAME_RE.search(card)
             name = name_m.group(1).strip() if name_m else ""
-            if not name or len(name) > 40 or name in seen_names:
+            if not name or len(name) > 40:
                 continue
             smalls = [s.strip() for s in _EF_SMALL_RE.findall(card)]
-            if any(s.casefold() == "re-factor headhunting" for s in smalls):
-                continue  # RE-Factor lines belong to the official-notice parser alone
+            is_rf = any(s.casefold() == "re-factor headhunting" for s in smalls)
+            if is_rf and name in seen_rf:
+                continue
+            if not is_rf and name in seen_names:
+                continue
             rng = None
             for small in smalls:
                 rng = _ef_range(small, now)
                 if rng:
                     break
             if not rng:
-                continue  # "Date to be announced" and friends cannot phase-fill
-            seen_names.add(name)
+                continue  # "Date to be announced" and friends fill nothing
             href = _EF_HREF_RE.search(card)
+            url = f"https://endfieldtools.dev{href.group(1)}" if href else ""
+            if is_rf:
+                seen_rf.add(name)
+                issue = next((s for s in smalls
+                              if s.casefold() != "re-factor headhunting" and not _ef_range(s, now)), "")
+                rf_rows.append({
+                    "title": f"RE-Factor — {issue}" if issue else "RE-Factor Headhunting",
+                    "featured": [name],
+                    "rarity": 5,
+                    "startsAt": rng[0],
+                    "endsAt": rng[1],
+                    "url": url,
+                    "image": None,
+                    "version": version,
+                    "source": "endfieldtools",
+                })
+                continue
+            seen_names.add(name)
             rows.append({
                 "title": "",
                 "featured": [name],
                 "rarity": 5,
                 "startsAt": rng[0],
                 "endsAt": rng[1],
-                "url": f"https://endfieldtools.dev{href.group(1)}" if href else "",
+                "url": url,
                 "image": None,
                 "version": version,
                 "source": "endfieldtools",
@@ -342,7 +372,12 @@ def parse_endfieldtools_banners(page: str, now: int) -> list[dict]:
             log.info("endfieldtools: version %s yielded %d dated Chartered rows — refused (ambiguity fails closed)",
                      version, len(rows))
             continue
+        if len(rf_rows) > 2:
+            log.info("endfieldtools: version %s yielded %d dated RE-Factor rows — refused (ambiguity fails closed)",
+                     version, len(rf_rows))
+            rf_rows = []
         out.extend(rows)
+        out.extend(rf_rows)
     if out and max(max(b["startsAt"], b["endsAt"]) for b in out) < now - MAX_AGE_SECONDS:
         log.info("endfieldtools banner page is stale (newest banner date >14d past) — ignored")
         return []
@@ -355,9 +390,11 @@ def parse_endfieldtools_banners(page: str, now: int) -> list[dict]:
 # Next.js RSC flight payload as JSON-string chunks: decoding each
 # `self.__next_f.push([1,"…"])` string (json.loads) and joining yields text holding
 # `"banners":{"character":[{id,version,title?,start,end,rateUps}, …], …}` — type-explicit:
-# RE-Factor character rows carry title "RE-Factor Headhunting", weapon banners live in the
-# sibling weapon series (ids 20000+) / weapon array, and untitled 10000-series rows are the
-# Chartered banners. Extraction is context-first (the character array inside "banners"),
+# RE-Factor character rows carry title "RE-Factor Headhunting" and are emitted marked
+# with that title (the payload has no issue name) for banner_feed_for's special-line
+# routing; weapon banners live in the sibling weapon series (ids 20000+, incl.
+# "RE-Factor Issue" rows) and are excluded by the id guard; untitled 10000-series rows
+# are the Chartered banners. Extraction is context-first (the character array inside "banners"),
 # then the same objects must still pass the title/id guards (defense in depth); a regex
 # fallback over the whole flight text applies when the context key shape changes.
 # Dates are server wall-clock stamps: phase-1 starts stamp 11:00, phase-2 12:00, ends
@@ -466,15 +503,19 @@ def parse_irminsul_banners(page: str, now: int) -> list[dict]:
     for obj in rows:
         if not isinstance(obj, dict):
             continue
-        title = obj.get("title")
-        title = title.casefold() if isinstance(title, str) else ""
-        if "re-factor" in title or "arsenal" in title:
-            continue  # RE-Factor lines belong to the official-notice parser alone
-        if title and "chartered" not in title:
-            continue  # unknown titled banner: refuse rather than guess its type
         bid = obj.get("id")
         if type(bid) is not int or not 10000 <= bid <= 19999:
-            continue  # 20000-series = weapon banners; anything else is not a character row
+            continue  # 20000-series = weapon banners (incl. RE-Factor Issue rows)
+        title = obj.get("title")
+        title = title.casefold() if isinstance(title, str) else ""
+        if "arsenal" in title:
+            continue
+        if "re-factor" in title:
+            out_title = "RE-Factor Headhunting"  # marked: routes to the special line, never a phase
+        elif title and "chartered" not in title:
+            continue  # unknown titled banner: refuse rather than guess its type
+        else:
+            out_title = ""
         ver_m = _IR_VERSION_RE.match(str(obj.get("version") or ""))
         if not ver_m:
             continue
@@ -496,7 +537,7 @@ def parse_irminsul_banners(page: str, now: int) -> list[dict]:
             continue  # the same object twice (array + scan overlap) is one banner
         seen_rows.add(dedup_key)
         by_version.setdefault(exact_version, []).append({
-            "title": "",
+            "title": out_title,
             "featured": featured,
             "rarity": 5,
             "startsAt": start,
@@ -525,27 +566,34 @@ def _ef_names(row: dict) -> set[str]:
             if isinstance(n, str) and n}
 
 
+def _ef_kind(row: dict) -> str:
+    """Banner family of a fill row: marked RE-Factor rows ride the special line only."""
+    return "rf" if "re-factor" in str(row.get("title") or "").casefold() else "chartered"
+
+
 def merge_endfield_backup(primary: list[dict], backup: list[dict]) -> list[dict]:
     """Endfield fill precedence: endfieldtools rows first, irminsul rows fill the gaps.
 
     A backup row is dropped when it shares any featured name with a primary row of the
-    same version (the same banner read by both boards — timestamps legitimately differ:
-    date-only labels vs stamped times), or the same name within a day either way.
+    same kind (Chartered vs RE-Factor never dedup against each other) and version —
+    the same banner read by both boards; timestamps legitimately differ (date-only
+    labels vs stamped times) — or the same name+kind within a day either way.
     Primary order is preserved; surviving backup rows append in board order.
     """
     if not backup:
         return list(primary)
     out = list(primary)
-    primary_by_version: dict[str, set[str]] = {}
+    primary_by_key: dict[tuple[str, str], set[str]] = {}
     for row in primary:
-        primary_by_version.setdefault(str(row.get("version") or ""), set()).update(_ef_names(row))
+        primary_by_key.setdefault((_ef_kind(row), str(row.get("version") or "")), set()).update(_ef_names(row))
     for row in backup:
         names = _ef_names(row)
         if not names:
             continue
-        if names & primary_by_version.get(str(row.get("version") or ""), set()):
+        kind = _ef_kind(row)
+        if names & primary_by_key.get((kind, str(row.get("version") or "")), set()):
             continue
-        if any(names & _ef_names(p)
+        if any(kind == _ef_kind(p) and names & _ef_names(p)
                and abs(int(p.get("startsAt") or 0) - int(row.get("startsAt") or 0)) <= 86400
                for p in primary):
             continue
@@ -558,12 +606,18 @@ def banner_feed_for(banners: list[dict], release_ts: int | None) -> dict[str, li
 
     Phase 1: banners starting at release_ts (± 3 days).
     Phase 2: banners starting 1 to 5 weeks after release_ts (+7d to +35d).
+    RE-Factor-marked entries (title) never enter the phases: starting within
+    [release−3d, release+45d] they ride `special` {label: featured} for the
+    card's RE-Factor line, whose schedule is independent of the Chartered phases.
     """
     if not isinstance(banners, list) or not banners or not release_ts:
         return {}
     banners = [dict(b, featured=[n for n in b["featured"] if isinstance(n, str) and n])
                for b in banners if isinstance(b, dict) and type(b.get("startsAt")) is int
                and b["startsAt"] > 0 and isinstance(b.get("featured"), list)]
+    rf_banners = [b for b in banners if "re-factor" in str(b.get("title") or "").casefold()]
+    if rf_banners:
+        banners = [b for b in banners if "re-factor" not in str(b.get("title") or "").casefold()]
     p1: list[str] = []
     p2: list[str] = []
     for b in banners:
@@ -579,7 +633,7 @@ def banner_feed_for(banners: list[dict], release_ts: int | None) -> dict[str, li
             for name in featured:
                 if name not in p2:
                     p2.append(name)
-    res: dict[str, list[str]] = {}
+    res: dict = {}
     if p1:
         res["phase1"] = p1
     if p2:
@@ -602,6 +656,17 @@ def banner_feed_for(banners: list[dict], release_ts: int | None) -> dict[str, li
             res["whole_version"] = list(dict.fromkeys(whole))
     # Every banner NAME this game is running. The hub is the only source that tells a banner's
     # title apart from the character featured on it, so callers use this as a reject-list.
+    special: dict[str, list[str]] = {}
+    for b in sorted(rf_banners, key=lambda x: x["startsAt"]):
+        if not release_ts - 3 * 86400 <= b["startsAt"] <= release_ts + 45 * 86400:
+            continue  # another version's RE-Factor, not this card's
+        label = str(b.get("title") or "").strip() or "RE-Factor Headhunting"
+        slot = special.setdefault(label, [])
+        for n in b.get("featured") or []:
+            if isinstance(n, str) and n and n not in slot:
+                slot.append(n)
+    if special:
+        res["special"] = special
     titles = [str(b.get("title")) for b in banners if b.get("title")]
     if titles:
         res["titles"] = list(dict.fromkeys(titles))

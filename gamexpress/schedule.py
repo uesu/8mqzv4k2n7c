@@ -2544,8 +2544,12 @@ def apply_banner_feed(data: dict, prov: dict, feed: dict | None, now: int, calen
     notice was mis-read -- the hub's featured list replaces it even though its priority is the lowest.
     That is what caught HSR 4.6 phase1 carrying "An Ocean in a Pearl" (a banner) instead of Pearl.
 
-    Two fill sources that name the same phase confirm it (_confirm, two groups = lock). A locked phase
-    is never changed here, except by the title correction above."""
+    The Endfield boards' marked RE-Factor rows arrive as feed["special"] {label: featured}:
+    they fill only while no official special exists (the b_special tier is at most the
+    feed's), and the official RE-Factor notice overwrites them through the normal
+    banner_special path. Two fill sources that name the same phase confirm it (_confirm,
+    two groups = lock). A locked phase is never changed here, except by the title
+    correction above."""
     if not feed and not calendar:
         return
     feed = feed or {}
@@ -2571,6 +2575,33 @@ def apply_banner_feed(data: dict, prov: dict, feed: dict | None, now: int, calen
             continue
         changed |= _fill_phase(data, prov, banners, key, "feed", hub, cal, now)
         changed |= _fill_phase(data, prov, banners, key, "calendar", cal, hub, now)
+    special_feed = feed.get("special") or {}
+    if special_feed and prov.get("b_special", [0])[0] <= PRIORITY["bannerfeed"]:
+        # Endfield RE-Factor pre-fill: labels the official notice has not written yet.
+        # Once any official special exists (tier 50 in b_special) the feed adds none;
+        # an official notice later overwrites/reuses these labels through the normal
+        # banner_special path (same label, or same names under its own label).
+        special = dict(banners.get("special") or {})
+        order = ([k for k in banners.get("special_order") or [] if isinstance(k, str) and k in special]
+                 if isinstance(banners.get("special_order"), list) else sorted(special))
+        order = list(dict.fromkeys(order))
+        order.extend(k for k in sorted(special) if k not in order)
+        wrote = False
+        for label, names_ in special_feed.items():
+            if not isinstance(label, str) or not label or label in special:
+                continue
+            vals = [n for n in names_ if isinstance(n, str) and n]
+            if not vals:
+                continue
+            special[label] = vals
+            order.append(label)
+            wrote = True
+        if wrote:
+            banners["special"] = special
+            banners["special_order"] = order
+            prov["b_special"] = [PRIORITY["bannerfeed"], now]
+            prov["b_special_by"] = ["feed"]
+            changed = True
     if changed:
         data["banners"] = banners
 
@@ -2614,8 +2645,9 @@ def banner_feed_recheck_due(game: Game, ver: str, rec: dict, feed_list: list[dic
     the Endfield 2.0 card stayed TBA although both boards listed its phases (prod
     2026-12-30 — fetches and parsers proven healthy by probe v9, merge proven on the
     live record shape; the version simply never re-entered merge). Seed when the
-    lineup from the record's own release anchor names a phase the card still lacks;
-    self-limiting, because a filled card stops qualifying.
+    lineup from the record's own release anchor names a phase — or the RE-Factor
+    special line — the card still lacks; self-limiting, because a filled card stops
+    qualifying.
     """
     if not feed_list or not isinstance(rec, dict):
         return False
@@ -2630,13 +2662,17 @@ def banner_feed_recheck_due(game: Game, ver: str, rec: dict, feed_list: list[dic
     if start and now > int(start) + CARD_FREEZE_D * 86400:
         return False
     have = data.get("banners") or {}
-    if have.get("phase1") and have.get("phase2"):
+    if have.get("phase1") and have.get("phase2") and have.get("special"):
         return False
     rel_ts = data_release_ts(data)
     if not rel_ts:
         return False
     lineup = banner_feed_for(feed_list, rel_ts)
-    return any(lineup.get(k) and not have.get(k) for k in ("phase1", "phase2"))
+    if lineup.get("phase1") and not have.get("phase1"):
+        return True
+    if lineup.get("phase2") and not have.get("phase2"):
+        return True
+    return bool(lineup.get("special") and not have.get("special"))
 
 
 def banner_block_settled(game: Game, data: dict) -> bool:
