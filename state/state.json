@@ -4752,7 +4752,7 @@
         "sources": [
           "reddit"
         ],
-        "status": "pending"
+        "status": "rejected"
       },
       "GA0I537R9N": {
         "first_seen": 1797411649,
@@ -4998,7 +4998,7 @@
         "sources": [
           "reddit"
         ],
-        "status": "pending"
+        "status": "rejected"
       },
       "GC8X7ASSHN": {
         "card_sources": [
@@ -10785,7 +10785,7 @@
         ],
         "47989464": [
           1798606834,
-          1,
+          2,
           "4cbad3fc8589b768"
         ]
       },
@@ -15479,7 +15479,7 @@
       "3.5": {
         "calendar": {
           "banners": [],
-          "ts": 1798597240
+          "ts": 1798608630
         },
         "data": {
           "announcement_locked": true,
@@ -15491,9 +15491,9 @@
               "Hugie Hermond"
             ]
           },
-          "banners_checked_ts": 1798597240,
-          "banners_search_ts": 1798597240,
-          "calendar_ts": 1798597240,
+          "banners_checked_ts": 1798608630,
+          "banners_search_ts": 1798608630,
+          "calendar_ts": 1798608630,
           "estimate_sources": [
             "version cadence"
           ],
