@@ -4762,7 +4762,7 @@
         "sources": [
           "reddit"
         ],
-        "status": "pending"
+        "status": "rejected"
       },
       "GA2DR8Z8DN": {
         "card_sources": [
@@ -10092,7 +10092,7 @@
         "first_seen": 1797832831,
         "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
         "image_tracking": true,
-        "last_seen": 1798599651,
+        "last_seen": 1798621829,
         "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
         "previous_seen": 1797823830,
         "seen": [
@@ -16093,6 +16093,13 @@
           "message_id": "1587457927390830623",
           "posted_ts": 1798549863,
           "published_ts": 1798549522,
+          "status": "posted"
+        },
+        "lLqa_fiXK8U": {
+          "first_seen_ts": 1798621864,
+          "message_id": "1587759923645775996",
+          "posted_ts": 1798621865,
+          "published_ts": 1798621344,
           "status": "posted"
         },
         "lsUXwgIvuZg": {
