@@ -23,6 +23,25 @@ BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 # half that actually matters to anyone reading a log. Same string in sources/codes.py and
 # sources/twitter.py.
 BOT_UA = "Game-Express (+https://github.com/uesu/Game-Express)"
+
+
+def _user_agent_for(url: str) -> str:
+    """User-Agent for a Fetcher request.
+
+    Discord's API rejects browser-impersonating user agents outright (HTTP 403,
+    Discord error code 40333 — live probe 2026-12-30 from Actions: the Chrome
+    ``BROWSER_UA`` below got 403 on every call while an honest client UA got
+    200). That silently broke every Fetcher-based Discord API reader (media
+    vault refresh/discovery, Reddit intake history). Discord API hosts
+    therefore declare ``BOT_UA``; everywhere else the browser UA stays, as
+    feed hosts expect it. A caller-supplied User-Agent still wins.
+    """
+    from urllib.parse import urlsplit
+
+    host = (urlsplit(url).hostname or "").lower()
+    if host in ("discord.com", "discordapp.com") or host.endswith((".discord.com", ".discordapp.com")):
+        return BOT_UA
+    return BROWSER_UA
 MAX_PARALLEL = 12          # polite global cap on simultaneous requests (all games fetch in parallel)
 MAX_BYTES = 8 * 1024 * 1024
 """Hard cap on one response body (8 MiB).
@@ -119,7 +138,7 @@ class Fetcher:
         # Opt-in public cache diagnostics only; never capture cookies/authentication.
         if response_headers is not None:
             response_headers.clear()
-        hdrs = {"User-Agent": BROWSER_UA, "Accept": "*/*"}
+        hdrs = {"User-Agent": _user_agent_for(url), "Accept": "*/*"}
         if headers:
             hdrs.update(headers)
         delay = 1.5
@@ -181,7 +200,7 @@ class Fetcher:
         if not (0 < max_bytes <= 64 * 1024 * 1024):
             self._mark(source, False, "invalid max_bytes")
             return None
-        hdrs = {"User-Agent": BROWSER_UA, "Accept": "*/*"}
+        hdrs = {"User-Agent": _user_agent_for(url), "Accept": "*/*"}
         if headers:
             hdrs.update(headers)
         delay = 1.5
@@ -247,7 +266,7 @@ class Fetcher:
         """
         try:
             async with self._gate(), self.session.post(
-                    url, json=payload, headers={"User-Agent": BROWSER_UA}, allow_redirects=False,
+                    url, json=payload, headers={"User-Agent": _user_agent_for(url)}, allow_redirects=False,
                     timeout=aiohttp.ClientTimeout(total=timeout)) as response:
                 if response.status != 200:
                     self._mark(source, False, f"HTTP {response.status}")

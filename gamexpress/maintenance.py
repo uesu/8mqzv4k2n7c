@@ -556,9 +556,13 @@ async def _vault_discover_message_id(ctx, channel_id: str, attachment_id: str,
         listing = await get_json(
             f"https://discord.com/api/v10/channels/{channel_id}/messages?limit=100",
             source="nte-vault-refresh", headers={"Authorization": f"Bot {token}"}, timeout=15)
-    except Exception:  # noqa: BLE001 — discovery is best-effort legacy recovery
+    except Exception as exc:  # noqa: BLE001 — discovery is best-effort legacy recovery
+        log.info("vault discovery: channel list raised %s", type(exc).__name__)
         return None
     if not isinstance(listing, list):
+        # The fetcher already logged the HTTP status; this label marks that
+        # discovery (not the later fetch paths) is what failed.
+        log.info("vault discovery: channel list unavailable")
         return None
     for message in listing:
         if not isinstance(message, dict):
@@ -572,7 +576,9 @@ async def _vault_discover_message_id(ctx, channel_id: str, attachment_id: str,
                 and att.get("filename") == filename:
             mid = message.get("id")
             if isinstance(mid, str) and re.fullmatch(r"[0-9]{1,32}", mid):
+                log.info("vault discovery: recovered legacy message id for %s", filename)
                 return mid
+    log.info("vault discovery: no matching message on the newest page for %s", filename)
     return None
 
 

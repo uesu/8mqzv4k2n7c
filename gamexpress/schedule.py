@@ -121,7 +121,19 @@ NOT_PROGRAM_TITLE = re.compile(
     r"maintenance\s+notice|version\s+update|hotfix|bug\s+fix(?:es)?|compensation\s+"
     r"(?:notice|details)|merchandise|recap|replay|vod|survey|questionnaire|"
     r"thank(?:s| you) for (?:watching|tuning)|"
-    r"collaboration|insider\s+channel|combat\s+intro|character\s+demo)\b", re.I)
+    r"collaboration|insider\s+channel|combat\s+intro|character\s+demo|hoyofair|"
+    r"fan[- ]?(?:art|creation|made|created)\s+(?:special\s+)?program)\b", re.I)
+# A *fan* special program showcases community works — HoYoFair's Fan Art Special Program
+# (Genshin), Kuro's Fan Creation Special Program (Wuthering Waves: Solaris Stage/Supercup),
+# Gryphline's Endfield Industries Fan Creation Special Program. Publishers state it outright
+# ("fan-created content; does not represent actual in-game lore/content"): it announces no
+# version, no banners, no maintenance. The headline screen above used to catch only
+# "fan art/creation *event*", so Endfield's 2026-12-30 tweet ("2027 Fan Creation Special
+# Program ... premieres on Jan. 9") passed the air-time test and opened a bogus
+# `program:<air-time>` version card. Screened on the headline only, like the rest of
+# NOT_PROGRAM_TITLE — a real announcement may still mention fan events in its body.
+FAN_PROGRAM_RE = re.compile(
+    r"\b(?:fan[- ]?(?:art|creation|made|created)\s+(?:special\s+)?program|hoyofair)\b", re.I)
 DEFAULT_BANNER_RE = (r"event\s+wish|event\s+warp|signal\s+search|exclusive\s+channel|featured\s+resonator|"
                      r"resonator\s+convene|character\s+event|limited[-\s]time\s+(?:character|agent|channels?)")
 
@@ -3680,12 +3692,61 @@ def repost_problem(repost: str, games: list, records_of) -> str | None:
     return f"⚠️ repost '{repost}': " + "; ".join(problems)
 
 
+async def _retire_fan_program_placeholders(ctx, game: Game, records: dict) -> None:
+    """Retire `program:<air-time>` placeholder cards whose announcement was a fan program.
+
+    A fan-creation special program (see FAN_PROGRAM_RE) slipped the headline screen once
+    (Endfield, 2026-12-30) and opened a placeholder version card. With the classifier fixed
+    such a record is never reached through extracts again, so sweep existing placeholders
+    here: re-read the recorded announcement tweet and, only when it positively is a fan
+    program, retire the card (ids dropped, never reposted) and say so once. Any doubt — no
+    seed, unreachable tweet, test mode, an explicit REPOST — leaves the record alone. The
+    Discord messages themselves are deleted by the operator; retirement guarantees the bot
+    will not resurrect them."""
+    s = ctx.settings
+    if s.test_mode:
+        return
+    from .sources.twitter import program_seed  # deferred: sources.twitter imports schedule
+    tweet_fn = getattr(getattr(ctx, "x", None), "tweet", None)
+    if not callable(tweet_fn):
+        return
+    for ver, record in list(records.items()):
+        if not isinstance(record, dict) or not re.fullmatch(r"program:[0-9]{10}", str(ver)):
+            continue
+        if record.get("status") not in ("posted", "live") or record.get("card_retired"):
+            continue
+        if s.repost == f"{game.key}:{ver}":
+            continue                    # an explicit REPOST is the operator's deliberate override
+        seed = program_seed(game.key, ver)
+        tid, account = seed.get("id"), seed.get("account")
+        if not tid:
+            continue
+        try:
+            tweet = await tweet_fn(str(tid), account)
+        except Exception:  # noqa: BLE001 — a failed re-read retires nothing
+            continue
+        text = tweet.get("text") if isinstance(tweet, dict) else None
+        if not isinstance(text, str) or not FAN_PROGRAM_RE.search(text[:HEADLINE_LEN]):
+            continue
+        former, mirror = record.get("message_id"), record.get("mirror_message_id")
+        record["card_retired"] = ctx.now
+        record.pop("message_id", None)
+        record.pop("mirror_message_id", None)
+        record.pop("mirror_hash", None)
+        ctx.report.append(
+            f"🗂 {game.short} {ver}: its announcement is a fan-creation special program, "
+            f"not a version program — card retired (message {former or '—'}"
+            + (f", mirror {mirror}" if mirror else "")
+            + "); delete the Discord message manually, it will not be reposted")
+
+
 async def run(ctx) -> None:
     s = ctx.settings
     for game in ctx.games:
         try:
             live_info = ctx.versions.get(game.key, {})
             records = ctx.state.schedule_records(game.key)
+            await _retire_fan_program_placeholders(ctx, game, records)
             by_version = version_extracts(ctx, game, log_missing=True)
             overrides = (ctx.overrides or {}).get(game.key) or {}
             if not isinstance(overrides, dict):

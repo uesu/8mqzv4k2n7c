@@ -894,6 +894,55 @@ def test_an_endless_response_body_is_cut_off_instead_of_eating_the_runner():
     assert asyncio.run(f2.get_text("https://fine.example", source="s")) == "a" * 1024
 
 
+def test_the_fetcher_declares_an_honest_user_agent_to_the_discord_api():
+    """Discord's API rejects browser user agents (HTTP 403, code 40333 — live
+    probe 2026-12-30 from Actions: Chrome UA -> 403 on every call, honest UA ->
+    200), which silently broke vault discovery/refresh and intake history
+    reads that go through Fetcher. Discord API hosts get BOT_UA, other hosts
+    keep BROWSER_UA, and an explicit caller UA still wins."""
+    import asyncio
+
+    from gamexpress import http as ghttp
+
+    seen: list[tuple[str, dict]] = []
+
+    class Resp:
+        status = 200
+        charset = "utf-8"
+        headers: dict = {}
+
+        def __init__(self):
+            self.content = self
+
+        async def iter_chunked(self, n):
+            yield b"{}"
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+    class Session:
+        def get(self, url, **kw):
+            seen.append((url, dict(kw.get("headers") or {})))
+            return Resp()
+
+    f = ghttp.Fetcher(session=Session())  # type: ignore[arg-type]
+    asyncio.run(f.get_text("https://discord.com/api/v10/channels/1/messages?limit=100", source="s"))
+    asyncio.run(f.get_text("https://cdn.discordapp.com/attachments/1/2/x.png", source="s"))
+    asyncio.run(f.get_bytes("https://discord.com/api/v10/channels/1/messages/2", source="s"))
+    asyncio.run(f.get_text("https://example.com/feed", source="s"))
+    asyncio.run(f.get_text("https://discord.com/api/v10/x", source="s",
+                           headers={"User-Agent": "Custom/9"}))
+    uas = [h.get("User-Agent") for _, h in seen]
+    assert uas[0] == ghttp.BOT_UA and "Mozilla" not in uas[0]   # discord.com API
+    assert uas[1] == ghttp.BOT_UA                                # discordapp CDN
+    assert uas[2] == ghttp.BOT_UA                                # get_bytes, same policy
+    assert uas[3] == ghttp.BROWSER_UA                            # unrelated host unchanged
+    assert uas[4] == "Custom/9"                                  # caller override still wins
+
+
 def test_every_official_feed_a_game_declares_is_actually_requested():
     """Coverage guard for the real source list, so a refactor cannot silently drop a feed.
 
@@ -2437,6 +2486,101 @@ def test_a_lore_article_is_never_the_program_announcement():
     # ...while the real one still passes, giveaway clause and all
     real = fx("fx_wuwa_3_7_broadcast.json")["tweet"]["text"]
     assert schedule.is_program_announcement(GAMES["wuwa"], real) is True
+
+
+def test_a_fan_creation_special_program_is_never_the_version_announcement():
+    """Fan-creation/fan-art special programs showcase community works; they announce no
+    version. Three publishers' real shapes (Endfield 2026-12-30, WuWa Solaris, HoYoFair):
+    the Endfield tweet is the incident — "premieres on Jan. 9, 2027" passed the air test
+    and opened a bogus `program:<air-time>` card because the headline screen only caught
+    "fan art/creation *event*". A real announcement mentioning fan art in its BODY (past
+    the headline) must still pass."""
+    fan_endfield = ("The creators have prepared a sweet surprise for you!\n\n"
+                    "Arknights: Endfield 2027 Fan Creation Special Program \"Midnight Chocolate Works\" "
+                    "premieres on YouTube on Jan. 9, 2027 at 19:00 (UTC+8). Stay tuned!")
+    assert schedule.is_program_announcement(GAMES["endfield"], fan_endfield) is False
+    assert schedule.FAN_PROGRAM_RE.search(fan_endfield[:schedule.HEADLINE_LEN])
+    fan_wuwa = ("Wuthering Waves Fan Creation Special Program [Solaris Starry Stage Season 2] "
+                "Starting on 10/11/2026, 11:00 AM GMT+8 Streaming live on YouTube and Twitch.")
+    assert schedule.is_program_announcement(GAMES["wuwa"], fan_wuwa) is False
+    hoyofair = ("The HoYoFair 2026 Genshin Impact Fan Art Special Program, \"Project: Nord Express,\" "
+                "will stream on YouTube on 2026/09/20 at 20:00 (UTC+8)!")
+    assert schedule.is_program_announcement(GAMES["genshin"], hoyofair) is False
+    # HSR HoYoFair 2025 shape: the fan words FOLLOW "Special" ("Special Fan Art
+    # Program", livestreamed 2025-11-22 as "Chimerric Park"). The body below even
+    # carries the legit phrase + air verb + date, so only the headline screen —
+    # matching the "Fan Art Program" substring — keeps the card closed.
+    fan_hsr = ("The HoYoFair Honkai: Star Rail 2025 Special Fan Art Program \"Chimerric Park\" "
+               "is coming soon. This special program will premiere on YouTube on "
+               "November 22, 2025 at 19:00 (UTC+8)!")
+    assert schedule.is_program_announcement(GAMES["starrail"], fan_hsr) is False
+    assert schedule.FAN_PROGRAM_RE.search(fan_hsr[:schedule.HEADLINE_LEN])
+    # WuWa Season 1 verbatim shape (2025-01-11 post): "Starring in <date>" carries
+    # no PROGRAM_AIR verb, but the fan headline screens it regardless.
+    fan_wuwa_s1 = ("Wuthering Waves 2025 Fan Creation Special Program \"Solaris Starry Stage\" "
+                   "Starring in 1/18/2025, 11:00 AM GMT+8 Streaming live on YouTube and Twitch.")
+    assert schedule.is_program_announcement(GAMES["wuwa"], fan_wuwa_s1) is False
+    assert schedule.FAN_PROGRAM_RE.search(fan_wuwa_s1[:schedule.HEADLINE_LEN])
+    # HoYoFair Fan Concert 2026 (in-person tour): the hoyofair term screens the
+    # headline before any phrase/air reasoning is needed.
+    fan_concert = ("HoYoFair Fan Concert 2026 will begin on February 21, 2026 in Paris! "
+                   "Tickets on sale now.")
+    assert schedule.is_program_announcement(GAMES["genshin"], fan_concert) is False
+    assert schedule.FAN_PROGRAM_RE.search(fan_concert[:schedule.HEADLINE_LEN])
+    real = fx("fx_wuwa_3_7_broadcast.json")["tweet"]["text"]
+    assert schedule.is_program_announcement(
+        GAMES["wuwa"], real + "\nPlus a fan art contest showcase segment!") is True
+
+
+def test_a_fan_program_placeholder_card_is_retired_once():
+    """The bogus placeholder card posted before the classifier fix: the sweep re-reads its
+    recorded announcement tweet and, only on a positive fan-program match, retires the card
+    (ids dropped so it can never be reposted) with one report line. Doubt retires nothing."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    class _FakeX:
+        def __init__(self, text):
+            self._text = text
+
+        async def tweet(self, tid, account=None):
+            return {"text": self._text} if self._text else None
+
+    fan_text = ("Arknights: Endfield 2027 Fan Creation Special Program \"Midnight Chocolate Works\" "
+                "premieres on YouTube on Jan. 9, 2027 at 19:00 (UTC+8).")
+
+    def _records():
+        return {"program:1799492400": {"status": "posted", "message_id": "111",
+                                        "mirror_message_id": "222", "mirror_hash": "h"},
+                "2.0": {"status": "posted", "message_id": "333"}}
+
+    def _ctx(text, *, test_mode=False, repost=""):
+        return SimpleNamespace(settings=SimpleNamespace(test_mode=test_mode, repost=repost),
+                               x=_FakeX(text), report=[], now=1798600000)
+
+    seed = {"id": "2138124619026722924", "account": "AKEndfield"}
+    with patch("gamexpress.sources.twitter.program_seed", return_value=seed):
+        records = _records()
+        ctx = _ctx(fan_text)
+        asyncio.run(schedule._retire_fan_program_placeholders(ctx, GAMES["endfield"], records))
+        bogus = records["program:1799492400"]
+        assert bogus.get("card_retired") == 1798600000
+        assert "message_id" not in bogus and "mirror_message_id" not in bogus
+        assert records["2.0"]["message_id"] == "333" and len(ctx.report) == 1
+        # second sweep: already retired, no further report
+        ctx2 = _ctx(fan_text)
+        asyncio.run(schedule._retire_fan_program_placeholders(ctx2, GAMES["endfield"], records))
+        assert ctx2.report == []
+        # unreachable tweet / real announcement / test mode / explicit repost: untouched
+        for text, kw in ((None, {}),
+                         ("Arknights: Endfield Version 2.0 Special Program premieres on "
+                          "YouTube on Dec. 29, 2026 at 19:30 (UTC+8).", {}),
+                         (fan_text, {"test_mode": True}),
+                         (fan_text, {"repost": "endfield:program:1799492400"})):
+            records = _records()
+            asyncio.run(schedule._retire_fan_program_placeholders(
+                _ctx(text, **kw), GAMES["endfield"], records))
+            assert records["program:1799492400"].get("message_id") == "111", (text, kw)
 
 
 def test_a_giveaway_inside_the_announcement_does_not_veto_it():

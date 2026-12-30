@@ -368,7 +368,7 @@
       "short": "ENDFIELD",
       "enabled": true,
       "reveal_ping": false,
-      "_reviewed_versions_note": "Official global version titles (Gryphline notices; cross-checked across the publisher's own 1.1-1.7 update-notes notices and the live bulletin listing on 2026-11-27/2026-12-04). The name is the patch's identity: an official notice carrying the bracketed name binds to its number here instead of being guessed from timing. 1.0 is the January 22, 2026 global launch: the publisher's own launch notices carry no bracketed version title (the pre-download notice cid 9574 is plain-titled 'Arknights: Endfield Pre-Download Now Available' and the launch banner is '[Scars of the Forge] Chartered Headhunting' - a banner name, not a version name), so 1.0 binds through its launch window and carries the same 'Global Launch' label as NTE's registry.",
+      "_reviewed_versions_note": "Official global version titles (Gryphline notices; cross-checked across the publisher's own 1.1-1.7 update-notes notices and the live bulletin listing on 2026-11-27/2026-12-04). The name is the patch's identity: an official notice carrying the bracketed name binds to its number here instead of being guessed from timing. 1.0 is the January 22, 2026 global launch: the publisher's own launch notices carry no bracketed version title (the pre-download notice cid 9574 is plain-titled 'Arknights: Endfield Pre-Download Now Available' and the launch banner is '[Scars of the Forge] Chartered Headhunting' - a banner name, not a version name), so 1.0 binds through its launch window and carries the same 'Global Launch' label as NTE's registry. 2.0 'The Pallid's End' added 2026-12-30 from GRYPHLINE's official 2.0 announcement (livestream 2026-12-29).",
       "reviewed_display_versions": {
         "Global Launch": "1.0",
         "Old Deep Water Dies, by Rising Tide It is Denied": "1.1",
@@ -377,7 +377,8 @@
         "Homecoming": "1.4",
         "Dreamscape of Wind and Snow": "1.5",
         "Sanctuary of Ink": "1.6",
-        "Meeting You in the World o'Shrooms": "1.7"
+        "Meeting You in the World o'Shrooms": "1.7",
+        "The Pallid's End": "2.0"
       },
       "program_patterns": [
         "special program",
