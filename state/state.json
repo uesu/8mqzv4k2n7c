@@ -4870,7 +4870,7 @@
         "sources": [
           "reddit"
         ],
-        "status": "pending"
+        "status": "rejected"
       },
       "GACOX598IN": {
         "first_seen": 1797397838,
@@ -5194,7 +5194,7 @@
         ],
         "first_seen": 1797445843,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798576845,
+        "last_seen": 1798620629,
         "message_id": "1582827394383749254",
         "msg_codes": [
           "GS73XDGELU"
@@ -6203,6 +6203,7 @@
           "fandom",
           "gachafeed",
           "ogc",
+          "prydwen",
           "reddit",
           "seria",
           "x"
@@ -6226,6 +6227,7 @@
           "fandom",
           "gachafeed",
           "ogc",
+          "prydwen",
           "reddit",
           "seria",
           "x"
