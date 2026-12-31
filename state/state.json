@@ -5298,7 +5298,7 @@
         ],
         "first_seen": 1798428025,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798645826,
+        "last_seen": 1798689630,
         "message_id": "1586946949519638621",
         "msg_codes": [
           "HAPPYNEWYEAR"
@@ -10796,8 +10796,8 @@
     },
     "genshin": {
       "cursor": [
-        1798625407,
-        "47991615"
+        1798689606,
+        "47999349"
       ],
       "floor": 1795924802,
       "heading_fit_checks": {
@@ -10808,16 +10808,6 @@
       },
       "paused": false,
       "rechecks": {
-        "47979384": [
-          1798516832,
-          2,
-          "5121a5f903987cd5"
-        ],
-        "47979385": [
-          1798516832,
-          2,
-          "5680763b8989e404"
-        ],
         "47979429": [
           1798517425,
           2,
@@ -10847,6 +10837,11 @@
           1798625424,
           2,
           "0b1590d0ec8a7b5b"
+        ],
+        "47999349": [
+          1798689630,
+          0,
+          "ec403bb72fed54c2"
         ]
       },
       "records": {
@@ -11526,6 +11521,19 @@
           ],
           "status": "posted",
           "ts": 1798625407
+        },
+        "47999349": {
+          "delivered_at": 1798689630,
+          "media_recheck": {
+            "next": 1798690230,
+            "passes": 0,
+            "until": 1798711230
+          },
+          "messages": [
+            "1588044219975606366"
+          ],
+          "status": "posted",
+          "ts": 1798689606
         }
       },
       "route": "a0f2147590c35140"
@@ -11729,24 +11737,9 @@
         1798516807,
         "47979386"
       ],
-      "floor": 1795924805,
+      "floor": 1796097605,
       "paused": false,
-      "rechecks": {
-        "47979386": [
-          1798516832,
-          2,
-          "0a018a240fecd20e"
-        ]
-      },
       "records": {
-        "47618004": {
-          "messages": [
-            "1577172611195215973",
-            "1577172616509132892"
-          ],
-          "status": "posted",
-          "ts": 1796097605
-        },
         "47654715": {
           "messages": [
             "1578254747469750274"
@@ -15932,6 +15925,13 @@
           "published_ts": 1795147233,
           "status": "seeded"
         },
+        "42YM5_3BCv0": {
+          "first_seen_ts": 1798689672,
+          "message_id": "1588044329757446276",
+          "posted_ts": 1798689673,
+          "published_ts": 1798689602,
+          "status": "posted"
+        },
         "4CzB5gMAsXU": {
           "first_seen_ts": 1798452084,
           "message_id": "1587047812649066516",
@@ -15970,6 +15970,13 @@
           "message_id": "1581981913017491456",
           "posted_ts": 1797244280,
           "published_ts": 1797244234,
+          "status": "posted"
+        },
+        "6jh3uk1fVD8": {
+          "first_seen_ts": 1798689672,
+          "message_id": "1588044339542499459",
+          "posted_ts": 1798689675,
+          "published_ts": 1798689629,
           "status": "posted"
         },
         "6shUJ7vk104": {
@@ -16295,6 +16302,13 @@
           "message_id": "1587805226801299608",
           "posted_ts": 1798632666,
           "published_ts": 1798632473,
+          "status": "posted"
+        },
+        "jOLXtve5M54": {
+          "first_seen_ts": 1798689672,
+          "message_id": "1588044334589018112",
+          "posted_ts": 1798689674,
+          "published_ts": 1798689609,
           "status": "posted"
         },
         "jxWmD1x8QPU": {
