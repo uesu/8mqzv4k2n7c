@@ -10800,8 +10800,8 @@
     },
     "genshin": {
       "cursor": [
-        1798689606,
-        "47999349"
+        1798704006,
+        "48001187"
       ],
       "floor": 1795924802,
       "heading_fit_checks": {
@@ -10841,6 +10841,11 @@
           1798689630,
           2,
           "ec403bb72fed54c2"
+        ],
+        "48001187": [
+          1798704027,
+          0,
+          "d4cee4dfc6d41eb5"
         ]
       },
       "records": {
@@ -11533,6 +11538,20 @@
           ],
           "status": "posted",
           "ts": 1798689606
+        },
+        "48001187": {
+          "delivered_at": 1798704027,
+          "media_recheck": {
+            "next": 1798704627,
+            "passes": 0,
+            "until": 1798725627
+          },
+          "messages": [
+            "1588104613515497513",
+            "1588104618343407736"
+          ],
+          "status": "posted",
+          "ts": 1798704006
         }
       },
       "route": "a0f2147590c35140"
@@ -12566,7 +12585,7 @@
         1798691406,
         "47999546"
       ],
-      "floor": 1796104805,
+      "floor": 1796112008,
       "paused": false,
       "rechecks": {
         "47982496": [
@@ -12631,13 +12650,6 @@
         ]
       },
       "records": {
-        "47619805": {
-          "messages": [
-            "1577233213074571365"
-          ],
-          "status": "posted",
-          "ts": 1796112008
-        },
         "47619881": {
           "messages": [
             "1577235474412478626"
@@ -13952,6 +13964,11 @@
               "Nicole",
               "Varka"
             ],
+            "phase2_4": [
+              "Prune",
+              "Thoma",
+              "Noelle"
+            ],
             "reruns": [
               "Nicole",
               "Varka"
@@ -13966,7 +13983,9 @@
           "banners_search_ts": 1798703434,
           "banners_settled": [
             "phase1",
-            "phase1_4"
+            "phase1_4",
+            "phase2",
+            "phase2_4"
           ],
           "calendar_ts": 1798703434,
           "compensation": "Primogems ×300",
@@ -14006,10 +14025,10 @@
         ],
         "first_seen": 1796184050,
         "message_id": "1577535015313481893",
-        "mirror_hash": "5da65c5ce9abd68c",
+        "mirror_hash": "0e112623ba3ebc23",
         "mirror_message_id": "1577535020376260730",
         "mirror_webhook_fp": "ee502f83bdf4",
-        "payload_hash": "e0cd93755d0d29e4",
+        "payload_hash": "98c431f6afe7b9dd",
         "posted_at": 1796184050,
         "pre_detected_ts": 1797217245,
         "prov": {
@@ -14030,12 +14049,21 @@
           ],
           "b_phase1_id": "47788145",
           "b_phase2": [
-            6,
-            1796422638
+            50,
+            1798704006
+          ],
+          "b_phase2_4": [
+            50,
+            1798704006
+          ],
+          "b_phase2_4_by": [
+            "official"
           ],
           "b_phase2_by": [
+            "official",
             "wiki"
           ],
+          "b_phase2_id": "48001187",
           "b_reruns": [
             6,
             1796422638
@@ -14077,7 +14105,7 @@
           ]
         },
         "status": "posted",
-        "updated_at": 1797223827,
+        "updated_at": 1798704027,
         "webhook_fp": "19991534cf6d"
       }
     },
