@@ -5029,6 +5029,7 @@
       },
       "GENSHIN2026RADIO": {
         "card_sources": [
+          "fandom",
           "gachafeed"
         ],
         "first_seen": 1798732834,
@@ -5045,6 +5046,7 @@
         "posted_at": 1798732834,
         "rewards": "Primogem ×30, Mora ×20,000, Hero's Wit ×2",
         "sources": [
+          "fandom",
           "gachafeed"
         ],
         "status": "posted",
