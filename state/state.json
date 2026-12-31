@@ -5027,6 +5027,29 @@
         "status": "posted",
         "webhook_fp": "ee502f83bdf4"
       },
+      "GENSHIN2026RADIO": {
+        "card_sources": [
+          "gachafeed"
+        ],
+        "first_seen": 1798732834,
+        "gate": "active source report (redemption unverified)",
+        "last_seen": 1798732834,
+        "message_id": "1588225423144128697",
+        "msg_codes": [
+          "GENSHIN2026RADIO"
+        ],
+        "msg_part": [
+          1,
+          1
+        ],
+        "posted_at": 1798732834,
+        "rewards": "Primogem ×30, Mora ×20,000, Hero's Wit ×2",
+        "sources": [
+          "gachafeed"
+        ],
+        "status": "posted",
+        "webhook_fp": "ee502f83bdf4"
+      },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
         "last_seen": 1798711820,
@@ -5301,7 +5324,7 @@
         ],
         "first_seen": 1798428025,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798689630,
+        "last_seen": 1798732834,
         "message_id": "1586946949519638621",
         "msg_codes": [
           "HAPPYNEWYEAR"
@@ -11622,11 +11645,18 @@
     },
     "hna": {
       "cursor": [
-        1798171204,
-        "47938923"
+        1798732806,
+        "48006263"
       ],
       "floor": 1795572003,
       "paused": false,
+      "rechecks": {
+        "48006263": [
+          1798732834,
+          0,
+          "f2731781383175a1"
+        ]
+      },
       "records": {
         "47938923": {
           "delivered_at": 1798171253,
@@ -11640,6 +11670,19 @@
           ],
           "status": "posted",
           "ts": 1798171204
+        },
+        "48006263": {
+          "delivered_at": 1798732834,
+          "media_recheck": {
+            "next": 1798733434,
+            "passes": 0,
+            "until": 1798754434
+          },
+          "messages": [
+            "1588225492006338581"
+          ],
+          "status": "posted",
+          "ts": 1798732806
         }
       },
       "route": "7a204299ff16d73e"
@@ -11841,11 +11884,18 @@
     },
     "starrail": {
       "cursor": [
-        1798516807,
-        "47979386"
+        1798732806,
+        "48006264"
       ],
       "floor": 1796097605,
       "paused": false,
+      "rechecks": {
+        "48006264": [
+          1798732834,
+          0,
+          "131e60378f7dc477"
+        ]
+      },
       "records": {
         "47654715": {
           "messages": [
@@ -12329,6 +12379,19 @@
           ],
           "status": "posted",
           "ts": 1798516807
+        },
+        "48006264": {
+          "delivered_at": 1798732834,
+          "media_recheck": {
+            "next": 1798733434,
+            "passes": 0,
+            "until": 1798754434
+          },
+          "messages": [
+            "1588225448855212193"
+          ],
+          "status": "posted",
+          "ts": 1798732806
         }
       },
       "route": "d6cfe8654063c7ee"
@@ -18148,6 +18211,13 @@
           "published_ts": 1796872506,
           "status": "posted"
         },
+        "zFw7lgUjBF4": {
+          "first_seen_ts": 1798732892,
+          "message_id": "1588225609807433819",
+          "posted_ts": 1798732893,
+          "published_ts": 1798732836,
+          "status": "posted"
+        },
         "zTvTQwLtkGM": {
           "first_seen_ts": 1797735665,
           "message_id": "1584042933747716127",
@@ -18537,6 +18607,13 @@
           "message_id": "1580909823799595029",
           "posted_ts": 1796988674,
           "published_ts": 1796637711,
+          "status": "posted"
+        },
+        "73X7IG1DDxY": {
+          "first_seen_ts": 1798732894,
+          "message_id": "1588225615776190788",
+          "posted_ts": 1798732894,
+          "published_ts": 1798732800,
           "status": "posted"
         },
         "8aoq4Y2uQDE": {
