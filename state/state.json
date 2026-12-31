@@ -10140,7 +10140,7 @@
         "first_seen": 1797832831,
         "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
         "image_tracking": true,
-        "last_seen": 1798665638,
+        "last_seen": 1798687831,
         "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
         "previous_seen": 1797823830,
         "seen": [
@@ -12556,7 +12556,7 @@
         1798636506,
         "47993426"
       ],
-      "floor": 1796038207,
+      "floor": 1796095803,
       "paused": false,
       "rechecks": {
         "47979509": [
@@ -12616,13 +12616,6 @@
         ]
       },
       "records": {
-        "47617763": {
-          "messages": [
-            "1577165050995679346"
-          ],
-          "status": "posted",
-          "ts": 1796095803
-        },
         "47618883": {
           "messages": [
             "1577202824134008937"
@@ -15654,7 +15647,7 @@
               "version": "3.5"
             }
           ],
-          "ts": 1798676428
+          "ts": 1798687831
         },
         "data": {
           "announcement_locked": true,
@@ -15678,20 +15671,20 @@
               "Remielle Dan"
             ]
           },
-          "banners_checked_ts": 1798676428,
+          "banners_checked_ts": 1798687831,
           "banners_display": {
             "Cecilia": "Cecilia Lorei",
             "Hugie": "Hugie Hermond",
             "Remielle": "Remielle Dan",
             "Vivian": "Vivian Banshee"
           },
-          "banners_search_ts": 1798676428,
+          "banners_search_ts": 1798687831,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1798676428,
+          "calendar_ts": 1798687831,
           "estimate_sources": [
             "version cadence"
           ],
