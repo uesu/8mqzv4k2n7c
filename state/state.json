@@ -5054,7 +5054,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1798711820,
+        "last_seen": 1798755027,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -6651,6 +6651,7 @@
       },
       "MIRTH": {
         "card_sources": [
+          "gachafeed",
           "prydwen"
         ],
         "card_valid_until": 1801324800,
@@ -6673,6 +6674,7 @@
           "Senior Hunter Guide ×3"
         ],
         "sources": [
+          "gachafeed",
           "prydwen"
         ],
         "status": "posted",
