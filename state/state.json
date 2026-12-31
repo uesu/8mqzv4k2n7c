@@ -5198,7 +5198,7 @@
         ],
         "first_seen": 1797445843,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798664435,
+        "last_seen": 1798708224,
         "message_id": "1582827394383749254",
         "msg_codes": [
           "GS73XDGELU"
@@ -10854,7 +10854,7 @@
         ],
         "48001694": [
           1798707635,
-          0,
+          1,
           "24ac82f59c2eb493"
         ]
       },
