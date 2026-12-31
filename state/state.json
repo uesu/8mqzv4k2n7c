@@ -12717,7 +12717,7 @@
         ],
         "48002525": [
           1798713029,
-          1,
+          2,
           "349ad8e0d522cef8"
         ]
       },
@@ -15283,8 +15283,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798703434,
-          "banners_search_ts": 1798703434,
+          "banners_checked_ts": 1798714835,
+          "banners_search_ts": 1798714835,
           "banners_settled": [
             "phase1",
             "phase1_4"
@@ -16513,6 +16513,13 @@
           "first_seen_ts": 1796712663,
           "published_ts": 1794992724,
           "status": "seeded"
+        },
+        "yfgJOoHzAFo": {
+          "first_seen_ts": 1798714872,
+          "message_id": "1588150026792730675",
+          "posted_ts": 1798714873,
+          "published_ts": 1798714825,
+          "status": "posted"
         }
       }
     },
