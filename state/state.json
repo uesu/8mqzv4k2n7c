@@ -10039,7 +10039,7 @@
         }
       },
       "nte_official": {
-        "checked_at": 1798654825,
+        "checked_at": 1798676428,
         "config_md5": "748e82d04eef7894c932ee90c9ea140c",
         "image_publisher_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
         "version": "1.0.8.1223",
@@ -11711,7 +11711,7 @@
         "412": {
           "delivered_at": 1798675234,
           "media_recheck": {
-            "next": 1798675834,
+            "next": 1798696834,
             "passes": 0,
             "until": 1798696834
           },
@@ -15654,7 +15654,7 @@
               "version": "3.5"
             }
           ],
-          "ts": 1798665026
+          "ts": 1798676428
         },
         "data": {
           "announcement_locked": true,
@@ -15678,20 +15678,20 @@
               "Remielle Dan"
             ]
           },
-          "banners_checked_ts": 1798665026,
+          "banners_checked_ts": 1798676428,
           "banners_display": {
             "Cecilia": "Cecilia Lorei",
             "Hugie": "Hugie Hermond",
             "Remielle": "Remielle Dan",
             "Vivian": "Vivian Banshee"
           },
-          "banners_search_ts": 1798665026,
+          "banners_search_ts": 1798676428,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1798665026,
+          "calendar_ts": 1798676428,
           "estimate_sources": [
             "version cadence"
           ],
