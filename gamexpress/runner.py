@@ -1069,6 +1069,8 @@ async def run_news(ctx: Ctx) -> None:
         failures = attempted = delivered = edited = 0
         # Media heal (Monitor #4909): pages whose create/edit response carried a cold tile.
         heal_queue: list[tuple[str, str, dict, list[str]]] = []
+        # Rolling republications spotted in the posted branch below: article id -> previous record ts.
+        republish_notes: dict[str, int] = {}
 
         def _queue_media_heal(article_id: str, message_id: str | None, payload: dict, message: object,
                               *, _queue=heal_queue, _short=game.short) -> None:
@@ -1128,6 +1130,14 @@ async def run_news(ctx: Ctx) -> None:
                 msgs = rec.get("messages")
                 rec_ts = int(rec.get("ts") or row["ts"])
                 prev_mod = max(rec_ts, int(rec.get("modified_ts") or 0))
+                # Day-only listings carry no modification instant, and some publishers
+                # re-date a rolling article in place (same id, newer publish day —
+                # Silver Palace's cumulative "Fixes and Optimizations" notice): the
+                # publish day advancing past the delivered record's day is then the
+                # republication signal. Same-day edits stay covered by the bounded
+                # recheck signatures below.
+                republished = day_only and int(row.get("ts") or 0) > rec_ts
+                redeliver = False
                 if source is hoyolab:
                     art_url = hoyolab.ARTICLE_URL.format(row["id"])
                 elif source is kuro:
@@ -1169,7 +1179,7 @@ async def run_news(ctx: Ctx) -> None:
                                   and layout_repair_eligible(game.key, row, rec))
                 if (
                     rec.get("excluded")
-                    or (row_mod <= prev_mod and not need_recheck and not format_recheck)
+                    or (row_mod <= prev_mod and not need_recheck and not format_recheck and not republished)
                     or not isinstance(msgs, list)
                     or not msgs
                     or any(not isinstance(m, str) or not m for m in msgs)
@@ -1199,6 +1209,9 @@ async def run_news(ctx: Ctx) -> None:
                             format_checks[row["id"]] = 1
                         if eff_mod > prev_mod:
                             rec["modified_ts"] = eff_mod
+                        if republished:
+                            rec["ts"] = int(row["ts"])
+                            rec["edit_sig"] = signature
                         if deliv_at > 0:
                             record.setdefault("rechecks", {})[row["id"]] = [deliv_at, next_stage, signature]
                         if not ephemeral:
@@ -1208,89 +1221,115 @@ async def run_news(ctx: Ctx) -> None:
                         ctx.warnings.append(
                             f"{game.short} news {row['id']}: animated attachment edit needs manual review; unchanged"
                         )
+                        if republished:
+                            rec["ts"] = int(row["ts"])
+                            if not ephemeral:
+                                ctx.state.save()
                         continue
                     if len(payloads) != len(msgs):
-                        if format_recheck:
-                            format_checks[row["id"]] = 1
-                        if eff_mod > prev_mod:
-                            rec["modified_ts"] = eff_mod
-                        if deliv_at > 0:
-                            record.setdefault("rechecks", {})[row["id"]] = [deliv_at, next_stage, signature]
-                        if not ephemeral:
-                            ctx.state.save()
-                        ctx.warnings.append(
-                            f"{game.short} news {row['id']}: edited page count changed "
-                            f"({len(msgs)} -> {len(payloads)}); skipped in-place edit"
-                        )
-                        continue
-                    saved_ping_raw = str(rec.get("reveal_ping") or "").strip()
-                    if saved_ping_raw:
-                        from .config import parse_ping
+                        if republished:
+                            # The new incarnation outgrew the delivered card set; an in-place
+                            # edit cannot add messages, so it is delivered as a fresh post
+                            # below (previous messages stay in-channel, untouched).
+                            redeliver = True
+                        else:
+                            if format_recheck:
+                                format_checks[row["id"]] = 1
+                            if eff_mod > prev_mod:
+                                rec["modified_ts"] = eff_mod
+                            if deliv_at > 0:
+                                record.setdefault("rechecks", {})[row["id"]] = [deliv_at, next_stage, signature]
+                            if not ephemeral:
+                                ctx.state.save()
+                            ctx.warnings.append(
+                                f"{game.short} news {row['id']}: edited page count changed "
+                                f"({len(msgs)} -> {len(payloads)}); skipped in-place edit"
+                            )
+                            continue
+                    if not redeliver:
+                        saved_ping_raw = str(rec.get("reveal_ping") or "").strip()
+                        if saved_ping_raw:
+                            from .config import parse_ping
 
-                        saved_ping = parse_ping(saved_ping_raw)
-                        if saved_ping:
-                            payloads = await _attach_news_ping(game, item, payloads, saved_ping)
-                            if payloads[0].get("allowed_mentions") != saved_ping.allowed_mentions:
-                                # The byline mention could not be restored: an edit would silently
-                                # drop it from a card that was published with it.
-                                if eff_mod > prev_mod:
-                                    rec["modified_ts"] = eff_mod
+                            saved_ping = parse_ping(saved_ping_raw)
+                            if saved_ping:
+                                payloads = await _attach_news_ping(game, item, payloads, saved_ping)
+                                if payloads[0].get("allowed_mentions") != saved_ping.allowed_mentions:
+                                    # The byline mention could not be restored: an edit would silently
+                                    # drop it from a card that was published with it.
+                                    if eff_mod > prev_mod:
+                                        rec["modified_ts"] = eff_mod
+                                    if not ephemeral:
+                                        ctx.state.save()
+                                    ctx.warnings.append(
+                                        f"{game.short} news {row['id']}: reveal mention no longer fits; "
+                                        "skipped in-place edit"
+                                    )
+                                    if republished:
+                                        rec["ts"] = int(row["ts"])
+                                        if not ephemeral:
+                                            ctx.state.save()
+                                    continue
+                        if len(payloads) != len(msgs):
+                            # Reflowing the byline mention added or moved a page; `zip` would silently
+                            # drop the tail and publish a shorter card than the source article.
+                            if eff_mod > prev_mod:
+                                rec["modified_ts"] = eff_mod
+                            if not ephemeral:
+                                ctx.state.save()
+                            ctx.warnings.append(
+                                f"{game.short} news {row['id']}: edited page count changed "
+                                f"({len(msgs)} -> {len(payloads)}); skipped in-place edit"
+                            )
+                            if republished:
+                                rec["ts"] = int(row["ts"])
                                 if not ephemeral:
                                     ctx.state.save()
+                            continue
+                        deleted_404 = False
+                        for mid, payload in zip(msgs, payloads):
+                            res = await ctx.webhook.edit(hook, mid, payload)
+                            if res.status == 404:
+                                deleted_404 = True
                                 ctx.warnings.append(
-                                    f"{game.short} news {row['id']}: reveal mention no longer fits; "
-                                    "skipped in-place edit"
+                                    f"{game.short} news {row['id']}: message {mid} deleted on Discord (404); skipped edit"
                                 )
-                                continue
-                    if len(payloads) != len(msgs):
-                        # Reflowing the byline mention added or moved a page; `zip` would silently
-                        # drop the tail and publish a shorter card than the source article.
-                        if eff_mod > prev_mod:
+                                break
+                            if not res.ok:
+                                raise ValueError(f"Discord edit failed ({res.status}); retry required")
+                            rec.setdefault("delivered_at", ctx.now)
+                            _queue_media_heal(row["id"], mid, payload, res.message)
+                        if eff_mod > rec_ts:
                             rec["modified_ts"] = eff_mod
+                        if republished:
+                            rec["ts"] = int(row["ts"])
+                        if format_recheck:
+                            format_checks[row["id"]] = 1
+                        if not deleted_404:
+                            record.setdefault("rechecks", {})[row["id"]] = [deliv_at or ctx.now, next_stage or 2, signature]
+                            if eff_mod > rec_ts or republished:
+                                rec["edit_sig"] = signature
+                            edited += 1
+                            ctx.report.append(
+                                f"✏️ {game.short} news: edited {item.id} ({len(payloads)} message(s), "
+                                f"{sum(len(p['components']) for p in payloads)} container(s))"
+                            )
+                        elif deliv_at > 0:
+                            record.setdefault("rechecks", {})[row["id"]] = [deliv_at, next_stage or 2, rc_sig]
                         if not ephemeral:
                             ctx.state.save()
-                        ctx.warnings.append(
-                            f"{game.short} news {row['id']}: edited page count changed "
-                            f"({len(msgs)} -> {len(payloads)}); skipped in-place edit"
-                        )
-                        continue
-                    deleted_404 = False
-                    for mid, payload in zip(msgs, payloads):
-                        res = await ctx.webhook.edit(hook, mid, payload)
-                        if res.status == 404:
-                            deleted_404 = True
-                            ctx.warnings.append(
-                                f"{game.short} news {row['id']}: message {mid} deleted on Discord (404); skipped edit"
-                            )
-                            break
-                        if not res.ok:
-                            raise ValueError(f"Discord edit failed ({res.status}); retry required")
-                        rec.setdefault("delivered_at", ctx.now)
-                        _queue_media_heal(row["id"], mid, payload, res.message)
-                    if eff_mod > rec_ts:
-                        rec["modified_ts"] = eff_mod
-                    if format_recheck:
-                        format_checks[row["id"]] = 1
-                    if not deleted_404:
-                        record.setdefault("rechecks", {})[row["id"]] = [deliv_at or ctx.now, next_stage or 2, signature]
-                        if eff_mod > rec_ts:
-                            rec["edit_sig"] = signature
-                        edited += 1
-                        ctx.report.append(
-                            f"✏️ {game.short} news: edited {item.id} ({len(payloads)} message(s), "
-                            f"{sum(len(p['components']) for p in payloads)} container(s))"
-                        )
-                    elif deliv_at > 0:
-                        record.setdefault("rechecks", {})[row["id"]] = [deliv_at, next_stage or 2, rc_sig]
-                    if not ephemeral:
-                        ctx.state.save()
                 except SourceUnavailable as exc:
                     failures += 1
                     ctx.warnings.append(RetryableWarning(f"{game.short} news {row['id']} edit: {exc}"))
                 except Exception as exc:  # noqa: BLE001 — hold single edit retry without aborting remaining news
                     failures += 1
                     ctx.warnings.append(f"{game.short} news {row['id']} edit: {type(exc).__name__}: {exc}")
-                continue
+                if redeliver:
+                    republish_notes[row["id"]] = rec_ts
+                    records.pop(row["id"], None)
+                    rec = None
+                else:
+                    continue
             attempted += 1
             if rec is None and len(records) >= 500:
                 ctx.warnings.append(f"{game.short} news: state capacity reached; safe cleanup deferred admission")
@@ -1326,7 +1365,7 @@ async def run_news(ctx: Ctx) -> None:
                         rec["has_gif_uploads"] = True
                 reveal_match = None
                 should_reveal_ping = False
-                if rev_ping_cfg and len(rec["messages"]) == 0:
+                if rev_ping_cfg and len(rec["messages"]) == 0 and row["id"] not in republish_notes:
                     from .reveal_ping import classify_character_reveal, evaluate_reveal_ping_decision
 
                     reveal_match = classify_character_reveal(game.key, item)
@@ -1415,6 +1454,15 @@ async def run_news(ctx: Ctx) -> None:
             except Exception as exc:  # noqa: BLE001 — hold single article without aborting remaining news
                 failures += 1
                 ctx.warnings.append(f"{game.short} news {row['id']}: {type(exc).__name__}: {exc}")
+            _repub_from = republish_notes.pop(row["id"], None)
+            if _repub_from is not None:
+                _new_rec = records.get(row["id"])
+                if isinstance(_new_rec, dict) and _new_rec.get("status") == "posted":
+                    _new_rec["republished_from_ts"] = _repub_from
+                    if not ephemeral:
+                        ctx.state.save()
+                    ctx.report.append(f"♻️ {game.short} news: republished {row['id']} as a new post "
+                                      f"(previous delivery at ts {_repub_from} left unchanged)")
         # The scan below is cheap and must also reach pre-fix records that carry
         # neither `delivered_at` nor a schedule yet, so it is gated only by the
         # operator switch; the webhook's own capability gates everything inside.

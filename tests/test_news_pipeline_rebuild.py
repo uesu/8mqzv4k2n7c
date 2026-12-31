@@ -468,6 +468,150 @@ def test_workflow_gate_and_script_surface_names_only_surviving_files():
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
+def _rolling_item(game_key, ident, ts, body):
+    return Item(
+        "official-site", game_key, ident,
+        f"https://example.invalid/news/{ident}", f"Rolling {ident}", "", ts,
+        article_blocks=[{"kind": "text", "text": body}],
+        author="Official Author",
+    )
+
+
+def _day_row(ident, ts):
+    day = datetime.fromtimestamp(ts).date().isoformat()
+    return {"id": ident, "title": f"Rolling {ident}", "date": day, "ts": ts,
+            "url": f"https://example.invalid/newsDetail?id={ident}"}
+
+
+def _rolling_run(game, path, now, env, disc, art):
+    from gamexpress.sources import silverpalace
+
+    ctx = _ctx(path, now=now, games=[game], **env)
+    with patch.object(silverpalace, "discover_news", new=disc), \
+         patch.object(silverpalace, "news_article", new=art), \
+         patch("gamexpress.media.news_media_available", new=AsyncMock(return_value=True)), \
+         patch("gamexpress.sources.candidate_thumbnail.with_verified_fallback",
+               new=AsyncMock(side_effect=lambda _f, a: a)):
+        _run(run_news(ctx))
+    ctx.state.save()
+    return ctx
+
+
+def test_day_only_rolling_republication_redelivers_as_new_post():
+    """Silver Palace's cumulative rolling notice (id 388) is re-dated in place: same id,
+    newer publish day, longer body. The delivered record's day advancing must be
+    recognised as a republication — delivered as a fresh post (an in-place edit cannot
+    grow the message set), previous messages untouched — then deduped. Pre-fix,
+    row_mod=0 <= prev_mod buried the update forever (probe v11, 2026-12-31)."""
+    game = load_games()["silverpalace"]
+    floor_day = NOW - NOW % 86400
+    day1, day2 = floor_day + 86400, floor_day + 2 * 86400
+    env = {"NEWS_ENABLED": "1", "NEWS_GAMES": "silverpalace", "NEWS_EXPAND_FULL": "1",
+           "DISCORD_WEBHOOK_NEWS_SILVERPALACE": HOOKS["silverpalace"]}
+    seed = _day_row("370", floor_day)
+    v1 = _rolling_item("silverpalace", "388", day1, "First update body.")
+    v2 = _rolling_item("silverpalace", "388", day2, "Second update body. " * 2000)
+    current = {"388": v1}
+
+    async def article(fetcher, gm, row):
+        return current[row["id"]]
+
+    disc = AsyncMock(side_effect=[
+        [seed],
+        [seed, _day_row("388", day1)],
+        [_day_row("388", day2)],
+        [_day_row("388", day2)],
+        [_day_row("388", day2)],
+    ])
+    art = AsyncMock(side_effect=article)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        _rolling_run(game, path, NOW, env, disc, art)  # silent baseline; 370 seeded
+        ctx = _rolling_run(game, path, day1 + 3600, env, disc, art)
+        assert len(_posts(ctx)) == 1, ctx.report
+        record = ctx.state.news_record("silverpalace")
+        first = record["records"]["388"]
+        assert first["status"] == "posted" and first["ts"] == day1
+        first_messages = list(first["messages"])
+        # Pre-fix record shape: the bounded recheck signature was pruned long ago and
+        # no edit_sig was ever stored — the republication must still be caught.
+        record.get("rechecks", {}).pop("388", None)
+        first.pop("edit_sig", None)
+        ctx.state.save()
+        current["388"] = v2
+        ctx = _rolling_run(game, path, day2 + 3600, env, disc, art)
+        sent = ctx.webhook.sent
+        assert {s["method"] for s in sent} == {"POST"} and len(sent) >= 2, (sent, ctx.report, ctx.warnings)
+        record = ctx.state.news_record("silverpalace")
+        second = record["records"]["388"]
+        assert second["status"] == "posted" and second["ts"] == day2
+        assert second["republished_from_ts"] == day1
+        assert len(second["messages"]) == len(sent)
+        assert len(second["messages"]) > len(first_messages)  # replaced, not appended to
+        assert any("republished 388 as a new post" in line for line in ctx.report), ctx.report
+        assert not any("edited page count changed" in w for w in ctx.warnings), ctx.warnings
+        # Bounded recheck window: same incarnation re-renders, signature matches, no send.
+        ctx = _rolling_run(game, path, day2 + 7600, env, disc, art)
+        assert _posts(ctx) == [] and all(s["method"] != "PATCH" for s in ctx.webhook.sent), ctx.report
+        # Steady state: no render, no send.
+        calls = len(art.await_args_list)
+        ctx = _rolling_run(game, path, day2 + 20000, env, disc, art)
+        assert _posts(ctx) == [] and all(s["method"] != "PATCH" for s in ctx.webhook.sent), ctx.report
+        assert len(art.await_args_list) == calls
+
+
+def test_day_only_republication_same_count_edits_and_same_signature_bumps_ts():
+    """A re-dated rolling article whose new incarnation renders to the SAME page count
+    is edited in place (never reposted); a pure date bump with identical content only
+    advances the record ts and stores the signature. Both then dedupe without renders."""
+    game = load_games()["silverpalace"]
+    floor_day = NOW - NOW % 86400
+    day1, day2 = floor_day + 86400, floor_day + 2 * 86400
+    env = {"NEWS_ENABLED": "1", "NEWS_GAMES": "silverpalace", "NEWS_EXPAND_FULL": "1",
+           "DISCORD_WEBHOOK_NEWS_SILVERPALACE": HOOKS["silverpalace"]}
+    seed = _day_row("370", floor_day)
+    current = {
+        "389": _rolling_item("silverpalace", "389", day1, "Alpha body."),
+        "390": _rolling_item("silverpalace", "390", day1, "Gamma body."),
+    }
+
+    async def article(fetcher, gm, row):
+        return current[row["id"]]
+
+    disc = AsyncMock(side_effect=[
+        [seed],
+        [_day_row("389", day1), _day_row("390", day1)],
+        [_day_row("389", day2), _day_row("390", day2)],
+        [_day_row("389", day2), _day_row("390", day2)],
+    ])
+    art = AsyncMock(side_effect=article)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "state.json"
+        _rolling_run(game, path, NOW, env, disc, art)
+        ctx = _rolling_run(game, path, day1 + 3600, env, disc, art)
+        assert len(_posts(ctx)) == 2, ctx.report
+        record = ctx.state.news_record("silverpalace")
+        msgs389 = list(record["records"]["389"]["messages"])
+        msgs390 = list(record["records"]["390"]["messages"])
+        current["389"] = _rolling_item("silverpalace", "389", day2, "Beta body, revised.")
+        # 390 keeps its exact item: a pure re-date with identical content.
+        ctx = _rolling_run(game, path, day2 + 3600, env, disc, art)
+        assert _posts(ctx) == [], ctx.report
+        assert [s["method"] for s in ctx.webhook.sent] == ["PATCH"], (ctx.webhook.sent, ctx.warnings)
+        record = ctx.state.news_record("silverpalace")
+        edited = record["records"]["389"]
+        assert edited["ts"] == day2 and edited["messages"] == msgs389 and edited.get("edit_sig")
+        bumped = record["records"]["390"]
+        assert bumped["ts"] == day2 and bumped["messages"] == msgs390 and bumped.get("edit_sig")
+        assert any("edited 389" in line for line in ctx.report), ctx.report
+        assert not any("edited page count changed" in w for w in ctx.warnings), ctx.warnings
+        calls = len(art.await_args_list)
+        ctx = _rolling_run(game, path, day2 + 20000, env, disc, art)
+        assert _posts(ctx) == [] and all(s["method"] != "PATCH" for s in ctx.webhook.sent), ctx.report
+        assert len(art.await_args_list) == calls
+
 if __name__ == "__main__":
     failed = 0
     for fn in TESTS:
