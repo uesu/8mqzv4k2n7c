@@ -14025,13 +14025,14 @@
             "whole_version_4": []
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798703434,
+          "banners_checked_ts": 1798725634,
           "banners_search_ts": 1798703434,
           "banners_settled": [
             "phase1",
             "phase1_4",
             "phase2",
-            "phase2_4"
+            "phase2_4",
+            "reruns"
           ],
           "calendar_ts": 1798703434,
           "compensation": "Primogems ×300",
