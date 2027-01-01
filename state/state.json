@@ -9325,7 +9325,7 @@
         ],
         "first_seen": 1797795624,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798737021,
+        "last_seen": 1798780222,
         "message_id": "1585681132819841066",
         "msg_codes": [
           "SUNBRINGERBANGBOO34"
@@ -12743,11 +12743,6 @@
       "floor": 1796186702,
       "paused": false,
       "rechecks": {
-        "47989475": [
-          1798607425,
-          2,
-          "15b67815c4e650ec"
-        ],
         "47991755": [
           1798626631,
           2,
