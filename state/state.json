@@ -9752,24 +9752,24 @@
           "kind": "image",
           "message_id": "1586431084877316287",
           "publisher_sha256": "407b5b8d44f593cad685d12f473171ab712303d2844d3fc328dc5f20e6ecf339",
-          "refreshed_at": 1798734022,
+          "refreshed_at": 1798777221,
           "served_sha256": "407b5b8d44f593cad685d12f473171ab712303d2844d3fc328dc5f20e6ecf339",
           "served_size": 4240402,
           "size": 4240402,
           "uploaded_at": 1798305027,
-          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431084370071714/endfield-407b5b8d44f5.webp?ex=6b373554&is=6b35e3d4&hm=30367b394b6a34ecec2bf4a865fc5d0f17a006c3848d66e1a0d3dd687709a9ee&"
+          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431084370071714/endfield-407b5b8d44f5.webp?ex=6b37de14&is=6b368c94&hm=e35b37d285954bc5a9eca4b4cccad91715b246708947fcdf7e94d18f145fbeb0&"
         },
         "93ac21767582f21667931a61620cc37429352f8e16cdc26e16d244729fc6ee5c": {
           "filename": "endfield-93ac21767582.mp4",
           "kind": "video",
           "message_id": "1586431075717218565",
           "publisher_sha256": "93ac21767582f21667931a61620cc37429352f8e16cdc26e16d244729fc6ee5c",
-          "refreshed_at": 1798734022,
+          "refreshed_at": 1798777221,
           "served_sha256": "cd88319bd3a7d32c7d63f22f9fedd8e49cecf622a5bdadaa09a55aaeb788a48d",
           "served_size": 20817304,
           "size": 20817304,
           "uploaded_at": 1798305027,
-          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431074408341696/endfield-93ac21767582.mp4?ex=6b373552&is=6b35e3d2&hm=dc31737fb43413af302f743e6de9c17145c1e4ac92e7d4105807b836a241719a&"
+          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431074408341696/endfield-93ac21767582.mp4?ex=6b37de12&is=6b368c92&hm=0842e3835102b6a6e2a07e714853e7e70f6524acc1d782e1aef5d2a070e801c7&"
         }
       },
       "observed_background_posts": {},
@@ -10037,24 +10037,24 @@
           "kind": "image",
           "message_id": "1586431103303159808",
           "publisher_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
-          "refreshed_at": 1798734022,
+          "refreshed_at": 1798777221,
           "served_sha256": "595de6a8f1650f9f723ba7e204c698d21baf398426b661841420321066597b4e",
           "served_size": 3137235,
           "size": 3137235,
           "uploaded_at": 1798305027,
-          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431102871015545/nte-595de6a8f165.png?ex=6b373559&is=6b35e3d9&hm=7d7781ccdf271f1469cdce7762b9f3a5d40564f9dfd8b65ebb85f503c8842e24&"
+          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431102871015545/nte-595de6a8f165.png?ex=6b37de19&is=6b368c99&hm=1d4528e5fe62fa39904df14095e302cb62d6e818ff46e0745efdb1c2d7ad17b5&"
         },
         "bed51c836c83b9651fc26bb2f523dca9417502f8bc3e165107714aa467451425": {
           "filename": "nte-bed51c836c83.mp4",
           "kind": "video",
           "message_id": "1586431096982212678",
           "publisher_sha256": "bed51c836c83b9651fc26bb2f523dca9417502f8bc3e165107714aa467451425",
-          "refreshed_at": 1798734022,
+          "refreshed_at": 1798777221,
           "served_sha256": "394edcf842a3d89d812dc8b8cc72068577a241307e6f35cc7574673c0b3c4d33",
           "served_size": 7973212,
           "size": 7973212,
           "uploaded_at": 1798305027,
-          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431096546136134/nte-bed51c836c83.mp4?ex=6b373557&is=6b35e3d7&hm=9806df1abc8f23010ae2b62504041933ba771ae56abcf93bbbb9403ab86d8d3f&"
+          "url": "https://cdn.discordapp.com/attachments/1586403993020534834/1586431096546136134/nte-bed51c836c83.mp4?ex=6b37de17&is=6b368c97&hm=31e450fe089bc292c1f3fc78efb36bed502a59ac6f055d73b5442c8a6e506c7c&"
         }
       },
       "nte_background": {
@@ -11679,7 +11679,7 @@
         "48012679": {
           "delivered_at": 1798776032,
           "media_recheck": {
-            "next": 1798776632,
+            "next": 1798797632,
             "passes": 0,
             "until": 1798797632
           },
@@ -12742,17 +12742,12 @@
     },
     "zzz": {
       "cursor": [
-        1798776607,
-        "48012833"
+        1798776907,
+        "48012930"
       ],
-      "floor": 1796184005,
+      "floor": 1796184901,
       "paused": false,
       "rechecks": {
-        "47989186": [
-          1798604421,
-          2,
-          "6db72215853ef6b0"
-        ],
         "47989280": [
           1798605052,
           2,
@@ -12825,18 +12820,16 @@
         ],
         "48012833": [
           1798776620,
-          0,
+          1,
           "6589fffbba79abae"
+        ],
+        "48012930": [
+          1798777221,
+          0,
+          "51e58f52811b8f16"
         ]
       },
       "records": {
-        "47629675": {
-          "messages": [
-            "1577540014584369163"
-          ],
-          "status": "posted",
-          "ts": 1796184901
-        },
         "47629830": {
           "messages": [
             "1577542569729069131"
@@ -13472,7 +13465,7 @@
         "48012678": {
           "delivered_at": 1798776032,
           "media_recheck": {
-            "next": 1798776632,
+            "next": 1798797632,
             "passes": 0,
             "until": 1798797632
           },
@@ -13485,7 +13478,7 @@
         "48012680": {
           "delivered_at": 1798776032,
           "media_recheck": {
-            "next": 1798776632,
+            "next": 1798797632,
             "passes": 0,
             "until": 1798797632
           },
@@ -13498,7 +13491,7 @@
         "48012833": {
           "delivered_at": 1798776620,
           "media_recheck": {
-            "next": 1798777220,
+            "next": 1798798220,
             "passes": 0,
             "until": 1798798220
           },
@@ -13507,6 +13500,19 @@
           ],
           "status": "posted",
           "ts": 1798776607
+        },
+        "48012930": {
+          "delivered_at": 1798777221,
+          "media_recheck": {
+            "next": 1798777821,
+            "passes": 0,
+            "until": 1798798821
+          },
+          "messages": [
+            "1588411628469231754"
+          ],
+          "status": "posted",
+          "ts": 1798776907
         }
       },
       "route": "5f931f917050e29a"
@@ -15848,7 +15854,7 @@
               "version": "3.5"
             }
           ],
-          "ts": 1798765825
+          "ts": 1798777221
         },
         "data": {
           "announcement_locked": true,
@@ -15872,20 +15878,20 @@
               "Remielle Dan"
             ]
           },
-          "banners_checked_ts": 1798765825,
+          "banners_checked_ts": 1798777221,
           "banners_display": {
             "Cecilia": "Cecilia Lorei",
             "Hugie": "Hugie Hermond",
             "Remielle": "Remielle Dan",
             "Vivian": "Vivian Banshee"
           },
-          "banners_search_ts": 1798765825,
+          "banners_search_ts": 1798777221,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1798765825,
+          "calendar_ts": 1798777221,
           "estimate_sources": [
             "version cadence"
           ],
