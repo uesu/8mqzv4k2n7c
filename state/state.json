@@ -10203,7 +10203,7 @@
         "first_seen": 1797832831,
         "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
         "image_tracking": true,
-        "last_seen": 1798753822,
+        "last_seen": 1798776032,
         "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
         "previous_seen": 1797823830,
         "seen": [
@@ -10638,6 +10638,15 @@
         "seen_set_at": 1796163630,
         "version": "3.4"
       },
+      "observed_background_posts": {
+        "8e5ebf63c39fbab01f913e079d38a98be57fada6c3997b215981b04f47aef79a": {
+          "media_url": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/29/ba158b1a89e1beb6f4cc4ffae8a940e3_7912434807464418359.webm",
+          "message_id": "1588406611620143226",
+          "observed_at": 1798776032,
+          "status": "posted",
+          "version": "3.4"
+        }
+      },
       "paused": false,
       "route": "5f931f917050e29a",
       "seeded_at": 1794362701,
@@ -10759,14 +10768,21 @@
         "3.5": {}
       },
       "zzz_background": {
+        "first_seen": 1798776032,
+        "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/29/139a2e4582741854d42384f4e7ab6edc_2182086723408764974.webp",
         "image_tracking": true,
-        "last_seen": 1798767030,
+        "last_seen": 1798776032,
+        "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/29/ba158b1a89e1beb6f4cc4ffae8a940e3_7912434807464418359.webm",
+        "previous_seen": 1798767030,
         "seen": [
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/5ec745ea3d0e834498370b88a8ee767c_7681296575276399853.webm",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f4d339e8f6fe9f94d123abb5ebef49d1_1654432811875979207.webp",
           "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/f94e3f6a9a4aaddc97e1b963a95c1ed4_7011465053234754089.webm",
-          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/6093d04f1ba0dfd8f8ff75d9184695b0_2742441847253741452.webp"
-        ]
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/11/30/6093d04f1ba0dfd8f8ff75d9184695b0_2742441847253741452.webp",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/29/ba158b1a89e1beb6f4cc4ffae8a940e3_7912434807464418359.webm",
+          "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/29/139a2e4582741854d42384f4e7ab6edc_2182086723408764974.webp"
+        ],
+        "video": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/29/ba158b1a89e1beb6f4cc4ffae8a940e3_7912434807464418359.webm"
       }
     }
   },
@@ -10847,10 +10863,10 @@
     },
     "genshin": {
       "cursor": [
-        1798711804,
-        "48002343"
+        1798776006,
+        "48012679"
       ],
-      "floor": 1795924802,
+      "floor": 1796184002,
       "heading_fit_checks": {
         "47807626": 1
       },
@@ -10859,11 +10875,6 @@
       },
       "paused": false,
       "rechecks": {
-        "47989075": [
-          1798603232,
-          2,
-          "64e20baf6aef8481"
-        ],
         "47989464": [
           1798606834,
           2,
@@ -10908,16 +10919,14 @@
           1798711820,
           2,
           "1f921ca28ab2146f"
+        ],
+        "48012679": [
+          1798776032,
+          0,
+          "561ab35b568a1fe7"
         ]
       },
       "records": {
-        "47629506": {
-          "messages": [
-            "1577535055658491945"
-          ],
-          "status": "posted",
-          "ts": 1796184002
-        },
         "47643019": {
           "messages": [
             "1577897409428856833"
@@ -11666,6 +11675,19 @@
           ],
           "status": "posted",
           "ts": 1798711804
+        },
+        "48012679": {
+          "delivered_at": 1798776032,
+          "media_recheck": {
+            "next": 1798776632,
+            "passes": 0,
+            "until": 1798797632
+          },
+          "messages": [
+            "1588406630041526304"
+          ],
+          "status": "posted",
+          "ts": 1798776006
         }
       },
       "route": "a0f2147590c35140"
@@ -12428,7 +12450,7 @@
         1798340400,
         "6071"
       ],
-      "floor": 1796180400,
+      "floor": 1796184000,
       "paused": false,
       "records": {
         "5813": {
@@ -12437,13 +12459,6 @@
           ],
           "status": "posted",
           "ts": 1796205600
-        },
-        "5828": {
-          "messages": [
-            "1577535155109761085"
-          ],
-          "status": "posted",
-          "ts": 1796184000
         },
         "5878": {
           "messages": [
@@ -12727,17 +12742,12 @@
     },
     "zzz": {
       "cursor": [
-        1798774205,
-        "48012451"
+        1798776006,
+        "48012680"
       ],
-      "floor": 1796183105,
+      "floor": 1796184005,
       "paused": false,
       "rechecks": {
-        "47989076": [
-          1798603232,
-          2,
-          "2adfc1a86cc82d97"
-        ],
         "47989186": [
           1798604421,
           2,
@@ -12800,25 +12810,21 @@
         ],
         "48012451": [
           1798774241,
-          1,
+          2,
           "c261c924daefc5eb"
+        ],
+        "48012678": [
+          1798776032,
+          0,
+          "14c6f3f395134747"
+        ],
+        "48012680": [
+          1798776032,
+          0,
+          "b87af87af91d18d0"
         ]
       },
       "records": {
-        "47629507": {
-          "messages": [
-            "1577535082913206343"
-          ],
-          "status": "posted",
-          "ts": 1796184003
-        },
-        "47629509": {
-          "messages": [
-            "1577535091981418587"
-          ],
-          "status": "posted",
-          "ts": 1796184005
-        },
         "47629675": {
           "messages": [
             "1577540014584369163"
@@ -13457,6 +13463,32 @@
           ],
           "status": "posted",
           "ts": 1798774205
+        },
+        "48012678": {
+          "delivered_at": 1798776032,
+          "media_recheck": {
+            "next": 1798776632,
+            "passes": 0,
+            "until": 1798797632
+          },
+          "messages": [
+            "1588406676430651454"
+          ],
+          "status": "posted",
+          "ts": 1798776006
+        },
+        "48012680": {
+          "delivered_at": 1798776032,
+          "media_recheck": {
+            "next": 1798776632,
+            "passes": 0,
+            "until": 1798797632
+          },
+          "messages": [
+            "1588406682856333435"
+          ],
+          "status": "posted",
+          "ts": 1798776006
         }
       },
       "route": "5f931f917050e29a"
@@ -16501,6 +16533,13 @@
           "published_ts": 1798621344,
           "status": "posted"
         },
+        "lMRoFaoEJMY": {
+          "first_seen_ts": 1798776093,
+          "message_id": "1588406803824255147",
+          "posted_ts": 1798776093,
+          "published_ts": 1798776029,
+          "status": "posted"
+        },
         "lsUXwgIvuZg": {
           "first_seen_ts": 1797328904,
           "message_id": "1582336853837619310",
@@ -16656,6 +16695,13 @@
           "message_id": "1582004669885059122",
           "posted_ts": 1797249706,
           "published_ts": 1797249618,
+          "status": "posted"
+        },
+        "4igAR_NdCkI": {
+          "first_seen_ts": 1798776093,
+          "message_id": "1588406808702353488",
+          "posted_ts": 1798776094,
+          "published_ts": 1798776017,
           "status": "posted"
         },
         "4q0vD75aC5k": {
@@ -17022,6 +17068,13 @@
           "message_id": "1582231107665928373",
           "posted_ts": 1797303693,
           "published_ts": 1797303626,
+          "status": "posted"
+        },
+        "chV19iftsNY": {
+          "first_seen_ts": 1798776093,
+          "message_id": "1588406813672480968",
+          "posted_ts": 1798776095,
+          "published_ts": 1798776022,
           "status": "posted"
         },
         "ctYADnCX6Zw": {
@@ -19241,6 +19294,13 @@
           "message_id": "1582578416987672606",
           "posted_ts": 1797386497,
           "published_ts": 1797386428,
+          "status": "posted"
+        },
+        "YTeo4fZQgSw": {
+          "first_seen_ts": 1798776096,
+          "message_id": "1588406818747584653",
+          "posted_ts": 1798776096,
+          "published_ts": 1798776037,
           "status": "posted"
         },
         "ZRm55b7j3_8": {
