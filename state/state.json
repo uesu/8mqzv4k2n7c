@@ -10875,11 +10875,6 @@
       },
       "paused": false,
       "rechecks": {
-        "47989464": [
-          1798606834,
-          2,
-          "4cbad3fc8589b768"
-        ],
         "47991534": [
           1798624836,
           2,
@@ -19280,6 +19275,13 @@
           "message_id": "1584392712441045092",
           "posted_ts": 1797819059,
           "published_ts": 1797818439,
+          "status": "posted"
+        },
+        "W620bRo9-3k": {
+          "first_seen_ts": 1798779670,
+          "message_id": "1588421808439300289",
+          "posted_ts": 1798779670,
+          "published_ts": 1798779624,
           "status": "posted"
         },
         "WnJGdkcs2G4": {
