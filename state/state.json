@@ -6836,7 +6836,7 @@
         "durable": true,
         "first_seen": 1798222235,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798744827,
+        "last_seen": 1798788044,
         "message_id": "1586083803779178578",
         "msg_codes": [
           "SHIBUYA"
@@ -15825,7 +15825,7 @@
               "version": "3.5"
             }
           ],
-          "ts": 1798777221
+          "ts": 1798788044
         },
         "data": {
           "announcement_locked": true,
@@ -15849,20 +15849,20 @@
               "Remielle Dan"
             ]
           },
-          "banners_checked_ts": 1798777221,
+          "banners_checked_ts": 1798788044,
           "banners_display": {
             "Cecilia": "Cecilia Lorei",
             "Hugie": "Hugie Hermond",
             "Remielle": "Remielle Dan",
             "Vivian": "Vivian Banshee"
           },
-          "banners_search_ts": 1798777221,
+          "banners_search_ts": 1798788044,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1798777221,
+          "calendar_ts": 1798788044,
           "estimate_sources": [
             "version cadence"
           ],
