@@ -15823,7 +15823,7 @@
               "version": "3.5"
             }
           ],
-          "ts": 1798810240
+          "ts": 1798821622
         },
         "data": {
           "announcement_locked": true,
@@ -15847,20 +15847,20 @@
               "Remielle Dan"
             ]
           },
-          "banners_checked_ts": 1798810240,
+          "banners_checked_ts": 1798821622,
           "banners_display": {
             "Cecilia": "Cecilia Lorei",
             "Hugie": "Hugie Hermond",
             "Remielle": "Remielle Dan",
             "Vivian": "Vivian Banshee"
           },
-          "banners_search_ts": 1798810240,
+          "banners_search_ts": 1798821622,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1798810240,
+          "calendar_ts": 1798821622,
           "estimate_sources": [
             "version cadence"
           ],
