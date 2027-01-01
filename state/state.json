@@ -4155,6 +4155,17 @@
         "status": "seeded",
         "valid_until": 1830268740
       },
+      "EFO016i1EEI08374O83e": {
+        "durable": true,
+        "first_seen": 1798794033,
+        "gate": "Reddit-only report; awaiting an active non-Reddit source",
+        "last_seen": 1798794033,
+        "rewards": null,
+        "sources": [
+          "reddit"
+        ],
+        "status": "pending"
+      },
       "ENDFIELD4PC": {
         "durable": true,
         "first_seen": 1796127630,
@@ -15350,8 +15361,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798782635,
-          "banners_search_ts": 1798782635,
+          "banners_checked_ts": 1798794033,
+          "banners_search_ts": 1798794033,
           "banners_settled": [
             "phase1",
             "phase1_4"
