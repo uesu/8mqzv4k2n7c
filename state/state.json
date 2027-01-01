@@ -5234,7 +5234,7 @@
         ],
         "first_seen": 1797445843,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798795822,
+        "last_seen": 1798839027,
         "message_id": "1582827394383749254",
         "msg_codes": [
           "GS73XDGELU"
@@ -9052,6 +9052,7 @@
           "ennead",
           "fandom",
           "gachafeed",
+          "humbao",
           "ogc",
           "prydwen",
           "reddit",
@@ -9080,6 +9081,7 @@
           "ennead",
           "fandom",
           "gachafeed",
+          "humbao",
           "ogc",
           "prydwen",
           "reddit",
@@ -9168,6 +9170,7 @@
           "ennead",
           "fandom",
           "gachafeed",
+          "humbao",
           "ogc",
           "prydwen",
           "reddit",
@@ -9196,6 +9199,7 @@
           "ennead",
           "fandom",
           "gachafeed",
+          "humbao",
           "ogc",
           "prydwen",
           "reddit",
@@ -9257,6 +9261,7 @@
           "fandom",
           "gachafeed",
           "hoyolab",
+          "humbao",
           "ogc",
           "prydwen",
           "seria",
@@ -9284,6 +9289,7 @@
           "fandom",
           "gachafeed",
           "hoyolab",
+          "humbao",
           "ogc",
           "prydwen",
           "seria",
@@ -15348,8 +15354,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798827623,
-          "banners_search_ts": 1798827623,
+          "banners_checked_ts": 1798839027,
+          "banners_search_ts": 1798839027,
           "banners_settled": [
             "phase1",
             "phase1_4"
