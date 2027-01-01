@@ -5234,7 +5234,7 @@
         ],
         "first_seen": 1797445843,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798752038,
+        "last_seen": 1798795822,
         "message_id": "1582827394383749254",
         "msg_codes": [
           "GS73XDGELU"
@@ -12751,7 +12751,7 @@
         1798776907,
         "48012930"
       ],
-      "floor": 1796186702,
+      "floor": 1796203321,
       "paused": false,
       "rechecks": {
         "47991755": [
@@ -12826,13 +12826,6 @@
         ]
       },
       "records": {
-        "47633104": {
-          "messages": [
-            "1577618174017540208"
-          ],
-          "status": "posted",
-          "ts": 1796203321
-        },
         "47643023": {
           "messages": [
             "1577897425883111487"
