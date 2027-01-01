@@ -5065,7 +5065,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1798798823,
+        "last_seen": 1798842036,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -6042,7 +6042,7 @@
         ],
         "first_seen": 1797696036,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798798221,
+        "last_seen": 1798842036,
         "message_id": "1583876755029106911",
         "msg_codes": [
           "IVYY6F3FI6ZM",
@@ -6475,7 +6475,7 @@
         ],
         "first_seen": 1796422638,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798798221,
+        "last_seen": 1798842036,
         "message_id": "1581221758474780764",
         "msg_codes": [
           "GS73XANLRT",
@@ -10220,7 +10220,7 @@
         "first_seen": 1797832831,
         "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/bcf0691ba8052d7f74c2baab0082ed22_7156657778280872831.webp",
         "image_tracking": true,
-        "last_seen": 1798819822,
+        "last_seen": 1798842036,
         "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/18/4cbf248ca699cfbac1a7d68c7244c663_1245618824020377393.webm",
         "previous_seen": 1797823830,
         "seen": [
@@ -10788,7 +10788,7 @@
         "first_seen": 1798776032,
         "image": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/29/139a2e4582741854d42384f4e7ab6edc_2182086723408764974.webp",
         "image_tracking": true,
-        "last_seen": 1798819822,
+        "last_seen": 1798842036,
         "locator": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/29/ba158b1a89e1beb6f4cc4ffae8a940e3_7912434807464418359.webm",
         "previous_seen": 1798767030,
         "seen": [
