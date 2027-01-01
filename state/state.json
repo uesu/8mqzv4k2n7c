@@ -10923,7 +10923,7 @@
         ],
         "48016650": [
           1798797629,
-          1,
+          2,
           "361b61acf5e941f0"
         ]
       },
@@ -12749,17 +12749,12 @@
     },
     "zzz": {
       "cursor": [
-        1798776907,
-        "48012930"
+        1798799404,
+        "48016931"
       ],
       "floor": 1796203321,
       "paused": false,
       "rechecks": {
-        "47991755": [
-          1798626631,
-          2,
-          "3f7f47fd8e0f4529"
-        ],
         "47992805": [
           1798633830,
           2,
@@ -12824,6 +12819,11 @@
           1798777221,
           2,
           "51e58f52811b8f16"
+        ],
+        "48016931": [
+          1798799425,
+          0,
+          "1bc1f2f206f0d65c"
         ]
       },
       "records": {
@@ -13489,6 +13489,19 @@
           ],
           "status": "posted",
           "ts": 1798776907
+        },
+        "48016931": {
+          "delivered_at": 1798799425,
+          "media_recheck": {
+            "next": 1798800025,
+            "passes": 0,
+            "until": 1798821025
+          },
+          "messages": [
+            "1588504774263840863"
+          ],
+          "status": "posted",
+          "ts": 1798799404
         }
       },
       "route": "5f931f917050e29a"
@@ -15830,7 +15843,7 @@
               "version": "3.5"
             }
           ],
-          "ts": 1798788044
+          "ts": 1798799425
         },
         "data": {
           "announcement_locked": true,
@@ -15854,20 +15867,20 @@
               "Remielle Dan"
             ]
           },
-          "banners_checked_ts": 1798788044,
+          "banners_checked_ts": 1798799425,
           "banners_display": {
             "Cecilia": "Cecilia Lorei",
             "Hugie": "Hugie Hermond",
             "Remielle": "Remielle Dan",
             "Vivian": "Vivian Banshee"
           },
-          "banners_search_ts": 1798788044,
+          "banners_search_ts": 1798799425,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1798788044,
+          "calendar_ts": 1798799425,
           "estimate_sources": [
             "version cadence"
           ],
