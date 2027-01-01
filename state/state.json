@@ -5065,7 +5065,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1798755027,
+        "last_seen": 1798798823,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -11693,7 +11693,7 @@
         "48016650": {
           "delivered_at": 1798797629,
           "media_recheck": {
-            "next": 1798798229,
+            "next": 1798819229,
             "passes": 0,
             "until": 1798819229
           },
