@@ -6875,7 +6875,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798828249,
+        "last_seen": 1798872021,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -6973,7 +6973,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798828249,
+        "last_seen": 1798872021,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -7006,7 +7006,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798828249,
+        "last_seen": 1798872021,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -7039,7 +7039,7 @@
         "durable": true,
         "first_seen": 1797236429,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798828249,
+        "last_seen": 1798872021,
         "message_id": "1581949032656408597",
         "msg_codes": [
           "SILVERGIFT",
@@ -12482,7 +12482,7 @@
       "rechecks": {
         "6094": [
           1798871422,
-          0,
+          1,
           "69dd98aca0a38f8d"
         ]
       },
@@ -15357,8 +15357,8 @@
               "Lumi"
             ]
           },
-          "banners_checked_ts": 1798861221,
-          "banners_search_ts": 1798861221,
+          "banners_checked_ts": 1798872021,
+          "banners_search_ts": 1798872021,
           "banners_settled": [
             "phase1",
             "phase1_4"
