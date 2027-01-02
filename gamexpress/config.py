@@ -52,182 +52,6 @@ DEFAULT_COMMUNITY_BUTTONS = [
      "emoji": "a:starward11:1439878792653832253"},
 ]
 
-# nitter.cf leads: it is the mirror this monitor is built against and the one with the longest
-# unbroken run of live production evidence (6/6 handles, every run). The chain stops at the
-# first usable own-account feed (serial fallback, no parallel batch). What follows is the dated audit
-# trail, oldest first -- each rotation is a measurement, and the list below is its verdict.
-#
-# Current behavior supersedes the historical parallel-batch/grace/quorum notes below:
-# try hosts in this order, advance only on failure/empty/unusable entries, stop on success.
-# Cache both success and exhaustion per account/run; cap each host at two active requests
-# across accounts. Status-by-ID fallbacks/security are separate and unchanged.
-#
-# This list was ordered by published uptime from status.d420.de on 2026-09-27, which put
-# nitter.meowing.monster (95%) and nitter.netbub.com (93%) into slots 3 and 4. Live run
-# 36305123457 measured what GitHub's runners actually get from them:
-#   * nitter.meowing.monster -- HTTP 200 but 0 entries (bot check / stale), all 4 handles
-#   * nitter.netbub.com      -- HTTP 403, all 4 handles
-# 8 wasted requests per run -- the same failure x.n0g.xyz was demoted for, twice over. A
-# published uptime figure is not a measurement of what THIS client gets, so the hot path is
-# now ordered by what the runners observed, and the two are demoted rather than deleted:
-# they answer for other clients, and they may work from a VPS.
-#
-# NOTHING IN THIS FLEET IS DELETED -- MIRRORS ARE DEMOTED, NOT REMOVED. x.n0g.xyz answered
-# HTTP 404 then 429 on every handle in three consecutive live runs (36296323488, 36298632006,
-# 36299586254), so it sits dead last rather than being cut. That placement is free:
-# twitter.XClient.timeline() breaks out of its batch loop the moment TWO instances have
-# answered, so anything behind that point costs zero requests in a healthy run -- and is a
-# real backup again the run the fleet ahead of it degrades. Deleting a mirror throws away a
-# host that may simply be blocking GitHub's runners while answering fine from a VPS.
-#
-# 2026-10-03 AUDIT. Every host below was fetched by hand on /Wuthering_Waves/rss and the
-# BODY was read, not just the status code -- status.d420.de probes the homepage, which is why
-# it still scores two walled mirrors as "RSS ✅". Three of the four hot-path slots were dead
-# weight: xitter.cf is the SAME BACKEND as nitter.cf (every link in its feed points back at
-# nitter.cf -- a second domain, not a second mirror), and nitter.jaydenha.uk answers /rss with
-# a "click anywhere to enter" splash page. Two mirrors verified to serve clean RSS take their
-# places; both are new to the hot path and the next live run is what confirms them from
-# GitHub's runners, so nitter.cf -- the only host with production evidence -- still leads.
-#
-# 2026-10-03 04:25 RUN -- BOTH OF THOSE PROMOTIONS FAILED, AND THAT IS THE POINT OF THE RULE:
-# a hand probe from a VPS does not predict what an Actions runner gets.
-#   * nitter.kareem.one -- HTTP 403 on all 6 handles, despite a clean feed off-runner and the
-#     best score on status.d420.de. Demoted to the runner-blocked tier.
-#   * tw.eir-nya.gay    -- not blocked, just SLOW: still silent when nitter.cf + miningtcup had
-#     already answered, so NITTER_GRACE killed it on 4/6 handles, and it returned 0 entries on
-#     the other 2. A mirror that cannot win the race is dead weight in a parallel slot, so it
-#     moves to the head of the fallbacks instead.
-# Slots 2 and 3 now carry the next two candidates, and the same rule applies to them: they are
-# TRIALS until a live run says otherwise. nitter.cf + nitter.miningtcup.me answered 6/6 handles
-# each, so the quorum never depends on a trial slot -- an experiment here costs wasted requests
-# at worst, never a missed announcement. Nothing is deleted, as always.
-#
-# Note the real ceiling this exposes: nitter.cf and xitter.cf are ONE machine, so the only
-# independent redundancy today is the token-gated mirror. Finding a second backend that answers
-# Actions IPs is what these two trial slots are for.
-#
-# 2026-10-13 RUN #2312 -- ROTATION #3, SAME RULE: shitter.thepixora.com (slot 2's TRIAL since
-# 2026-10-03) got its runner verdict -- HTTP 403 on all 6 handles, a clean body off-runner, the
-# exact nitter.kareem.one signature. It joins the runner-blocked tier (NITTER_CANNOT_ANSWER in
-# the test suite). The slot it vacated does NOT go to an untested candidate -- there isn't one
-# -- it goes to tw.eir-nya.gay, promoted back from the fallbacks despite still losing the
-# NITTER_GRACE race (that verdict stands unchanged): a mirror that is merely slow can still win
-# the race on a day nitter.cf or miningtcup answers late, while a mirror GitHub's runners get
-# 403'd from contributes nothing, ever. Lesser evil over guaranteed-dead weight. Demoted, not
-# deleted: thepixora moves back up the day it answers the runners again.
-#
-# 2026-10-13 ROTATION #4 (run #2323, the first run after #3): the eir-nya promotion answered
-# the runners with HTTP 200 and 0 entries on all six handles -- a body that parses to nothing.
-# That is its second measured failure (it lost the NITTER_GRACE race on 2026-10-03), so slot 4
-# goes back to a mirror with runner evidence: xitter.cf answered throughout its hot-path tenure
-# before the 2026-10-03 audit demoted it for being nitter.cf's second domain -- a redundancy
-# demotion, never a failure. Slot 4's job is to answer, not to add independence (the fleet's
-# independent answerers are meowing.monster and the token-gated miningtcup.me either way).
-# eir-nya drops to the fallbacks behind thepixora; nothing is deleted, and it moves back up
-# the day it delivers a real feed from the runners.
-#
-# 2026-10-14 ROTATION #5 (v3, post-test): meowing.monster went dark ~8 h (05:15-13:35 UTC,
-# ClientConnectorError on every handle, runs #2603-#2616), the first spec demoted it, its
-# pre-check stopped that PR when the host revived (~13:35: d420 healthy at 13:45, 5/6
-# handles delivered from the runners in run #2621), and the operator then ordered a
-# full-coverage test before deciding. Result: xcopy.uk answered 8/8 monitored handles
-# across the day (all six game feeds + the two News-Express accounts, bodies read, top
-# tweet ids matching the nitter.cf controls -- current, not stale), while meowing's
-# revival is real but structurally slow for GitHub's IPv4-only runners (d420 lists the
-# host IPv6; the Game-Express bot measured NITTER_GRACE kills even after recovery, 5/6
-# at best). So slot 2 passes to xcopy.uk as a TRIAL -- the hot path's every-run probe is
-# the only mechanism that converts body evidence into a runner verdict, and the quorum
-# never depends on slot 2 (slots 1/3/4 are three measured answerers, NITTER_WORKING=2).
-# meowing, a proven answerer through one bad day, takes the HEAD of the fallbacks: zero
-# cost while the hot path is healthy, first backup, back up the day it outdelivers the
-# trial. No ledger moves -- a dark day plus revival is a position change, not a verdict.
-# The audit that chose xcopy: nitter.pp.ua (98% on d420) and nitter.poast.org refused
-# the hand probe on /rss outright -- no readable body, no trial -- and the same-day
-# fill-in sweep closed the pp.ua question for good: its /rss serves bodies generated
-# by shitter.thepixora.com, an alias of a host this fleet already audits, never an
-# independent candidate (do not re-probe); shi.meowing.de fronts a browser challenge;
-# xnologin.com redirects to a "RSS feed is disabled" page; nitter.privacyredirect.com
-# errors; nitter.catsarch.com shut down. Slots 1/3/4 untouched.
-# If the first run after merge shows the runners 403 xcopy: rollback is one line (meowing
-# back to slot 2), and THAT verdict is what the ledgers record.
-#
-# 2026-10-15 ROTATION #6 (the trial's verdict + the operator's re-rank): the first
-# four post-merge runs delivered the verdict rotation #5 was built for -- xcopy.uk
-# returned HTTP 403 to the runners on all 6 handles, every run, across four Azure
-# regions (westus, westus3, eastus2, centralus; runs #2662-#2665, 24/24 fetches),
-# the exact nitter.kareem.one signature: clean body off-runner, flat refusal to
-# Actions IPs. The operator then set this round's ranking rule -- no member that
-# blocks GitHub Actions / Azure datacenter IPs sits above one that doesn't -- and
-# directed the head: nitter.cf, xitter.cf, meowing.monster, miningtcup.me; the first
-# time all four hot slots carry positive runner evidence (meowing's IPv6 slowness is
-# a grace cost on a handle, never a quorum cost: slots 1/2/4 answer, the engine
-# needs two). The union-coverage test then filled the bench: freedit.eu is the only
-# host answering 8/8 union handles with nitter.cf parity and zero refusals anywhere
-# (fallback head, TRIAL); gravitywell.xyz answers 5/8 with deterministic not-found
-# gaps (GenshinImpact new this round, plus Wuthering_Waves and HonkaiNA) whose
-# complement is kareem.one at the bottom, so between them every union handle is
-# covered somewhere below the hot path (TRIAL). eir-nya passes the no-block rule
-# but keeps the fleet's only measured runner non-deliveries (grace losses,
-# 200-with-0-entries on all six, and 429s on every GE-handle probe this round,
-# retry included), so it sits behind the two trials; thepixora's runner 403 flapped
-# fresh (blocked 10-13 three days after 25 ok on 10-10), so it sits behind everyone
-# who has never refused. xcopy records its verdict beside kareem, demoted not
-# deleted. Fleet 19 -> 21; nothing deleted, as always.
-#
-# 2026-10-22 ROTATION #7 (teapawt TLD expansion + mie.foundation): all six new
-# candidates answered 8/8 union handles live with 100% top-tweet id parity against
-# nitter.cf/xitter.cf and zero refusals -- all five newly listed 4cuck/teapawt sibling
-# domains on status.d420.net (commit 145ca9eb, 2026-10-22 07:55 UTC): teapawt.org
-# (426 ms avg, 100%), xitter.gq (450 ms, 100%), nitter.gq (455 ms, 100%), teapawt.net
-# (462 ms, 100%), and teapaw.org (488 ms, 100%), plus codeberg.org/shitter/shitter's
-# working-list host nitter.mie.foundation (rev a75ff9fa14). Every RSS link on
-# teapawt.org, teapaw.org, teapawt.net, xitter.gq and nitter.gq points back at
-# xitter.cf -- they front the same runner-proven teapawt origin behind independent
-# .org/.net/.gq TLDs alongside .cf, with explicit operator scraping permission on
-# status.d420.net and working /<account>/status/<id>/rss feeds. Keeping all four
-# runner-proven hosts in Batch 1 (nitter.cf, xitter.cf, meowing, miningtcup) avoids
-# extra parallel hits on the teapawt origin during normal runs while avoiding
-# un-runner-tested 403 risk; Batch 2 (slots 5-8) opens with teapawt.org -> teapaw.org
-# -> teapawt.net -> nitter.mie.foundation (TRIAL), and Batch 3 (slots 9-12) opens with
-# xitter.gq -> nitter.gq -> nitter.freedit.eu -> nitter.gravitywell.xyz, preserving
-# multi-backend diversity in every 4-host wave while spanning .cf/.org/.net/.gq.
-# Fleet 21 -> 27 (26 live); nothing deleted.
-#
-# 2026-11-06 ROTATION #8 (operator-directed: the teapawt family leads, mizuki.st joins,
-# meowing/miningtcup demoted). The 4cuck/teapawt README (master, 2026-11-05) lists exactly
-# seven public instances -- nitter.cf, nitter.gq, xitter.cf, xitter.gq, teapaw.org,
-# teapawt.net, teapawt.org -- with live status on status.d420.net and explicit scraping
-# permission ("ask the operator before scraping any other Nitter instance"). The operator
-# directed that stack to the top on both monitors: slots 1-2 untouched, nitter.gq and
-# xitter.gq up to slots 3-4 (the seats they already hold in News-Express), teapawt.org /
-# teapaw.org / teapawt.net unchanged at 5-7, and nitter.mizuki.st NEW at slot 8 as the first
-# non-teapawt seat (TRIAL: operator-verified bodies for honkaistarrail, HonkaiNA and
-# Ananta_EN on 2026-11-06; its feeds are generated by, and link to, nitter.meowing.monster,
-# so it is the meowing backend behind a different edge -- zero runner evidence yet).
-# nitter.meowing.monster and nitter.miningtcup.me are DEMOTED to the head of batch 3 (slots
-# 9-10), not deleted: run #4399 (2026-11-05 21:50 UTC) measured meowing HTTP 502 on
-# honkaistarrail and HTTP 429 on HonkaiNA and Ananta_EN while the teapawt hosts carried the
-# quorum; miningtcup keeps its token mapping and its 6/6 record, it simply sits behind the
-# operator-permitted stack. Cost: batch 1 is now single-origin, so every healthy run sends
-# its 4 parallel probes per handle to the teapawt origin (24 requests per run over the six
-# handles, 12 of them the quorum); a teapawt-origin outage costs one NITTER_TIMEOUT before
-# batch 2 (three more teapawt domains + mizuki) and a second before the independent bench
-# in batch 3 (meowing, miningtcup, mie.foundation, freedit.eu). Everything from slot 13
-# down is unchanged. Fleet 27 -> 28; nothing deleted.
-# Subsequent outage recheck supersedes rotation8's order: miningtcup moves10->4,
-# keeping the existing first three seats and all28 hosts. Supplied production logs
-# show sibling RSS success while teapawt returns429. Independent reserve concurrency
-# was2. Current serial first-usable policy supersedes that merge/quorum behavior.
-# Owner-requested ruf.st alias fallback follows mizuki; fleet28->29, none removed.
-# Alias count is not an independent-backend or current-health count.
-# 2026-12-26 (News-Express PR #204, rounds 133-134) supersedes the outage-recheck
-# promotion: miningtcup returns to seat 10, ahead of meowing at 11 (meowing shares an
-# origin with mizuki/ruf above it, so it can only ever be a third attempt at a backend
-# already tried twice), and the gq pair takes seats 3-4 with the teapawt .org/.net
-# domains in teapaw.org -> teapawt.net -> teapawt.org order at 5-7. Seats 1-2 and
-# 12-29 keep their order; x.n0g.xyz stays last. The 21st-seat candidate
-# shitter.privacy2026.st was probed from a runner and REJECTED (403 on 10/10 feeds,
-# run 52062955223, control nitter.cf 429) — do not add it.
 DEFAULT_REDDIT = [
     # 2026-12-26 — fleet rebuilt from runner evidence (News-Express PR #204 hand-off, its
     # round 126): a GitHub-Actions runner probe of all 90 clearnet hosts in
@@ -258,9 +82,28 @@ DEFAULT_REDDIT_PROXIES = [
 
 DEFAULT_REDDIT_ARCHIVE = "https://arctic-shift.photon-reddit.com"
 
-# Current order below (2026-12-26, News-Express PR #204) supersedes historical
-# rotation comments. Old uptime/runner measurements describe their original
-# observation, not current health.
+# X (Twitter) timeline fleet — a SERIAL fallback chain: the first host that answers with a
+# usable own-account feed wins, so every dead member above it costs a full request and
+# nothing below the winner is ever probed. Success/exhaustion is cached per account/run
+# and each host is capped at two in-flight requests across accounts (XClient.timeline).
+# `NITTER_INSTANCES` overrides this list wholesale.
+#
+# Operator-set fleet (Round 139, 2027-01-01, News-Express PR #210): exactly eleven hosts,
+# in this order — the same list both monitors run. Seats 1-2 are the operator pair
+# (nitter.cf, xitter.cf — never move or remove without operator sign-off); seats 3-7 are
+# the rest of the 4cuck/teapawt family (one backend across .cf/.org/.net/.gq domains —
+# DNS/edge spares, not independent origins); seat 8 nitter.mizuki.st and seat 9 ruf.st
+# front one backend (ruf.st is its alias, not a second spare); seat 10
+# nitter.miningtcup.me is armed by NITTER_RSS_TOKEN (skipped pre-request without it);
+# seat 11 xcopy.uk (Round 137 runner probe: 5/5 feeds, 4/5 current, 2026-12-31 —
+# superseding its 2026-10-14 rotation-5 refusal verdict).
+#
+# Every other host was REMOVED from the fleet, not demoted (names in the Round 139
+# changelog entry). A removed host is re-added only with the operator's word and runner
+# evidence. The dated rotation audit trail that led here (hot-path trials, runner
+# verdicts, demotions) is preserved in docs/SOURCES.md and the test-suite ledgers
+# (NITTER_SERVES_REAL_RSS / NITTER_CANNOT_ANSWER / NITTER_WALLED in tests/test_smoke.py);
+# it describes original observations, not current membership.
 DEFAULT_NITTER = [
     # ── leading priorities: serial, stop on first usable own-account feed ──
     "https://nitter.cf",                # proven from the runners: 6/6 handles, every run
@@ -307,13 +150,10 @@ DEFAULT_NITTER = [
                                         # batch 2 — the first non-teapawt seat. Operator
                                         # screenshots 2026-11-06 06:10 UTC+8: serves
                                         # /honkaistarrail/rss, /HonkaiNA/rss and
-                                        # /Ananta_EN/rss with current entries. The feeds
-                                        # say "Generated by http://nitter.meowing.monster"
-                                        # and every link points there: a second domain in
-                                        # front of the meowing backend, reached through a
-                                        # different edge. Zero runner evidence yet; the
-                                        # verdict comes from the runners the first time
-                                        # batch 1 falls short.
+                                        # /Ananta_EN/rss with current entries. (Dated note:
+                                        # the feeds then pointed at a sibling backend domain
+                                        # that Round 139 later removed; mizuki itself is on
+                                        # the operator list at seat 8.)
     "https://ruf.st",                   # owner-requested direct alias fallback after mizuki:
                                         # can survive loss of the mizuki hostname/redirect.
                                         # Same-service/edge evidence, not independent backend
@@ -321,109 +161,53 @@ DEFAULT_NITTER = [
     "https://nitter.miningtcup.me",     # seat 10 (2026-12-26, News-Express PR #204):
                                         # independent armed answerer (6/6 in run
                                         # #2323), back down from the outage-recheck seat 4
-                                        # promotion, ahead of meowing at 11. Token mapping
-                                        # unchanged (`NITTER_RSS_TOKEN`); missing token
-                                        # skips without a request. It no longer unlocks
-                                        # any Redlib host — the token-gated Redlib branch
-                                        # is deleted with `REDDIT_FEED_TOKEN`.
-    "https://nitter.meowing.monster",   # rotation #8 (2026-11-06): DEMOTED slot 3 -> 9
-                                        # by operator direction, not deleted; seat 11
-                                        # since PR #204 (behind miningtcup: it shares an
-                                        # origin with mizuki/ruf above, so it can only be
-                                        # a third attempt at a backend already tried
-                                        # twice). Run #4399 (2026-11-05 21:50 UTC): HTTP
-                                        # 502 on honkaistarrail, HTTP 429 on HonkaiNA and
-                                        # Ananta_EN while the teapawt hosts carried the
-                                        # quorum. History: rotation #6 operator-directed
-                                        # slot 3, runner-proven 6/6 in run #2323 and 5/6
-                                        # in #2621; d420 lists the host IPv6 while the
-                                        # runners are IPv4-only. Moves back up the day
-                                        # the runners see it deliver again.
-    "https://nitter.mie.foundation",    # rotation #7 (2026-10-22): NEW, independent
-                                        # shitter/shitter working-list host (rev
-                                        # a75ff9fa14). 8/8 union handles verified with
-                                        # 100% top-id parity, zero refusals, native t.co
-                                        # expansion; rewrites YouTube links to
-                                        # piped.video (handled by youtube_id). TRIAL.
-                                        # Rotation #8 bench (slots 9-12 then) = meowing,
-                                        # miningtcup, mie.foundation, freedit.eu — the
-                                        # independent bench behind the teapawt family;
-                                        # seats 12+ unchanged by PR #204.
-    "https://nitter.freedit.eu",        # rotation #6 (2026-10-15): NEW, head of the
-                                        # fallbacks. The only host in existence with
-                                        # full union coverage: 5/5 News-Express accounts
-                                        # (2026-10-14) + 3/3 Game-Express-exclusive
-                                        # handles this round (GenshinImpact,
-                                        # honkaistarrail, ZZZ_EN -- identical top ids to
-                                        # the nitter.cf controls, entries current through
-                                        # Oct 14 10:00 UTC) = 8/8, and zero refusals on
-                                        # record anywhere, from any vantage. Not on
-                                        # d420, zero runner evidence: TRIAL -- the
-                                        # fallback head costs zero requests while the
-                                        # hot path is healthy, and the first degraded
-                                        # day is its runner test.
-    "https://nitter.gravitywell.xyz",   # rotation #6 (2026-10-15): NEW. 5/8 union:
-                                        # honkaistarrail, ZZZ_EN, TYPEII_EN,
-                                        # PomPom_HonkaiSR and Ananta_EN serve current
-                                        # with identical top ids; `User not found` on
-                                        # GenshinImpact (first seen this round) plus the
-                                        # known Wuthering_Waves and HonkaiNA gaps --
-                                        # deterministic account-resolution failures,
-                                        # kareem style, not downtime. Its complement is
-                                        # kareem.one in the refused tier (covers
-                                        # Wuthering_Waves, HonkaiNA, Ananta_EN), so
-                                        # between them every union handle is covered
-                                        # below the hot path. Zero runner evidence:
-                                        # TRIAL; moves per evidence.
-    "https://tw.eir-nya.gay",           # rotation #6 (2026-10-15): passes the no-block
-                                        # rule (it answers the runners HTTP 200) but
-                                        # holds the fleet's only measured runner
-                                        # non-deliveries: NITTER_GRACE race losses
-                                        # (2026-10-03) then HTTP 200 with 0 entries on
-                                        # all 6 handles (rotation #4); this round it
-                                        # 429'd every GE-handle probe, retry included --
-                                        # reachable, throttled, never a hard refusal.
-                                        # Seated behind the two zero-history TRIALs;
-                                        # moves up the day a run log shows a real
-                                        # delivery.
-    "https://shitter.thepixora.com",    # FLAPPING runner 403: blocked on all 6 handles
-                                        # 2026-10-13 (run #2312) three days after
-                                        # 25 ok / 0 fail on 2026-10-10 (runs
-                                        # #1378/#1386); clean body off-runner. Seated
-                                        # below every member that has never refused the
-                                        # runners; moves back up the day it answers
-                                        # again.
-    "https://nitter.jaydenha.uk",       # demoted: /rss serves a "click anywhere to enter" splash
-    "https://nitter.click",             # browser check (__gandalf) in front of /rss
-    "https://nitter.tiekoetter.com",    # last-resort: Anubis proof-of-work wall
-    "https://nitter.xitter.cc",         # Cloudflare 502 Bad gateway
-    "https://nitter.perennialte.ch", "https://nitter.privacydev.net", "https://nitter.net",
-    # ── last: known to refuse GitHub's runners; a request only when everything above failed ──
-    "https://nitter.kareem.one",        # HTTP 403 on all 6 handles (run 2026-10-03 04:25) even
-                                        # though it serves a clean feed off-runner
-    "https://nitter.netbub.com",        # HTTP 403 to GH runners (36305123457); off-runner it
-                                        # answers only behind a __goaway_challenge redirect
-    "https://xcopy.uk",                 # rotation #5 TRIAL VERDICT (2026-10-15): HTTP 403
-                                        # on all 6 handles in each of the first four
-                                        # post-merge runs (#2662-#2665, 2026-10-14
-                                        # 17:19-17:30 UTC) across four Azure regions
-                                        # (westus, westus3, eastus2, centralus) -- 24/24
-                                        # fetches refused, the most thoroughly measured
-                                        # hard refusal in this fleet's history, the
-                                        # kareem.one signature: a clean body off-runner
-                                        # (8/8 union handles, nitter.cf parity,
-                                        # 2026-10-14) and a flat refusal to Actions /
-                                        # Azure IPs. The trial worked exactly as
-                                        # designed: the body bought the seat, the
-                                        # every-run probe cashed it in, and the quorum
-                                        # never depended on slot 2. Demoted, not
-                                        # deleted; moves back up the day it answers the
-                                        # runners.
-    "https://xcancel.com",              # suspended 2026-09-14
-    "https://x.yuuki.sh",               # HTTP 403 to GH runners (2026-09-25)
-    "https://x.n0g.xyz",                # dead last, kept as a backup: 404 then 429 in runs
-                                        # 36296323488 / 36298632006 / 36299586254
+                                        # promotion, ahead of xcopy.uk at seat 11.
+                                        # Token mapping unchanged (`NITTER_RSS_TOKEN`);
+                                        # missing token skips without a request. It no
+                                        # longer unlocks any Redlib host — the token-gated
+                                        # Redlib branch is deleted with `REDDIT_FEED_TOKEN`.
+    "https://xcopy.uk",                 # seat 11 (2027-01-01, News-Express Round 138
+                                        # hand-off): PROMOTED from the runner-refused
+                                        # tier on the Round 137 runner probe (2026-12-31,
+                                        # the engine's own fetch_working_feed: 5/5 feeds,
+                                        # 4/5 current — the only host of 12 that served
+                                        # that runner). This supersedes, not deletes, the
+                                        # rotation-5 verdict recorded at its old seat:
+                                        # HTTP 403 on all 6 handles in four post-merge
+                                        # runs (#2662-#2665, 2026-10-14, four Azure
+                                        # regions, 24/24) with a clean body off-runner.
+                                        # Independent host (neither teapawt nor the
+                                        # mizuki/ruf backend).
 ]
+
+# Single-tweet by-id mirrors (one fleet file, beside DEFAULT_NITTER). Single-tweet lookups ask
+# nitter.cf first. xitter.cf, teapawt.org, teapaw.org, teapawt.net, xitter.gq and nitter.gq are
+# the same 4cuck/teapawt backend across .cf/.org/.net/.gq domains on status.d420.net, so they
+# follow in order for zero-API DNS/edge failover. All seven serve a per-status RSS feed
+# (…/<account>/status/<id>/rss) reaching back weeks: nitter.cf resolved ZZZ 3.2's post from
+# 2026-08-24 on 2026-10-09, and all seven resolved Genshin 7.2's announcement
+# (2112755760107081755) live on 2026-10-22. Explicit tuple, not derived by filtering
+# DEFAULT_NITTER, so the by-id order does not change when the timeline fleet is re-ranked;
+# guarded by tests to stay inside DEFAULT_NITTER.
+STATUS_MIRRORS = (
+    "https://nitter.cf",
+    "https://xitter.cf",
+    "https://teapawt.org",
+    "https://teapaw.org",
+    "https://teapawt.net",
+    "https://xitter.gq",
+    "https://nitter.gq",
+)
+# (One fallback left with the Round 139 fleet removal — fallbacks stay inside DEFAULT_NITTER.)
+# Independent-origin by-id fallbacks, tried only after the teapawt seven under the same
+# per-run STATUS_FAIL_LIMIT budget (sources/twitter.py), so one teapawt outage cannot empty
+# the by-id path. miningtcup is token-armed there (skipped without NITTER_RSS_TOKEN); the
+# rest need no token. By-id only — this tier never enters the timeline hot path.
+STATUS_MIRROR_FALLBACKS = (
+    "https://nitter.miningtcup.me",
+    "https://nitter.mizuki.st",
+    "https://xcopy.uk",
+)
 
 
 # --------------------------------------------------------------------------- env helpers

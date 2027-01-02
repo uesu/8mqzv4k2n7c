@@ -19,7 +19,7 @@ from urllib.parse import quote, urlsplit
 import feedparser
 
 from .. import schedule
-from ..config import CONFIG_DIR, Game, Settings
+from ..config import CONFIG_DIR, STATUS_MIRROR_FALLBACKS, STATUS_MIRRORS, Game, Settings
 from ..http import Fetcher
 from ..media import nitter_pic_to_twimg, sane_aspect
 from ..models import Item
@@ -76,24 +76,33 @@ def save_program_seed(game_key: str, version: str, entry: dict, path: Path | Non
     return True
 
 
-FX_SOURCES = (("fxtwitter", "https://api.fxtwitter.com/status/{id}"),
+# FxEmbed API v2 first, v1 kept live behind it under the same "fxtwitter" name (so the
+# retry/source_used handling below is unchanged); both shapes are read through _fx_tweet().
+# fixupx is the same FxEmbed service on a second domain and has no v2 route (/2/ is served
+# only on api.fxtwitter.com), so it stays on v1 and normally falls through after v1 fails.
+FX_SOURCES = (("fxtwitter", "https://api.fxtwitter.com/2/status/{id}"),
+              ("fxtwitter", "https://api.fxtwitter.com/status/{id}"),
               ("fixupx", "https://api.fixupx.com/status/{id}"))
 VXTWITTER_URL = "https://api.vxtwitter.com/Twitter/status/{id}"
-# Single-tweet lookups ask nitter.cf first. xitter.cf, teapawt.org, teapaw.org, teapawt.net,
-# xitter.gq and nitter.gq are the same 4cuck/teapawt backend across .cf/.org/.net/.gq domains on
-# status.d420.net, so they follow in order for zero-API DNS/edge failover. All seven serve a
-# per-status RSS feed (…/<account>/status/<id>/rss) reaching back weeks: nitter.cf resolved ZZZ
-# 3.2's post from 2026-08-24 on 2026-10-09, and all seven resolved Genshin 7.2's announcement
-# (2112755760107081755) live on 2026-10-22.
-STATUS_MIRRORS = (
-    "https://nitter.cf",
-    "https://xitter.cf",
-    "https://teapawt.org",
-    "https://teapaw.org",
-    "https://teapawt.net",
-    "https://xitter.gq",
-    "https://nitter.gq",
-)
+
+
+def _fx_tweet(data) -> dict | None:
+    """FxEmbed payload -> tweet dict: v2 puts it under `status`, v1 under `tweet`.
+
+    Only a dict root is a tweet; anything else (error/scalar shapes) is None so callers
+    fall through the chain instead of crashing in _from_fx. The dict-valued root wins:
+    a truthy non-dict `status` (v1 string status, or a v2 error body) must not hide a
+    real v1 `tweet` (News-Express Round 139 hardening, mirrored)."""
+    if not isinstance(data, dict):
+        return None
+    tweet = data.get("status")
+    if not isinstance(tweet, dict):
+        tweet = data.get("tweet")
+    return tweet if isinstance(tweet, dict) else None
+
+
+# STATUS_MIRRORS / STATUS_MIRROR_FALLBACKS live in config.py beside DEFAULT_NITTER (one
+# fleet file; News-Express Round 138 hand-off) and are imported above.
 # After this many failed requests in one run a status mirror is skipped for the rest of the run. Without
 # this a dead nitter.cf costs a full NITTER_TIMEOUT on EVERY tweet before FxTwitter is asked.
 STATUS_FAIL_LIMIT = 2
@@ -180,17 +189,30 @@ class XClient:
         self.status_fails: dict[str, int] = {}  # failed status-feed requests per mirror, this run
         self.reachable: set[str] = set()      # accounts with >= 1 working instance this run
 
+    def _token_armed_request(self, url: str) -> tuple[str, dict, dict] | None:
+        """(url, headers, options) for a TOKEN_ARMED instance, or None without a token.
+
+        All three token forms live here only — User-Agent suffix, Bearer header and
+        ?token= query, redirects off — shared by the timeline probe and the by-id
+        fallbacks so the armed-seat protocol cannot drift between paths. None means
+        skip without making a request (the timeline behaviour for a missing token)."""
+        token = self.settings.nitter_token
+        if not token:
+            return None
+        return (f"{url}?token={quote(token, safe='')}",
+                {"User-Agent": f"Mozilla/5.0 {token}", "Authorization": f"Bearer {token}"},
+                {"allow_redirects": False})
+
     async def _probe(self, inst: str, account: str) -> list | None:
         """One nitter instance -> parsed feed entries, or None (unavailable / empty / bot-check)."""
         url = f"{inst}/{account}/rss"
         headers = {"User-Agent": "Mozilla/5.0"}
+        request_options: dict = {}
         if inst in TOKEN_ARMED:
-            token = self.settings.nitter_token
-            if not token:
+            armed = self._token_armed_request(url)
+            if armed is None:
                 return None
-            headers = {"User-Agent": f"Mozilla/5.0 {token}", "Authorization": f"Bearer {token}"}
-            url += f"?token={quote(token, safe='')}"
-        request_options = {"allow_redirects": False} if inst in TOKEN_ARMED else {}
+            url, headers, request_options = armed
         sem = self._host_sem.setdefault(inst, asyncio.Semaphore(NITTER_HOST_PARALLEL))
         async with sem:
             body = await self.fetcher.get_text(url, source="nitter", headers=headers, retries=0,
@@ -262,7 +284,7 @@ class XClient:
 
     async def _tweet_from_nitter(self, tweet_id: str, account: str) -> dict | None:
         """One tweet from a nitter status feed, in the same shape as _from_fx. nitter.cf first."""
-        for inst in STATUS_MIRRORS:
+        for inst in (*STATUS_MIRRORS, *STATUS_MIRROR_FALLBACKS):
             # Many games/statuses resolve concurrently. Check the run budget under
             # the same lock as the request, otherwise all observe zero failures and
             # hammer an already failing mirror before the first two return.
@@ -270,9 +292,19 @@ class XClient:
             async with lock:
                 if self.status_fails.get(inst, 0) >= STATUS_FAIL_LIMIT:
                     continue
-                body = await self.fetcher.get_text(f"{inst}/{account}/status/{tweet_id}/rss", source="nitter",
-                                                   headers={"User-Agent": "Mozilla/5.0"}, retries=0,
-                                                   timeout=NITTER_TIMEOUT)
+                headers = {"User-Agent": "Mozilla/5.0"}
+                url = f"{inst}/{account}/status/{tweet_id}/rss"
+                request_options = {}
+                if inst in TOKEN_ARMED:
+                    # The token seat joined the by-id path with the fallbacks: same
+                    # _token_armed_request() protocol as the timeline probe, skipped
+                    # without a request when no token is configured.
+                    armed = self._token_armed_request(url)
+                    if armed is None:
+                        continue
+                    url, headers, request_options = armed
+                body = await self.fetcher.get_text(url, source="nitter", headers=headers, retries=0,
+                                                   timeout=NITTER_TIMEOUT, **request_options)
                 feed = await asyncio.to_thread(feedparser.parse, body) if body else None
                 for e in feed.entries if feed else ():
                     m = STATUS_RE.search(e.get("link", ""))
@@ -311,9 +343,15 @@ class XClient:
             data = await self.fetcher.get_json(url.format(id=tweet_id), source=name,
                                                headers={"User-Agent": X_UA},
                                                retries=1 if name == "fxtwitter" else 0)
-            t = (data or {}).get("tweet") if isinstance(data, dict) else None
+            t = _fx_tweet(data)
             if t:
-                result = _from_fx(t, tweet_id)
+                # A malformed tweet dict (bad timestamp, wrong-typed nested fields) must
+                # fall through to the next source, not abort the lookup — same guard as
+                # official_post().matched_detail().
+                try:
+                    result = _from_fx(t, tweet_id)
+                except (TypeError, ValueError, AttributeError):
+                    continue
                 self.source_used[name] = self.source_used.get(name, 0) + 1
                 if name != "fxtwitter":
                     log.info("[x] %s answered for %s (fxtwitter could not)", name, tweet_id)
@@ -419,12 +457,12 @@ class XClient:
             for name, url in FX_SOURCES:
                 data = await self.fetcher.get_json(url.format(id=tweet_id), source=name,
                                                    headers={"User-Agent": X_UA}, retries=0)
-                tweet = data.get("tweet") if isinstance(data, dict) else None
+                tweet = _fx_tweet(data)
                 if (isinstance(tweet, dict) and str(tweet.get("id") or "") == str(tweet_id)
                         and isinstance(tweet.get("author"), dict) and tweet["author"].get("screen_name")):
                     try:
                         return _from_fx(tweet, tweet_id)
-                    except (TypeError, ValueError):
+                    except (TypeError, ValueError, AttributeError):
                         continue
             data = await self.fetcher.get_json(VXTWITTER_URL.format(id=tweet_id), source="vxtwitter",
                                                headers={"User-Agent": X_UA}, retries=0)
@@ -462,7 +500,7 @@ class XClient:
 
 def item_from_fx_json(game_key: str, data: dict) -> Item:
     """Build an Item from a raw FxTwitter /status response (tests + TEST tools)."""
-    t = data.get("tweet") or data
+    t = _fx_tweet(data) or data
     links = [f.get("replacement") for f in ((t.get("raw_text") or {}).get("facets") or [])
              if f.get("type") == "url" and f.get("replacement")]
     return Item(source="x", game=game_key, id=str(t.get("id")), url=t.get("url") or "", title="",

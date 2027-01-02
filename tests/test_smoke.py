@@ -2336,9 +2336,15 @@ def test_a_news_feed_mirror_finds_the_announcement():
 
 def test_the_tweet_data_chain_tries_fxtwitter_then_fixupx_then_vxtwitter():
     from gamexpress.sources.twitter import FX_SOURCES, VXTWITTER_URL, XClient
-    assert [n for n, _ in FX_SOURCES] == ["fxtwitter", "fixupx"]
+    assert [n for n, _ in FX_SOURCES] == ["fxtwitter", "fxtwitter", "fixupx"]
+    assert FX_SOURCES[0][1] == "https://api.fxtwitter.com/2/status/{id}"   # v2 first
+    assert FX_SOURCES[1][1] == "https://api.fxtwitter.com/status/{id}"     # v1 behind it, same name
+    assert FX_SOURCES[2][1] == "https://api.fixupx.com/status/{id}"        # fixupx: no v2 route
     assert VXTWITTER_URL == "https://api.vxtwitter.com/Twitter/status/{id}"
     fx_body = {"tweet": {"id": "1", "text": "hello", "created_timestamp": 5,
+                          "media": {"photos": []}, "author": {"screen_name": "ZZZ_EN"},
+                          "url": "https://x.com/ZZZ_EN/status/1"}}
+    v2_body = {"status": {"id": "1", "text": "hello", "created_timestamp": 5,
                           "media": {"photos": []}, "author": {"screen_name": "ZZZ_EN"},
                           "url": "https://x.com/ZZZ_EN/status/1"}}
     vx_body = {"tweetID": "1", "text": "hello", "date_epoch": 5, "mediaURLs": [],
@@ -2349,7 +2355,7 @@ def test_the_tweet_data_chain_tries_fxtwitter_then_fixupx_then_vxtwitter():
             self.calls.append(source)
             if source not in self.ok:
                 return None
-            return fx_body if source in ("fxtwitter", "fixupx") else vx_body
+            return v2_body if source == "fxtwitter" else fx_body if source == "fixupx" else vx_body
     st = settings()
     f = F(["fxtwitter"])
     c = XClient(f, st)
@@ -2357,11 +2363,70 @@ def test_the_tweet_data_chain_tries_fxtwitter_then_fixupx_then_vxtwitter():
     f = F(["fixupx"])
     c = XClient(f, st)
     asyncio.run(c.tweet("1"))
-    assert f.calls == ["fxtwitter", "fixupx"] and c.source_used == {"fixupx": 1}
+    assert f.calls == ["fxtwitter", "fxtwitter", "fixupx"] and c.source_used == {"fixupx": 1}
     f = F(["vxtwitter"])
     c = XClient(f, st)
     asyncio.run(c.tweet("1"))
-    assert f.calls == ["fxtwitter", "fixupx", "vxtwitter"] and c.source_used == {"vxtwitter": 1}
+    assert f.calls == ["fxtwitter", "fxtwitter", "fixupx", "vxtwitter"] and c.source_used == {"vxtwitter": 1}
+    # v2 root (`status`) and v1 root (`tweet`) build the same Item.
+    assert item_from_fx_json("zzz", v2_body).id == item_from_fx_json("zzz", fx_body).id == "1"
+
+
+def test_a_malformed_fxembed_payload_falls_through_instead_of_aborting_the_lookup():
+    """Audit hardening (PR #315): a non-dict v2 root or a tweet dict _from_fx cannot
+    convert must not abort tweet() — the chain falls through to the next source."""
+    from gamexpress.sources.twitter import XClient, _fx_tweet
+
+    assert _fx_tweet(None) is None
+    assert _fx_tweet({"status": "garbage"}) is None
+    assert _fx_tweet({"tweet": ["not", "a", "dict"]}) is None
+    assert _fx_tweet({"status": {"id": "1"}}) == {"id": "1"}
+    # NE Round 139 hardening: a truthy non-dict `status` must not hide a real v1 `tweet`.
+    assert _fx_tweet({"status": "OK", "tweet": {"id": "2"}}) == {"id": "2"}
+
+    good = {"id": "1", "text": "hello", "created_timestamp": 5,
+            "media": {"photos": []}, "author": {"screen_name": "ZZZ_EN"},
+            "url": "https://x.com/ZZZ_EN/status/1"}
+
+    class UrlFake:
+        def __init__(self):
+            self.urls = []
+
+        async def get_json(self, url, source="", **kw):
+            self.urls.append(url)
+            if url.startswith("https://api.fxtwitter.com/2/"):
+                return {"status": "garbage", "code": 200}          # non-dict v2 root
+            if url.startswith("https://api.fxtwitter.com/status/"):
+                return {"tweet": {**good, "created_timestamp": "not-a-number"}}
+            if url.startswith("https://api.fixupx.com/"):
+                return {"tweet": good}
+            raise AssertionError(f"unexpected url {url}")
+
+    f = UrlFake()
+    c = XClient(f, settings())
+    hit = asyncio.run(c.tweet("1"))
+    assert hit is not None and hit["text"] == "hello" and c.source_used == {"fixupx": 1}
+    assert [u.split("/")[2] for u in f.urls] == ["api.fxtwitter.com", "api.fxtwitter.com", "api.fixupx.com"]
+
+    # NE Round 139: a v2 200 error body (no tweet) falls through to v1, and a v1 payload
+    # carrying a string top-level `status` still yields its tweet (answered by fxtwitter).
+    class ErrFake:
+        def __init__(self):
+            self.urls = []
+
+        async def get_json(self, url, source="", **kw):
+            self.urls.append(url)
+            if url.startswith("https://api.fxtwitter.com/2/"):
+                return {"error": True, "message": "nope"}                  # v2 200, no tweet
+            if url.startswith("https://api.fxtwitter.com/status/"):
+                return {"status": "OK", "tweet": good}                     # v1 + string status
+            raise AssertionError(f"unexpected url {url}")
+
+    ef = ErrFake()
+    ec = XClient(ef, settings())
+    hit = asyncio.run(ec.tweet("1"))
+    assert hit is not None and hit["text"] == "hello" and ec.source_used == {"fxtwitter": 1}
+    assert [u.split("/")[2] for u in ef.urls] == ["api.fxtwitter.com", "api.fxtwitter.com"]
 
 
 def test_the_program_lookup_runs_end_to_end_on_a_fresh_state():
@@ -5351,16 +5416,15 @@ def test_fleet_documentation_supports_docs_free_production_but_rejects_partial_o
 def test_the_documented_nitter_fleet_size_matches_the_code():
     """Three docs quote a mirror count; the list they describe lives in config.py.
 
-    Those numbers rotted before (SECURITY.md said 18 after xcancel.com was suspended, SOURCES.md
+    Those numbers rotted before (SECURITY.md said 18 after a host was suspended, SOURCES.md
     still said 15). Pin them to the code so the next change to the fleet fails here instead of
     in a reader's head.
     """
     from gamexpress.config import DEFAULT_NITTER
 
     configured = len(DEFAULT_NITTER)
-    suspended = [u for u in DEFAULT_NITTER if "xcancel" in u]      # kept last, cannot answer
-    live = configured - len(suspended)
-    assert (configured, live) == (29, 28)
+    live = configured                                               # Round 139: no suspended host retained
+    assert (configured, live) == (11, 11)                          # operator's eleven (Round 139)
 
     if not _check_fleet_documentation(ROOT, configured, live):
         print("    INFO: fleet documentation check not applicable: all three docs absent; code fleet assertion still checked")
@@ -5642,7 +5706,9 @@ def test_when_nitter_is_silent_fxtwitter_still_answers():
     f = _NitterThenFx(nitter_body=None, fx=_fx_body())
     c = tw.XClient(f, settings())
     t = asyncio.run(c.tweet(NIT_ID, "ZZZ_EN"))
-    assert f.calls == ["nitter"] * len(tw.STATUS_MIRRORS) + ["fxtwitter"]
+    # Mirrors + independent fallbacks are all asked (tokenless settings skip the
+    # token-armed miningtcup fallback before any request), then FxTwitter answers.
+    assert f.calls == ["nitter"] * (len(tw.STATUS_MIRRORS) + len(tw.STATUS_MIRROR_FALLBACKS) - 1) + ["fxtwitter"]
     assert t["text"] == "fxtwitter's text" and c.source_used == {"fxtwitter": 1}
 
 
@@ -5758,8 +5824,65 @@ def test_a_dead_nitter_status_mirror_is_not_waited_on_for_every_tweet():
     c = tw.XClient(f, settings())
     for n in range(5):
         asyncio.run(c.tweet(str(1000 + n), "ZZZ_EN"))
-    assert f.calls.count("nitter") == tw.STATUS_FAIL_LIMIT * len(tw.STATUS_MIRRORS)
+    # Tokenless here, so the token-armed fallback is skipped pre-request and never counted.
+    _effective = list(tw.STATUS_MIRRORS) + [h for h in tw.STATUS_MIRROR_FALLBACKS if h not in tw.TOKEN_ARMED]
+    assert f.calls.count("nitter") == tw.STATUS_FAIL_LIMIT * len(_effective)
     assert f.calls.count("fxtwitter") == 5
+
+
+def test_status_mirror_fallbacks_close_the_single_origin_gap_with_token_handling():
+    """Round 138 hand-off: the by-id path was seven teapawt hosts of one origin, so one
+    teapawt outage emptied it. Independent fallbacks (same STATUS_FAIL_LIMIT budget) are
+    asked after the mirrors; the token-armed seat sends all three token forms and is
+    skipped pre-request without a token. Fallbacks are by-id only, never the timeline hot
+    path."""
+    from urllib.parse import urlsplit
+
+    from gamexpress.config import DEFAULT_NITTER
+    from gamexpress.sources import twitter as tw
+
+    assert set(tw.STATUS_MIRRORS) <= set(DEFAULT_NITTER)
+    assert set(tw.STATUS_MIRROR_FALLBACKS) <= set(DEFAULT_NITTER)
+    assert not (set(tw.STATUS_MIRRORS) & set(tw.STATUS_MIRROR_FALLBACKS))
+    assert not (set(tw.STATUS_MIRROR_FALLBACKS) & set(DEFAULT_NITTER[:4]))
+
+    tid = "1000000000000000001"
+    xml = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel>"
+           "<title>ZZZ_EN</title><item><title>Announcement</title>"
+           "<description><![CDATA[<p>Fallback body text</p>]]></description>"
+           "<pubDate>Wed, 21 Oct 2026 04:00:01 GMT</pubDate>"
+           f"<link>https://nitter.example/ZZZ_EN/status/{tid}</link></item></channel></rss>")
+
+    class FallbackFetcher:
+        def __init__(self, winner):
+            self.winner, self.calls = winner, []
+
+        async def get_text(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            return xml if urlsplit(url).hostname == urlsplit(self.winner).hostname else None
+
+        async def get_json(self, url, **kwargs):  # pragma: no cover - nitter must answer here
+            raise AssertionError("FxTwitter should not be called when a fallback resolves")
+
+    # Tokenless: miningtcup is skipped before any request; mizuki (next fallback) answers.
+    f = FallbackFetcher("https://nitter.mizuki.st")
+    c = tw.XClient(f, settings())
+    hit = asyncio.run(c.tweet(tid, "ZZZ_EN"))
+    assert hit is not None and hit["id"] == tid and hit["text"] == "Fallback body text"
+    assert c.source_used == {"nitter": 1}
+    assert [urlsplit(u).hostname for u, _ in f.calls] == \
+        [urlsplit(h).hostname for h in tw.STATUS_MIRRORS] + ["nitter.mizuki.st"]
+
+    # With a token, the first fallback is the armed seat and sends all three token forms.
+    f = FallbackFetcher("https://nitter.miningtcup.me")
+    c = tw.XClient(f, settings(NITTER_RSS_TOKEN="fake token/+?"))
+    hit = asyncio.run(c.tweet(tid, "ZZZ_EN"))
+    assert hit is not None and hit["id"] == tid
+    url, options = f.calls[len(tw.STATUS_MIRRORS)]
+    assert url == f"https://nitter.miningtcup.me/ZZZ_EN/status/{tid}/rss?token=fake%20token%2F%2B%3F"
+    assert options["headers"] == {"User-Agent": "Mozilla/5.0 fake token/+?",
+                                  "Authorization": "Bearer fake token/+?"}
+    assert options["allow_redirects"] is False
 
 
 def test_a_countdown_estimate_is_replaced_by_the_official_notice_in_every_game():
@@ -7052,20 +7175,33 @@ def test_the_banner_feed_still_never_overwrites_real_characters():
 
 
 # =========================================================================== nitter fleet
-def test_the_nitter_fleet_leads_with_nitter_cf_and_demotes_the_flaky_mirror():
-    """nitter.cf leads: it is the only mirror with live production evidence. Nothing is deleted:
-    x.n0g.xyz answered HTTP 404 then 429 on every handle in runs 36296323488 / 36298632006 /
-    36299586254, so it is demoted to dead last and kept as a backup rather than removed."""
+# Round 139 removed hosts (News-Express PR #210): absent from the fleet, asserted below
+# wherever the old rotation guards named them. This tuple is the only place the removed
+# names remain in this file.
+ROUND139_REMOVED_HOSTS = (
+    "https://nitter.meowing.monster", "https://nitter.freedit.eu", "https://nitter.gravitywell.xyz",
+    "https://tw.eir-nya.gay", "https://shitter.thepixora.com", "https://nitter.kareem.one",
+    "https://nitter.mie.foundation", "https://nitter.netbub.com", "https://nitter.jaydenha.uk",
+    "https://nitter.click", "https://nitter.tiekoetter.com", "https://nitter.xitter.cc",
+    "https://nitter.perennialte.ch", "https://nitter.privacydev.net", "https://nitter.net",
+    "https://xcancel.com", "https://x.yuuki.sh", "https://x.n0g.xyz",
+)
+
+
+def test_the_nitter_fleet_leads_with_nitter_cf_and_ends_at_xcopy():
+    """nitter.cf leads: it is the only mirror with live production evidence. Round 139
+    (2027-01-01) replaced demote-don't-delete with the operator's eleven-host fleet:
+    the former dead-last host (404/429 in runs 36296323488 / 36298632006 / 36299586254)
+    and every other non-listed host are removed, not parked at the tail."""
     from gamexpress.config import DEFAULT_NITTER
     assert DEFAULT_NITTER[0] == "https://nitter.cf"
-    assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER))
+    assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER)) == 11
 
-    idx = DEFAULT_NITTER.index("https://x.n0g.xyz")
-    assert idx >= 4, "a mirror that answers nothing must never sit in the hot path"
-    assert idx == len(DEFAULT_NITTER) - 1, "demoted means dead last"
-    for inst in ("https://nitter.cf", "https://xitter.cf", "https://nitter.miningtcup.me",
-                 "https://nitter.jaydenha.uk", "https://shitter.thepixora.com"):
-        assert DEFAULT_NITTER.index(inst) < idx, inst
+    assert DEFAULT_NITTER[-1] == "https://xcopy.uk", "seat 11 closes the operator list"
+    for inst in ("https://nitter.cf", "https://xitter.cf", "https://nitter.miningtcup.me"):
+        assert DEFAULT_NITTER.index(inst) < 10, inst
+    assert not (set(ROUND139_REMOVED_HOSTS) & set(DEFAULT_NITTER)), \
+        "Round 139 removed hosts must not reappear in the fleet"
 
 
 # A mirror only earns a hot-path slot by serving a real RSS BODY, not by scoring well on a
@@ -7074,13 +7210,15 @@ def test_the_nitter_fleet_leads_with_nitter_cf_and_demotes_the_flaky_mirror():
 # walled ones answered with an interstitial.
 #
 # This is a NECESSARY condition, not a sufficient one -- serving a clean body to a VPS says
-# nothing about what an Actions runner gets. nitter.kareem.one is in this tuple and still
-# banned from the hot path, because run 2026-10-03 04:25 answered it with 403 six times out of
-# six. A hot-path slot requires BOTH gates: a verified body here, and no runner-measured
-# failure in NITTER_CANNOT_ANSWER.
+# nothing about what an Actions runner gets: hosts that served clean bodies off-runner but
+# answered GitHub's runners with 403 (run 2026-10-03 04:25, six times out of six) never
+# earned a hot-path slot. A hot-path slot requires BOTH gates: a verified body here, and
+# positive runner evidence.
+#
+# Round 139 (2027-01-01) trimmed this tuple to the operator's eleven-host fleet; the
+# removed hosts' dated body records live in docs/SOURCES.md.
 NITTER_SERVES_REAL_RSS = (
-    "https://nitter.cf", "https://nitter.kareem.one", "https://tw.eir-nya.gay",
-    "https://shitter.thepixora.com", "https://nitter.meowing.monster",
+    "https://nitter.cf",
     "https://xitter.cf",   # answered from the Actions runners across its whole pre-2026-10-03
                            # hot-path tenure (its feed's links were read then); demoted for
                            # being nitter.cf's second domain, never for failing a probe
@@ -7089,81 +7227,43 @@ NITTER_SERVES_REAL_RSS = (
     "https://xcopy.uk",   # rotation #5 (2026-10-14): every monitored handle's /rss body
                           # hand-read that day, nitter.cf parity on top tweet ids; on the
                           # shitter fork's working list. TRIAL until a runner probe says
-                          # otherwise.
+                          # otherwise (the Round 137 probe later proved it: seat 11).
     "https://teapawt.org",          # rotation #7 (2026-10-22): 8/8 union handles + /status/rss,
                                     # 493 ms avg on d420, 4cuck/teapawt .org sibling
     "https://teapaw.org",           # rotation #7 (2026-10-22): 8/8 union handles + /status/rss,
                                     # 548 ms avg on d420, 4cuck/teapawt .org sibling
     "https://teapawt.net",          # rotation #7 (2026-10-22): 8/8 union handles + /status/rss,
                                     # 578 ms avg on d420, 4cuck/teapawt .net sibling
-    "https://nitter.mie.foundation", # rotation #7 (2026-10-22): 8/8 union handles, top-id parity,
-                                    # zero refusals, native t.co expansion (shitter list). TRIAL.
     "https://xitter.gq",            # rotation #7 (2026-10-22): 8/8 union handles + /status/rss,
                                     # 450 ms avg on status.d420.net, 4cuck/teapawt .gq sibling
     "https://nitter.gq",            # rotation #7 (2026-10-22): 8/8 union handles + /status/rss,
                                     # 455 ms avg on status.d420.net, 4cuck/teapawt .gq sibling
     "https://nitter.mizuki.st",     # rotation #8 (2026-11-06): operator-verified bodies for
                                     # honkaistarrail, HonkaiNA and Ananta_EN (current entries);
-                                    # feeds generated by / linking to nitter.meowing.monster
-    "https://nitter.freedit.eu",   # rotation #6 (2026-10-15): 8/8 union handles across
-                                   # two days -- 5/5 News-Express accounts (2026-10-14)
-                                   # plus GenshinImpact, honkaistarrail and ZZZ_EN this
-                                   # round, all with nitter.cf parity on top tweet ids.
-                                   # Zero refusals on record, from any vantage. TRIAL.
-    "https://nitter.gravitywell.xyz",   # rotation #6 (2026-10-15): 5/8 union handles --
-                                   # honkaistarrail, ZZZ_EN, TYPEII_EN, PomPom_HonkaiSR,
-                                   # Ananta_EN current with identical top ids;
-                                   # deterministic `User not found` on GenshinImpact
-                                   # (new this round), Wuthering_Waves and HonkaiNA --
-                                   # kareem-style gaps, not downtime. TRIAL.
+                                    # feeds then generated by / linking to a sibling
+                                    # backend (removed in Round 139)
 )
-# Reversible tier (demotion only, not NITTER_CANNOT_ANSWER): tw.eir-nya.gay lost the NITTER_GRACE
-# race on 4 of 6 handles in run 2026-10-03 04:25 (0 entries on the other 2), and when rotation #3
-# gave it a one-run slot-4 trial after thepixora's 403, run #2323 (2026-10-13) returned HTTP 200
-# with 0 entries on all 6 handles. Rotation #6 (2026-10-15) seats it back ahead of thepixora by
-# the no-block rule (it answers the runners HTTP 200; that round it 429'd every GE-handle probe,
-# retry included -- throttled, never a hard refusal) but behind the two zero-history trials.
-NITTER_LOSES_THE_RACE = {
-    "https://tw.eir-nya.gay": "silent past NITTER_GRACE on 4/6 handles (2026-10-03 04:25); "
-                              "slot-4 trial: HTTP 200 with 0 entries on 6/6 handles "
-                              "(run #2323, 2026-10-13)",
-}
-NITTER_WALLED = {
-    "https://nitter.jaydenha.uk": '/rss serves a "click anywhere to enter" splash page',
-    "https://nitter.click": "browser check (__gandalf) in front of /rss",
-    "https://nitter.tiekoetter.com": "Anubis proof-of-work wall",
-    "https://nitter.xitter.cc": "Cloudflare 502 Bad gateway",
-    "https://nitter.netbub.com": "__goaway_challenge redirect, and HTTP 403 to GH runners",
-}
-
-
 def test_a_walled_mirror_never_sits_in_the_hot_path():
-    """The 2026-10-03 audit: three of the four hot-path slots were dead weight. Every mirror
-    that answers /rss with an interstitial instead of a feed is behind the hot path, and every
-    hot-path slot is a host whose feed body was read by hand."""
+    """The 2026-10-03 audit: three of the four hot-path slots were dead weight. Every
+    hot-path slot must be a host whose feed body was read by hand
+    (NITTER_SERVES_REAL_RSS) or the token-armed seat. (Walled mirrors were removed
+    from the fleet in Round 139; see ROUND139_REMOVED_HOSTS.)"""
     from gamexpress.config import DEFAULT_NITTER
     from gamexpress.sources.twitter import TOKEN_ARMED
-    hot = DEFAULT_NITTER[:4]
-    for inst, why in NITTER_WALLED.items():
-        assert inst in DEFAULT_NITTER, f"{inst} is demoted, not deleted"
-        assert inst not in hot, f"{inst} is probed every run but {why}"
-    for inst in hot:
+    for inst in DEFAULT_NITTER[:4]:
         assert inst in NITTER_SERVES_REAL_RSS or inst in TOKEN_ARMED, inst
 
 
 def test_a_hot_path_slot_needs_both_a_verified_body_and_a_clean_live_run():
     """Rotation #2 (run 2026-10-03 04:25) + Rotation #4 (run #2323, 2026-10-13). A clean hand
-    probe is necessary but NOT sufficient: nitter.kareem.one and shitter.thepixora.com served
-    clean feeds off-runner and answered GitHub's runners with 403 six times out of six
-    (NITTER_CANNOT_ANSWER). Losing the NITTER_GRACE race or returning HTTP 200 with 0 entries
-    (NITTER_LOSES_THE_RACE) is a reversible penalty that still keeps tw.eir-nya.gay out of the
-    every-run hot path (rotation #6 seats xitter.cf at slot 2 and meowing.monster at slot 3,
-    both runner-proven)."""
+    probe is necessary but NOT sufficient: hosts that served clean feeds off-runner yet
+    answered GitHub's runners with 403 six times out of six never earned a hot-path slot,
+    and a mirror that loses the grace race or returns 0 entries stays out of the every-run
+    hot path. Every such host was removed from the fleet in Round 139
+    (see ROUND139_REMOVED_HOSTS); the rule stands for any future host."""
     from gamexpress.config import DEFAULT_NITTER
     hot = DEFAULT_NITTER[:4]
-    for inst, why in {**NITTER_CANNOT_ANSWER, **NITTER_LOSES_THE_RACE}.items():
-        assert inst in DEFAULT_NITTER, f"{inst} is demoted, not deleted"
-        assert inst not in hot, f"{inst} costs a request every run but {why}"
+    assert not (set(ROUND139_REMOVED_HOSTS) & set(hot)), "no removed host may sit in the hot path"
 
     # The quorum is two answers, and the two every-run answerers (nitter.cf 6/6, xitter.cf an
     # answerer across its whole tenure) are in the hot path, so the other two slots can never
@@ -7174,16 +7274,18 @@ def test_a_hot_path_slot_needs_both_a_verified_body_and_a_clean_live_run():
     for inst in proven:
         assert inst in hot, f"{inst} answered every live run and must stay in the hot path"
     assert len(hot) - len(proven) == 2, "exactly two non-proven slots, no more"
-    assert hot[2:] == ["https://nitter.gq", "https://xitter.gq"] and "https://tw.eir-nya.gay" not in hot
-    assert "https://nitter.miningtcup.me" in DEFAULT_NITTER, "demoted, not deleted"
+    assert hot[2:] == ["https://nitter.gq", "https://xitter.gq"]
+    assert "https://nitter.miningtcup.me" in DEFAULT_NITTER, "still in the fleet (seat 10)"
 
 
 def test_the_duplicate_domain_never_displaces_an_independent_answerer():
     """xitter.cf answers, and every link in its feed points back at nitter.cf -- it is the same
     backend behind a second domain. It never displaces an independent answerer out of the hot
-    path: rotation #4 (run #2323) warmed slot 4 with it after eir-nya's empty trial, and
-    rotation #6 (2026-10-15) seats it at slot 2 by operator direction with both independent
-    answerers (meowing.monster, miningtcup.me) still in the batch."""
+    path: rotation #4 (run #2323) warmed slot 4 with it after the trial host's empty
+    trial, and rotation #6 (2026-10-15) seats it at slot 2 by operator direction with both
+    independent answerers of that day (the mizuki-backend host, miningtcup.me) in the
+    batch. (Round 139 later removed that backend host; xitter.cf remains seat 2 and
+    miningtcup.me seat 10.)"""
     from gamexpress.config import DEFAULT_NITTER
     hot = DEFAULT_NITTER[:4]
     assert "https://nitter.cf" in hot and "https://xitter.cf" in hot
@@ -7191,65 +7293,47 @@ def test_the_duplicate_domain_never_displaces_an_independent_answerer():
     assert len([i for i in hot if i in NITTER_SERVES_REAL_RSS]) >= 3
 
 
-def test_rotation_4_xitter_cf_warms_slot_4_after_eir_nyas_empty_trial():
-    """Rotation #4 (run #2323, 2026-10-13): the eir-nya promotion answered HTTP 200 with 0
+def test_rotation_4_xitter_cf_warms_slot_4_after_the_empty_trial():
+    """Rotation #4 (run #2323, 2026-10-13): the trial host's promotion answered HTTP 200 with 0
     entries on all six handles -- a body that parses to nothing, the same uselessness as the
     grace-race loss that benched it on 2026-10-03, now measured twice. xitter.cf takes slot 4:
     it answered from the runners across its whole pre-2026-10-03 hot-path tenure (demoted then
-    for being nitter.cf's second domain, never for failing a probe). eir-nya is demoted, not
-    deleted; it moves back up the day it delivers a real feed."""
+    for being nitter.cf's second domain, never for failing a probe). The trial host was
+    demoted here; Round 139 (2027-01-01) later removed it from the fleet entirely."""
     from gamexpress.config import DEFAULT_NITTER
     hot = DEFAULT_NITTER[:4]
     assert "https://xitter.cf" in hot, "slot 4 must hold a mirror that answers"
-    assert "https://tw.eir-nya.gay" not in hot, "two measured failures: grace race + 0 entries"
-    assert "https://tw.eir-nya.gay" in DEFAULT_NITTER, "demoted, not deleted"
+    assert not (set(ROUND139_REMOVED_HOSTS) & set(hot)), "two measured failures kept it out (now removed)"
 
 
 def test_rotation_6_runner_proven_hot_path_xcopy_verdict_demotes_it():
     """Rotation #6 (2026-10-15): the rotation-5 trial got its verdict -- xcopy.uk
     returned HTTP 403 to the runners on all 6 handles in 4 consecutive post-merge
     runs (#2662-#2665, westus/westus3/eastus2/centralus, 24/24 fetches), the
-    nitter.kareem.one signature. The operator then set this round's rule -- no
+    runner-blocked signature. The operator then set this round's rule -- no
     member that blocks GitHub Actions / Azure datacenter IPs sits above one that
     doesn't -- and directed the hot path to the four mirrors with positive runner
     evidence: nitter.cf, xitter.cf (back at slot 2, an answerer its whole tenure),
-    meowing.monster (6/6 run #2323, 5/6 run #2621; IPv6-slow, so it may lose a
+    the mizuki-backend host (6/6 run #2323, 5/6 run #2621; IPv6-slow, so it may lose a
     NITTER_GRACE race on a handle, never the quorum) and the token-gated
-    miningtcup.me. The union-coverage test fills the bench: freedit.eu (8/8 union
-    handles, nitter.cf parity, zero refusals anywhere) heads the fallbacks,
-    gravitywell.xyz (5/8, deterministic not-found gaps: GenshinImpact new this
-    round plus Wuthering_Waves and HonkaiNA, complementary to kareem.one) behind
-    it, eir-nya (no block, but the only measured runner non-deliveries) and
-    thepixora (flapping runner 403) behind the trials. xcopy records its verdict
-    in the runner-refused tier. Fleet 19 -> 21; nothing deleted."""
+    miningtcup.me. The union bench seated behind the hot path that round was
+    removed in Round 139 (see ROUND139_REMOVED_HOSTS). xcopy records its verdict
+    in the runner-refused tier. Fleet 19 -> 21 (nothing deleted at the time)."""
     from gamexpress.config import DEFAULT_NITTER
     hot = DEFAULT_NITTER[:4]
     # Rotation #8 (2026-11-06) re-seated the hot path (see test_rotation_8_…); what survives of
-    # rotation #6 here is the pair at slots 1-2, the demoted-not-deleted rule and the bench order.
+    # rotation #6 here is the pair at slots 1-2. The demoted-not-deleted rule and the bench
+    # order below it were retired by Round 139 (2027-01-01): the fleet is the operator's
+    # eleven hosts, every other host removed.
     assert hot[:2] == ["https://nitter.cf", "https://xitter.cf"], \
         "operator pair untouched since rotation #6"
-    assert DEFAULT_NITTER.index("https://nitter.meowing.monster") < DEFAULT_NITTER.index("https://nitter.freedit.eu"), \
-        "runner-proven answerers still precede the union trials after their rotation-8 demotion"
-    assert "https://xcopy.uk" not in hot, "the trial's verdict: 403 to the runners, 24/24"
-    assert DEFAULT_NITTER.index("https://xcopy.uk") > DEFAULT_NITTER.index("https://nitter.kareem.one"), \
-        "demoted into the runner-refused tier, beside its own signature"
-    assert DEFAULT_NITTER.index("https://nitter.freedit.eu") < DEFAULT_NITTER.index("https://nitter.gravitywell.xyz"), \
-        "8/8 union handles seats ahead of 5/8 deterministic gaps"
-    assert DEFAULT_NITTER.index("https://nitter.gravitywell.xyz") < DEFAULT_NITTER.index("https://tw.eir-nya.gay"), \
-        "zero-refusal union trials seat ahead of measured non-deliveries"
-    assert DEFAULT_NITTER.index("https://tw.eir-nya.gay") < DEFAULT_NITTER.index("https://shitter.thepixora.com"), \
-        "no-block (slow, empty) seats above flapping-403 by this round's rule"
-    assert len(DEFAULT_NITTER) >= 21 and "https://xcancel.com" in DEFAULT_NITTER
-    for kept in ("https://nitter.cf", "https://xitter.cf", "https://xcopy.uk",
-                 "https://nitter.meowing.monster", "https://nitter.miningtcup.me",
-                 "https://shitter.thepixora.com", "https://tw.eir-nya.gay",
-                 "https://nitter.jaydenha.uk", "https://nitter.click",
-                 "https://nitter.tiekoetter.com", "https://nitter.xitter.cc",
-                 "https://nitter.perennialte.ch", "https://nitter.privacydev.net",
-                 "https://nitter.net", "https://nitter.kareem.one",
-                 "https://nitter.netbub.com", "https://xcancel.com",
-                 "https://x.yuuki.sh", "https://x.n0g.xyz"):
-        assert kept in DEFAULT_NITTER, "nothing is ever deleted"
+    # Round 138 hand-off (2027-01-01): xcopy.uk leaves the rotation-5 verdict behind —
+    # the Round 137 runner probe (2026-12-31, News-Express PR #210) served 5/5 feeds from
+    # the runners, superseding its 2026-10-14 24/24 refusal, and it now sits at seat 11.
+    assert DEFAULT_NITTER.index("https://xcopy.uk") == 10, "seat 11"
+    assert len(DEFAULT_NITTER) == 11
+    assert not (set(ROUND139_REMOVED_HOSTS) & set(DEFAULT_NITTER)), \
+        "Round 139 removed hosts must not reappear in the fleet"
 
 
 def test_the_armed_instance_is_in_the_fleet():
@@ -7260,76 +7344,37 @@ def test_the_armed_instance_is_in_the_fleet():
 
 
 # =========================================================================== nitter hot path
-# Historical parallel-batch audit (superseded by serial first-usable fallback).
-# The former four-host batch was probed on every run. A mirror in that first batch is therefore a cost on
-# every run -- which is why x.n0g.xyz was demoted out of it. These are the instances measured
-# as unable to answer GitHub's runners, each with the run that proved it; none of them may sit
-# in the hot path again, whatever a public uptime table claims -- or whatever a hand probe from
-# somewhere else returns, which is how nitter.kareem.one earned its entry. They all stay in the
-# fleet.
-#
-# An entry leaves this dict ONLY when the measurement that created it has been invalidated, not
-# because a mirror looks healthy again. That has happened exactly once: nitter.meowing.monster
-# was listed for "HTTP 200 but 0 entries" in run 36305123457, which is the signature of the
-# response-truncation bug fixed later the same week -- the client was mis-reading a feed that
-# was being served correctly. The verdict was the client's fault, so it was withdrawn and the
-# mirror is back on trial in the hot path.
-NITTER_CANNOT_ANSWER = {
-    "https://nitter.netbub.com": "HTTP 403 on all 4 handles (live run 36305123457)",
-    "https://nitter.kareem.one": "HTTP 403 on all 6 handles (live run 2026-10-03 04:25)",
-    "https://shitter.thepixora.com": "HTTP 403 on all 6 handles (live run #2312, 2026-10-13)",
-    "https://xcopy.uk": "HTTP 403 on all 6 handles in 4 consecutive live runs (#2662-#2665, 2026-10-14)",
-                                   # rotation #5 trial verdict (2026-10-15): HTTP 403 on
-                                   # all 6 handles in 4 consecutive runs (#2662-#2665)
-                                   # across 4 Azure regions -- 24/24 refused. Clean body
-                                   # off-runner (stays in NITTER_SERVES_REAL_RSS, exactly
-                                   # like kareem.one); flat refusal to Actions IPs.
-    "https://xcancel.com": "suspended 2026-09-14",
-    "https://x.yuuki.sh": "HTTP 403 to GitHub runners (2026-09-25)",
-    "https://x.n0g.xyz": "404 then 429 in runs 36296323488 / 36298632006 / 36299586254",
-}
-
-
-def test_the_first_four_nitter_priorities_hold_only_historical_answerers():
+def test_a_removed_instance_is_gone_from_the_fleet_not_demoted():
+    """Round 139 (2027-01-01) retired demote-don't-delete: the fleet is the operator's
+    eleven hosts, and a host off that list is removed, not parked. Re-adding one needs
+    the operator's word and runner evidence (AGENTS.md rule 10)."""
     from gamexpress.config import DEFAULT_NITTER
-    hot = DEFAULT_NITTER[:4]
-    for inst, why in NITTER_CANNOT_ANSWER.items():
-        assert inst not in hot, f"{inst} must remain below the leading priorities: {why}"
-    assert hot[0] == "https://nitter.cf"
+    assert not (set(ROUND139_REMOVED_HOSTS) & set(DEFAULT_NITTER))
+    assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER)) == 11
 
 
-def test_a_demoted_instance_is_kept_as_a_fallback_rather_than_deleted():
-    """Demoting is cheap and reversible; deleting throws away a mirror that may work from a VPS.
-    Nothing in the fleet is removed -- a mirror that stopped answering is pushed down instead."""
-    from gamexpress.config import DEFAULT_NITTER
-    for inst in ("https://nitter.netbub.com", "https://nitter.meowing.monster",
-                 "https://x.n0g.xyz"):
-        assert inst in DEFAULT_NITTER, inst
-    assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER))
-
-
-def test_a_demoted_tail_mirror_costs_no_request_while_the_fleet_answers():
-    """The backup at the end of the fleet is free until it is needed: XClient.timeline() breaks
-    out of its batch loop the moment TWO instances have answered, so a demoted mirror behind
-    that point is never even requested -- and is a real backup again once the fleet degrades."""
+def test_the_tail_host_costs_no_request_while_the_fleet_answers():
+    """The last host in the fleet is free until it is needed: XClient.timeline() breaks
+    out of its loop the moment TWO instances have answered, so a host behind that point
+    is never even requested -- and is a real backup again once the fleet degrades."""
     from gamexpress.sources.twitter import XClient
     calls = []
 
     class F:
         async def get_text(self, url, **k):
             calls.append(url)
-            if "n0g" in url:
-                return None                        # the 404/429 the live runs recorded
+            if "xcopy" in url:
+                return None                        # never reached while the head answers
             if "nitter.cf" in url or "xitter.cf" in url:
                 return RSS.format(id="3333333333")
             return None
 
     fleet = ["https://nitter.cf", "https://xitter.cf", "https://nitter.miningtcup.me",
-             "https://nitter.jaydenha.uk", "https://x.n0g.xyz"]
+             "https://nitter.gq", "https://xcopy.uk"]
     x = XClient(F(), settings(NITTER_INSTANCES=",".join(fleet)))
     tl = asyncio.run(x.timeline("Wuthering_Waves"))
     assert {e["id"] for e in tl} == {"3333333333"}
-    assert not [u for u in calls if "n0g" in u], calls
+    assert not [u for u in calls if "xcopy" in u], calls
 
 
 def test_the_notice_carries_phase_one_so_the_hub_cross_check_stays_quiet():
@@ -15535,27 +15580,29 @@ def test_fandom_code_parser_ignores_non_wikitable_templates_like_terminology_inf
     assert hits["OLDWUWACODE"].expired is True
 
 
-def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
+def test_rotation_7_teapawt_tld_expansion_and_independent_trial():
     """Rotation #7 (2026-10-22): slots 1-4 remain runner-proven (nitter.cf & xitter.cf untouched,
-    meowing.monster, miningtcup.me); Batch 2 (slots 5-8) seats teapawt.org, teapaw.org, teapawt.net
-    (.org/.net TLD failover on 4cuck/teapawt) + independent nitter.mie.foundation (8/8 union TRIAL);
-    Batch 3 (slots 9-12) seats xitter.gq & nitter.gq (.gq siblings on status.d420.net) ahead of
-    nitter.freedit.eu & nitter.gravitywell.xyz; and STATUS_MIRRORS fails over across .cf -> .org ->
-    .net -> .gq without external API calls."""
+    the mizuki-backend host, miningtcup.me); Batch 2 (slots 5-8) seats teapawt.org, teapaw.org,
+    teapawt.net (.org/.net TLD failover on 4cuck/teapawt) + an independent shitter-list TRIAL
+    (removed in Round 139); Batch 3 (slots 9-12) seats xitter.gq & nitter.gq (.gq siblings on
+    status.d420.net) ahead of two union trials (both removed in Round 139); and STATUS_MIRRORS
+    fails over across .cf -> .org -> .net -> .gq without external API calls."""
     from gamexpress.config import DEFAULT_NITTER
     from gamexpress.sources import twitter as tw
     from gamexpress.sources.twitter import TOKEN_ARMED
 
     # Rotation #8 (2026-11-06) re-seated batches 1-3 (pinned in test_rotation_8_…); rotation #7's
-    # lasting facts are checked here: every host it added is still present, the teapawt .org/.net
-    # trio remains together after xitter.gq in batch2, and the union trials retain order.
-    assert len(DEFAULT_NITTER) == 29
+    # lasting facts are checked here: the hosts it added that remain on the operator list are
+    # still present (the teapawt .org/.net trio together after xitter.gq), and its
+    # independent trial was removed with the rest of the bench in Round 139.
+    assert len(DEFAULT_NITTER) == 11
     for host in ("https://teapawt.org", "https://teapaw.org", "https://teapawt.net",
-                 "https://nitter.mie.foundation", "https://xitter.gq", "https://nitter.gq"):
+                 "https://xitter.gq", "https://nitter.gq"):
         assert host in DEFAULT_NITTER, host
     assert DEFAULT_NITTER[4:7] == ["https://teapaw.org", "https://teapawt.net", "https://teapawt.org"]
-    assert DEFAULT_NITTER[11:14] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
-                                     "https://nitter.gravitywell.xyz"]
+    # Round 139 (2027-01-01): the fleet ends at xcopy.uk, seat 11 — the union-trial
+    # bench rotation #7 seated behind the teapawt family is gone.
+    assert DEFAULT_NITTER[10] == "https://xcopy.uk"
     assert tw.STATUS_MIRRORS == (
         "https://nitter.cf",
         "https://xitter.cf",
@@ -15565,7 +15612,7 @@ def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
         "https://xitter.gq",
         "https://nitter.gq",
     )
-    for host in DEFAULT_NITTER[4:14]:
+    for host in DEFAULT_NITTER[4:11]:
         assert host in NITTER_SERVES_REAL_RSS or host in TOKEN_ARMED, host
 
     status_xml = """<?xml version="1.0" encoding="UTF-8"?>
@@ -15631,20 +15678,23 @@ def test_rotation_7_teapawt_tld_expansion_and_mie_foundation():
     ]
 
 
-def test_rotation_8_teapawt_family_leads_mizuki_joins_meowing_and_miningtcup_demoted():
+def test_rotation_8_teapawt_family_leads_mizuki_joins_and_miningtcup_demoted():
     """Rotation #8 (2026-11-06), operator-directed on both monitors. The 4cuck/teapawt README
     (master, 2026-11-05) lists exactly seven public instances (nitter.cf, nitter.gq, xitter.cf,
     xitter.gq, teapaw.org, teapawt.net, teapawt.org) with live status on status.d420.net and
     explicit scraping permission; that stack leads. Slots 1-2 untouched; nitter.gq / xitter.gq up
     to 3-4 (their News-Express seats); teapawt.org / teapaw.org / teapawt.net stay 5-7;
     nitter.mizuki.st NEW at 8 (TRIAL: operator-verified bodies for honkaistarrail, HonkaiNA,
-    Ananta_EN; generated by / linking to nitter.meowing.monster — same backend, new edge);
-    nitter.meowing.monster (run #4399: 502 on honkaistarrail, 429 on HonkaiNA and Ananta_EN while
-    teapawt answered) and the token-gated nitter.miningtcup.me DEMOTED to 9-10, not deleted;
+    Ananta_EN; generated by / linking to a sibling backend — same backend, new edge);
+    the backend host (run #4399: 502 on honkaistarrail, 429 on HonkaiNA and Ananta_EN while
+    teapawt answered) and the token-gated nitter.miningtcup.me DEMOTED to 9-10 then
+    (the backend host was removed in Round 139);
     nothing from slot 11 down moved relative to rotation #7. Fleet 27 -> 28.
-    Superseded in part by News-Express PR #204 (2026-12-26): miningtcup/meowing at
+    Superseded in part by News-Express PR #204 (2026-12-26): miningtcup/the backend host at
     seats 10-11, teapaw.org/teapawt.net/teapawt.org at 5-7; the outage-recheck
-    seat-4 promotion of miningtcup is ended (assertions below pin the #204 order)."""
+    seat-4 promotion of miningtcup is ended (assertions below pin the #204 order).
+    Round 139 (2027-01-01) superseded the rest: the fleet is exactly eleven hosts
+    and that host with the bench below it is removed, not demoted."""
     from gamexpress.config import DEFAULT_NITTER
     from gamexpress.sources.twitter import TOKEN_ARMED
 
@@ -15652,34 +15702,29 @@ def test_rotation_8_teapawt_family_leads_mizuki_joins_meowing_and_miningtcup_dem
                       "https://teapaw.org", "https://teapawt.net", "https://teapawt.org"]
     # PR #204 (2026-12-26) supersedes the outage follow-up: the gq pair completes
     # the hot path at seats 3-4, teapaw.org/teapawt.net/teapawt.org sit at 5-7, and
-    # the token-gated miningtcup returns to seat 10 ahead of meowing at 11.
+    # the token-gated miningtcup returns to seat 10 (PR #204; Round 138 seated
+    # xcopy.uk at 11, Round 139 removed the backend host — asserted below).
     assert [u for u in DEFAULT_NITTER if u in teapawt_family] == teapawt_family
     assert DEFAULT_NITTER[:4] == teapawt_family[:4]
-    assert DEFAULT_NITTER[7:11] == ["https://nitter.mizuki.st", "https://ruf.st",
-                                    "https://nitter.miningtcup.me", "https://nitter.meowing.monster"]
-    assert DEFAULT_NITTER[11:14] == ["https://nitter.mie.foundation", "https://nitter.freedit.eu",
-                                     "https://nitter.gravitywell.xyz"]
-    assert DEFAULT_NITTER[14:] == [
-        "https://tw.eir-nya.gay", "https://shitter.thepixora.com", "https://nitter.jaydenha.uk",
-        "https://nitter.click", "https://nitter.tiekoetter.com", "https://nitter.xitter.cc",
-        "https://nitter.perennialte.ch", "https://nitter.privacydev.net", "https://nitter.net",
-        "https://nitter.kareem.one", "https://nitter.netbub.com", "https://xcopy.uk",
-        "https://xcancel.com", "https://x.yuuki.sh", "https://x.n0g.xyz",
-    ], "the tail is untouched by the re-rank"
-    assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER)) == 29
-    rotation_7 = ["https://nitter.cf", "https://xitter.cf", "https://nitter.meowing.monster",
-                  "https://nitter.miningtcup.me", "https://teapawt.org", "https://teapaw.org",
-                  "https://teapawt.net", "https://nitter.mie.foundation", "https://xitter.gq",
-                  "https://nitter.gq", "https://nitter.freedit.eu", "https://nitter.gravitywell.xyz"]
-    assert set(rotation_7).issubset(DEFAULT_NITTER) and len(DEFAULT_NITTER) > len(rotation_7), "demoted, not deleted"
+    # Round 138 hand-off (2027-01-01) seats xcopy.uk at 11; Round 139 (same day) then
+    # sets the fleet to exactly the operator's eleven hosts — seats 12+ and the nine
+    # Game-Express-only extras are removed, not demoted. Nothing sits behind seat 11.
+    assert DEFAULT_NITTER[7:10] == ["https://nitter.mizuki.st", "https://ruf.st",
+                                    "https://nitter.miningtcup.me"]
+    assert DEFAULT_NITTER[10:12] == ["https://xcopy.uk"]
+    assert len(DEFAULT_NITTER) == len(set(DEFAULT_NITTER)) == 11
+    rotation_7_kept = ["https://nitter.cf", "https://xitter.cf", "https://nitter.miningtcup.me",
+                       "https://teapawt.org", "https://teapaw.org", "https://teapawt.net",
+                       "https://xitter.gq", "https://nitter.gq"]
+    assert set(rotation_7_kept).issubset(DEFAULT_NITTER), "rotation #7 hosts on the operator list stay"
+    # rotation #7's other hosts are in ROUND139_REMOVED_HOSTS (asserted absent in the fleet test)
     assert {"https://nitter.miningtcup.me"} == TOKEN_ARMED, "the token mapping is untouched"
     assert "https://nitter.mizuki.st" in NITTER_SERVES_REAL_RSS
-    assert all(h not in NITTER_CANNOT_ANSWER and h not in NITTER_LOSES_THE_RACE for h in DEFAULT_NITTER[:8])
 
 
 
 def test_nitter_piped_youtube_and_card_img_rewrites():
-    """nitter.mie.foundation and nitter.freedit.eu rewrite YouTube links to piped.video, and X link
+    """Some nitter instances rewrite YouTube links to piped.video, and X link
     cards carry extensionless card_img/...?format=jpg URLs that must retain their format query."""
     from gamexpress.media import nitter_pic_to_twimg
     from gamexpress.textutil import youtube_id, youtube_video_url
@@ -15692,7 +15737,7 @@ def test_nitter_piped_youtube_and_card_img_rewrites():
     )
     assert (
         nitter_pic_to_twimg(
-            "https://nitter.mie.foundation/pic/card_img%2F2112394137521569792%2FZTTalx-c%3Fformat%3Djpg%26name%3D800x419"
+            "https://nitter.cf/pic/card_img%2F2112394137521569792%2FZTTalx-c%3Fformat%3Djpg%26name%3D800x419"
         )
         == "https://pbs.twimg.com/card_img/2112394137521569792/ZTTalx-c?format=jpg&name=800x419"
     )
@@ -15868,14 +15913,11 @@ def test_news_express_204_handoff_fleets_and_token_teardown_guard():
     from gamexpress.config import DEFAULT_NITTER, DEFAULT_REDDIT, load_settings
     from gamexpress.sources.reddit import REDLIB_POST_FAST_HOSTS
 
+    # Round 139 (2027-01-01, News-Express PR #210): the fleet is exactly the operator's
+    # eleven hosts, in this order — the same list both monitors run.
     assert [u.removeprefix("https://") for u in DEFAULT_NITTER] == [
         "nitter.cf", "xitter.cf", "nitter.gq", "xitter.gq", "teapaw.org", "teapawt.net",
-        "teapawt.org", "nitter.mizuki.st", "ruf.st", "nitter.miningtcup.me",
-        "nitter.meowing.monster", "nitter.mie.foundation", "nitter.freedit.eu",
-        "nitter.gravitywell.xyz", "tw.eir-nya.gay", "shitter.thepixora.com",
-        "nitter.jaydenha.uk", "nitter.click", "nitter.tiekoetter.com", "nitter.xitter.cc",
-        "nitter.perennialte.ch", "nitter.privacydev.net", "nitter.net", "nitter.kareem.one",
-        "nitter.netbub.com", "xcopy.uk", "xcancel.com", "x.yuuki.sh", "x.n0g.xyz",
+        "teapawt.org", "nitter.mizuki.st", "ruf.st", "nitter.miningtcup.me", "xcopy.uk",
     ]
     assert "https://shitter.privacy2026.st" not in DEFAULT_NITTER, "runner-rejected (403 10/10, run 52062955223)"
     assert DEFAULT_REDDIT == ["https://redlib.zanity.net", "https://redlib.dunkelheit.org"]
@@ -18894,24 +18936,24 @@ def test_reddit_2026_10_24_fleet_video_rewrite_and_nitter_reserve_pacing():
     assert not hasattr(rc.settings, "reddit_token")
 
     # 3. Nitter reserve seat pacing across 6 concurrent timelines (uesu/8mqzv4k2n7c 00:45Z 429 fix)
-    in_flight_meowing = 0
-    max_in_flight_meowing = 0
+    in_flight_miningtcup = 0
+    max_in_flight_miningtcup = 0
     calls_by_host: dict[str, int] = {}
 
     class ParallelBurstFetcher:
         async def get_text(self, url, **k):
-            nonlocal in_flight_meowing, max_in_flight_meowing
+            nonlocal in_flight_miningtcup, max_in_flight_miningtcup
             parts = url.split("/")
             host, acct = parts[2], parts[3]
             calls_by_host[host] = calls_by_host.get(host, 0) + 1
             if host == "nitter.miningtcup.me":
-                in_flight_meowing += 1
-                max_in_flight_meowing = max(max_in_flight_meowing, in_flight_meowing)
+                in_flight_miningtcup += 1
+                max_in_flight_miningtcup = max(max_in_flight_miningtcup, in_flight_miningtcup)
                 try:
                     await asyncio.sleep(0.05)
                     return RSS.format(id="3333333333").replace("Wuthering_Waves", acct)
                 finally:
-                    in_flight_meowing -= 1
+                    in_flight_miningtcup -= 1
             await asyncio.sleep(0.01)
             return None  # force fallback to miningtcup to exercise host pacing
 
@@ -18921,10 +18963,10 @@ def test_reddit_2026_10_24_fleet_video_rewrite_and_nitter_reserve_pacing():
         return await asyncio.gather(*(x.timeline(h) for h in handles))
     results = asyncio.run(_run_burst())
     assert all(len(r) == 1 for r in results)
-    assert 1 <= max_in_flight_meowing <= NITTER_HOST_PARALLEL == 2
+    assert 1 <= max_in_flight_miningtcup <= NITTER_HOST_PARALLEL == 2
     assert calls_by_host.get("nitter.cf") == 6 and calls_by_host.get("xitter.cf") == 6
     assert calls_by_host.get("nitter.miningtcup.me") == 6
-    assert "nitter.meowing.monster" not in calls_by_host, "miningtcup answered; later fallbacks must not be probed"
+    assert "xcopy.uk" not in calls_by_host, "miningtcup answered; later fallbacks must not be probed"
 
     # 4. Genshin 7.2 [[Furina]] & Valeriy wiki-link cleanup, state healing, and ※ Re-runs: removal
     assert gachawiki.clean_name("[[Furina]] & Valeriy") == "Furina & Valeriy"
@@ -25631,9 +25673,12 @@ def test_concurrent_dead_status_mirrors_obey_shared_failure_budget_and_fx_fallba
             return await asyncio.gather(*(client.tweet(str(1000000000 + i), "ZZZ_EN") for i in range(12)))
         rows = asyncio.run(exercise())
         assert [r["id"] for r in rows] == [str(1000000000 + i) for i in range(12)]
-        assert len(api_calls) == 12 and all("api.fxtwitter.com/status/" in u for u in api_calls)
-        assert len(calls) == tw.STATUS_FAIL_LIMIT * len(tw.STATUS_MIRRORS)
-        assert all(calls.count(urlsplit(host).hostname) == tw.STATUS_FAIL_LIMIT for host in tw.STATUS_MIRRORS)
+        assert len(api_calls) == 12 and all("api.fxtwitter.com/2/status/" in u for u in api_calls)
+        # Round 138 hand-off: the by-id fallbacks join the same failure budget; tokenless
+        # settings skip the token-armed fallback pre-request, so it is never counted here.
+        _effective = list(tw.STATUS_MIRRORS) + [h for h in tw.STATUS_MIRROR_FALLBACKS if h not in tw.TOKEN_ARMED]
+        assert len(calls) == tw.STATUS_FAIL_LIMIT * len(_effective)
+        assert all(calls.count(urlsplit(host).hostname) == tw.STATUS_FAIL_LIMIT for host in _effective)
         assert all(n == tw.STATUS_FAIL_LIMIT for n in client.status_fails.values())
 
 
