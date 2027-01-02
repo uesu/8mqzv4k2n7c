@@ -9734,7 +9734,7 @@
         "history": [],
         "image": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/b7/c2/b7c23b1626958a976a6140fe27a3621b.webp",
         "image_hash_history": [],
-        "last_seen": 1798833631,
+        "last_seen": 1798855821,
         "locator": "https://gl-utils-public.hg-cdn.com/hg-utils/prod/eppcsuwqpaueijqk/YDUTE5gscDZ229CW/1a/ac/1aaccbf685888149b299a1a854d68546.mp4",
         "owner": "",
         "previous_seen": 0,
@@ -9747,7 +9747,7 @@
       "endfield_mirror_background": {
         "first_seen": 1796258432,
         "history": [],
-        "last_seen": 1798833631,
+        "last_seen": 1798855821,
         "owner": "",
         "previous_seen": 0,
         "reused": false,
@@ -9809,7 +9809,7 @@
         "first_seen": 1797483031,
         "image": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/17/643ee357f865ad9ef1b1ace76574e270_2799933792572858066.webp",
         "image_tracking": true,
-        "last_seen": 1798833631,
+        "last_seen": 1798855821,
         "locator": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/12/17/643ee357f865ad9ef1b1ace76574e270_2799933792572858066.webp",
         "previous_seen": 1797462630,
         "seen": [
@@ -15633,7 +15633,7 @@
               "version": "3.4"
             }
           ],
-          "ts": 1798833631
+          "ts": 1798855821
         },
         "data": {
           "announcement_locked": true,
@@ -15672,17 +15672,17 @@
             ]
           },
           "banners_availability_source": "wiki",
-          "banners_checked_ts": 1798833631,
+          "banners_checked_ts": 1798855821,
           "banners_display": {
             "Alice": "Alice Thymefield"
           },
-          "banners_search_ts": 1798833631,
+          "banners_search_ts": 1798855821,
           "banners_settled": [
             "phase1",
             "phase2",
             "reruns"
           ],
-          "calendar_ts": 1798833631,
+          "calendar_ts": 1798855821,
           "compensation": "Polychrome ×300",
           "images": [
             "https://pbs.twimg.com/media/HXNyhjFWEAA7df8.jpg?name=orig"
