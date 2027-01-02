@@ -2429,6 +2429,60 @@ def test_a_malformed_fxembed_payload_falls_through_instead_of_aborting_the_looku
     assert [u.split("/")[2] for u in ef.urls] == ["api.fxtwitter.com", "api.fxtwitter.com"]
 
 
+def test_the_fxtwitter_version_that_answered_is_named_in_the_log():
+    """News-Express PR #211 mirror (logging only): the log names the FxTwitter version
+    that answered — v2 when v2 serves, v1 when only v1 answers. Counters/result unchanged."""
+    from gamexpress.sources.twitter import XClient
+
+    records = []
+
+    class Capture(logging.Handler):
+        def emit(self, record):
+            records.append(record.getMessage())
+
+    logger = logging.getLogger("gamexpress.x")
+    handler = Capture(level=logging.INFO)
+    logger.addHandler(handler)
+    old_level = logger.level
+    logger.setLevel(logging.INFO)
+    good = {"id": "1", "text": "hello", "created_timestamp": 5,
+            "media": {"photos": []}, "author": {"screen_name": "ZZZ_EN"},
+            "url": "https://x.com/ZZZ_EN/status/1"}
+
+    class UrlFake:
+        def __init__(self, v2_ok):
+            self.v2_ok, self.urls = v2_ok, []
+
+        async def get_json(self, url, source="", **kw):
+            self.urls.append(url)
+            if url.startswith("https://api.fxtwitter.com/2/"):
+                return {"status": good} if self.v2_ok else None   # v2 path
+            if url.startswith("https://api.fxtwitter.com/status/"):
+                return {"tweet": good}                            # v1 path
+            raise AssertionError(f"unexpected url {url}")
+
+    try:
+        f = UrlFake(v2_ok=True)
+        c = XClient(f, settings())
+        hit = asyncio.run(c.tweet("1"))
+        assert hit is not None and hit["text"] == "hello" and c.source_used == {"fxtwitter": 1}
+        assert len(f.urls) == 1 and "/2/status/" in f.urls[0]
+        assert "[x] fxtwitter v2 answered for 1" in records, records
+
+        records.clear()
+        f = UrlFake(v2_ok=False)                                   # v2 down -> v1 answers
+        c = XClient(f, settings())
+        hit = asyncio.run(c.tweet("1"))
+        assert hit is not None and hit["text"] == "hello" and c.source_used == {"fxtwitter": 1}
+        assert [u.split("/status/")[0] for u in f.urls] == ["https://api.fxtwitter.com/2",
+                                                            "https://api.fxtwitter.com"]
+        assert "[x] fxtwitter v1 answered for 1" in records, records
+        assert not any("v2 answered" in r for r in records), records
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(old_level)
+
+
 def test_the_program_lookup_runs_end_to_end_on_a_fresh_state():
     """v1.8.0: on an empty state the card is built from the real announcement TWEET (seed file ->
     fxtwitter by id), not from a page — the whole point of the X-first change."""

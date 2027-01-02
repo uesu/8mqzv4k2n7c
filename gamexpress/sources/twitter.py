@@ -353,7 +353,13 @@ class XClient:
                 except (TypeError, ValueError, AttributeError):
                     continue
                 self.source_used[name] = self.source_used.get(name, 0) + 1
-                if name != "fxtwitter":
+                if name == "fxtwitter":
+                    # Name the version that answered (v2 asked first, v1 behind it) so a
+                    # live run shows which API served the tweet (News-Express PR #211,
+                    # mirrored). Logging only: counters and result unchanged.
+                    log.info("[x] fxtwitter %s answered for %s",
+                             "v2" if "/2/status/" in url else "v1", tweet_id)
+                else:
                     log.info("[x] %s answered for %s (fxtwitter could not)", name, tweet_id)
                 break
         if not result:
