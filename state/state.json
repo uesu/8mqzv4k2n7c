@@ -5065,7 +5065,7 @@
       },
       "GENSHINGIFT": {
         "first_seen": 1790323430,
-        "last_seen": 1798842036,
+        "last_seen": 1798885244,
         "rewards": [
           "Hero's Wit ×3",
           "Primogem ×50"
@@ -6042,7 +6042,7 @@
         ],
         "first_seen": 1797696036,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798842036,
+        "last_seen": 1798885244,
         "message_id": "1583876755029106911",
         "msg_codes": [
           "IVYY6F3FI6ZM",
@@ -6475,7 +6475,7 @@
         ],
         "first_seen": 1796422638,
         "gate": "active source report (redemption unverified)",
-        "last_seen": 1798842036,
+        "last_seen": 1798885244,
         "message_id": "1581221758474780764",
         "msg_codes": [
           "GS73XANLRT",
@@ -11716,7 +11716,7 @@
         "48028469": {
           "delivered_at": 1798884025,
           "media_recheck": {
-            "next": 1798884625,
+            "next": 1798905625,
             "passes": 0,
             "until": 1798905625
           },
@@ -12786,7 +12786,7 @@
         1798799404,
         "48016931"
       ],
-      "floor": 1796292003,
+      "floor": 1796292903,
       "paused": false,
       "rechecks": {
         "48002525": [
@@ -12826,13 +12826,6 @@
         ]
       },
       "records": {
-        "47646126": {
-          "messages": [
-            "1578008023748583526"
-          ],
-          "status": "posted",
-          "ts": 1796292903
-        },
         "47646255": {
           "messages": [
             "1578008037514285178"
