@@ -16010,6 +16010,18 @@
           "published_ts": 1733364002,
           "status": "seeded"
         },
+        "r6eWYbJFdKs": {
+          "event": {
+            "guild": "5ebd44ab88821623",
+            "id": "1588756467098325033",
+            "scheduled_end_ts": 1799510400,
+            "scheduled_start_ts": 1799496000,
+            "status": "scheduled"
+          },
+          "first_seen_ts": 1798859458,
+          "published_ts": 1798859169,
+          "status": "pending"
+        },
         "r_Ze7iJtYb0": {
           "published_ts": 1732845625,
           "status": "seeded"
